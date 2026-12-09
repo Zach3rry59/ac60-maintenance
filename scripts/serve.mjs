@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 export async function serve(root='public',port=0){
   const base=path.resolve(root);
-  const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'};
+  const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'};
   const server=http.createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost');
@@ -18,5 +18,5 @@ export async function serve(root='public',port=0){
   return {url:'http://127.0.0.1:'+server.address().port+'/',close:()=>new Promise(ok=>server.close(ok))};
 }
 if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
-  console.log((await serve('public',Number(process.env.PORT||4173))).url);
+  console.log((await serve('dist',Number(process.env.PORT||4173))).url);
 }

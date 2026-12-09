@@ -86,7 +86,7 @@ export function walkFps(pose,dx,dz,world){
 
 /** Mount on the viewing surface; panels call suspend()/resume() to keep
  * their own mouse, keyboard and scroll. Caller owns the render loop. */
-export function createFpsControls({surface,stick,stickKnob,world,getAimCamera,getTool,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
+export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,getAimCamera,getTool,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
   const doc=surface.ownerDocument,win=doc.defaultView;
   const pose={...world.spawn},keys=new Map();
   const cleanup=[];
@@ -142,7 +142,7 @@ export function createFpsControls({surface,stick,stickKnob,world,getAimCamera,ge
   }
   function pause(){if(active){suspend();onPause();}}
   function lock(){
-    if(!active||lockPending||doc.pointerLockElement===surface||!surface.requestPointerLock)return;
+    if(!allowPointerLock||!active||lockPending||doc.pointerLockElement===surface||!surface.requestPointerLock)return;
     if(win.matchMedia?.('(pointer:coarse)').matches)return;
     const token=++lockGeneration;
     lockPending=true;

@@ -1,9 +1,9 @@
+import {showOriginal} from './ac60-original.js';
 import {boardWires} from './ac60-repair-board.js';
 import {AC60DiagnosticModel} from './ac60-electrical.js';
 import {missionDefinition} from './ac60-mission-palette.js';
 import {ac60Links} from './multitec-wiring.js';
 import {mountAc60NativeSheet} from './ac60-native-sheet.js';
-import {mountAc60Archive} from './ac60-pilot-navigation.js';
 import {diagramSources} from './ac60-exercises.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
 
@@ -60,7 +60,7 @@ export function mountMissionCabinet(target,mission,notify,visit){
 }
 
 export function mountMissionBinder(target,{mission,kit,notify,readState,replay=false,splitTools=false,initialFocus}){
-  target.innerHTML='<div class="ms-binder-title"><h2>Classeur AC60</h2><a target="_blank" rel="noopener" data-ms-original>Document constructeur</a></div><div class="ms-binder-controls"><label>Folio<select data-ms-folio></select></label><label>Dessin<select data-ms-detail><option value="full">Complet</option><option value="simple">Simplifié</option></select></label><label data-ms-probe-label>Outil<select data-ms-tool><option value="">Inspecter et manœuvrer</option><option value="red">Poser la pointe rouge</option><option value="black">Poser la pointe noire</option></select></label></div><div data-ms-drawing></div><div data-ms-drawing-meter></div>';
+  target.innerHTML='<div class="ms-binder-title"><h2>Classeur AC60</h2><a target="_blank" rel="noopener" data-ms-original>Document constructeur</a></div><div class="ms-binder-controls"><label>Folio<select data-ms-folio></select></label><label>Dessin<select data-ms-detail><option value="original">Original constructeur</option><option value="full">Interactif complet</option><option value="simple">Simplifié</option></select></label><label data-ms-probe-label>Outil<select data-ms-tool><option value="">Inspecter et manœuvrer</option><option value="red">Poser la pointe rouge</option><option value="black">Poser la pointe noire</option></select></label></div><div data-ms-drawing></div><div data-ms-drawing-meter></div>';
   const pageSelect=target.querySelector('[data-ms-folio]'),detail=target.querySelector('[data-ms-detail]'),tool=target.querySelector('[data-ms-tool]'),drawing=target.querySelector('[data-ms-drawing]');
   if(splitTools){
     tool.options[0].text='Inspecter un repère';
@@ -82,7 +82,12 @@ export function mountMissionBinder(target,{mission,kit,notify,readState,replay=f
     const pdf='https://jeu-ac60.atelier-tsmi.pages.dev/assets/multitec/SCAC6000001G.pdf#page='+n;
     target.querySelector('[data-ms-original]').href=pdf;
     const entry={id:'ac60:'+n,sourceId:String(n),page:n,folioTitle:folios.get(n),pdf};
-    if(n===1||n===15){mountAc60Archive(drawing,entry);return;}
+    if(detail.value==='original'||n===1||n===15){
+      unmount=showOriginal(drawing,n,{pins:[...points.values()],tool:()=>tool.value,selection:()=>kit,command:action=>{if(!replay){mission.command(action,true);mission.command(action,false);}},onPin(pin){
+        if(replay||!['red','black'].includes(tool.value))return;
+        kit[tool.value]=pin.id;kit.pins[tool.value]=pin.label;kit.value=null;syncMeter();
+      }});return;
+    }
     unmount=mountAc60NativeSheet(drawing,entry,{view:detail.value,getAc60State:readState,getAc60:()=>controller,getAc60Wires:()=>replay?{}:boardWires(mission.state),partId:selected,ac60Focus:focus,
       onSelectPart:id=>{selected=id;kit.selected={page,part:id};},ac60Probes:()=>kit.pins,ac60Probing:()=>['red','black'].includes(tool.value),
       ac60CanAct:()=>!replay&&(!splitTools||tool.value==='act'),
@@ -103,7 +108,7 @@ export function mountMissionBinder(target,{mission,kit,notify,readState,replay=f
   target.addEventListener('click',follow,true);
   pageSelect.onchange=()=>load(Number(pageSelect.value));
   detail.onchange=()=>{kit.detail=detail.value;load(page,{...focus,part:selected});};
-  tool.onchange=()=>{kit.tool=tool.value;};
+  tool.onchange=()=>{kit.tool=tool.value;unmount?.refreshProbes?.();};
   kit.refreshPins=()=>unmount?.refreshProbes?.();
   load(page,initialFocus||(kit.selected?.page===page?kit.selected:{}));
   return ()=>{target.removeEventListener('click',follow,true);unmount?.();kit.refreshPins=null;};

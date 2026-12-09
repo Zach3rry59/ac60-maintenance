@@ -23,6 +23,8 @@ for (const b of lifts) {
   add('A1',b.coil+' · A1',546); add('A2',b.coil+' · A2',582);
   const symptom=b.act==='up'?'Le plateau reste en bas pendant la demande de montée.':'Le plateau reste en haut pendant la demande de descente.';
   const addFault=(kind,label,reason)=>fault(b.act+'-'+kind,'lift',b.act,11,label,symptom,reason);
+  addFault('supply-wire','Conducteur '+(b.act==='up'?'1001':'1004')+' interrompu','La sortie automate et le commun du fin de course sont séparés.');
+  addFault('interlock','Contact auxiliaire '+b.lock+' 21–22 ouvert','Le contact de verrouillage du sens opposé reste ouvert au repos.');
   addFault('limit',b.limit+' · contact 21–22 bloqué ouvert',
     'Le pôle 21–22 de '+b.limit+' est ouvert même hors de sa butée. En position libre, sa continuité entre X2:'+b.input+' et X2:'+b.output+' donne OL.');
   addFault('wire','Fil '+b.wire+' coupé · X2:'+b.output+' à '+b.lock+':21',
@@ -82,7 +84,7 @@ point('KA1_IN1','KA1 · entrée IN1',4,277.6,512);
 point('KA1_14','KA1 · sortie 14, fil 113',4,748.2,619,'P24');
 point('KM1_A1','KM1 · A1, fil 313',4,803.6,670);
 point('KM1_A2','KM1 · A2, commun 112',4,803.6,708,'M0');
-for (const elem of ['S4','S6']) {
+for (const elem of ['S4','S6','S7']) {
   fault(elem.toLowerCase()+'-contact','safety','reset',4,elem+' · premier contact 21–22 ouvert',
     'La puissance des actionneurs ne revient pas au réarmement.',
     'Même avec les arrêts d’urgence relâchés, le premier pôle 21–22 de '+elem+' reste ouvert. Hors tension, le test de continuité du contact donne OL.');
@@ -118,7 +120,7 @@ const pins=new Map(points.map(p=>[p.id,p]));
 function ids(s) { return s.faultIds ?? (s.faultId ? [s.faultId] : []); }
 function hasFault(s,id) { return ids(s).includes(id); }
 const controlPowered=s=>!!s.power && !hasFault(s,'q2-fuse');
-const safetyHealthy=s=>!s.estop && !s.openGuards?.length && !hasFault(s,'s4-contact') && !hasFault(s,'s6-contact');
+const safetyHealthy=s=>!s.estop && !s.openGuards?.length && !hasFault(s,'s4-contact') && !hasFault(s,'s6-contact') && !hasFault(s,'s7-contact');
 const busLive=s=>controlPowered(s) && safetyHealthy(s) && !!s.armed;
 const drivePowered=s=>busLive(s) && !hasFault(s,'q4-fuse');
 function limitClosed(s,act) {
@@ -129,7 +131,7 @@ function responds(s,act) {
   if (act==='feed' || act==='eject') return drivePowered(s) && !hasFault(s,act+'-wire');
   if (act==='extend' || act==='retract') return !hasFault(s,act+'-coil');
   if (act==='up' || act==='down') return limitClosed(s,act) && s.lift!==(act==='up'?'down':'up')
-    && !hasFault(s,act+'-coil') && !hasFault(s,act+'-wire');
+    && !hasFault(s,act+'-coil') && !hasFault(s,act+'-wire') && !hasFault(s,act+'-supply-wire') && !hasFault(s,act+'-interlock');
   return false;
 }
 const nodes=[...new Set(points.map(p=>p.net))];
@@ -161,15 +163,15 @@ function build(s) {
   // S4. The left emergency stop S7 is downstream of S6.
   if (!s.estop && !hasFault(s,'s4-contact')) join('S4_IN','S4_OUT');
   if (!s.openGuards?.includes('S6') && !hasFault(s,'s6-contact')) join('S4_OUT','S6_OUT');
-  if (!s.openGuards?.includes('S7')) join('S6_OUT','KA1_IN1');
+  if (!s.openGuards?.includes('S7') && !hasFault(s,'s7-contact')) join('S6_OUT','KA1_IN1');
   resistor('KA1_IN1','M0',4700);
   for (const b of lifts) {
     const n=k=>b.key+'_'+k;
     if (on && wanted.has(b.act)) join('P24',n('OUT'));
-    join(n('OUT'),n('LIMIT_IN'));
+    if(!hasFault(s,b.act+'-supply-wire')) join(n('OUT'),n('LIMIT_IN'));
     if (limitClosed(s,b.act)) join(n('LIMIT_IN'),n('LIMIT_OUT'));
     if (!hasFault(s,b.act+'-wire')) join(n('LIMIT_OUT'),n('LOCK_IN'));
-    if (s.lift !== (b.act==='up'?'down':'up')) join(n('LOCK_IN'),n('A1'));
+    if (!hasFault(s,b.act+'-interlock') && s.lift !== (b.act==='up'?'down':'up')) join(n('LOCK_IN'),n('A1'));
     if (!hasFault(s,b.act+'-coil')) resistor(n('A1'),n('A2'),240);
     join(n('A2'),'M0');
   }

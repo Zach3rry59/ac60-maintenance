@@ -185,9 +185,13 @@ function makeGpu(gl,parts,boards){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
   let strideSum=0;
-  for(const part of parts){part.start=strideSum/10;part.count=part.vertices.length/10;strideSum+=part.vertices.length;}
+  const streams=new Map();
+  for(const part of parts){
+    if(!streams.has(part.vertices)){streams.set(part.vertices,strideSum/10);strideSum+=part.vertices.length;}
+    part.start=streams.get(part.vertices);part.count=part.vertices.length/10;
+  }
   gl.bufferData(gl.ARRAY_BUFFER,strideSum*4,gl.STATIC_DRAW);
-  for(const p of parts)gl.bufferSubData(gl.ARRAY_BUFFER,p.start*40,p.vertices);
+  for(const [vertices,start] of streams)gl.bufferSubData(gl.ARRAY_BUFFER,start*40,vertices);
   const openingData=new Float32Array(12),openingFrames=new Float32Array(12);
   parts.filter(p=>p.daylight).slice(0,3).forEach(({daylight:d},i)=>{
     openingData.set([...d.center,d.width/2],i*4);openingFrames.set([d.height/2,d.panes,d.normal[0],d.normal[2]],i*4);
@@ -323,7 +327,7 @@ function makeSoftware(canvas,parts,boards){
   return {draw,destroy(){}};
 }
 
-export function createFpsRenderer(canvas,{buildWorld,animate,signs=[]}={}){
+export function createFpsRenderer(canvas,{buildWorld,animate,signs=[],populate}={}){
   const parts=makeModel(undefined,buildWorld),byName=Object.fromEntries(parts.map(p=>[p.name,p]));
   for(const p of parts){
     p.vertices=new Float32Array(p.vertices);
@@ -331,9 +335,10 @@ export function createFpsRenderer(canvas,{buildWorld,animate,signs=[]}={}){
   }
   byName.pneumaticLiftOption.visible=false;byName.hydraulicLiftOption.visible=false;
   const interior=[byName.cabinetCutaway,...cabinetParts.map(d=>byName['cabinet:'+d.id])];
+  populate?.(parts,byName);
   const boards=signs.map(board);
   let gl,driver,fallback,cam=null,lastNow=-Infinity,lastSize=[0,0],disposed=false;
-  let ratio=Math.min(1.7,window.devicePixelRatio||1);
+  let ratio=Math.min(1.7,window.devicePixelRatio||1),slowFrames=0;
   function startSoftware(){
     if(!fallback){
       fallback=document.createElement('canvas');fallback.className=canvas.className;
@@ -361,14 +366,20 @@ export function createFpsRenderer(canvas,{buildWorld,animate,signs=[]}={}){
     const now=performance.now(),software=canvas.dataset.renderer==='canvas2d';
     cam=fpsProjection(pose,w,h);
     if(software&&now-lastNow<60&&w===lastSize[0]&&h===lastSize[1])return;
+    if(populate&&!software&&Number.isFinite(lastNow)){
+      slowFrames=now-lastNow>175?slowFrames+1:0;
+      if(slowFrames>=4){ratio=Math.max(.6,ratio*.8);slowFrames=0;}
+    }
     lastNow=now;lastSize=[w,h];
     const target=software?fallback:canvas,r=software?1:ratio;
     const bw=Math.max(1,Math.round(w*r)),bh=Math.max(1,Math.round(h*r));
     if(target.width!==bw||target.height!==bh){target.width=bw;target.height=bh;}
     const open=!!frame.cabinetOpen;
-    applyAc60Pose(byName,state,open);interior.forEach(p=>p.visible=open);
-    byName.cabinetShell.visible=!open;
-    byName.resetCap.shift=state.heldControls?.includes('reset')?[0,0,-.026]:ORIGIN;
+    if(!populate){
+      applyAc60Pose(byName,state,open);interior.forEach(p=>p.visible=open);
+      byName.cabinetShell.visible=!open;
+      byName.resetCap.shift=state.heldControls?.includes('reset')?[0,0,-.026]:ORIGIN;
+    }
     animate?.(byName,frame,pose,state);
     for(const b of boards)b.visible=!b.group||!!byName[b.group]?.visible;
     driver?.draw(cam,now);

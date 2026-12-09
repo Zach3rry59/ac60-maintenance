@@ -37,6 +37,7 @@ export const fpsRoom={
     boxSolid('locker',-6.3,-5.58,0,2.04,-2.95,-.66)
   ],
   targets:[
+    target('sortie',[3.35,1.18,5.57],.67,2.2,'personnel','Quitter l’atelier'),
     target('jo',[-2.95,1.54,1.66],.48,2.35,'jo','Parler à Jo'),
     target('feed',[-2.323,1.567,.884],.072,1.65,'cabinet','Appuyer sur Amener'),
     target('pupitre',[-2.20,1.57,.868],.235,2.1,'cabinet','Utiliser le pupitre'),
@@ -52,6 +53,7 @@ export const fpsRoom={
 const sign=(text,p,width,height,options={})=>({text,p,width,height,yaw:0,fg:'#f9f2d9',bg:'#285851',...options});
 export const roomSigns=[
   ...interventionSigns,
+  sign('SORTIE',[3.35,2.77,5.61],1.22,.29,{yaw:Math.PI,bg:'#226557'}),
   sign('ATELIER MAINTENANCE',[-3.14,3.83,-4.57],5.14,.55,{bg:'#194842'}),
   sign('MULTITEC   AC60',[-.78,2.85,.866],1.33,.183,{bg:'#223c40',sub:'EMPILEUR – DÉPILEUR'}),
   sign('PUPITRE',[-2.285,1.854,.803],.62,.105,{bg:'#334b51',visibleGroup:'cabinetShell'}),

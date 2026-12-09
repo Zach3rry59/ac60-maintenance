@@ -1,3 +1,4 @@
+import {factoryKey,readJson,shiftSummary} from './ac60-shift.js';
 import {mountFactory} from './ac60-factory-view.js';
 import {createAc60Mission} from './ac60-mission-engine.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
@@ -66,9 +67,11 @@ function markup(){
 }
 
 export function mountAc60Mission(host,options={}){
-  for(const name of ['schema-full.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css'])style(name);
+  for(const name of ['schema-full.css','multitec-wiring.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css'])style(name);
   host.innerHTML=markup();
   const root=host.firstElementChild,q=s=>root.querySelector(s),by=s=>q('[data-fps-'+s+']');
+  const lastShift=shiftSummary(readJson(factoryKey(options.profile),null));
+  if(lastShift){const summary=document.createElement('small');summary.className='v2-resume';summary.textContent=lastShift;by('factory').after(summary);}
   const canvas=by('canvas'),hud=by('hud'),bubbleHost=by('bubbles');
   const world={...fpsRoom};
   const insideTargets=[...fpsRoom.targets.filter(t=>!exteriorControls.has(t.id)),...interventionTargets,openCabinetDoorTarget];
@@ -158,6 +161,11 @@ export function mountAc60Mission(host,options={}){
       return;
     }
     switch(target.id){
+      case 'sortie':
+        save();controls.suspend();
+        if(mission.state.stage==='reussi')openPanel('debrief');
+        else {setMode('menu');notice('Mission sauvegardée. Tu peux reprendre ton quart depuis Jouer.');}
+        break;
       case 'jo':useJo();break;
       case 'feed':case 's5':{
         const key=target.id==='feed'?'feed':'reset';holdFeed=key==='feed';
@@ -193,7 +201,7 @@ export function mountAc60Mission(host,options={}){
     if(disposed||!mission||!controls)return;
     const state=mission.state;
     let task='Rejoindre Jo au pupitre';
-    if(met)task=state.stage==='diagnostic'?'Trouver pourquoi la palette reste immobile':state.stage==='repare'?'Remettre en service et rappeler Jo':state.stage==='essai'?'Observer l’essai de Jo':'Consulter le débrief avec Jo';
+    if(met)task=state.stage==='diagnostic'?'Trouver pourquoi la palette reste immobile':state.stage==='repare'?'Remettre en service et rappeler Jo':state.stage==='essai'?'Observer l’essai de Jo':'Rejoindre la porte de sortie pour le bilan';
     if(mission.safety.canRepair() && state.stage==='diagnostic')task='Intervenir sur la platine de l’armoire';
     if(by('objective').textContent!==task)by('objective').textContent=task;
     panels?.refresh();
@@ -223,6 +231,9 @@ export function mountAc60Mission(host,options={}){
   });
   if(view?.camera)controls.restore(view.camera);
   panels=createFpsPanels(by('panel'),{...options,mission,onClose:closePanel,onPanelChange,onNewGame:newGame,
+    onFinish(){
+      save();openingTraining=true;panels.close();openingTraining=false;controls.suspend();setMode('menu');by('play').focus();
+    },
     onTrainingMeter(){
       openingTraining=true;panels.close();openingTraining=false;enterProbe('training');
     },
@@ -249,6 +260,7 @@ export function mountAc60Mission(host,options={}){
     root.dataset.aim=aim?.id||'';
     let text=actions[aim?.id];
     if(componentTargets.has(aim?.id))text=slot===2?'Mesurer':'Examiner la platine';
+    if(aim?.id==='sortie')text=mission.state.stage==='reussi'?'Terminer et consulter le bilan':'Sortir et sauvegarder';
     if(aim?.id==='cabinet-door')text='Refermer l’armoire';
     if(aim?.id==='armoire'&&cabinetOpen)text='Examiner le câblage';
     if(aim?.id==='jo'&&mission.state.stage==='reussi')text='Voir le débrief';
@@ -296,7 +308,7 @@ export function mountAc60Mission(host,options={}){
       }
       lastCamera=camera;
       const replay=post==='ralenti';
-      if(mode!=='pause'||!lastPaint){
+      if(!lastPaint||(mode!=='pause'&&(mode!=='panel'||closePup||replay||now-lastPaint>480))){
         const frame={player:pose,cameraMode:closeMeter||closePup||tablet?'first':'third',motion:movement,gait,jo:jp,
           meterDraw,trainingPanel:closeMeter&&probeView.training,
           cabinetOpen:closeMeter||cabinetOpen,feedPressed:replay?state.commandedConveyor==='feed':holdFeed||jp.buttonDepth>.2,
@@ -322,7 +334,7 @@ export function mountAc60Mission(host,options={}){
   const click=(key,fn)=>on(by(key),'click',fn);
   click('factory',()=>{
     dispose();
-    restart=mountFactory(host,{profile:options.profile,leave(){restart?.();restart=mountAc60Mission(host,options);}});
+    restart=mountFactory(host,{...options,leave(){restart?.();restart=mountAc60Mission(host,options);}});
   });
   click('play',()=>{walk();helpTime=0;});click('resume',()=>walk());click('pause',pause);
   click('schema',()=>openPanel('classeur'));click('open-tools',()=>openPanel('outils'));click('tools',()=>openPanel('outils'));

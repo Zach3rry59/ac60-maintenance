@@ -6,7 +6,14 @@ Dans cette mission de maintenance industrielle, Jo t’accueille devant un dépi
 
 ## Usine virtuelle
 
-Depuis l’accueil du jeu, choisis **Usine virtuelle** puis un effectif de 1 à 10. Les palettiseurs tournent en parallèle. La tablette reçoit les nouveaux ordres de travail, les relances des opérateurs et les clôtures. Sélectionne une machine pour accéder à sa vue 3D, à son multimètre et à sa consignation. La simulation et les délais avancent quand l’usine est ouverte et visible.
+Depuis **Usine virtuelle**, choisis ton pseudo, 1 à 10 palettiseurs et un plafond de 1 à 10 défauts. En **Mission**, choisis le nombre d’ordres à valider. En **Endless**, le service continue jusqu’à ta sortie. Un défaut arrive au départ, puis un autre peut se déclarer après 28 à 46 secondes de jeu. Les postes déjà consignés sont protégés des nouveaux incidents.
+
+- Marche avec ZQSD ou WASD et fais glisser la souris pour regarder. Sur téléphone, utilise le stick à gauche et glisse à droite. La tablette permet aussi de suivre l’allée jusqu’à un OT.
+- Touche la plaque du poste, manipule ses organes dans le hall, prends les cadenas au râtelier et ouvre l’armoire par sa poignée. Les points cliquables suivent les objets. **Se repérer** permet d’approcher du point d’intervention.
+- Ouvre **Schémas** pour lire les 17 pages du dossier constructeur et y placer les pointes. Les mesures proviennent du poste sélectionné. Les circuits de cette version reproduisent l’option KE50 à élévateur électrique et taquets pneumatiques. Le dossier contient également les options KP50 et KH50. [Fiche constructeur](https://www.erm-automatismes.com/d0007E2-multitec.pdf#page=2)
+- Après réparation, réarme S5 et lance le cycle de validation depuis le pupitre. Regagne la porte **SORTIE** pour enregistrer le score du quart. Le classement se trouve à l’accueil de l’usine. Les scores et la reprise de partie sont locaux au navigateur. L’atelier de formation reçoit également le bilan dans son journal lorsqu’il fournit la connexion GMAO.
+
+Le modèle mécanique utilise des dimensions relatives. Le PDF montre le câblage et les repères constructeur. Le chronomètre avance quand le hall est ouvert et visible.
 
 ## Proposer une amélioration
 

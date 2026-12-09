@@ -23,7 +23,7 @@ function button(target,label,fn){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;target.append(b);return b;
 }
 
-export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,onJo,onTrainingMeter,notify:announce,getWorkOrder,saveWorkOrder}){
+export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,onFinish,onJo,onTrainingMeter,notify:announce,getWorkOrder,saveWorkOrder}){
   for(const css of ['schema-ac60-mission.css','schema-ac60-strips.css','schema-full.css','schema-fps-panels.css','ac60-repair-board.css'])style('./'+css);
   host.classList.add('fps-panel-layer');host.hidden=true;
   host.innerHTML='<section class="fps-panel-card" role="dialog" aria-modal="true" aria-labelledby="fps-panel-title">'+
@@ -33,7 +33,7 @@ export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,on
   const query=s=>host.querySelector(s),heading=query('#fps-panel-title'),post=query('.ms-post');
   const card=query('.fps-panel-card'),scroll=query('.fps-panel-scroll'),message=query('.fps-panel-message');
   const closer=query('[data-fps-panel-close]'),state=mission.state;
-  const kit={...state.meterContacts,pins:{},tool:'',detail:'full',value:null,selected:null};
+  const kit={...state.meterContacts,pins:{},tool:'',detail:'original',value:null,selected:null};
   for(const color of ['red','black'])if(folioPins[kit[color]])kit.pins[color]=folioPins[kit[color]];
   let active='',clean=null,refreshBody=null,replay=null,lastStage='',isClosed=false,nextTip='red';
   function readState(){return replay?state.trialFrames[replay.index].state:mission.simulation.state;}
@@ -154,7 +154,10 @@ export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,on
     else if(active==='tablette')refreshBody=mountFpsTablet(post,{mission,notify:feedback,onNewGame,getWorkOrder,saveWorkOrder});
     else if(active==='jo')speak();
     else if(active==='ralenti')replayPanel();
-    else if(active==='debrief')mountInterventionReport(post,mission,()=>open('ralenti'));
+    else if(active==='debrief'){
+      mountInterventionReport(post,mission,()=>open('ralenti'));
+      if(onFinish)button(post,'Terminer et revenir à l’accueil',onFinish);
+    }
     else if(active==='outils'){
       const nav=document.createElement('nav');nav.className='fps-panel-shortcuts';nav.setAttribute('aria-label','Postes de formation');
       for(const id of shortcuts)stationButton(nav,id);
