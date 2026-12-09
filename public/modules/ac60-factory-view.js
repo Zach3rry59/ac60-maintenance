@@ -6,6 +6,10 @@ import {diagramSources} from './ac60-exercises.js';
 import {AC60DiagnosticModel as circuit} from './ac60-electrical.js';
 import {valueLabel} from './ac60-mission-instruments.js';
 
+import {showHardware} from './ac60-hardware-view.js';
+import {sections,device} from './ac60-hardware.js';
+import {tabletShell,tabletApps} from './ac60-tablet-shell.js';
+import {atelierIcon} from './ac60-icons.js';
 const phases=[
   ['plate','begin'],['stop','stop'],['load','secure-load'],['q1','separate'],['q1','lock-electric'],
   ['valve','separate-air'],['valve','lock-air'],['vent','vent'],['gauge','check-air'],['plate','identify'],
@@ -26,6 +30,7 @@ export function mountFactory(host,options={}){
   const key=factoryKey(options.profile),saved=readJson(key,null);
   let factory=createFactory({saved}),session=saved?.player||{},hall=null,panel='',page=2,part=null,selected=1;
   let reader=null,raf=0,last=0,painted=0,hudAt=0,saveAt=0,notifyAt=0,eventSeq=0,mode='setup',dead=false;
+  let tabletApp='',hardwareClose=null;
   let reportQueue=Promise.resolve(),reportState='',result='',probe='red',range='VDC',red='',black='';
   const q=s=>host.querySelector(s),machine=()=>factory.machines[selected-1],s=()=>factory.shift;
   const controller=new AbortController(),on=(el,k,fn)=>el.addEventListener(k,fn,{signal:controller.signal});
@@ -41,7 +46,7 @@ export function mountFactory(host,options={}){
       if(summary!==reportState){reportState=summary;reportQueue=reportQueue.then(()=>publishSummary(snap,options)).catch(()=>{reportState='';if(!dead)say('Progression enregistrée sur ce navigateur. Journal de l’atelier indisponible.');});}
     }
   }
-  function stopWorld(){reader?.();reader=null;if(hall){session.pose={...hall.pose};hall.destroy();hall=null;}}
+  function stopWorld(){hardwareClose?.();hardwareClose=null;reader?.();reader=null;if(hall){session.pose={...hall.pose};hall.destroy();hall=null;}}
   function setup(){
     stopWorld();mode='setup';panel='';
     const active=factory.count&&!s().finished;
@@ -57,14 +62,14 @@ export function mountFactory(host,options={}){
     }
     form.onsubmit=e=>{e.preventDefault();if(!active){
       const data=new FormData(form);factory.destroy();factory=createFactory();session={};selected=1;red=black='';page=2;
-      factory.configure(+data.get('count'),{mode:data.get('mode'),limit:+data.get('limit'),goal:+data.get('goal')});s().name=String(data.get('name')||'Technicien').trim().slice(0,24)||'Technicien';
+      factory.configure(+data.get('count'),{mode:data.get('mode'),limit:+data.get('limit'),goal:+data.get('goal')});selected=factory.machines.find(m=>m.order)?.id||1;s().name=String(data.get('name')||'Technicien').trim().slice(0,24)||'Technicien';
     }else{
       selected=Math.min(factory.count,session.selected||1);page=session.page||2;red=session.red||'';black=session.black||'';range=session.range||'VDC';
     }enter();persist(true);};
   }
   function enter(){
     mode='hall';panel='';main.innerHTML='<div class="v2-world"><canvas tabindex="0" aria-label="Atelier 3D partagé"></canvas><div class="v2-picks"></div><div class="v2-cross">+</div><div class="v2-hud"><strong data-status></strong><span data-goal-line></span></div><div class="v2-focus"></div><div class="v2-stick"><i></i></div><button class="v2-use" data-do="use">E · agir</button></div>'+
-      '<nav class="v2-bar">'+button('orders','Tablette <b data-badge></b>')+button('book','Schémas')+button('meter','Multimètre')+button('directions','Se repérer')+'</nav><aside class="v2-panel" hidden></aside>';
+      '<nav class="v2-bar">'+button('orders','Tablette <b data-badge></b>')+button('book','Schémas')+button('meter','Multimètre')+button('workpoint','Me guider')+button('directions','Se repérer')+'</nav><aside class="v2-panel" hidden></aside>';
     hall=createHall(q('.v2-world'),factory,{saved:session.pose,onUse:use});eventSeq=factory.events.at(-1)?.seq||0;
     hud();say('ZQSD / WASD pour marcher, souris pour regarder. Sur téléphone, utilise le stick et glisse à droite.');
   }
@@ -72,19 +77,61 @@ export function mountFactory(host,options={}){
     const n=factory.numberOfFaults(),m=machine(),info=s().mode==='endless'?'Endless':s().closed+' / '+s().goal+' OT';
     q('[data-status]').textContent=info+'  ·  '+n+' / '+s().limit+' pannes  ·  '+s().points+' pts';
     const target=m?bay(m.id):null,dist=target?Math.round(Math.hypot(hall.pose.x-(target.x-2.28),hall.pose.z-target.z-2.25)):0;
-    q('[data-goal-line]').textContent=s().mode==='mission'&&s().closed>=s().goal?'Mission accomplie · rejoindre la porte SORTIE':m?machineName(m.id)+' · '+m.operator+' · '+dist+' m':'';
+    q('[data-goal-line]').textContent=s().mode==='mission'&&s().closed>=s().goal?'Mission accomplie · rejoindre la porte SORTIE':m?machineName(m.id)+' · '+m.operator+' · '+dist+' m · '+nextPoint(m)[1]:'';
+    if(m){const finished=s().mode==='mission'&&s().closed>=s().goal;hall.highlight(finished?0:m.id,finished?'exit':nextPoint(m)[0]);}
     q('[data-badge]').textContent=factory.unread||'';
   }
-  function closePanel(){reader?.();reader=null;panel='';part=null;q('.v2-panel').hidden=true;hall.closeInspection();hall.setActive(true);}
+  function closePanel(){hardwareClose?.();hardwareClose=null;reader?.();reader=null;panel='';part=null;q('.v2-panel').hidden=true;hall.closeInspection();hall.setActive(true);}
   function drawer(name,title,body,{inspect=false}={}){
-    reader?.();reader=null;panel=name;hall.setActive(false);
+    hardwareClose?.();hardwareClose=null;reader?.();reader=null;panel=name;hall.setActive(false);
     if(!inspect)hall.closeInspection();
-    const el=q('.v2-panel');el.hidden=false;el.classList.toggle('compact',inspect);el.classList.toggle('wide',name==='book');
+    if(name==='hardware'||name==='orders')toast.hidden=true;
+    const el=q('.v2-panel');el.hidden=false;el.classList.toggle('tablet-panel',name==='orders');el.classList.toggle('hardware-panel',name==='hardware');el.classList.toggle('compact',inspect);el.classList.toggle('wide',name==='book');
     el.innerHTML='<header><h2>'+esc(title)+'</h2>'+button('close','Fermer')+'</header><div class="v2-panelbody">'+body+'</div>';
   }
-  function tickets(){
+  function nextPoint(m){
+    if(!m?.order)return ['door','Examiner le poste'];
+    const state=m.safety.state,next=phases[state.next];
+    if(next?.[1]?.startsWith('lock-')&&!state.inHand)return ['rack','Prendre un cadenas au râtelier'];
+    if(next?.[0]==='vat'&&!m.door)return ['door','Ouvrir l’armoire pour la VAT'];
+    if(state.stage==='isolated'&&!state.repaired)return m.door?['cabinet','Examiner les composants et les conducteurs']:['door','Ouvrir l’armoire'];
+    if(next)return [next[0],serviceObjects[next[0]][3]];
+    return ['test','Essai au pupitre'];
+  }
+  function tickets(app=tabletApp){
+    tabletApp=app;
     const orders=factory.machines.filter(m=>m.order);
-    drawer('orders','Tablette de maintenance',(orders.length?orders.map(m=>'<button class="v2-ticket" data-guide="'+m.id+'"><b>'+m.order.id+' · '+machineName(m.id)+'</b><span>'+esc(m.order.symptom)+'</span><small>'+m.operator+' · '+operatorLocation(m)+' · Suivre l’allée →</small></button>').join(''):'<p>Aucun ordre ouvert.</p>')+'<h3>Journal</h3>'+factory.events.slice(-20).reverse().map(e=>'<p><b>'+machineName(e.machine)+'</b> · '+esc(e.text)+'</p>').join(''));factory.read();
+    const rows=orders.map(m=>'<button class="v2-ticket" data-guide="'+m.id+'"><b>'+m.order.id+' · '+machineName(m.id)+'</b><span>'+esc(m.order.symptom)+'</span><small>'+m.operator+' · '+operatorLocation(m)+' · Rejoindre →</small></button>').join('');
+    drawer('orders','Tablette de maintenance','');
+    const body=q('.v2-panelbody'),shell=tabletShell();body.classList.add('fps-panel-content');body.append(shell);
+    const get=sel=>shell.querySelector(sel);
+    get('.fps-tablet-status').textContent=orders.length+' OT en cours';
+    get('.fps-tablet-banner span').textContent='QUART DE '+(s().name||'Technicien').toLocaleUpperCase('fr');
+    get('.fps-tablet-banner strong').textContent='Atelier de palettisation';
+    const home=get('.fps-tablet-home'),application=get('.fps-tablet-app');
+    home.hidden=!!app;application.hidden=!app;
+    for(const [id,title,icon] of tabletApps){
+      const tile=document.createElement('button');tile.type='button';tile.dataset.tabletApp=id;
+      tile.innerHTML='<span class="fps-app-tile">'+atelierIcon(icon)+'</span><span>'+title+'</span>';
+      tile.onclick=()=>tickets(id);get('.fps-tablet-apps').append(tile);
+    }
+    const first=orders.find(m=>m.id===selected)||orders[0];
+    if(!app&&first)home.insertAdjacentHTML('beforeend','<button class="v2-ticket" data-guide="'+first.id+'"><b>'+first.order.id+' · '+machineName(first.id)+'</b><small>'+esc(first.order.symptom)+' · Rejoindre →</small></button>');
+    const m=machine();
+    if(app){
+      get('.fps-tablet-app h3').textContent=tabletApps.find(a=>a[0]===app)[1];
+      const pageEl=get('.fps-tablet-page');
+      if(app==='ordre')pageEl.innerHTML=rows||'<p>Aucun ordre ouvert.</p>';
+      if(app==='gmao')pageEl.innerHTML=factory.events.slice(-20).reverse().map(e=>'<p><b>'+machineName(e.machine)+'</b> · '+esc(e.text)+'</p>').join('');
+      if(app==='carnet'){
+        pageEl.innerHTML='<label>'+machineName(selected)+' · observations du quart<textarea maxlength="1500" rows="3"></textarea></label>'+ (m.order?.measurements||[]).map(r=>'<p>'+esc(pinName(r.a)+' / '+pinName(r.b)+' · '+valueLabel(r.result))+'</p>').join('');
+        const note=pageEl.querySelector('textarea');note.value=s().notes?.[selected]||'';note.oninput=()=>{(s().notes??={})[selected]=note.value;persist();};
+      }
+      if(app==='ressources')pageEl.innerHTML=button('book','Ouvrir le classeur constructeur')+button('meter','Multimètre du poste');
+      if(app==='reglages')pageEl.textContent=(s().mode==='endless'?'Service continu':'Mission')+' · '+factory.count+' machines · '+s().limit+' pannes simultanées maximum · '+s().points+' points.';
+    }
+    get('.fps-tablet-back').onclick=get('.fps-tablet-home-key').onclick=()=>tickets('');
+    factory.read();
   }
   function directions(){
     drawer('directions','Allées de l’atelier',button('guide-exit','Rejoindre la porte de sortie')+button('workpoint','Approcher du point d’intervention')+factory.machines.map(m=>'<button class="v2-ticket" data-guide="'+m.id+'">'+machineName(m.id)+' · '+m.operator+' · '+(m.order?m.order.id:'Production')+'</button>').join(''));
@@ -106,9 +153,14 @@ export function mountFactory(host,options={}){
   }
   function linkMeter(){q('[data-range]').value=range;q('[data-red]').value=red;q('[data-black]').value=black;}
   function book(){
-    drawer('book','Classeur constructeur · '+machineName(selected),'<div class="v2-bookbar"><label>Folio<select data-page>'+Array.from({length:17},(_,i)=>option(i+1,sheetName(i+1))).join('')+'</select></label><label>Outil<select data-probe>'+option('','Lecture')+option('red','Pointe rouge')+option('black','Pointe noire')+option('potential','Aide · bornes sous tension')+'</select></label><a href="'+dossier+'" target="_blank" rel="noopener">PDF</a></div><div data-paper></div>'+meterBar());
+    drawer('book','Classeur constructeur · '+machineName(selected),'<div class="v2-bookbar"><label>Folio<select data-page>'+Array.from({length:17},(_,i)=>option(i+1,sheetName(i+1))).join('')+'</select></label><label>Outil<select data-probe>'+option('','Lecture')+option('act','Manœuvrer les organes')+option('red','Pointe rouge')+option('black','Pointe noire')+option('potential','Aide · bornes sous tension')+'</select></label><a href="'+dossier+'" target="_blank" rel="noopener">PDF</a></div><div data-paper></div>'+meterBar());
     q('[data-page]').value=page;q('[data-probe]').value=probe;linkMeter();
-    reader=showOriginal(q('[data-paper]'),page,{tool:()=>probe,selection:()=>({red,black}),readState:()=>machine().sim.state,onPin(p){if(!['red','black'].includes(probe))return;if(probe==='red')red=p.id;else black=p.id;result='';linkMeter();q('[data-reading]').textContent='—';}});
+    reader=showOriginal(q('[data-paper]'),page,{tool:()=>probe,selection:()=>({red,black}),readState:()=>machine().sim.state,command(action){
+      if(!reachable())return say('Rejoins '+machineName(selected)+' pour manœuvrer ce poste.');
+      const m=machine(),ok=m.sim.dispatch(action);
+      if(ok&&m.order?.testing&&!m.sim.state.running&&!m.sim.state.cycleComplete)m.order.testing=false;
+      say(ok?m.sim.state.phaseLabel:'Commande verrouillée.');persist();
+    },onPin(p){if(!['red','black'].includes(probe))return;if(probe==='red')red=p.id;else black=p.id;result='';linkMeter();q('[data-reading]').textContent='—';}});
   }
   function reachable(){
     const b=bay(selected);return Math.abs(hall.pose.x-b.x)<=3.8&&Math.abs(hall.pose.z-b.z)<=2.9;
@@ -116,6 +168,33 @@ export function mountFactory(host,options={}){
   function meter(){
     const m=machine();
     drawer('meter','Multimètre · '+machineName(m.id),meterBar()+button('book','Poser les pointes sur les folios')+'<h3>Relevés du poste</h3>'+(m.order?.measurements||[]).map(r=>'<p>'+esc(pinName(r.a)+' / '+pinName(r.b)+' · '+valueLabel(r.result))+'</p>').join(''));linkMeter();
+  }
+  function hardware(m,zone,initial,initialPin){
+    if(zone==='cabinet'&&!m.door){say('Ouvre la porte de l’armoire pour accéder aux rails.');return;}
+    drawer('hardware',machineName(m.id)+' · '+sections[zone],'<div data-hardware></div>');
+    const aliases={S4:'Contact S4',S6:'Contact S6',S7:'Contact S7',S9:'Fin de course S9',S11:'Fin de course S11',YV0:'Électrovanne YV0',YV1:'Électrovanne YV1'};
+    const bar=document.createElement('nav');bar.className='hw-zone';bar.setAttribute('aria-label','Sous-ensembles du poste');
+    for(const [key,title] of Object.entries(sections)){const b=document.createElement('button');b.type='button';b.dataset.zone=key;b.disabled=key==='cabinet'&&!m.door;b.textContent=title;b.setAttribute('aria-pressed',String(key===zone));bar.append(b);}
+    q('.v2-panelbody').prepend(bar);
+    hardwareClose=showHardware(q('[data-hardware]'),zone,m,{initial,initialPin,
+      follow(id,pin){const dest=device(id);hardware(m,dest.section,id,dest.pins.some(p=>p.name===pin)?pin:'');},
+      showFolio(n){page=n;book();},repairs:id=>m.order?hall.devices(aliases[id]||id):[],
+      repair:id=>inspect(m,id),changeMode(mode){
+        if(!m.sim.dispatch('s8-'+mode))say('Le sélecteur est verrouillé pendant cette intervention.');
+        else {if(m.order?.testing&&mode!=='electric')m.order.testing=false;say(m.sim.state.phaseLabel);persist();}
+      },
+      meter:{range:()=>range,setRange(v){range=v;result=red&&black?valueLabel(factory.measure(m,range,red,black)):'';persist();},
+        reading:()=>[red?'R · '+pinName(red):'',black?'N · '+pinName(black):'',result].filter(Boolean).join(' / ')},
+      onProbe(color,node){
+        if(color==='red')red=node;else black=node;
+        result=red&&black?valueLabel(factory.measure(m,range,red,black)):'';
+        say((color==='red'?'Rouge':'Noire')+' · '+pinName(node)+(result?' · '+result:' · pose l’autre pointe'));persist();
+      },
+      perform:new Map([...Object.entries({S2:'guard-left',S3:'guard-right',S4:'estop',S6:'estop-right',S7:'estop-left'}).map(([id,action])=>[id,['Manœuvrer '+id,()=>{say(m.sim.dispatch(action)?m.sim.state.phaseLabel:'Commande verrouillée.');persist();}]]),
+        ['S5',['Appuyer sur S5',()=>say(m.sim.dispatch('reset')?'Réarmé':'Réarmement indisponible')]],
+        ['0V11',['Manœuvrer la vanne',()=>{closePanel();use({m,key:'valve'});}]],
+        ['Q1',['Manœuvrer Q1',()=>{closePanel();use({m,key:'q1'});}]]])
+    });
   }
   function equipmentPanel(m,key){
     const choices=hall.devices(key);if(!choices.length)return;
@@ -141,12 +220,13 @@ export function mountFactory(host,options={}){
     if(mode!=='hall'||panel)return;
     if(t.key==='exit'){leaveShift();return;}
     const m=t.m,key=t.key;if(selected!==m.id){result='';}selected=m.id;
+    if(['cabinet','air','field','s8'].includes(key)){hardware(m,key==='s8'?'pulpit':key,key==='s8'?'S8':null);return;}
     if(key==='operator'){say(m.operator+' — '+(m.order&&!m.order.remarks&&!m.order.testing?m.order.symptom+' '+reply(m,'symptom'):reply(m,!m.order?'normal':m.order.testing?'test':m.coffee?'coffee':'wait')));return;}
     const state=m.safety.state,next=phases[state.next],lock=next?.[1]==='lock-electric'?'Q1':next?.[1]==='lock-air'?'0V11':'';
     if(key==='door'){
       m.door=!m.door;
       if(!m.door&&next?.[1]==='clear'&&state.repaired)say(m.safety.act('clear').message);
-      else say(machineName(m.id)+(m.door?' · Armoire ouverte':' · Armoire refermée'));persist();return;
+      else say(machineName(m.id)+(m.door?' · Armoire ouverte · touche Platine 3D pour examiner les rails.':' · Armoire refermée'));persist();if(m.door&&state.stage==='service')hardware(m,'cabinet');return;
     }
     if(key.startsWith('part/')){equipmentPanel(m,key.slice(5));return;}
     if(key==='test'){pulpit(m);return;}
@@ -165,6 +245,7 @@ export function mountFactory(host,options={}){
   }
   on(host,'click',e=>{
     const route=e.target.closest('[data-guide]');if(route){selected=+route.dataset.guide;result='';closePanel();hall.guide(selected);return;}
+    const zone=e.target.closest('[data-zone]');if(zone){hardware(machine(),zone.dataset.zone);return;}
     const chosen=e.target.closest('[data-inspect]');if(chosen){inspect(machine(),chosen.dataset.inspect);return;}
     const cmd=e.target.closest('[data-cmd]');if(cmd){say(machine().sim.dispatch(cmd.dataset.cmd)?machine().sim.state.phaseLabel:'Commande refusée.');return;}
     const act=e.target.closest('[data-do]')?.dataset.do;if(!act)return;
@@ -177,12 +258,11 @@ export function mountFactory(host,options={}){
     if(mode!=='hall')return;
     if(act==='close')closePanel();
     if(act==='use')hall.interact();
-    if(act==='orders')tickets();
+    if(act==='orders')tickets('');
     if(act==='directions')directions();
+    if(act==='workpoint'&&s().mode==='mission'&&s().closed>=s().goal){closePanel();hall.guide(0);return;}
     if(act==='workpoint'){
-      const m=machine(),next=phases[m.safety.state.next];let key=next?.[0]||'test';
-      if(next?.[1]?.startsWith('lock-')&&!m.safety.state.inHand)key='rack';
-      if(m.safety.state.stage==='isolated'&&!m.safety.state.repaired)key='door';
+      const m=machine(),[key]=nextPoint(m);
       closePanel();hall.guide(selected,key);say(machineName(selected)+' · '+serviceObjects[key][3]);
     }
     if(act==='guide-exit'){closePanel();hall.guide(0);}
@@ -206,9 +286,9 @@ export function mountFactory(host,options={}){
     const dt=last?Math.min(10,(now-last)/1000):0;last=now;
     if(mode==='hall'&&!document.hidden){
       for(let remaining=dt;remaining>0;remaining-=.1)factory.advance(Math.min(.1,remaining));
-      const paint=now-painted>=60;hall.tick(dt,s().seconds,paint);if(paint)painted=now;
+      const paint=panel!=='hardware'&&now-painted>=(!panel||panel==='repair'?15.5:170);hall.tick(dt,s().seconds,paint);if(paint)painted=now;
       const event=factory.events.at(-1);
-      if(event&&event.seq!==eventSeq){eventSeq=event.seq;say(machineName(event.machine)+' · '+event.text);if(panel==='orders')tickets();persist(true);}
+      if(event&&event.seq!==eventSeq){eventSeq=event.seq;say(machineName(event.machine)+' · '+event.text);if(panel==='orders'&&tabletApp!=='carnet')tickets();persist(true);}
       if(now-hudAt>280){hud();if(panel==='book'&&probe==='potential')reader?.refreshProbes();hudAt=now;}
       if(now-saveAt>3500){persist();saveAt=now;}
     }

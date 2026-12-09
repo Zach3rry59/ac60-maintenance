@@ -103,11 +103,12 @@ for(const id of ['S9','S10','S11']){probes.set(id+':13','DC_PLUS');probes.set(id
 for(const [i,p] of ['U','V','W'].entries()){
   probes.set('X1:'+(i+4),'M3_'+p);probes.set('M3:'+p+'1','M3_'+p);
 }
-const inputPins={0:'B1',1:'B2',2:'B3',3:'B4',8:'B5',9:'B6',11:'S9',12:'S10',13:'S11',18:'KM1_FB'};
+for(const [pin,node] of [['I/13','DC_PLUS'],['II/13','DC_PLUS'],['I/14','S8_HYD'],['II/14','S8_AIR']])probes.set('S8:'+pin,node);
+const inputPins={16:'S8_AIR',17:'S8_HYD',0:'B1',1:'B2',2:'B3',3:'B4',8:'B5',9:'B6',11:'S9',12:'S10',13:'S11',18:'KM1_FB'};
 const outputPins={0:'YV0_OUT',1:'YV1_OUT',6:'FEED_OUT',7:'EJECT_OUT',8:'U_OUT',9:'D_OUT'};
 export function ac60ProbeForTerminal(page,terminal){
   if(page===5||page>=15)return null;
-  const pin=String(terminal || '').trim();
+  const pin=String(terminal || '').trim().replace(/−/g,'-');
   const io=/^([QI])0\.(\d+)\.(\d+)(?::.*)?$/.exec(pin);
   if(io)return (io[1]==='Q'&&io[2]==='2'?outputPins:io[1]==='I'&&io[2]==='1'?inputPins:{})[io[3]]??null;
   // S4, S6 and S7 each have two 21–22 poles. Only the first channel
@@ -123,6 +124,10 @@ export function ac60Observation(id,state,page,pin=''){
   if(!state)return '';
   const on=!!state.power,armed=AC60DiagnosticModel.controlPowered(state)&&state.armed&&AC60DiagnosticModel.safetyHealthy(state);
   const yes=(v,a,b)=>v?a:b;
+  if(id==='S8'){
+    if(pin)return yes(state.driveSelector===(pin.startsWith('II/')?'air':'hydraulic'),'Fermé','Ouvert');
+    return ({air:'II · pneumatique',hydraulic:'I · hydraulique',electric:'0 · électrique'})[state.driveSelector]||'0 · électrique';
+  }
   if(id==='Q1')return yes(on,'Fermé','Ouvert');
   const faults=new Set(state.faultIds||[]),control=on&&!faults.has('q2-fuse');
   if(id==='S5')return yes(state.heldControls?.includes('reset'),'Fermé','Ouvert');

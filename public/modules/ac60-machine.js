@@ -1,5 +1,6 @@
 /* Multitec, vue de travail. Les longueurs de cette maquette sont relatives. */
 import {cabinetParts,insideDevice} from './ac60-inspect.js';
+import {buildDriveSelector,selectorModes} from './ac60-selector.js';
 import {bindAc60CommandGestures} from './ac60-workshop-state.js';
 const { sin, cos, min, max, abs, PI } = Math;
 const clamp = (x, a, b) => min(b, max(a, x));
@@ -249,6 +250,7 @@ export function makeModel(assembly,surroundings) {
     box(x,y,z-.030,w*.78,h*.42,.023,device.family==='KM'?c.frame:device.family==='Q'?c.blueDark:c.groove);
     for(let i=0;i<3;i++)for(const dy of [-1,1])cyl([x+(i-1)*.031,y+dy*.059,z-.047],[x+(i-1)*.031,y+dy*.059,z-.030],.008,c.axle,6);
   }
+  buildDriveSelector({group,box,cyl,rod});
   group('resetCap');
   cyl([-2.304,1.212,.83],[-2.304,1.212,.864],.055,'287aa9',16);
   group('mushroom');
@@ -343,6 +345,8 @@ export function applyAc60Pose(byName,sg,cabinetOpen=false){
   byName.redLamp.glow=control&&!sg.armed ? .37 : 0;
   byName.greenLamp.glow=control&&sg.running ? .40 : 0;
   byName.screen.visible=!!control;
+  byName.kitS8.visible=!cabinetOpen;
+  for(const [mode] of selectorModes)byName['kitS8-'+mode].visible=!cabinetOpen&&mode===(sg.driveSelector||'electric');
   if(cabinetOpen){
     for(const name of ['screen','mushroom','resetCap','selector','switchOn','switchOff'])byName[name].visible=false;
   }else for(const name of ['mushroom','resetCap','selector'])byName[name].visible=true;

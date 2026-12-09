@@ -327,13 +327,13 @@ function makeSoftware(canvas,parts,boards){
   return {draw,destroy(){}};
 }
 
-export function createFpsRenderer(canvas,{buildWorld,animate,signs=[],populate}={}){
-  const parts=makeModel(undefined,buildWorld),byName=Object.fromEntries(parts.map(p=>[p.name,p]));
+export function createFpsRenderer(canvas,{buildWorld,assembly,animate,signs=[],populate}={}){
+  const parts=assembly?makeModel(assembly).parts:makeModel(undefined,buildWorld),byName=Object.fromEntries(parts.map(p=>[p.name,p]));
   for(const p of parts){
     p.vertices=new Float32Array(p.vertices);
     p.caster=p.castsShadow!==false&&!/ceiling|walls|roof|floor|architecture/i.test(p.name);
   }
-  byName.pneumaticLiftOption.visible=false;byName.hydraulicLiftOption.visible=false;
+  if(!assembly){byName.pneumaticLiftOption.visible=false;byName.hydraulicLiftOption.visible=false;}
   const interior=[byName.cabinetCutaway,...cabinetParts.map(d=>byName['cabinet:'+d.id])];
   populate?.(parts,byName);
   const boards=signs.map(board);
@@ -366,7 +366,7 @@ export function createFpsRenderer(canvas,{buildWorld,animate,signs=[],populate}=
     const now=performance.now(),software=canvas.dataset.renderer==='canvas2d';
     cam=fpsProjection(pose,w,h);
     if(software&&now-lastNow<60&&w===lastSize[0]&&h===lastSize[1])return;
-    if(populate&&!software&&Number.isFinite(lastNow)){
+    if(populate&&!software&&!frame.idle&&Number.isFinite(lastNow)){
       slowFrames=now-lastNow>175?slowFrames+1:0;
       if(slowFrames>=4){ratio=Math.max(.6,ratio*.8);slowFrames=0;}
     }
@@ -375,7 +375,7 @@ export function createFpsRenderer(canvas,{buildWorld,animate,signs=[],populate}=
     const bw=Math.max(1,Math.round(w*r)),bh=Math.max(1,Math.round(h*r));
     if(target.width!==bw||target.height!==bh){target.width=bw;target.height=bh;}
     const open=!!frame.cabinetOpen;
-    if(!populate){
+    if(!populate&&!assembly){
       applyAc60Pose(byName,state,open);interior.forEach(p=>p.visible=open);
       byName.cabinetShell.visible=!open;
       byName.resetCap.shift=state.heldControls?.includes('reset')?[0,0,-.026]:ORIGIN;

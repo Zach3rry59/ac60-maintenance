@@ -5,12 +5,16 @@ import {buildFpsJo,animateFpsJo,JO} from './ac60-fps-jo.js';
 import {cabinetParts} from './ac60-inspect.js';
 import {machineName,equipment} from './ac60-factory.js';
 
+import {workshopWindows} from './ac60-fps-room.js';
+import {cabinetLocations,hardwareShape,device} from './ac60-hardware.js';
 export const bay=id=>({x:(id%2?-4:4),z:-5.5*Math.floor((id-1)/2)});
 export const exitPoint=[0,1.35,6.85];
 const coffee=[4,0,4.95];
 const offset=(p,b)=>[p[0]+b.x,p[1],p[2]+b.z];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const serviceObjects={
+  cabinet:[-2.27,1.84,.85,'Examiner la platine électrique'],air:[.77,1.60,1.03,'Distribution pneumatique'],
+  field:[1.65,.78,1.04,'Inspecter le convoyeur et les capteurs'],s8:[-2.53,1.04,.87,'S8 · Hydraulique / Électrique / Pneumatique'],
   plate:[-2.29,1.94,.83,'Plaque AC60'],stop:[-2.5,1.22,.91,'Arrêt du pupitre'],door:[-1.91,1.21,.86,'Poignée de l’armoire'],
   load:[-.75,.97,1.04,'Retenue mécanique'],q1:[-2.08,1.22,.9,'Q1 · sectionneur'],rack:[-3.18,1.54,.9,'Râtelier à cadenas'],
   valve:[.55,1.15,1.07,'0V11 · vanne d’isolement'],vent:[.82,1.02,1.07,'Échappement'],gauge:[.77,1.38,1.07,'Manomètre aval'],
@@ -19,7 +23,7 @@ export const serviceObjects={
 };
 const deviceMap={'feed-wire':'U3','eject-wire':'U3','up-wire':'X2','down-wire':'X2','up-supply-wire':'X2','down-supply-wire':'X2','up-coil':'KM3','down-coil':'KM4','up-interlock':'KM4','down-interlock':'KM3','q2-fuse':'Q2','q4-fuse':'Q4'};
 const outside={'s4-contact':[-2.5,1.22,.91],'s6-contact':[2.7,1.32,1.01],'s7-contact':[-1.58,1.35,1.01],'up-limit':[-.18,2.50,1.01],'down-limit':[-.18,1.09,1.01],'extend-coil':[.32,.82,1.04],'retract-coil':[.58,.82,1.04]};
-export function componentPosition(id){return outside[id]||cabinetParts.find(c=>c.id===deviceMap[id]).p;}
+export function componentPosition(id){return outside[id]||cabinetLocations.get(deviceMap[id]);}
 export function operatorPoint(m){
   const b=bay(m.id),start=[b.x-2.93,0,b.z+1.55],queue=[coffee[0]-1.6+(m.id%3)*.65,0,coffee[2]-.65-Math.floor((m.id-1)/3)*.5];
   const path=[start,[start[0],0,b.z+2.25],[0,0,b.z+2.25],[0,0,3.8],[queue[0],0,3.8],queue];
@@ -34,7 +38,46 @@ function workshop(g,depth){
   for(const x of [-8.45,8.45]){g.box(x,2.7,(7-depth)/2,.12,5.4,depth+7,'bdc9c4');
     for(let z=4;z>-depth;z-=5.5){g.box(x*.992,3.45,z,.04,1.35,3.85,'88b8c9');
       g.box(x*.98,2.7,z-2.3,.19,5.4,.20,'465a5d');g.box(0,5.29,z-2.3,16.9,.18,.2,'55686a');}}
-  g.group('hallFit');for(const x of [-.65,.65])g.box(x,.01,(4-depth)/2,.055,.014,depth+4,'f7c74d');
+  const window=workshopWindows(g.box,name=>g.group('hall:'+name));
+  window(-3.6,3.55,-depth+.10,5.45,1.56,5,0);
+  window(3.2,3.55,-depth+.10,5.45,1.56,5,0);
+  window(-8.37,3.4,.15,4.14,1.41,4,Math.PI/2);
+  g.group('hallWindows');
+  for(const x of [-7,-4,-1,2,5,7]){
+    g.box(x,1,-depth+.095,2.95,1.95,.11,'62857d');
+    g.box(x,2.01,-depth+.11,2.96,.07,.15,'dfcba5');
+  }
+  g.box(3.3,1.27,-depth+.18,3.6,2.52,.24,'556b69');
+  for(let i=0;i<17;i++)g.box(3.3,.105+i*.14,-depth+.327,3.33,.117,.05,'9aa9a2');
+  for(const x of [1.32,5.28]){
+    g.cyl([x,.05,-depth+.62],[x,.73,-depth+.62],.075,'ddb74d');
+    g.cyl([x,.43,-depth+.62],[x,.54,-depth+.62],.078,'393f3e');
+  }
+  for(const [dy,col] of [[0,'b18761'],[.15,'718b81']])g.rod([-8.1,4.45+dy,-depth+.15],[8.1,4.45+dy,-depth+.15],.046,col);
+  for(const x of [-5.8,-5.18,-4.56]){g.box(x,.93,-depth+.35,.59,1.86,.45,'657e77');g.box(x,1.0,-depth+.585,.53,1.65,.025,'769088');
+    g.box(x+.17,1.0,-depth+.615,.035,.15,.035,'293b39');for(let i=0;i<4;i++)g.box(x,1.58+i*.044,-depth+.604,.28,.013,.01,'425950');}
+
+  for(const side of [-1,1]){
+    const x=side*8.34;
+    for(let z=4;z>-depth;z-=5.5){
+      for(const y of [2.77,3.43,4.12])g.box(x,y,z,.10,.055,3.93,'e4e6d5');
+      for(const dz of [-1.94,-.98,0,.98,1.94])g.box(x,3.45,z+dz,.10,1.39,.046,'e6e9dc');
+      g.box(x,1.03,z,.13,1.9,5.46,'658880');g.box(x,2.01,z,.14,.075,5.48,'eadab2');
+      g.box(x,2.71,z,.30,.065,4.04,'718580');
+    }
+  }
+  g.group('hallFit');g.box(0,5.52,(7-depth)/2,17,.14,depth+7,'b9c3bd');
+  for(let z=4;z>-depth;z-=5.5){
+    for(const x of [-4,4]){
+      g.box(x,4.96,z,2.1,.105,.26,'4d625f');g.box(x,4.899,z,1.93,.035,.20,'fff4ce');
+      g.box(x,5.17,z,.042,.43,.042,'586563');
+    }
+    for(let x=-7.6;x<8;x+=1.9)g.rod([x,4.87,z-2.3],[x+.95,5.25,z-2.3],.025,'70827e');
+    g.box(0,4.84,z-2.3,16.9,.070,.105,'647773');
+  }
+  for(let z=5;z>-depth;z-=2.75)g.box(0,.004,z,16.75,.004,.014,'828f87');
+  for(const x of [-6,-2,2,6])g.box(x,.005,(7-depth)/2,.016,.005,depth+7,'828f87');
+  for(const x of [-.65,.65])g.box(x,.01,(4-depth)/2,.055,.014,depth+4,'f7c74d');
   for(let z=3;z>-depth;z-=2)g.box(0,.013,z,.07,.015,.6,'f6ecb3');
   g.box(0,1.18,6.89,1.4,2.36,.09,'316856');g.box(.46,1.04,6.81,.32,.05,.06,'d3dad4');
   g.box(4,.86,4.97,.83,1.72,.72,'354448');g.box(4,1.36,4.59,.55,.3,.04,'9abbbb');g.box(4,.86,4.58,.46,.32,.04,'192d32');g.box(4,.76,4.53,.14,.12,.1,'eadbc3');
@@ -51,9 +94,25 @@ function distantModel(g){
 }
 function servicePart(g){
   for(const [name,[x,y,z]] of Object.entries(servicePins)){
+    if(name==='piece'||name==='spare'){
+      for(const type of ['fuse','coil','contact','wire']){
+        g.group('detail:'+name+':'+type);
+        const size=name==='piece'?1:.45;
+        if(type==='fuse'){
+          const tube=(lo,hi,r,col)=>g.cyl([x+lo*size,y,z],[x+hi*size,y,z],r*size,col,16);
+          tube(-.068,.068,.025,'e5e2ce');tube(-.084,-.053,.028,'9aaeb0');tube(.053,.084,.028,'9aaeb0');
+          g.box(x,y,z+.024*size,.055*size,.011*size,.006*size,'717e71');
+        }else if(type==='wire'){
+          const pts=[[-.078,-.042],[0,-.055],[.043,.031],[.078,.047]];
+          for(let i=1;i<pts.length;i++)g.rod([x+pts[i-1][0]*size,y+pts[i-1][1]*size,z],[x+pts[i][0]*size,y+pts[i][1]*size,z],.007*size,'4381a2');
+          for(const [a,b] of [pts[0],pts.at(-1)])g.box(x+a*size,y+b*size,z,.02*size,.014*size,.015*size,'c0b085');
+        }else hardwareShape(g,device(type==='coil'?'KM3':'KA1'),x,y,z-.029*size,.21*size);
+      }
+      continue;
+    }
     g.group('detail:'+name);
-    if(name==='bin'){g.box(x,y,z,.065,.09,.055,'795a45');g.box(x,y+.045,z,.077,.012,.06,'393c39');}
-    else if(name==='spare'||name==='other'){g.box(x,y,z,.064,.061,.041,name==='spare'?'9caea1':'788da0');g.box(x,y+.01,z+.022,.036,.012,.006,'f3e7c7');}
+    if(name==='bin'){g.box(x,y-.04,z,.08,.008,.072,'394943');for(const dx of [-.04,.04])g.box(x+dx,y,z,.007,.08,.072,'7b7460');g.box(x,y,z-.034,.08,.08,.007,'586159');g.box(x,y-.015,z+.034,.08,.05,.007,'8e866c');}
+    else if(name==='other'){g.box(x,y,z,.064,.061,.041,'788da0');g.box(x,y+.01,z+.022,.036,.012,.006,'f3e7c7');}
     else if(name.startsWith('screw')){
       g.cyl([x,y,.039],[x,y,z],.024,'a8b5b3',14);g.box(x,y,z+.004,.036,.005,.006,'364744');
     }else if(name.startsWith('lead')){
@@ -62,6 +121,11 @@ function servicePart(g){
   }
 }
 function fittings(g){
+  g.group('kitCabinet');
+  for(const [id,[x,y,z]] of cabinetLocations)hardwareShape(g,device(id),x,y,z-.048,.134);
+  g.group('kitAir');hardwareShape(g,device('0Z10'),.75,1.55,1.0,.38);
+  g.box(.75,1.53,.91,.46,.39,.09,'70827d');
+
   g.group('kitFixed');g.box(-3.17,1.29,.74,.53,.85,.16,'718781');
   g.box(-3.17,1.12,.85,.35,.17,.08,'d0a840');g.box(.68,1.11,.94,.52,.78,.13,'546a70');
   g.box(-.75,.9,1.0,.38,.07,.15,'69746c');
@@ -105,7 +169,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
   }
   const renderer=createFpsRenderer(canvas,{signs,buildWorld(g){workshop(g,depth);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:true});},
     populate(parts){
-      const fixed=parts.filter(p=>['fpsWalls','fpsFloor','hallFit'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
+      const fixed=parts.filter(p=>p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
       parts.length=0;parts.push(...fixed);
       for(const m of machines){
         const group={};for(const p of model){const clone={...p,shift:[0,0,0],caster:false};group[p.name]=clone;parts.push(clone);}
@@ -115,30 +179,36 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     animate(_,frame,camera){
       for(const [i,m] of machines.entries()){
         const g=groups[i],b=bay(m.id),s=m.safety.state,open=m.door,op=operatorPoint(m);
-        applyAc60Pose(g,m.sim.state,open);for(const n of interior)g[n].visible=open;
+        const dist=Math.hypot(camera.x-b.x,camera.z-b.z);
+        const near=dist<6.8||inspected?.m===m;
+        const actorNear=Math.hypot(camera.x-op[0],camera.z-op[2])<5.2;
+        const behind=(x,z)=>Math.sin(camera.yaw)*(x-camera.x)-Math.cos(camera.yaw)*(z-camera.z);
+        const seeFrame=behind(b.x,b.z)>-3.5,seeActor=behind(op[0],op[2])>-.55;
+        if(near&&seeFrame)applyAc60Pose(g,m.sim.state,open);
+        for(const n of interior)g[n].visible=open&&n==='cabinetCutaway';
+        g.kitCabinet.visible=open;g.kitAir.visible=true;
         g.cabinetShell.visible=!open;g.kitDoorOpen.visible=open;g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
         g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;g.kitGauge.visible=s.residualAir;g.kitGaugeZero.visible=!s.residualAir;g.kitLockQ1.visible=s.electricLocked;
         g.kitLockAir.visible=s.airLocked;g.kitLockRack.visible=!s.airLocked||!s.electricLocked;g.kitChock.visible=s.loadSecured;
         const stride=m.coffee>0&&m.coffee<1?Math.sin(frame.t*8):0;
-        animateFpsJo(g,{age:frame.t+i,shrug:m.order?.remarks===1?.65:0,wave:m.order&&!m.coffee?.2:0});
-        const near=Math.hypot(camera.x-b.x,camera.z-b.z)<6.8||inspected?.m===m;
-        const actorNear=Math.hypot(camera.x-op[0],camera.z-op[2])<5.2;
+        if(actorNear&&seeActor)animateFpsJo(g,{age:frame.t+i,shrug:m.order?.remarks===1?.65:0,wave:m.order&&!m.coffee?.2:0});
+
         for(const [name,p] of Object.entries(g)){
           if(name.startsWith('far')){
-            p.visible=name==='farJo'?!actorNear:!near;
+            p.visible=name==='farJo'?(!actorNear&&seeActor):(!near&&seeFrame);
             p.shift=name==='farJo'?[op[0],Math.abs(stride)*.04,op[2]]:[b.x,name==='farLoad'?m.sim.state.height*.55:0,b.z];continue;
           }
-          if(name.startsWith('jo'))p.visible=actorNear;
-          else if(!near){p.visible=false;continue;}
+          if(name.startsWith('jo')){p.visible=actorNear&&seeActor;if(!p.visible)continue;}
+          else if(!near||!seeFrame){p.visible=false;continue;}
           else if(!name.startsWith('detail:')&&!['screen','mushroom','resetCap','selector','switchOn','switchOff','cabinetShell','underSignal','exitSignal','pneumaticLiftOption','hydraulicLiftOption','movingPallet'].includes(name)&&!name.startsWith('stored')&&!name.startsWith('kit')&&!interior.includes(name))p.visible=true;
           if(name==='kitFixed')p.visible=true;
           if(name.startsWith('detail:')){
-            const item=name.slice(7),active=inspected?.m===m;p.visible=active;
+            const [item,type]=name.slice(7).split(':'),active=inspected?.m===m&&(!type||type===inspected.type);p.visible=active;
             if(active){
               const pt=inspected.p,k=m.order?.progress[inspected.id]||0;
               const loose=(item.endsWith('A')&&k>=2&&k<9)||(item.endsWith('B')&&k>=4&&k<11);
               p.shift=[pt[0]+(loose&&item.startsWith('lead')?.05:0),pt[1],pt[2]+.105];
-              const fuse=equipment.find(e=>e.id===inspected.id)?.type==='fuse';
+              const fuse=inspected.type==='fuse';
               if(item==='piece'&&k>=(fuse?2:5)&&k<(fuse?5:8))p.visible=false;
               p.glow=k>=(fuse?5:8)&&item==='piece'?.16:0;
             }
@@ -151,7 +221,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       }
     }
   });
-  let route=[],tracked=0,suspended=false,aim=null,inspected=null;
+  let route=[],look=null,suspended=false,aim=null,inspected=null;
   const controls=createFpsControls({surface:canvas,stick,stickKnob:stick.firstElementChild,world,allowPointerLock:false,
     onUse:t=>onUse(t),onAim:t=>aim=t,onPause(){if(!suspended)controls.resume({lock:false});}});
   controls.resume({lock:false});if(saved)controls.restore(saved);
@@ -159,9 +229,11 @@ export function createHall(host,factory,{saved,onUse,onPose}){
   const names=machines.map(m=>{const el=document.createElement('span');el.className='v2-person';el.textContent=m.operator;layer.append(el);return el;});
   const markers=new Map();for(const t of world.targets){
     const button=document.createElement('button');button.type='button';button.className='v2-pick';button.title=t.label;button.setAttribute('aria-label',t.label);
-    button.dataset.object=t.key;button.dataset.post=t.m?.id||0;button.hidden=true;button.textContent='•';
+    button.dataset.object=t.key;button.dataset.post=t.m?.id||0;button.hidden=true;button.textContent=({cabinet:'Platine 3D',s8:'S8',air:'Air',field:'Capteurs'})[t.key]||'•';
     button.onclick=()=>{if(!suspended&&!t.hidden)onUse(t);};layer.append(button);markers.set(t,button);
   }
+  let hint=null;
+  function highlight(id,key){const next=world.targets.find(t=>t.key===key&&(t.m?.id||0)===id);if(next===hint)return;markers.get(hint)?.classList.remove("next-object");hint=next;markers.get(hint)?.classList.add("next-object");}
   function guide(id,object='door'){
     const dest=id?bay(id):{x:0,z:4.25},p=controls.pose;
     const rows=Math.floor((machines.length-1)/2);
@@ -169,14 +241,14 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     const lane=p.z>3?3.7:2.25-5.5*row;
     const local=serviceObjects[object]||serviceObjects.door;
     const end=id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
-    route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];tracked=id;setActive(true);
+    route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];look=id?offset(local,dest):exitPoint;setActive(true);
   }
   function setActive(active){suspended=!active;if(active)controls.resume({lock:false});else{route=[];controls.suspend();}}
   function tick(dt,time,paint){
     const p=controls.pose;
     if(route.length&&!suspended){
       const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz);
-      if(len<.08){route.shift();if(!route.length){p.yaw=tracked?0:Math.PI;p.pitch=-.17;}}
+      if(len<.08){route.shift();if(!route.length){p.yaw=Math.atan2(look[0]-p.x,p.z-look[2]);p.pitch=clamp(Math.atan2(look[1]-p.y,Math.hypot(look[0]-p.x,look[2]-p.z)),-.22,-.16);}}
       else{const step=Math.min(len,dt*3.1);walkFps(p,dx/len*step,dz/len*step,world);p.yaw=Math.atan2(dx,-dz);}
     }else controls.update(dt);
     if(!paint)return;
@@ -185,10 +257,10 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       const m=t.m,part=t.key.startsWith('part/'),inside=part&&Object.values(deviceMap).includes(t.key.slice(5));
       const near=Math.hypot(t.p[0]-p.x,t.p[2]-p.z)<=t.range;
       t.hidden=!!inspected||!near||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
-        (t.key==='vat'&&!m.door)||(t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
+        ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
     }
     const camera=inspected?{x:inspected.p[0],y:inspected.p[1]+.025,z:inspected.p[2]+.57,pitch:-.05,yaw:0}:p;
-    renderer.draw(camera,{}, {t:time});
+    renderer.draw(camera,{}, {t:time,idle:suspended&&!inspected});
     if(inspected)for(const button of layer.querySelectorAll('[data-gesture]')){
       const local=servicePins[button.dataset.gesture],point=inspected.p.map((n,i)=>n+local[i]+(i===2?.107:0));
       const projected=renderer.project(point);button.style.left=projected.x+'px';button.style.top=projected.y+'px';
@@ -209,7 +281,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
   const cancel=()=>route=[];canvas.addEventListener('pointerdown',cancel);stick.addEventListener('pointerdown',cancel);
   const manual=e=>{if(/^(Key[WAZQSD]|Arrow)/.test(e.code))cancel();};window.addEventListener('keydown',manual);
   function inspect(m,id,gesture){
-    closeInspection();setActive(false);inspected={m,id,p:offset(componentPosition(id),bay(m.id))};
+    closeInspection();setActive(false);inspected={m,id,type:equipment.find(part=>part.id===id).type,p:offset(componentPosition(id),bay(m.id))};
     const labels={screwA:'Vis amont',leadA:'Conducteur amont',screwB:'Vis aval',leadB:'Conducteur aval',piece:'Corps de la pièce',bin:'Bac des pièces déposées',spare:'Rechange · '+equipment.find(e=>e.id===id).name,other:'Rechange incompatible'};
     for(const [key,label] of Object.entries(labels)){
       const button=document.createElement('button');button.type='button';button.className='v2-pick detail-pick';button.dataset.gesture=key;
@@ -217,7 +289,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     }
   }
   function closeInspection(){inspected=null;layer.querySelectorAll('[data-gesture]').forEach(n=>n.remove());}
-  return {tick,guide,setActive,inspect,closeInspection,interact(){controls.interact();controls.release();},pose:controls.pose,
+  return {tick,guide,highlight,setActive,inspect,closeInspection,interact(){controls.interact();controls.release();},pose:controls.pose,
     devices:key=>equipment.filter(p=>(deviceMap[p.id]||p.name)===key),
     destroy(){window.removeEventListener('keydown',manual);controls.destroy();renderer.destroy();}};
 }

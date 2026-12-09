@@ -1,3 +1,4 @@
+import {selectorModes} from './ac60-selector.js';
 import {mountBoard} from './ac60-repair-board.js';
 import {bindAc60CommandGestures} from './ac60-workshop-state.js';
 import {distributionDeviceInfo} from './ac60-pilot-distribution.js';
@@ -95,9 +96,15 @@ export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,on
     for(const [command,label] of rows){
       const b=document.createElement('button');b.type='button';b.dataset.ac60Act=command;b.textContent=label;group.append(b);
     }
+    const detents=[];
+    if(id==='pupitre'){
+      const selector=document.createElement('fieldset'),caption=document.createElement('legend');caption.textContent='S8 · Motorisation';selector.append(caption);post.append(selector);
+      for(const [mode,label] of selectorModes){const b=button(selector,label,()=>{feedback(mission.command('s8-'+mode).message);refreshBody?.();});detents.push([mode,b]);}
+    }
     clean=bindAc60CommandGestures(group,()=>guarded,()=>refreshBody?.());
     refreshBody=()=>{
       const s=mission.simulation.state;
+      for(const [mode,b] of detents)b.setAttribute('aria-pressed',String(s.driveSelector===mode));
       output.textContent=id==='q1'?'Poignée Q1 · '+(s.power?'fermée':'ouverte')+' · amont alimenté':
         s.phaseLabel+' · M1 '+(s.conveyor?'en rotation':'arrêté')+' · B5 '+(s.underSensor?'occupé':'libre');
       for(const b of group.children)b.classList.toggle('fps-held',s.heldControls?.includes(b.dataset.ac60Act));

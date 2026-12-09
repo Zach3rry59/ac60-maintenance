@@ -18,7 +18,7 @@ const phases = {
 
 function initialState() {
   return {
-    power: true, estop: false, armed: true, running: false, auto: false,
+    driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
     conveyor: null, lift: null, dogs: null, extended: true, dogExtension: 1,
     height: 0, position: 0, stack: 2, carried: false, stockLift: 0,
     underSensor: false, exitSensor: false, cycleType: "unstack", stepMode: false,
@@ -226,7 +226,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
   }
 
   function initialize(ids) {
-    Object.assign(state, initialState());
+    Object.assign(state, initialState(), {driveSelector:state.driveSelector});
     heldBy.clear();
     unloading = false;
     needsReturn = false;
@@ -284,6 +284,17 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
   }
 
   function run(action) {
+    if (['s8-electric','s8-air','s8-hydraulic'].includes(action)) {
+      const mode=action.slice(3);
+      if (state.driveSelector!==mode) {
+        halt();
+        state.driveSelector=mode;
+        state.phaseLabel=mode==='electric'?'KE50 · élévateur électrique':'Option de levage sélectionnée absente du poste KE50';
+      }
+      return true;
+    }
+    if (state.driveSelector!=='electric' && ['up','down','cycle','step'].includes(action))
+      return refuse('Ce poste est équipé du KE50. Ramenez S8 au centre pour le levage.');
     if (action === "restart") {
       initialize(state.faultIds);
       if (hidden.length) state.armed = false;
@@ -546,6 +557,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
         (saved.wiring && (!Array.isArray(saved.wiring.ids) || !saved.wiring.ids.every(id => wiringFaultIds.has(id))||
           !validPatches(saved.wiring.patches??[])))) return false;
     for (const key of Object.keys(defaults)) state[key] = restored[key] ?? defaults[key];
+    if (!['air','electric','hydraulic'].includes(state.driveSelector)) state.driveSelector='electric';
     state.faultIds = restored.faultIds.slice();
     state.faultId = state.faultIds[0] ?? null;
     targetHeight = saved.targetHeight;

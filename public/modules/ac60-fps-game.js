@@ -11,7 +11,7 @@ import {createFpsPanels} from './ac60-fps-panels.js';
 import {createProbeFocus} from './ac60-fps-probing.js';
 
 const meterDrawSeconds=.58;
-const exteriorControls=new Set(['feed','pupitre','q1','s5']);
+const exteriorControls=new Set(['feed','pupitre','q1','s5','s8']);
 const componentTargets=new Set(['meter-plc','meter-drive']);
 const aspectOf=canvas=>canvas.clientWidth/Math.max(1,canvas.clientHeight);
 
@@ -35,7 +35,7 @@ const paths={
 };
 const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
 const icons=['hand','meter','vat','tablet'];
-const actions={jo:'Parler à Jo',feed:'Appuyer sur Amener',pupitre:'Utiliser le pupitre',q1:'Inspecter Q1',s5:'Appuyer sur S5',armoire:'Ouvrir l’armoire',classeur:'Ouvrir le classeur',etabli:'Prendre les instruments',tablette:'Prendre la tablette'};
+const actions={s8:'Régler le sélecteur S8',jo:'Parler à Jo',feed:'Appuyer sur Amener',pupitre:'Utiliser le pupitre',q1:'Inspecter Q1',s5:'Appuyer sur S5',armoire:'Ouvrir l’armoire',classeur:'Ouvrir le classeur',etabli:'Prendre les instruments',tablette:'Prendre la tablette'};
 function style(name){
   const href=new URL(name,import.meta.url).href;if(document.querySelector('link[href="'+href+'"]'))return;
   const el=document.createElement('link');el.rel='stylesheet';el.href=href;document.head.append(el);
@@ -67,7 +67,7 @@ function markup(){
 }
 
 export function mountAc60Mission(host,options={}){
-  for(const name of ['schema-full.css','multitec-wiring.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css'])style(name);
+  for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css'])style(name);
   host.innerHTML=markup();
   const root=host.firstElementChild,q=s=>root.querySelector(s),by=s=>q('[data-fps-'+s+']');
   const lastShift=shiftSummary(readJson(factoryKey(options.profile),null));
@@ -171,6 +171,7 @@ export function mountAc60Mission(host,options={}){
         const key=target.id==='feed'?'feed':'reset';holdFeed=key==='feed';
         const r=mission.command(key,true);if(!r.ok)notice(r.message);break;
       }
+      case 's8':openPanel('pupitre');break;
       case 'armoire':
         setCabinet(true);save();
         if(slot===2)notice('Armoire ouverte. Vise le module de sorties ou le variateur.');

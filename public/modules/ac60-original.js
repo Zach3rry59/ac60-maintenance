@@ -22,10 +22,11 @@ export function showOriginal(host,page,{pins=AC60DiagnosticModel.points,onPin,to
   function refresh(){
     layer.replaceChildren();
     if(tool()==='act'&&command){
-      const controls={2:[['Q1','power',109,141]],4:[['S4','estop',277,97],['S6','estop-right',277,248],['S7','estop-left',277,338]]};
+      const controls={2:[['Q1','power',109,141]],4:[['S4','estop',277,97],['S6','estop-right',277,248],['S7','estop-left',277,338]],8:[['II · Pneu.','s8-air',261,273],['0 · Élec.','s8-electric',334,246],['I · Hydrau.','s8-hydraulic',412,273]]};
       for(const [name,action,x,y] of controls[page]||[]){
         const b=document.createElement('button');b.type='button';b.className='original-command';b.textContent=name;
-        b.title='Manœuvrer '+name;b.style.left=x/12+'%';b.style.top=y/8.49+'%';b.onclick=()=>command(action);layer.append(b);
+        if(action.startsWith('s8-'))b.setAttribute('aria-pressed',String(readState?.().driveSelector===action.slice(3)));
+        b.title='Manœuvrer '+name;b.style.left=x/12+'%';b.style.top=y/8.49+'%';b.onclick=()=>{command(action);refresh();};layer.append(b);
       }
     }
     for(const pin of pins.filter(p=>p.page===page)){

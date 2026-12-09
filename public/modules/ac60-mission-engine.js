@@ -85,7 +85,7 @@ export function createAc60Mission({profile='demo',pseudo='',rules:requestedRules
     change();return result(true,state.dialogue);
   }
   function command(action,pressed){
-    if(!['feed','eject','stop','power','reset','estop','guard-left','guard-right','estop-left','estop-right'].includes(action))
+    if(!['s8-air','s8-electric','s8-hydraulic','feed','eject','stop','power','reset','estop','guard-left','guard-right','estop-left','estop-right'].includes(action))
       return result(false,'Cette commande est hors du périmètre de l’intervention.');
     commandFeedback='';
     const ok=pressed===undefined?simulation.dispatch(action):simulation.setControl(action,!!pressed,'pupitre-mission');

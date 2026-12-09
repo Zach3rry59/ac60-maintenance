@@ -22,6 +22,11 @@ function endId([id,terminal],outgoing=false){
 }
 const netNumber=number=>/^\d+$/.test(number);
 const samePair=(a,b)=>a[0]===b[0]&&a[1]===b[1]||a[0]===b[1]&&a[1]===b[0];
+export function ac60OriginalLinks(page){
+  return (folios[page]||[]).flatMap(group=>group.rows.flatMap(row=>row.wires.map((wire,i)=>({
+    a:endId(row.points[i],true),b:endId(row.points[i+1]),wire,description:row.label
+  }))));
+}
 export function ac60NativeDevices(page){
   const devices=new Map();
   for(const g of folios[page]||[])for(const row of g.rows)for(const [id,pin,name] of row.points){
@@ -217,7 +222,7 @@ export function mountAc60NativeSheet(host,entry,ctx){
   function render(){
     const s=getState();
     const compact=paper.clientWidth>0&&paper.clientWidth<540&&!ctx.print;
-    const sig=compact+JSON.stringify(s&&[s.power,s.armed,s.running,s.estop,s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedDogs,s.commandedConveyor,s.height>=.999,s.height<=.001,Math.abs(s.height-.5)<.004,
+    const sig=compact+JSON.stringify(s&&[s.driveSelector,s.power,s.armed,s.running,s.estop,s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedDogs,s.commandedConveyor,s.height>=.999,s.height<=.001,Math.abs(s.height-.5)<.004,
       page===16?Math.round(s.dogExtension*100):null,s.dogExtension>=.999,s.dogExtension<=.001,s.underSensor,s.exitSensor,s.openGuards,s.heldControls,s.auto,s.cycleType,s.faultIds]);
     if(sig===signature)return;signature=sig;
     const offsets=Array.from(paper.querySelectorAll('.acn-drawing-scroll'),f=>[f.scrollLeft,f.scrollTop]);

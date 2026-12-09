@@ -1,0 +1,178 @@
+import {createFpsRenderer} from './ac60-fps-renderer.js';
+import {device,devices,sections,layoutRows,connections,links,terminalPosition,hardwareShape,selectorModes} from './ac60-hardware.js';
+import {ac60Observation,ac60ProbeForTerminal} from './ac60-workshop-state.js';
+
+const make=(tag,cls,label)=>{const el=document.createElement(tag);el.className=cls||'';if(label)el.textContent=label;return el;};
+function action(parent,label,fn){
+  const el=make('button','',label);el.type='button';el.onclick=fn;parent.append(el);return el;
+}
+
+export function showHardware(host,zone,machine,{initial,initialPin,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform}){
+  const items=devices.filter(item=>item.section===zone);
+  const rows=layoutRows(zone);
+  const width=Math.max(...rows.map(row=>row.length))*1.13+.32,height=rows.length*1.02+.25;
+  const positions=new Map(rows.flatMap((row,r)=>row.map((id,i)=>[id,[(i-(row.length-1)/2)*1.13,((rows.length-1)/2-r)*1.02,0]])));
+  let selected=items.find(d=>d.id===initial),angle=-.085,elevation=.08,tool='',pin=initialPin||'',dirty=true,previous='',drag=null,press=null,back=!!initialPin&&initial==='S8',stopped=false;
+  const top=make('div','hw-top'),title=make('strong'),tools=make('div','hw-tools'),stage=make('div','hw-stage'),canvas=make('canvas'),layer=make('div','hw-labels'),info=make('div','hw-info');
+  canvas.setAttribute('aria-label',sections[zone]+' en trois dimensions');stage.append(canvas,layer);top.append(title,tools);host.replaceChildren(top,stage,info);
+  const renderer=createFpsRenderer(canvas,{assembly(g){
+    g.group('backplate');g.box(0,0,-.24,width,height,.16,'a4b2ad');
+    for(const sy of [-1,1])g.box(0,sy*height/2,-.06,width+.12,.09,.38,'586e70');
+    for(const sx of [-1,1])g.box(sx*width/2,0,-.06,.09,height,.38,'586e70');
+    for(const row of rows){
+      const y=positions.get(row[0])[1];g.box(0,y,-.101,width-.25,.12,.15,'d9e3de');
+      g.box(0,y-.44,-.06,width-.18,.11,.15,zone==='air'?'597f8d':'738983');
+      for(let x=-width/2+.21;x<width/2-.14;x+=.19)g.box(x,y-.41,.026,.027,.063,.024,'495d5e');
+    }
+    const airCircuit=zone==='air'||zone==='kp';
+    if(airCircuit){
+      const endpoints=new Map();
+      for(const item of items)item.pins.forEach((pin,i)=>{
+        const [x,y]=positions.get(item.id),[dx,dy]=terminalPosition(i,item.pins.length);
+        endpoints.set(item.id+':'+pin.name,[x+dx,y+dy,.216]);
+      });
+      g.group('tubes');
+      let lane=0;
+      for(const link of links.filter(l=>l.page===(zone==='air'?16:17))){
+        const a=endpoints.get(link.a),b=endpoints.get(link.b);
+        if(!a||!b||a[0]===b[0]&&a[1]===b[1])continue;
+        const bend=Math.min(a[1],b[1])-.16-(lane++%4)*.036;
+        const route=[a,[a[0],a[1]-.072,.27],[a[0]+.06,bend,.28],[b[0]-.06,bend,.28],[b[0],b[1]-.072,.27],b];
+        for(let j=1;j<route.length;j++)g.rod(route[j-1],route[j],.014,'39799a');
+      }
+    }
+    for(const item of items){
+      const [x,y,z]=positions.get(item.id);g.group(item.id);hardwareShape(g,item,x,y,z);
+      const air=zone==='air'||zone==='kp';
+      for(const [i,p] of item.pins.entries()){
+        if(air||!connections(item.id,p.name).length||i>7||item.id==='S8')continue;
+        const [dx,dy]=terminalPosition(i,item.pins.length),sg=dy<0?-1:1;
+        const col=air?'397da3':(/^Q|^KM/.test(item.id)?['51403b','3f4245','777773']:['447b9a','815443','476778'])[i%3];
+        g.rod([x+dx,y+dy,.155],[x+dx,y+sg*.36,.08],.012,col);
+        g.rod([x+dx,y+sg*.36,.08],[x+dx+.044,y+sg*.42,0],.012,col);
+      }
+    }
+    if(positions.has('0Z10')){
+      const [x,y]=positions.get('0Z10');
+      for(const [id,delta] of [['pressure',.08],['purged',-.08]]){
+        g.group(id);g.rod([x+.22,y-.075,.222],[x+.22+delta,y+(id==='pressure'?.008:-.14),.222],.009,'273637');
+      }
+    }
+    if(positions.has('S8')){
+      const [x,y]=positions.get('S8');
+      selectorModes.forEach(([mode],i)=>{
+        const a=(i-1)*.84;g.group('handle-'+mode);
+        g.rod([x-.073*Math.sin(a),y-.073*Math.cos(a),.24],[x+.169*Math.sin(a),y+.169*Math.cos(a),.24],.056,'273337');
+        g.rod([x+.065*Math.sin(a),y+.065*Math.cos(a),.295],[x+.148*Math.sin(a),y+.148*Math.cos(a),.295],.012,'efefe4');
+      });
+    }
+    return {};
+  },animate(parts){
+    parts.backplate.visible=!back;
+    for(const item of items)parts[item.id].visible=!back||item===selected;
+    if(parts.pressure){parts.pressure.visible=machine.safety.state.residualAir;parts.purged.visible=!parts.pressure.visible;}
+    for(const [mode] of selectorModes)if(parts['handle-'+mode])parts['handle-'+mode].visible=machine.sim.state.driveSelector===mode;
+  }});
+  let markers=[];
+  function marker(label,p,fn,attr,value){
+    const el=action(layer,label,fn);el.dataset[attr]=value;markers.push([el,p]);
+    return el;
+  }
+  function refresh(){
+    markers=[];layer.replaceChildren();info.replaceChildren();tools.replaceChildren();dirty=true;
+    title.textContent=selected?selected.id+' · '+selected.label:sections[zone];
+    action(tools,'↶',()=>{angle=Math.max(-.55,angle-.14);dirty=true;}).ariaLabel='Tourner à gauche';
+    action(tools,'↷',()=>{angle=Math.min(.55,angle+.14);dirty=true;}).ariaLabel='Tourner à droite';
+    if(selected?.id==='S8')action(tools,back?'Face avant':'Bloc de contacts',()=>{back=!back;angle=-.085;pin='';refresh();});
+    if(selected)action(tools,'Vue d’ensemble',()=>choose(null));
+    if(!selected){
+      for(const item of items){const [x,y]=positions.get(item.id);marker(item.id,[x,y-.19,.28],()=>choose(item),'device',item.id);}
+      info.textContent=(zone==='kh'||zone==='kp'?'Option du dossier constructeur · non montée sur ce KE50. ':'')+'Touche un repère pour examiner ses bornes. Glisse sur la platine pour tourner.';
+      return;
+    }
+    const [x,y]=positions.get(selected.id),state=machine.sim.state;
+    const desc=make('p','hw-state',ac60Observation(selected.id,state,selected.pages[0])||selected.label);info.append(desc);
+    if(selected.id==='S8'&&!back){
+      selectorModes.forEach(([mode,label],i)=>{const a=(i-1)*.87;
+        const el=marker(label,[x+.41*Math.sin(a),y+.41*Math.cos(a),.29],()=>{
+          changeMode(mode);refresh();
+        },'detent',mode);el.setAttribute('aria-pressed',String(mode===state.driveSelector));
+      });
+    }
+    const detail=make('div','hw-actions');info.append(detail);
+    for(const page of selected.pages)action(detail,(page>15?'Pneu. '+(page-15):'Élec. '+(page-1)),()=>showFolio(page));
+    for(const part of repairs(selected.id))action(detail,'Intervenir · '+part.name,()=>repair(part.id));
+    if(perform?.has(selected.id))action(detail,perform.get(selected.id)[0],()=>{perform.get(selected.id)[1]();refresh();});
+    const probeTools=make('div','hw-actions');
+    const mayProbe=selected.pins.some(p=>resolve(p));
+    if(mayProbe&&(selected.id!=='S8'||back)&&!['kh','kp'].includes(zone)){info.append(probeTools);for(const [id,label] of [['','Repérage'],['red','Pointe rouge'],['black','Pointe noire']]){
+      const b=action(probeTools,label,()=>{tool=id;refresh();});b.setAttribute('aria-pressed',String(tool===id));
+    }}
+    if(probeTools.isConnected){
+      const dial=make('select');dial.ariaLabel='Calibre du multimètre';
+      for(const mode of ['VDC','VAC','Ω'])dial.append(new Option(mode,mode));dial.value=meter.range();
+      dial.onchange=()=>{meter.setRange(dial.value);refresh();};probeTools.append(dial,make('output','hw-reading',meter.reading()));
+    }
+    const sel=make('select');sel.setAttribute('aria-label','Borne ou orifice');sel.append(new Option('Choisir une borne ou un orifice',''));
+    function resolve(p){return ac60ProbeForTerminal(p.page,/^[IQ]0\./.test(p.name)?p.name:selected.id+':'+p.name);}
+    function pick(p){pin=p.name;const node=resolve(p);if(node&&tool&&!['kh','kp'].includes(zone))onProbe(tool,node);refresh();}
+    const available=selected.pins;
+    available.forEach((p,i)=>{
+      sel.append(new Option(p.name,p.name));const [dx,dy,dz]=terminalPosition(i,available.length);
+      if(selected.id==='S8'&&!back)return;
+      const pos=back?[x+dx*.72,y+dy*.78,-.447]:[x+dx,y+dy,dz+.014];
+      const b=marker('•',pos,()=>pick(p),'port',p.name);
+      b.title=b.ariaLabel=selected.id+' · '+p.name;b.setAttribute('aria-pressed',String(pin===p.name));
+    });
+    if(available.length&&(selected.id!=='S8'||back)){sel.value=pin;sel.onchange=()=>{const p=available.find(v=>v.name===sel.value);if(p)pick(p);};info.append(sel);}
+    if(pin){
+      const attached=connections(selected.id,pin);const p=available.find(v=>v.name===pin);
+      const label=selected.id+' · '+pin;
+      info.append(make('p','hw-route',label+(tool&&!resolve(p)?' · point hors du modèle de mesure':'')+(attached.length?' — '+[...new Set(attached.map(l=>(l.wire?l.wire+' → ':'')+l.other))].join(' / '):'')));
+      const destinations=new Set(),routes=make('div','hw-actions');
+      for(const {other} of attached){
+        const [id,...rest]=other.split(':'),channel=/^[IQ]0\./.test(id),otherId=channel?(id[0]==='I'?'MOD1':'MOD3'):id;
+        if(!device(otherId)||destinations.has(other)||otherId===selected.id)continue;
+        destinations.add(other);action(routes,'Suivre → '+other,()=>follow(otherId,channel?id:rest.join(':')));
+      }
+      if(routes.childNodes.length)info.append(routes);
+    }
+  }
+  function choose(item){selected=item;back=false;pin='';tool='';angle=-.085;elevation=.08;refresh();}
+  function frame(){
+    if(stopped)return;
+    const state=machine.sim.state,sig=[stage.clientWidth,stage.clientHeight,state.driveSelector,machine.safety.state.residualAir,state.power,state.running,state.lift,state.dogs].join('|');
+    if(dirty||sig!==previous){
+      if(previous&&sig!==previous&&selected){const status=info.querySelector('.hw-state');if(status)status.textContent=ac60Observation(selected.id,state,selected.pages[0])||selected.label;}
+      previous=sig;dirty=false;
+      const [x,y]=selected?positions.get(selected.id):[0,0],aspect=stage.clientWidth/(stage.clientHeight||1);
+      const tan=Math.tan((aspect<1?75:65)*Math.PI/360);
+      const spanY=selected?(selected.id==='S8'?.63:.52):height*.55;
+      const spanX=selected?(selected.id==='S8'?.81:.54):width*.54;
+      const radius=.26+Math.max(spanY/tan,spanX/(tan*aspect));
+      const d=radius*Math.cos(elevation);
+      const yaw=angle+(back?Math.PI:0);
+      const pose={x:x+d*Math.sin(yaw),y:y+radius*Math.sin(elevation),z:d*Math.cos(yaw),yaw:-yaw,pitch:-elevation};
+      renderer.draw(pose,state);for(const [el,p] of markers){const pt=renderer.project(p);el.hidden=!pt.visible;el.style.left=pt.x+'px';el.style.top=pt.y+'px';}
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  canvas.onpointerdown=e=>{press=drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(!drag)return;angle=Math.max(-.62,Math.min(.62,angle-(e.clientX-drag[0])*.009));elevation=Math.max(-.30,Math.min(.42,elevation+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];dirty=true;};
+  canvas.onpointerup=e=>{
+    drag=null;if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)return;
+    const rect=canvas.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
+    if(!selected){
+      for(const item of items){
+        const [x,y]=positions.get(item.id),a=renderer.project([x-.45,y+.34,.15]),b=renderer.project([x+.45,y-.34,.15]);
+        if(px>=a.x&&px<=b.x&&py>=a.y&&py<=b.y){choose(item);break;}
+      }
+    }else{
+      const nearest=markers.map(([el,p])=>{const t=renderer.project(p);return [el,Math.hypot(t.x-px,t.y-py)];}).sort((a,b)=>a[1]-b[1])[0];
+      if(nearest&&nearest[1]<32)nearest[0].click();
+    }
+  };
+  canvas.onpointercancel=()=>{drag=press=null;};
+  refresh();let raf=requestAnimationFrame(frame);
+  return ()=>{stopped=true;cancelAnimationFrame(raf);renderer.destroy();};
+}

@@ -3,6 +3,7 @@
 export {renderFpsHand} from './ac60-fps-hand.js';
 import {buildInterventionEquipment,interventionSigns,updateInterventionEquipment} from './ac60-fps-terminals.js';
 export {physicalTerminals,interventionCamera,interventionTargets,openCabinetDoorTarget} from './ac60-fps-terminals.js';
+import {selectorPoint} from './ac60-selector.js';
 const boxSolid=(id,...box)=>({id,box});
 const target=(id,p,r,range,solid,label)=>({id,p,r,range,solid,label});
 const bench={x:3.85,z:2.17,w:2.26,d:.82,top:1.04};
@@ -42,6 +43,7 @@ export const fpsRoom={
     target('feed',[-2.323,1.567,.884],.072,1.65,'cabinet','Appuyer sur Amener'),
     target('pupitre',[-2.20,1.57,.868],.235,2.1,'cabinet','Utiliser le pupitre'),
     target('q1',[-2.081,1.225,.899],.096,1.75,'cabinet','Inspecter Q1'),
+    target('s8',selectorPoint,.065,1.75,'cabinet','Régler le sélecteur S8'),
     target('s5',[-2.304,1.212,.872],.072,1.62,'cabinet','Appuyer sur S5'),
     target('armoire',[-1.912,1.02,.85],.33,2.1,'cabinet','Ouvrir l’armoire'),
     target('classeur',[3.28,1.26,2.29],.28,2.05,'bench','Ouvrir le classeur'),
@@ -115,38 +117,7 @@ export function buildFpsRoom({group,box,cyl,rod,face}){
   box(0,5.14,.51,13.2,.19,10.88,'e7dfc8',.026);
   // Deep, splayed windows. Flat inset panes use a sky, hazy distant trees,
   // the roofline outside and a sill that catches the morning light.
-  let windowId=0;
-  function windows(x,y,z,w,h,panes,yaw){
-    const C=Math.cos(yaw),S=Math.sin(yaw);
-    function piece(u,v,d,a,b,t,color,shine=.09){
-      box(x+u*C+d*S,y+v,z-u*S+d*C,
-        Math.abs(C)*a+Math.abs(S)*t,b,Math.abs(S)*a+Math.abs(C)*t,color,shine);
-    }
-    const id=++windowId;
-    staticSurface('fpsWindowReveal'+id);
-    piece(0,0,.002,w+.14,h+.14,.12,'b8bca9');
-    const glass=staticSurface('fpsWindowGlass'+id);
-    glass.daylight={center:[x,y,z],width:w,height:h,panes,normal:[S,0,C]};glass.glow=.22;
-    piece(0,0,.07,w,h,.025,'b2d8d1');
-    piece(0,.27*h,.092,w-.024,.45*h,.01,'bddee0');
-    piece(0,-.306*h,.091,w-.024,.384*h,.012,'a4c5ac');
-    for(let i=0;i<panes*4;i++){
-      const step=(w-.08)/(panes*4);
-      const height=(.05+.14*(.5+.5*Math.sin(i*1.72)))*h;
-      piece(-w/2+.04+(i+.5)*step,-.5*h+height/2,.100,step+.003,height,.012,i%3?'86a89a':'91b09b',.012);
-    }
-    staticSurface('fpsWindowFrame'+id);
-    for(const side of [-1,1]){
-      piece(side*(w*.5-.027),0,.136,.057,h+.037,.085,'c9cec0');
-      piece(0,side*(h*.5-.027),.136,w,.055,.085,'d3d5c4');
-    }
-    for(let j=1;j<panes;j++){
-      const px=-w/2+w*j/panes;
-      piece(px,0,.148,.046,h,.1,'748e85');piece(px+.011,0,.206,.014,h,.012,'dae1c9');
-    }
-    piece(0,-h*.225,.135,w,.036,.076,'7e978b');
-    piece(0,-h*.5-.068,.191,w+.17,.075,.34,'ced1bc');
-  }
+  const windows=workshopWindows(box,staticSurface);
   windows(-3.43,2.362,-4.65,4.75,1.68,4,0);
   windows(2.51,3.43,-4.65,5.65,1.56,6,0);
   windows(-6.405,2.92,-.31,6.32,1.83,6,Math.PI/2);
@@ -334,4 +305,39 @@ export function updateFpsRoom(parts,state,view={}){
     cap.visible=!open;cap.shift=[0,0,-.015*push];cap.glow=(state?.power&&!open) ? .08 : 0;
   }
   if(bezel)bezel.visible=!open;
+}
+
+export function workshopWindows(box,staticSurface){
+  let windowId=0;
+  return function windows(x,y,z,w,h,panes,yaw){
+    const C=Math.cos(yaw),S=Math.sin(yaw);
+    function piece(u,v,d,a,b,t,color,shine=.09){
+      box(x+u*C+d*S,y+v,z-u*S+d*C,
+        Math.abs(C)*a+Math.abs(S)*t,b,Math.abs(S)*a+Math.abs(C)*t,color,shine);
+    }
+    const id=++windowId;
+    staticSurface('fpsWindowReveal'+id);
+    piece(0,0,.002,w+.14,h+.14,.12,'b8bca9');
+    const glass=staticSurface('fpsWindowGlass'+id);
+    glass.daylight={center:[x,y,z],width:w,height:h,panes,normal:[S,0,C]};glass.glow=.22;
+    piece(0,0,.07,w,h,.025,'b2d8d1');
+    piece(0,.27*h,.092,w-.024,.45*h,.01,'bddee0');
+    piece(0,-.306*h,.091,w-.024,.384*h,.012,'a4c5ac');
+    for(let i=0;i<panes*4;i++){
+      const step=(w-.08)/(panes*4);
+      const height=(.05+.14*(.5+.5*Math.sin(i*1.72)))*h;
+      piece(-w/2+.04+(i+.5)*step,-.5*h+height/2,.100,step+.003,height,.012,i%3?'86a89a':'91b09b',.012);
+    }
+    staticSurface('fpsWindowFrame'+id);
+    for(const side of [-1,1]){
+      piece(side*(w*.5-.027),0,.136,.057,h+.037,.085,'c9cec0');
+      piece(0,side*(h*.5-.027),.136,w,.055,.085,'d3d5c4');
+    }
+    for(let j=1;j<panes;j++){
+      const px=-w/2+w*j/panes;
+      piece(px,0,.148,.046,h,.1,'748e85');piece(px+.011,0,.206,.014,h,.012,'dae1c9');
+    }
+    piece(0,-h*.225,.135,w,.036,.076,'7e978b');
+    piece(0,-h*.5-.068,.191,w+.17,.075,.34,'ced1bc');
+  }
 }

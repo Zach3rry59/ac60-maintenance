@@ -106,6 +106,8 @@ point('B5','B5 · signal présence sous élévateur',7,258,397);
 point('B6','B6 · signal présence en sortie',7,356,447);
 [551,648.7,746.2].forEach((x,i)=>point(sensors[i+6],sensors[i+6]+' · contact retour 14',7,x,395));
 point('KM1_FB','KM1 · retour du contact 53–54',8,478,333);
+point('S8_AIR','S8 II/14 · 701 · I0.1.16',8,283,333);
+point('S8_HYD','S8 I/14 · 702 · I0.1.17',8,380.5,333);
 point('IN7_ZERO','112 · commun des entrées',8,185,149,'M0');
 const terminals=[
   [13,17,589,'DC_PLUS'],[13,18,616,'B1'],[13,20,671,'B2'],[13,22,725,'B3'],[13,24,780,'B4'],
@@ -189,6 +191,10 @@ function build(s) {
     if(on && wanted.has(v.act)) join('P24',v.key+'_A');
     if(!hasFault(s,v.act+'-coil')) resistor(v.key+'_A','M0',120);
   }
+  for(const [mode,node] of [['air','S8_AIR'],['hydraulic','S8_HYD']]){
+    if(s.driveSelector===mode)join('DC_PLUS',node);
+    resistor(node,'M0',4700);
+  }
   const senses=[s.dogExtension>=.999,s.dogExtension>=.999,s.dogExtension<=.001,s.dogExtension<=.001,
     s.underSensor,s.exitSensor,s.height>=.999,Math.abs(s.height-.5)<.004,s.height<=.001,bus];
   sensors.forEach((n,i)=>{
@@ -262,7 +268,7 @@ function build(s) {
 }
 let lastKey='',lastTable;
 function network(s) {
-  const key=[s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
+  const key=[s.driveSelector,s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
     s.height<.001,s.height<=.001,s.height>=.999,Math.abs(s.height-.5)<.004,s.dogExtension>=.999,s.dogExtension<=.001,s.underSensor,s.exitSensor].join('|');
   if(key!==lastKey || !lastTable) {lastTable=build(s); lastKey=key;}
   return lastTable;

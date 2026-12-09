@@ -102,7 +102,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     for(const m of machines.slice(0,count)){
       const o=m.order,s=m.sim.state;
       m.coffee=Math.max(0,Math.min(1,m.coffee+(o&&o.age>=coffeeAt?1:-1)*dt/(6+2*m.id)));
-      if(!o&&!s.running)cycle(m);
+      if(!o&&!s.running&&s.driveSelector==='electric')cycle(m);
       m.sim.tick(dt);
       if(!o)continue;
       o.age+=dt;
@@ -153,6 +153,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   }
   function test(m){
     if(!m.order||!m.safety.canTest()||m.sim.hiddenFaults().length)return 'Effectue la remise en service et le réarmement S5 avant l’essai.';
+    if(m.sim.state.driveSelector!=='electric')return 'Remets S8 au centre pour essayer l’élévateur KE50.';
     if(m.order.testing)return 'Essai déjà en cours.';
     // Begin the acceptance cycle from the reference pallet arrangement.
     m.sim.dispatch('restart');m.sim.dispatch('reset');
