@@ -1,3 +1,4 @@
+import {mountFactory} from './ac60-factory-view.js';
 import {createAc60Mission} from './ac60-mission-engine.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
 import {createFpsControls} from './ac60-fps-controls.js';
@@ -46,6 +47,7 @@ function markup(){
     <div class="fp-titlecard" data-fps-title><div class="fp-titlecopy"><p class="fp-eyebrow"><i></i> Multitec AC60</p><h1>La palette<br><em>refuse d’entrer.</em></h1>
     <p>Jo t’attend au pupitre. Le convoyeur vient de s’arrêter.</p>
     <button class="fp-primary" type="button" data-fps-play>${icon('play')}<span>Jouer</span></button>
+    <button type="button" class="fp-secondary" data-fps-factory>Usine virtuelle</button>
     <a class="fp-return" href="#home">${icon('back')} Atelier TSMI</a></div></div>
     <div class="fp-hud" data-fps-hud hidden>
       <div class="fp-objective">${icon('target')}<div><small>Objectif</small><span data-fps-objective></span></div></div>
@@ -64,7 +66,7 @@ function markup(){
 }
 
 export function mountAc60Mission(host,options={}){
-  for(const name of ['schema-full.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css'])style(name);
+  for(const name of ['schema-full.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css'])style(name);
   host.innerHTML=markup();
   const root=host.firstElementChild,q=s=>root.querySelector(s),by=s=>q('[data-fps-'+s+']');
   const canvas=by('canvas'),hud=by('hud'),bubbleHost=by('bubbles');
@@ -318,6 +320,10 @@ export function mountAc60Mission(host,options={}){
     raf=requestAnimationFrame(render);
   }
   const click=(key,fn)=>on(by(key),'click',fn);
+  click('factory',()=>{
+    dispose();
+    restart=mountFactory(host,{profile:options.profile,leave(){restart?.();restart=mountAc60Mission(host,options);}});
+  });
   click('play',()=>{walk();helpTime=0;});click('resume',()=>walk());click('pause',pause);
   click('schema',()=>openPanel('classeur'));click('open-tools',()=>openPanel('outils'));click('tools',()=>openPanel('outils'));
   root.querySelectorAll('[data-fps-slot]').forEach(b=>on(b,'click',()=>controls.setTool(Number(b.dataset.fpsSlot))));

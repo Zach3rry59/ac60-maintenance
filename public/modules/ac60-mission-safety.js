@@ -48,18 +48,19 @@ function restored(saved){
     message:typeof saved.message==='string'?saved.message.slice(0,400):s.message};
 }
 
-export function createMissionSafety({simulation,saved,onChange=()=>{}}){
+export function createMissionSafety({simulation,saved,operator='Jo',scope='mission',onChange=()=>{}}){
   const state=restored(saved);
   Object.defineProperty(state,'blocked',{enumerable:true,get:()=>state.unsafeAttempts});
   let host=null,internal=false;
+  const formatStep=text=>text.replaceAll('Jo',operator).replace('le circuit de commande du convoyeur et la zone KM3',scope==='factory'?'le poste et les points de travail de l’ordre':'le circuit de commande du convoyeur et la zone KM3');
   function draw(){
     if(!host)return;
     const doc=host.ownerDocument,el=(tag,txt)=>{const n=doc.createElement(tag);n.textContent=txt;return n;};
-    const status=el('p',state.message);status.setAttribute('role','status');
+    const status=el('p',formatStep(state.message));status.setAttribute('role','status');
     let panel=host.querySelector('[data-mission-safety]');
     if(!panel){panel=doc.createElement('section');panel.dataset.missionSafety='';host.append(panel);}
     panel.replaceChildren(el('h3','Consignation du poste AC60'),status);
-    panel.append(el('p','Zone simulée du convoyeur et du contacteur KM3. Le sectionneur Q1 laisse son amont sous tension. La retenue des charges et la purge pneumatique ont leurs propres contrôles.'));
+    panel.append(el('p',(scope==='factory'?'Zone de travail de ce palettiseur.':'Zone simulée du convoyeur et du contacteur KM3.')+' Le sectionneur Q1 laisse son amont sous tension. La retenue des charges et la purge pneumatique ont leurs propres contrôles.'));
     if(state.stage==='isolated')panel.append(el('strong',state.repaired?'Réparation enregistrée. Préparer la remise en service.':'Le poste est disponible pour l’intervention dans l’armoire.'));
     const next=steps[state.next];
     if(next&&(state.stage!=='isolated'||state.repaired)){
@@ -71,7 +72,7 @@ export function createMissionSafety({simulation,saved,onChange=()=>{}}){
       const want=id==='lock-electric'?'Q1':'0V11';
       if(lock&&!state.inHand)targetBtn('Prendre le cadenas personnel · '+want,()=>{state.inHand=want;feedback(true,'Cadenas '+want+' en main. Pose-le sur l’œillet correspondant.');},'rack');
       const nearby=lock?['Œillet Q1','Œillet 0V11']:Array.from(new Set([targets[id],...(['begin','stop','secure-load'].includes(id)?['Ordre de travail','Arrêt du pupitre','Retenues de charge']:['Poignée Q1','Vanne 0V11','Unité de contrôle'])]));
-      panel.append(el('strong',caption));
+      panel.append(el('strong',formatStep(caption)));
       for(const location of nearby){
         const b=targetBtn(location,()=>{
           if(location!==targets[id])return feedback(false,'Ce geste concerne '+targets[id]+'.');
@@ -95,7 +96,7 @@ export function createMissionSafety({simulation,saved,onChange=()=>{}}){
     }
     if(state.next){
       const details=el('details',''),summary=el('summary','Opérations réalisées'),list=el('ol','');
-      steps.slice(0,state.next).forEach(([,s])=>list.append(el('li',s)));details.append(summary,list);panel.append(details);
+      steps.slice(0,state.next).forEach(([,s])=>list.append(el('li',formatStep(s))));details.append(summary,list);panel.append(details);
     }
   }
   function feedback(ok,message){
@@ -121,6 +122,13 @@ export function createMissionSafety({simulation,saved,onChange=()=>{}}){
   }
   function vatAtWork(){
     if(simulation.state.power||!state.electricLocked)return false;
+    if(scope==='factory'){
+      for(const pin of AC60DiagnosticModel.points.filter(p=>!p.upstream)){
+        const mode=pin.domain==='ac'?'VAC':'VDC', ref=pin.domain==='ac'?'Q1_N':'M0';
+        const reading=AC60DiagnosticModel.measure(simulation.state,mode,pin.id,ref);
+        if(reading.status!=='value'||reading.value!==0)return false;
+      }
+    }
     const poles=['KM1_L1','KM1_L2','KM1_L3','M3_U','M3_V','M3_W','KM1_N'];
     for(let i=0;i<poles.length;i++)for(const other of poles.slice(i+1)){
       const reading=AC60DiagnosticModel.measure(simulation.state,'VAC',poles[i],other);

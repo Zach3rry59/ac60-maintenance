@@ -6,7 +6,7 @@ export const JO={
 };
 const blockedLine='J’ai appuyé sur Amener. Elle est au courant, la palette ?';
 const successLine='Ah bah voilà. Elle attendait le technicien.';
-const c={ink:'293537',orange:'e6832b',gold:'ffd079',shell:'f3a347',stripes:'ffe09a',
+const standardColors={ink:'293537',orange:'e6832b',gold:'ffd079',shell:'f3a347',stripes:'ffe09a',
   teal:'326066',deep:'24494e',turquoise:'57908d',pants:'294752',seam:'446571',
   dark:'25343c',boot:'4a342d',rubber:'342d2a',sole:'906c4d',
   skin:'d99762',blush:'bc7653',hair:'55372c',brow:'4b352d',eye:'252b2b',white:'fff8dc'};
@@ -22,7 +22,8 @@ function smooth(a,b,v){const t=clamp((v-a)/(b-a));return t*t*(3-2*t);}
 const wrapped=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const rotation=(a,b,t)=>a+wrapped(b-a)*t;
 
-export function buildFpsJo({group,box,cyl,face}){
+export function buildFpsJo({group,box,cyl,face},uniform={}){
+  const c={...standardColors,...uniform};
   // Rounded profiles keep the silhouette crisp at a distance. Side normals
   // on the head and hat give continuous highlights, even on a phone.
   function profile(x,z,rings,col,segments=22,shine=.30){

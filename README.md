@@ -4,6 +4,10 @@
 
 Dans cette mission de maintenance industrielle, Jo t’accueille devant un dépileur de palettes. Tu peux examiner la machine, consulter les folios avec **C**, poser les pointes de mesure et intervenir après consignation. La main équipée, ouvre l’armoire avec **E**. Sélectionne un appareil sur le rail puis manipule ses vis, ses fils et son loquet. La progression reste dans le navigateur utilisé.
 
+## Usine virtuelle
+
+Depuis l’accueil du jeu, choisis **Usine virtuelle** puis un effectif de 1 à 10. Les palettiseurs tournent en parallèle. La tablette reçoit les nouveaux ordres de travail, les relances des opérateurs et les clôtures. Sélectionne une machine pour accéder à sa vue 3D, à son multimètre et à sa consignation. La simulation et les délais avancent quand l’usine est ouverte et visible.
+
 ## Proposer une amélioration
 
 1. Crée un fork de ce dépôt sur GitHub puis ouvre-le dans ton éditeur ou ton assistant IA.
