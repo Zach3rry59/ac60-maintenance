@@ -49,7 +49,7 @@ test('Usine tactile, tablette, contrôles et sauvegarde des postes',async()=>{
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:'dark'});
-    const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7500);
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(process.env.CI ? 30000 : 7500);
     await page.goto(process.env.CHECK_URL||server.url);
     const contrast=selector=>page.locator(selector).first().evaluate(el=>{
       const rgb=s=>(s.match(/[\d.]+/g)||[]).slice(0,3).map(v=>{

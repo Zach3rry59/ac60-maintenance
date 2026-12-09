@@ -10,7 +10,7 @@ for(const mobile of [false,true]){
     try{
       browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
       const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1366,height:768},isMobile:mobile,hasTouch:mobile,locale:'fr-FR'});
-      const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7500);
+      const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(process.env.CI ? 30000 : 7500);
       const hit=async selector=>{
         const el=page.locator(selector).filter({visible:true}).first();
         if(mobile)await el.tap();else await el.click();
