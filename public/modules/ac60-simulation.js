@@ -1,3 +1,4 @@
+import {protectQ2} from './ac60-q2.js';
 import {AC60DiagnosticModel} from './ac60-electrical.js';
 
 const wiringFaultIds = new Set(["feed-wire","eject-wire","up-wire","down-wire"]);
@@ -18,7 +19,7 @@ const phases = {
 
 function initialState() {
   return {
-    driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
+    q2:null, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
     conveyor: null, lift: null, dogs: null, extended: true, dogExtension: 1,
     height: 0, position: 0, stack: 2, carried: false, stockLift: 0,
     underSensor: false, exitSensor: false, cycleType: "unstack", stepMode: false,
@@ -60,6 +61,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
   const dogsSeated = () => near(state.dogExtension, 0) || near(state.dogExtension, 1);
 
   function settle() {
+    if(state.q2&&state.power)protectQ2(state.q2);
     state.controlPowered = electrical.controlPowered(state);
     state.safetyHealthy = electrical.safetyHealthy(state);
     state.drivePowered = electrical.drivePowered(state);
@@ -226,7 +228,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
   }
 
   function initialize(ids) {
-    Object.assign(state, initialState(), {driveSelector:state.driveSelector});
+    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2});
     heldBy.clear();
     unloading = false;
     needsReturn = false;
@@ -533,7 +535,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
   }
 
   function snapshot() {
-    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
+    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state,q2:state.q2?structuredClone(state.q2):null, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
       unloading, needsReturn, exercise, wiring:wiring && {...wiring, ids:wiring.ids.slice()}};
   }
 
@@ -557,6 +559,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
         (saved.wiring && (!Array.isArray(saved.wiring.ids) || !saved.wiring.ids.every(id => wiringFaultIds.has(id))||
           !validPatches(saved.wiring.patches??[])))) return false;
     for (const key of Object.keys(defaults)) state[key] = restored[key] ?? defaults[key];
+    if(state.q2)state.q2=structuredClone(state.q2);
     if (!['air','electric','hydraulic'].includes(state.driveSelector)) state.driveSelector='electric';
     state.faultIds = restored.faultIds.slice();
     state.faultId = state.faultIds[0] ?? null;

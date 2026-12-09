@@ -7,7 +7,7 @@ export function recordShift(shift,count){
   const rows=scores();if(rows.some(r=>r.id===shift.id))return;
   rows.push({id:shift.id,name:shift.name||'Technicien',points:shift.points,closed:shift.closed,seconds:Math.round(shift.seconds),
     mode:shift.mode,count,limit:shift.limit,date:new Date().toISOString()});
-  rows.sort((a,b)=>b.points-a.points||b.closed-a.closed||a.seconds-b.seconds);
+  rows.sort((a,b)=>b.points-a.points||b.closed-a.closed);
   localStorage.setItem(scoresKey,JSON.stringify(rows.slice(0,100)));
 }
 export function shiftSummary(data){

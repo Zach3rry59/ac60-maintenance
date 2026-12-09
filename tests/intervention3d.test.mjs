@@ -5,7 +5,7 @@ import {serve} from '../scripts/serve.mjs';
 import {createFactory,equipment} from '../public/modules/ac60-factory.js';
 test('Quart complet sur le matériel 3D, cadenas et score après passage par la porte',async()=>{
   const server=await serve('dist');
-  const index=equipment.findIndex(p=>p.id==='q2-fuse');
+  const index=equipment.findIndex(p=>p.id==='q4-fuse');
   const draws=[0,(index+.1)/equipment.length];
   const factory=createFactory({rng:()=>draws.shift()??0});factory.configure(1,{mode:'mission',limit:1,goal:1});
   factory.shift.name='Essai atelier';
@@ -24,7 +24,7 @@ test('Quart complet sur le matériel 3D, cadenas et score après passage par la 
     await touch('plate');await touch('stop');await touch('load',true);await touch('q1',true);
     await touch('rack',true);await touch('q1',true);await touch('valve',true);await touch('rack',true);
     await touch('valve',true);await touch('vent');await touch('gauge');await touch('plate',true);await touch('prover');
-    await touch('door');await touch('vat');await touch('prover');await touch('part/Q2');
+    await touch('door');await touch('vat');await touch('prover');await touch('part/Q4');
     for(const action of ['piece','piece','bin','spare','piece','piece'])await page.locator('[data-gesture="'+action+'"]').click();
     await act('close');await touch('door');await touch('valve',true);await touch('load',true);await touch('q1',true);await touch('q1');
     await touch('reset');await touch('test');await act('trial');

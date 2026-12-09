@@ -74,7 +74,7 @@ export function bindAc60CommandGestures(container,getSimulation,onChange=()=>{},
 const probes = new Map(Object.entries({
   'Q1:N amont':'SRC_N','Q1:N aval':'Q1_N','Q1:L1':'SRC_L1','Q1:L2':'SRC_L2','Q1:L3':'SRC_L3',
   'Q1:T1':'Q1_L1','Q1:T2':'Q1_L2','Q1:T3':'Q1_L3','Q2:3':'Q2_IN','Q2:4':'Q2_OUT',
-  'Q2:1':'Q1_L2','U1:~ gauche':'U1_AC2','U1:~ droite':'Q2_OUT','U1:+':'DC_PLUS','U1:-':'DC_ZERO',
+  'Q2:2':'Q2_P2','Q2:1':'Q2_P1','U1:~ gauche':'U1_AC2','U1:~ droite':'U1_AC1','U1:+':'DC_PLUS','U1:-':'DC_ZERO',
   'XR2:111':'DC_PLUS','XR2:112':'DC_ZERO','Q4:3':'Q4_IN','Q4:4':'Q4_OUT',
   'U3:N':'DRIVE_N','U3:L1':'DRIVE_L','U3:LI1':'LI1','U3:LI2':'LI2','U3:COM':'LI_COM',
   'KA1:A1+':'SAFE_PLUS','KA1:A2-':'SAFE_0','KA1:14':'KA1_14','KA1:24':'KM1_A1','KA1:IN1':'KA1_IN1',
@@ -129,7 +129,7 @@ export function ac60Observation(id,state,page,pin=''){
     return ({air:'II · pneumatique',hydraulic:'I · hydraulique',electric:'0 · électrique'})[state.driveSelector]||'0 · électrique';
   }
   if(id==='Q1')return yes(on,'Fermé','Ouvert');
-  const faults=new Set(state.faultIds||[]),control=on&&!faults.has('q2-fuse');
+  const faults=new Set(state.faultIds||[]),control=AC60DiagnosticModel.controlPowered(state);
   if(id==='S5')return yes(state.heldControls?.includes('reset'),'Fermé','Ouvert');
   if(id==='H1')return yes(control,'Allumé','Éteint');
   if(id==='H2')return yes(control&&!armed,'Allumé','Éteint');
@@ -151,6 +151,12 @@ export function ac60Observation(id,state,page,pin=''){
     const actuated=id==='S9'?state.height>=.999:id==='S11'?state.height<=.001:Math.abs(state.height-.5)<.004;
     if(pin.includes('→'))return yes(pin.startsWith('21')?!actuated&&!faults.has((id==='S9'?'up':'down')+'-limit'):actuated,'Fermé','Ouvert');
     return yes(actuated,'Actionné','Libre');
+  }
+  if(id==='Q2'&&state.q2){
+    const q=state.q2,i=pin.startsWith('3')?1:0;
+    if(!q.mounted)return 'Rail libre';
+    if(!pin.includes('→'))return q.closed?'Tiroir fermé':'Tiroir ouvert';
+    return yes(q.closed&&q.fuses[i]&&!q.blown[i],'Passant','Ouvert');
   }
   if((id==='Q2'||id==='Q4')&&pin.includes('→'))return yes(faults.has(id.toLowerCase()+'-fuse')&&pin.startsWith('3'),'Fusible coupé','Passant');
   if(id==='YV0'||id==='YV1')return yes(state.dogs===(id==='YV0'?'extend':'retract'),'Commandé','Au repos');

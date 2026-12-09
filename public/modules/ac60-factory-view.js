@@ -1,3 +1,5 @@
+import {mountAc60NativeSheet} from './ac60-native-sheet.js';
+import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
 import {createFactory,equipment,machineName,operatorLocation,reply,pinName} from './ac60-factory.js';
 import {createHall,bay,serviceObjects} from './ac60-hall.js';
 import {factoryKey,readJson,scores,recordShift,shiftSummary,publishSummary} from './ac60-shift.js';
@@ -27,10 +29,19 @@ const duration=sec=>Math.floor(sec/60)+' min '+String(Math.floor(sec)%60).padSta
 const gestures=['screwA','leadA','screwB','leadB','piece','bin','spare','piece','leadA','screwA','leadB','screwB'];
 const instructions=['Desserrer la vis amont','Débrancher le conducteur amont','Desserrer la vis aval','Débrancher le conducteur aval','Déclipser la pièce','Déposer la pièce dans le bac','Choisir la rechange compatible','Monter la pièce','Rebrancher le conducteur amont','Resserrer la vis amont','Rebrancher le conducteur aval','Resserrer la vis aval'];
 export function mountFactory(host,options={}){
-  const key=factoryKey(options.profile),saved=readJson(key,null);
+  const replay=new URLSearchParams(location.search).get('parcours')==='distribution';
+  const key=factoryKey(options.profile)+(replay?':distribution':''),saved=readJson(key,null);
   let factory=createFactory({saved}),session=saved?.player||{},hall=null,panel='',page=2,part=null,selected=1;
   let reader=null,raf=0,last=0,painted=0,hudAt=0,saveAt=0,notifyAt=0,eventSeq=0,mode='setup',dead=false;
-  let tabletApp='',hardwareClose=null;
+  const archiveKey=key+':archives';
+  let bookMode='pdf',focusId='',focusPin='',focusWire='',lastReport='';
+  let tabletApp='',hardwareClose=null,audio=null;
+  function chime(hz){
+    if(!audio||audio.state!=='running')return;
+    const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+    tone.frequency.value=hz;gain.gain.setValueAtTime(.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+.14);
+    tone.connect(gain);gain.connect(audio.destination);tone.start();tone.stop(now+.15);
+  }
   let reportQueue=Promise.resolve(),reportState='',result='',probe='red',range='VDC',red='',black='';
   const q=s=>host.querySelector(s),machine=()=>factory.machines[selected-1],s=()=>factory.shift;
   const controller=new AbortController(),on=(el,k,fn)=>el.addEventListener(k,fn,{signal:controller.signal});
@@ -39,8 +50,14 @@ export function mountFactory(host,options={}){
   function say(msg){toast.textContent=msg;toast.hidden=false;notifyAt=performance.now()+5200;}
   function persist(journal=false){
     if(!factory.count)return;
-    const snap={...factory.snapshot(),player:{pose:hall?{...hall.pose}:session.pose,selected,page,red,black,range}};
+    const snap={...factory.snapshot(),player:{pose:hall?{...hall.pose}:session.pose,selected,page,red,black,range,bookMode,focusId,focusPin,focusWire}};
     localStorage.setItem(key,JSON.stringify(snap));
+    const reports=s().reports||[],latest=reports.at(-1),stamp=s().id+'-'+reports.length;
+    if(latest&&lastReport!==stamp){
+      const archive=readJson(archiveKey,[]);
+      for(const report of reports)if(!archive.some(r=>r.shift===s().id&&r.id===report.id))archive.push({...report,shift:s().id});
+      localStorage.setItem(archiveKey,JSON.stringify(archive));lastReport=stamp;
+    }
     if(journal){
       const summary=shiftSummary(snap);
       if(summary!==reportState){reportState=summary;reportQueue=reportQueue.then(()=>publishSummary(snap,options)).catch(()=>{reportState='';if(!dead)say('Progression enregistrée sur ce navigateur. Journal de l’atelier indisponible.');});}
@@ -53,18 +70,19 @@ export function mountFactory(host,options={}){
     main.innerHTML='<form class="v2-menu"><small>ATELIER DE PALETTISATION</small><h2>Prise de poste</h2>'+
       (active?'<p>'+esc(shiftSummary(factory.snapshot()))+'</p><button class="v2-primary">Reprendre le quart</button>':
       '<label>Prénom ou pseudo<input name="name" maxlength="24" autocomplete="off"></label><label>Palettiseurs AC60 · KE50<select name="count">'+numbers(10)+'</select></label>'+
-      '<label>Quart<select name="mode">'+option('mission','Mission à terminer')+option('endless','Endless · service continu')+'</select></label>'+
+      '<label>Intervention<select name="scenario">'+option('random','Pannes aléatoires')+option('q2','Distribution 400 V / 24 V · montage libre')+'</select></label><label>Quart<select name="mode">'+option('mission','Mission à terminer')+option('endless','Endless · service continu')+'</select></label>'+
       '<label>Maximum de pannes simultanées<select name="limit">'+numbers(10)+'</select></label><label data-goal>Ordres à valider<select name="goal">'+numbers(20)+'</select></label>'+
       '<small>Élévateur électrique KE50 · taquets pneumatiques</small><p>La première panne arrive à la prise de poste. D’autres peuvent suivre pendant le dépannage.</p><button class="v2-primary">Démarrer la production</button>')+'</form>';
     const form=q('form');if(!active){
       form.elements.name.value=options.pseudo||s().name||'';form.elements.count.value=factory.count||3;form.elements.limit.value=s().limit;form.elements.goal.value=s().goal;form.elements.mode.value=s().mode;
+      if(replay){form.elements.scenario.value='q2';form.elements.count.value='1';form.elements.goal.value='1';form.elements.limit.value='1';}
       const goal=()=>q('[data-goal]').hidden=form.elements.mode.value==='endless';form.elements.mode.onchange=goal;goal();
     }
     form.onsubmit=e=>{e.preventDefault();if(!active){
       const data=new FormData(form);factory.destroy();factory=createFactory();session={};selected=1;red=black='';page=2;
-      factory.configure(+data.get('count'),{mode:data.get('mode'),limit:+data.get('limit'),goal:+data.get('goal')});selected=factory.machines.find(m=>m.order)?.id||1;s().name=String(data.get('name')||'Technicien').trim().slice(0,24)||'Technicien';
+      factory.configure(+data.get('count'),{scenario:data.get('scenario'),mode:data.get('mode'),limit:+data.get('limit'),goal:+data.get('goal')});selected=factory.machines.find(m=>m.order)?.id||1;s().name=String(data.get('name')||'Technicien').trim().slice(0,24)||'Technicien';
     }else{
-      selected=Math.min(factory.count,session.selected||1);page=session.page||2;red=session.red||'';black=session.black||'';range=session.range||'VDC';
+      selected=Math.min(factory.count,session.selected||1);page=session.page||2;red=session.red||'';black=session.black||'';range=session.range||'VDC';focusId=session.focusId||'';focusPin=session.focusPin||'';focusWire=session.focusWire||'';bookMode=session.bookMode||'pdf';
     }enter();persist(true);};
   }
   function enter(){
@@ -90,6 +108,7 @@ export function mountFactory(host,options={}){
     el.innerHTML='<header><h2>'+esc(title)+'</h2>'+button('close','Fermer')+'</header><div class="v2-panelbody">'+body+'</div>';
   }
   function nextPoint(m){
+    if(m?.order?.retry)return ['plate','Reprendre le diagnostic ou consigner à nouveau'];
     if(!m?.order)return ['door','Examiner le poste'];
     const state=m.safety.state,next=phases[state.next];
     if(next?.[1]?.startsWith('lock-')&&!state.inHand)return ['rack','Prendre un cadenas au râtelier'];
@@ -97,6 +116,9 @@ export function mountFactory(host,options={}){
     if(state.stage==='isolated'&&!state.repaired)return m.door?['cabinet','Examiner les composants et les conducteurs']:['door','Ouvrir l’armoire'];
     if(next)return [next[0],serviceObjects[next[0]][3]];
     return ['test','Essai au pupitre'];
+  }
+  function reportsHtml(){
+    return readJson(archiveKey,[]).slice().reverse().map(r=>'<details class="v2-report"><summary>'+esc(r.id+' · '+r.machine+' · '+(r.partial?'quart interrompu':r.points+' pts')+' · '+(r.assisted?'avec aide':'en autonomie'))+'</summary><p>'+esc(duration(r.seconds)+' d’arrêt · '+r.lost+' palettes estimées à 30 s/palette')+'</p><p>'+esc(Object.entries(r.marks).map(([k,v])=>k+' '+v).join(' · '))+'</p><p>'+esc(r.observations)+'</p>'+r.history.map(e=>'<p>'+esc(duration(e.time)+' · '+e.kind+' · '+e.text)+'</p>').join('')+'</details>').join('');
   }
   function tickets(app=tabletApp){
     tabletApp=app;
@@ -122,13 +144,18 @@ export function mountFactory(host,options={}){
       get('.fps-tablet-app h3').textContent=tabletApps.find(a=>a[0]===app)[1];
       const pageEl=get('.fps-tablet-page');
       if(app==='ordre')pageEl.innerHTML=rows||'<p>Aucun ordre ouvert.</p>';
-      if(app==='gmao')pageEl.innerHTML=factory.events.slice(-20).reverse().map(e=>'<p><b>'+machineName(e.machine)+'</b> · '+esc(e.text)+'</p>').join('');
+      if(app==='gmao')pageEl.innerHTML=reportsHtml()+factory.events.slice(-20).reverse().map(e=>'<p><b>'+machineName(e.machine)+'</b> · '+esc(e.text)+'</p>').join('');
       if(app==='carnet'){
-        pageEl.innerHTML='<label>'+machineName(selected)+' · observations du quart<textarea maxlength="1500" rows="3"></textarea></label>'+ (m.order?.measurements||[]).map(r=>'<p>'+esc(pinName(r.a)+' / '+pinName(r.b)+' · '+valueLabel(r.result))+'</p>').join('');
-        const note=pageEl.querySelector('textarea');note.value=s().notes?.[selected]||'';note.oninput=()=>{(s().notes??={})[selected]=note.value;persist();};
+        pageEl.innerHTML='<label>'+machineName(selected)+' · observations de l’intervention<textarea maxlength="1500" rows="3"></textarea></label>'+ (m.order?.measurements||[]).map(r=>'<p>'+esc(pinName(r.a)+' / '+pinName(r.b)+' · '+valueLabel(r.result))+'</p>').join('');
+        const note=pageEl.querySelector('textarea');note.value=m.order?(m.order.observations||''):(s().notes?.[selected]||'');note.oninput=()=>{(s().notes??={})[selected]=note.value;if(m.order){m.order.observations=note.value;if(!m.order.history?.some(e=>e.kind==='montage'))m.order.diagnosticWritten=!!note.value.trim();}persist();};
       }
       if(app==='ressources')pageEl.innerHTML=button('book','Ouvrir le classeur constructeur')+button('meter','Multimètre du poste');
       if(app==='reglages')pageEl.textContent=(s().mode==='endless'?'Service continu':'Mission')+' · '+factory.count+' machines · '+s().limit+' pannes simultanées maximum · '+s().points+' points.';
+    }
+    if(app==='reglages'&&window.AudioContext){
+      const b=document.createElement('button');b.type='button';b.textContent=audio?'Couper le signal de la tablette':'Activer le signal de la tablette';
+      b.onclick=async()=>{if(audio){await audio.close();audio=null;}else{audio=new AudioContext();await audio.resume();chime(540);}tickets(app);};
+      get('.fps-tablet-page').append(document.createElement('br'),b);
     }
     get('.fps-tablet-back').onclick=get('.fps-tablet-home-key').onclick=()=>tickets('');
     factory.read();
@@ -145,7 +172,7 @@ export function mountFactory(host,options={}){
   function end(){
     if(!factory.finish())return;persist(true);recordShift(s(),factory.count);stopWorld();mode='summary';panel='';
     const verdict=s().mode==='endless'?'Fin du service continu':s().closed>=s().goal?'Mission accomplie':'Mission interrompue';
-    main.innerHTML='<section class="v2-menu"><small>'+verdict+'</small><h2>'+s().points+' points</h2><p>'+esc(shiftSummary(factory.snapshot()))+' · '+duration(s().seconds)+'</p><h3>Classement sur ce navigateur</h3>'+ranking()+button('setup','Préparer un nouveau quart')+button('home','Retour à l’atelier')+'</section>';
+    main.innerHTML='<section class="v2-menu"><small>'+verdict+'</small><h2>'+s().points+' points</h2><p>'+esc(shiftSummary(factory.snapshot()))+' · '+duration(s().seconds)+'</p><h3>Classement sur ce navigateur</h3>'+ranking()+reportsHtml()+button('setup','Préparer un nouveau quart')+button('home','Retour à l’atelier')+'</section>';
   }
   function meterBar(){
     const pins=option('','Choisir une borne')+circuit.points.map(p=>option(p.id,p.label)).join('');
@@ -153,8 +180,26 @@ export function mountFactory(host,options={}){
   }
   function linkMeter(){q('[data-range]').value=range;q('[data-red]').value=red;q('[data-black]').value=black;}
   function book(){
-    drawer('book','Classeur constructeur · '+machineName(selected),'<div class="v2-bookbar"><label>Folio<select data-page>'+Array.from({length:17},(_,i)=>option(i+1,sheetName(i+1))).join('')+'</select></label><label>Outil<select data-probe>'+option('','Lecture')+option('act','Manœuvrer les organes')+option('red','Pointe rouge')+option('black','Pointe noire')+option('potential','Aide · bornes sous tension')+'</select></label><a href="'+dossier+'" target="_blank" rel="noopener">PDF</a></div><div data-paper></div>'+meterBar());
-    q('[data-page]').value=page;q('[data-probe]').value=probe;linkMeter();
+    drawer('book','Classeur constructeur · '+machineName(selected),'<div class="v2-bookbar"><label>Document<select data-bookmode>'+option('pdf','PDF constructeur')+option('native','Installation · schéma interactif')+'</select></label><label>Folio<select data-page>'+Array.from({length:17},(_,i)=>option(i+1,sheetName(i+1))).join('')+'</select></label><label>Outil<select data-probe>'+option('','Lecture')+option('act','Manœuvrer les organes')+option('red','Pointe rouge')+option('black','Pointe noire')+option('potential','Aide · bornes sous tension')+'</select></label><a href="'+dossier+'" target="_blank" rel="noopener">PDF</a><a href="'+new URL('../registre-ac60.html',import.meta.url)+'" target="_blank" rel="noopener">Registre des appareils</a></div><div data-paper></div>'+meterBar());
+    q('[data-page]').value=page;q('[data-probe]').value=probe;q('[data-bookmode]').value=bookMode;linkMeter();
+    if(bookMode==='native'&&page!==1&&page!==15){
+      const area=q('[data-paper]'),m=machine();
+      const jump=document.createElement('button');jump.type='button';jump.dataset.locate='';
+      function locate(id,pin=''){focusId=id;focusPin=pin;jump.hidden=!device(id)&&!/^([QI])0\./.test(id);jump.textContent='Voir '+id+' dans le poste';}
+      jump.onclick=()=>{let id=focusId,term=focusPin;if(/^[IQ]0\./.test(id)){term=id;id=id[0]==='I'?'MOD1':'MOD3';}
+        if(!reachable()){say('Rejoins '+machineName(selected)+' pour examiner le matériel.');return;}
+        if(device(id).section==='cabinet'&&!m.door){say('Ouvre la porte de l’armoire pour examiner '+id+'.');return;}hardware(m,device(id).section,id,term);};
+      locate(focusId,focusPin);area.before(jump);
+      reader=mountAc60NativeSheet(area,{id:'ac60:'+page,sourceId:page},{getAc60State:()=>m.sim.state,partId:focusId,ac60Focus:{pin:focusPin,wire:focusWire},getAc60:()=>m.sim,ac60CanAct:()=>probe==='act'&&reachable(),
+        ac60PinStyle:term=>{const node=ac60ProbeForTerminal(page,term);return node?{red:node===red,black:node===black,live:probe==='potential'&&Math.abs(circuit.potential(m.sim.state,node))>1}:null;},
+        onAc60Wire:(number,here)=>{focusWire=number;if(here)locate(here.part,here.pin);},
+        onSelectPart:(id,pin)=>{focusWire='';locate(id,pin);},ac60Probing:()=>['red','black'].includes(probe),onAc60Pin:term=>{
+          if(!reachable())return say('Rejoins le poste pour poser les pointes.');
+          const node=ac60ProbeForTerminal(page,term);if(!node)return say('Point hors du modèle de mesure.');
+          if(probe==='red')red=node;else black=node;linkMeter();persist();
+        }});
+      return;
+    }
     reader=showOriginal(q('[data-paper]'),page,{tool:()=>probe,selection:()=>({red,black}),readState:()=>machine().sim.state,command(action){
       if(!reachable())return say('Rejoins '+machineName(selected)+' pour manœuvrer ce poste.');
       const m=machine(),ok=m.sim.dispatch(action);
@@ -176,9 +221,13 @@ export function mountFactory(host,options={}){
     const bar=document.createElement('nav');bar.className='hw-zone';bar.setAttribute('aria-label','Sous-ensembles du poste');
     for(const [key,title] of Object.entries(sections)){const b=document.createElement('button');b.type='button';b.dataset.zone=key;b.disabled=key==='cabinet'&&!m.door;b.textContent=title;b.setAttribute('aria-pressed',String(key===zone));bar.append(b);}
     q('.v2-panelbody').prepend(bar);
+    if(initial){focusId=initial;focusPin=initialPin||'';}
     hardwareClose=showHardware(q('[data-hardware]'),zone,m,{initial,initialPin,
       follow(id,pin){const dest=device(id);hardware(m,dest.section,id,dest.pins.some(p=>p.name===pin)?pin:'');},
-      showFolio(n){page=n;book();},repairs:id=>m.order?hall.devices(aliases[id]||id):[],
+      remember(id,pin){focusId=id;focusPin=pin;},
+      workQ2(op,arg,tool,spare){const msg=factory.physical(m,op,arg,tool,spare);persist();return msg;},
+      releaseQ2(){const msg=factory.finishWork(m);persist();return msg;},
+      showFolio(n,id,pin){page=n;focusId=id;focusPin=pin;focusWire='';book();},repairs:id=>m.order&&!(m.sim.state.q2&&id==='Q2')?hall.devices(aliases[id]||id):[],
       repair:id=>inspect(m,id),changeMode(mode){
         if(!m.sim.dispatch('s8-'+mode))say('Le sélecteur est verrouillé pendant cette intervention.');
         else {if(m.order?.testing&&mode!=='electric')m.order.testing=false;say(m.sim.state.phaseLabel);persist();}
@@ -197,6 +246,7 @@ export function mountFactory(host,options={}){
     });
   }
   function equipmentPanel(m,key){
+    if(key==='Q2'&&m.sim.state.q2)return hardware(m,'cabinet','Q2');
     const choices=hall.devices(key);if(!choices.length)return;
     if(choices.length===1)return inspect(m,choices[0].id);
     drawer('device',key+' · '+machineName(m.id),choices.map(p=>'<button data-inspect="'+p.id+'">'+p.name+'</button>').join(''),{inspect:true});
@@ -221,11 +271,13 @@ export function mountFactory(host,options={}){
     if(t.key==='exit'){leaveShift();return;}
     const m=t.m,key=t.key;if(selected!==m.id){result='';}selected=m.id;
     if(['cabinet','air','field','s8'].includes(key)){hardware(m,key==='s8'?'pulpit':key,key==='s8'?'S8':null);return;}
+    if(key==='operator'&&m.order?.reaction){say(m.operator+' — '+m.order.reaction);return;}
     if(key==='operator'){say(m.operator+' — '+(m.order&&!m.order.remarks&&!m.order.testing?m.order.symptom+' '+reply(m,'symptom'):reply(m,!m.order?'normal':m.order.testing?'test':m.coffee?'coffee':'wait')));return;}
+    if(key==='plate'&&m.order?.retry)factory.retry(m);
     const state=m.safety.state,next=phases[state.next],lock=next?.[1]==='lock-electric'?'Q1':next?.[1]==='lock-air'?'0V11':'';
     if(key==='door'){
       m.door=!m.door;
-      if(!m.door&&next?.[1]==='clear'&&state.repaired)say(m.safety.act('clear').message);
+      if(!m.door&&next?.[1]==='clear'&&state.repaired)say(factory.stage(m,'clear').message);
       else say(machineName(m.id)+(m.door?' · Armoire ouverte · touche Platine 3D pour examiner les rails.':' · Armoire refermée'));persist();if(m.door&&state.stage==='service')hardware(m,'cabinet');return;
     }
     if(key.startsWith('part/')){equipmentPanel(m,key.slice(5));return;}
@@ -238,12 +290,14 @@ export function mountFactory(host,options={}){
     }
     if(next?.[0]===key){
       if(lock&&state.inHand!==lock){say('Prends le cadenas sur le râtelier.');return;}
-      const r=m.safety.act(next[1]);if(r.ok&&lock)state.inHand='';say(r.message);persist();return;
+      const r=factory.stage(m,next[1]);if(r.ok&&lock)state.inHand='';say(r.message);persist();return;
     }
     const label=next&&serviceObjects[next[0]]?.[3];
     say(state.stage==='isolated'&&!state.repaired?'Poste consigné. Inspecte les composants de l’ordre.':label?'Prochain point de travail · '+label:'Poste disponible pour l’essai.');
   }
   on(host,'click',e=>{
+    const ref=e.target.closest('.acn-folio a[href^="#electric?"]');
+    if(ref){e.preventDefault();const p=new URLSearchParams(ref.hash.split('?')[1]);page=Number(p.get('schema')?.split(':')[1])||page;focusId=p.get('repere')||'';focusPin=p.get('borne')||'';focusWire=p.get('fil')||'';book();return;}
     const route=e.target.closest('[data-guide]');if(route){selected=+route.dataset.guide;result='';closePanel();hall.guide(selected);return;}
     const zone=e.target.closest('[data-zone]');if(zone){hardware(machine(),zone.dataset.zone);return;}
     const chosen=e.target.closest('[data-inspect]');if(chosen){inspect(machine(),chosen.dataset.inspect);return;}
@@ -274,7 +328,8 @@ export function mountFactory(host,options={}){
   });
   on(host,'change',e=>{
     const node=e.target;if(node.matches('[data-page]')){page=+node.value;book();}
-    if(node.matches('[data-probe]')){probe=node.value;reader?.refreshProbes();}
+    if(node.matches('[data-bookmode]')){bookMode=node.value;if(bookMode==='native')probe='';book();}
+    if(node.matches('[data-probe]')){probe=node.value;if(probe==='potential')factory.record(machine(),'aide','Affichage des potentiels du circuit.');reader?.refreshProbes();}
     if(node.matches('[data-red],[data-black],[data-range]')){red=q('[data-red]').value;black=q('[data-black]').value;range=q('[data-range]').value;result='';q('[data-reading]').textContent='—';reader?.refreshProbes();}
   });
   on(window,'keydown',e=>{if(mode!=='hall'||e.target.matches('input,select,textarea'))return;
@@ -286,9 +341,12 @@ export function mountFactory(host,options={}){
     const dt=last?Math.min(10,(now-last)/1000):0;last=now;
     if(mode==='hall'&&!document.hidden){
       for(let remaining=dt;remaining>0;remaining-=.1)factory.advance(Math.min(.1,remaining));
-      const paint=panel!=='hardware'&&now-painted>=(!panel||panel==='repair'?15.5:170);hall.tick(dt,s().seconds,paint);if(paint)painted=now;
+      const paint=now-painted>=(!panel||panel==='repair'?15.5:170);hall.tick(dt,s().seconds,paint);if(paint)painted=now;
       const event=factory.events.at(-1);
-      if(event&&event.seq!==eventSeq){eventSeq=event.seq;say(machineName(event.machine)+' · '+event.text);if(panel==='orders'&&tabletApp!=='carnet')tickets();persist(true);}
+      if(event&&event.seq!==eventSeq){
+        eventSeq=event.seq;if(['ot','incident','protection','clôture','essai'].includes(event.kind))chime(event.kind==='clôture'?740:460);
+        say(machineName(event.machine)+' · '+event.text);if(panel==='orders'&&tabletApp!=='carnet')tickets(tabletApp);persist(true);
+      }
       if(now-hudAt>280){hud();if(panel==='book'&&probe==='potential')reader?.refreshProbes();hudAt=now;}
       if(now-saveAt>3500){persist();saveAt=now;}
     }
@@ -297,5 +355,5 @@ export function mountFactory(host,options={}){
   }
   if(s().finished)recordShift(s(),factory.count);
   setup();raf=requestAnimationFrame(tick);
-  return ()=>{dead=true;cancelAnimationFrame(raf);persist(true);controller.abort();stopWorld();factory.destroy();host.replaceChildren();};
+  return ()=>{dead=true;audio?.close();cancelAnimationFrame(raf);persist(true);controller.abort();stopWorld();factory.destroy();host.replaceChildren();};
 }

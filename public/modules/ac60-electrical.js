@@ -1,3 +1,4 @@
+import {leads,q2Nodes,poles,otherEnd,suppliesU1} from './ac60-q2.js';
 // AC60 / KE50. Test points follow the original 1200 × 849 folios.
 // The AC sources and isolated 24 V control source are ideal. Resistances
 // are teaching values. The ohmmeter uses a low test voltage for the coils.
@@ -40,9 +41,12 @@ phases.forEach((phase,i)=>{
   point('Q1_'+phase,'Q1 · '+phase+' en aval',2,phaseX[i],170,'Q1_'+phase,'ac');
   point('KM1_'+phase,'XR0 · '+phase+' en aval de KM1',2,phaseX[i],455,'KM1_'+phase,'ac');
 });
-point('Q2_IN','Q2 · entrée du fusible 3–4',2,554.5,283,'Q1_L1','ac');
+point('Q2_IN','Q2 · entrée du fusible 3–4',2,554.5,283,'Q2_IN','ac');
 point('Q2_OUT','Q2 · sortie du fusible 3–4',2,554.5,329,'Q2_OUT','ac');
-point('U1_AC2','U1 · deuxième borne 400 V',2,526.8,372,'Q1_L2','ac');
+point('U1_AC2','U1 · deuxième borne 400 V',2,526.8,372,'U1_AC2','ac');
+point('Q2_P1','Q2 · borne 1',2,526.8,283,'Q2_P1','ac');
+point('Q2_P2','Q2 · borne 2',2,526.8,329,'Q2_P2','ac');
+point('U1_AC1','U1 · entrée droite',2,554.5,372,'U1_AC1','ac');
 point('DC_PLUS','XR2 · 111 (+24 V)',2,554.5,482);
 point('DC_ZERO','XR2 · 112 (0 V)',2,526.8,482,'M0');
 point('Q4_IN','Q4 · entrée du fusible 3–4',3,139.2,153,'KM1_L2','ac');
@@ -121,7 +125,7 @@ const byId=new Map(faults.map(f=>[f.id,f]));
 const pins=new Map(points.map(p=>[p.id,p]));
 function ids(s) { return s.faultIds ?? (s.faultId ? [s.faultId] : []); }
 function hasFault(s,id) { return ids(s).includes(id); }
-const controlPowered=s=>!!s.power && !hasFault(s,'q2-fuse');
+const controlPowered=s=>!!s.power && (s.q2?suppliesU1(s.q2):!hasFault(s,'q2-fuse'));
 const safetyHealthy=s=>!s.estop && !s.openGuards?.length && !hasFault(s,'s4-contact') && !hasFault(s,'s6-contact') && !hasFault(s,'s7-contact');
 const busLive=s=>controlPowered(s) && safetyHealthy(s) && !!s.armed;
 const drivePowered=s=>busLive(s) && !hasFault(s,'q4-fuse');
@@ -149,11 +153,19 @@ function build(s) {
     if(s.power) join('SRC_'+ph,'Q1_'+ph);
     if(bus) join('Q1_'+ph,'KM1_'+ph);
   }
-  if (!hasFault(s,'q2-fuse')) join('Q1_L1','Q2_OUT');
+  if(s.q2){
+    for(const lead of leads){
+      const pin=s.q2.positions[lead.id];if(pin&&s.q2.tight[pin])join(lead.node,q2Nodes[pin]);
+    }
+    for(const [a,b] of poles)if(otherEnd(s.q2,a)===b)join(q2Nodes[a],q2Nodes[b]);
+  }else{
+    join('Q1_L1','Q2_IN');join('Q1_L2','Q2_P1');join('Q2_P1','Q2_P2');join('Q2_P2','U1_AC2');join('Q2_OUT','U1_AC1');
+    if(!hasFault(s,'q2-fuse'))join('Q2_IN','Q2_OUT');
+  }
   if (!hasFault(s,'q4-fuse')) join('KM1_L2','Q4_OUT');
   // Equivalent AC input impedances establish the line-side potential on
   // either side of an open fuse; they do not simulate electronic converters.
-  resistor('Q2_OUT','Q1_L2',4800);
+  resistor('U1_AC1','U1_AC2',4800);
   resistor('Q4_OUT','KM1_N',2300);
   ['U','V','W'].forEach((p,i)=>{
     resistor('M3_'+p,'M3_STAR',12);
@@ -268,7 +280,7 @@ function build(s) {
 }
 let lastKey='',lastTable;
 function network(s) {
-  const key=[s.driveSelector,s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
+  const key=[s.q2?JSON.stringify([s.q2.positions,s.q2.tight,s.q2.blown,s.q2.fuses,s.q2.closed,s.q2.mounted]):'',s.driveSelector,s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
     s.height<.001,s.height<=.001,s.height>=.999,Math.abs(s.height-.5)<.004,s.dogExtension>=.999,s.dogExtension<=.001,s.underSensor,s.exitSensor].join('|');
   if(key!==lastKey || !lastTable) {lastTable=build(s); lastKey=key;}
   return lastTable;

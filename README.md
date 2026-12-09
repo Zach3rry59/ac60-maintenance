@@ -4,6 +4,14 @@
 
 Dans cette mission de maintenance industrielle, Jo t’accueille devant un dépileur de palettes. Tu peux examiner la machine, consulter les folios avec **C**, poser les pointes de mesure et intervenir après consignation. La main équipée, ouvre l’armoire avec **E**. Sélectionne un appareil sur le rail puis manipule ses vis, ses fils et son loquet. La progression reste dans le navigateur utilisé.
 
+## Parcours de distribution Q2
+
+[Rejouer le parcours](https://zach3rry59.github.io/ac60-maintenance/?parcours=distribution) · [Vidéo et mesures de fluidité](https://zach3rry59.github.io/ac60-maintenance/demonstration.html) · [Registre du matériel](https://zach3rry59.github.io/ac60-maintenance/registre-ac60.html)
+
+Sur le folio électrique 1/13, compare le dossier constructeur et le câblage de la machine. Travaille sur Q2 avec la main, la pince et le tournevis. Les deux cartouches, le clip du support et les fils 106, 107, 119 et 120 ont un état sauvegardé. Une erreur peut couper l’alimentation U1 ou faire fondre une cartouche à l’essai. Le bilan enregistre les mesures, gestes, écarts et essais dans la GMAO de la tablette. La durée d’arrêt et la perte de production estimée sont comptées à part. Le lien du parcours utilise une sauvegarde locale dédiée et permet de reprendre son quart.
+
+Pour rejouer les contrôles d’interface après le build, lance `node scripts/verify-distribution.mjs`. L’option `--record` enregistre le parcours continu. Pour reproduire les mesures de rendu, lance `node scripts/benchmark-factory.mjs`. Les résultats bruts sont écrits dans `artifacts/fluidite.json`.
+
 ## Usine virtuelle
 
 Depuis **Usine virtuelle**, choisis ton pseudo, 1 à 10 palettiseurs et un plafond de 1 à 10 défauts. En **Mission**, choisis le nombre d’ordres à valider. En **Endless**, le service continue jusqu’à ta sortie. Un défaut arrive au départ, puis un autre peut se déclarer après 28 à 46 secondes de jeu. Les postes déjà consignés sont protégés des nouveaux incidents.

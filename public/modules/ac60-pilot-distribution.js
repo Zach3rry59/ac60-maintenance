@@ -1,3 +1,4 @@
+import {otherEnd} from './ac60-q2.js';
 // SCAC6000001G, PDF p. 2, folio électrique imprimé 1/13.
 // Les coordonnées placent les symboles ; les conducteurs et leurs extrémités
 // viennent des mêmes lignes du folio que la table et l'inspecteur.
@@ -49,11 +50,25 @@ function switchPole(id,x,y,top,bottom,closed,simple,kind='contact'){
 
 export function drawAc60Distribution(edges,endId,simple,state){
   const index=new Map(edges.map(s=>[endId(s.a,true)+'|'+endId(s.b),s]));
+  const design=new Map(edges.filter(e=>e.design).map(e=>[e.design,e]));
   const traces=[],nodes=[],notes=[],junctions=[];
   // Les tracés secondaires partent du point de jonction sur la ligne commune.
   // Ils gardent l'identité électrique de la borne d'origine.
   function wire(a,b,d,pos){
-    const seg=index.get(a+'|'+b);
+    const q2=state?.q2&&(a.startsWith('Q2:')||b.startsWith('Q2:'));
+    const seg=(q2?design:index).get(a+'|'+b);
+    if(q2){
+      if(!seg)return;
+      const before=a.startsWith('Q2:')?a:b;
+      a=endId(seg.a,true);b=endId(seg.b);
+      const after=a.startsWith('Q2:')?a:b;
+      if(before!==after){
+        const pin=after.slice(3),x=['1','2'].includes(pin)?525:574,y=['1','3'].includes(pin)?307:339;
+        if(a===after){const tx=b.endsWith('gauche')?525:574;d='M'+x+' '+y+'V375H'+tx+'V423';pos=[(x+tx)/2,372];}
+        else {const xx=a==='Q1:T1'?125:166,yy=xx===125?204:226;
+          d='M'+xx+' '+yy+'H'+(x+12)+'V'+(y+(y===339?15:-15))+'H'+x+'V'+y;pos=[(xx+x)/2,yy-5];}
+      }
+    }
     if(!seg)throw new Error('Distribution AC60 : liaison absente '+a+' → '+b);
     const n=seg.number,showNumber=pos&&n&&(!simple||n==='106'||n==='111'||n==='112');
     let number='';
@@ -73,7 +88,7 @@ export function drawAc60Distribution(edges,endId,simple,state){
     notes.push(translated(x,y,`<a href="${esc(href)}" aria-label="Suivre le conducteur ${wireNumber}, renvoi ${s}">${rect(vertical?-17:-12,-12,vertical?34:66,vertical?34:28,'dp-ref-area')}${path(arrow,'dp-ref')}${label(vertical?0:12,vertical?17:5,s,'dp-ref-label',vertical?'middle':'start')}</a>`));
   };
   const power=state?.power===true,armed=power&&state?.armed&&!state.estop;
-  const dc=power&&state.controlPowered!==false&&!state.faultIds?.includes('q2-fuse');
+  const dc=power&&state.controlPowered!==false&&(!state.faultIds?.includes('q2-fuse')||!!state.q2);
   section(30,27,'Réseau triphasé · 400 V + N + PE');
   section(752,27,'Signalisation · verrine 24 V');
   const branches=[274,204,226,250],bx=[282,574,525,329];
@@ -115,9 +130,9 @@ export function drawAc60Distribution(edges,endId,simple,state){
     label(305,756,'1P+N+T','dp-pin','middle')));
   section(252,787,'Prise 230 V');
   nodes.push(apparatus('Q2',[416,290,177,73],
-    label(499,307,'Q2','dp-id','end')+lines(500,326,['1 A','10 × 38 aM'],'dp-rating','end')+
+    label(499,307,'Q2','dp-id','end')+lines(500,326,state?.q2?[state.q2.mounted?'10 × 38':'Support déposé',state.q2.fuses.map(f=>f||'vide').join(' / ')]:['1 A','10 × 38 aM'],'dp-rating','end')+
     path('M516 322H574','dp-link')+
-    [525,574].map((x,i)=>switchPole('Q2',x,307,''+(2*i+1),''+(2*i+2),!(i===1&&state?.faultIds?.includes('q2-fuse')),simple,'fuse')).join('')));
+    [525,574].map((x,i)=>switchPole('Q2',x,307,''+(2*i+1),''+(2*i+2),state?.q2?!!otherEnd(state.q2,''+(2*i+1)):!(i===1&&state?.faultIds?.includes('q2-fuse')),simple,'fuse')).join('')));
   wire('Q2:2','U1:~ gauche','M525 339V423',[517,387,true]);
   wire('Q2:4','U1:~ droite','M574 339V423',[566,387,true]); info(585,394,'1,5 mm²');
   nodes.push(apparatus('U1',[405,408,216,103],

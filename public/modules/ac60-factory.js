@@ -1,3 +1,4 @@
+import {newQ2,manipulateQ2,discrepancies} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {createMissionSafety} from './ac60-mission-safety.js';
 import {AC60DiagnosticModel as circuit} from './ac60-electrical.js';
@@ -27,6 +28,7 @@ const lines={
   test:['Je regarde la sortie pendant ton essai.','On la suit jusqu’au bout, cette palette.','Je reprends la production après ce cycle.','La voie est libre pour l’essai.']
 };
 export function reply(m,kind){
+  if(kind==='symptom'&&m.order?.reaction)return m.order.reaction;
   const pool=lines[kind];m.chat=(m.chat??m.id)+1;return pool[m.chat%pool.length];
 }
 const pick=(array,rng)=>array[Math.min(array.length-1,Math.floor(rng()*array.length))];
@@ -39,9 +41,44 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   let events=valid?saved.events.slice(-80):[], unread=valid?saved.unread:0, machines=[];
   const shift=valid&&saved.shift?{...saved.shift}:{id:globalThis.crypto.randomUUID(),mode:'mission',limit:3,goal:3,seconds:0,points:0,closed:0,finished:false};
   const activeOrders=()=>machines.slice(0,count).filter(m=>m.order);
-  const numberOfFaults=()=>activeOrders().reduce((n,m)=>n+m.sim.hiddenFaults().length,0);
+  const numberOfFaults=()=>activeOrders().reduce((n,m)=>n+(m.sim.state.q2&&m.order.defects.includes('q2-fuse')?1:m.sim.hiddenFaults().length),0);
   function log(m,kind,text){
     events.push({seq:++serial,machine:m.id,order:m.order?.id,kind,text});events=events.slice(-80);unread++;changed();
+  }
+  function record(m,kind,text){
+    if(m.order)(m.order.history??=[]).push({time:Math.round(m.order.age),kind,text});
+  }
+  function stage(m,id){
+    const r=m.safety.act(id);record(m,r.ok?'sécurité':'refus',r.message);return r;
+  }
+  function finishWork(m){
+    if(!m.order?.defects.includes('q2-fuse')||!m.sim.state.q2||!m.safety.canRepair())return 'Consignation et VAT requises.';
+    if(!m.sim.state.q2.mounted||!m.sim.state.q2.latched)return 'Le support doit être fixé sur le rail.';
+    const r=m.safety.repair(()=>true);
+    if(r.ok){m.sim.setHiddenFaults([]);record(m,'intervention','Zone libérée pour remise en service.');}
+    return r.message;
+  }
+  function physical(m,op,arg,tool,spare){
+    if(!m.order?.defects.includes('q2-fuse')||!m.sim.state.q2)return 'Poste indisponible.';
+    if(!m.safety.canRepair()||m.safety.state.repaired){
+      if(op!=='lead'){m.safety.state.unsafeAttempts++;record(m,'refus','Tentative de manipulation hors de la phase de travaux.');}
+      return 'Consigner et vérifier au VAT avant de manipuler.';
+    }
+    const r=manipulateQ2(m.sim.state.q2,op,arg,tool,spare);
+    if(r.ok){record(m,'montage',r.text);changed();}return r.text;
+  }
+  function retry(m){
+    if(!m.order?.retry||m.safety.state.stage!=='returned')return;
+    m.order.previousUnsafe=(m.order.previousUnsafe||0)+m.safety.state.unsafeAttempts;
+    m.safety.destroy();m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onChange:changed});
+    m.order.retry=false;record(m,'intervention','Nouvelle consignation après essai.');
+  }
+  function assessment(m){
+    const o=m.order,h=o.history||[],unsafe=(o.previousUnsafe||0)+m.safety.state.unsafeAttempts;
+    const marks={diagnostic:o.diagnosticWritten?15:0,mesure:h.some(e=>e.kind==='mesure pertinente')?20:0,
+      sécurité:Math.max(0,25-5*unsafe),réparation:25,essai:15};
+    return {id:o.id,machine:machineName(m.id),observations:o.observations||'',symptom:o.symptom,history:h,measurements:o.measurements,marks,
+      assisted:h.some(e=>e.kind==='aide'),seconds:Math.round(o.age),lost:Math.floor(o.age/30),points:Object.values(marks).reduce((a,b)=>a+b,0)};
   }
   function station(id,data){
     const sim=createSimulation();
@@ -67,20 +104,21 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(numberOfFaults()>=shift.limit||shift.finished)return;
     const active=activeOrders();
     const available=shift.mode==='mission'&&shift.closed+active.length>=shift.goal?[]:machines.slice(0,count).filter(m=>!m.order);
-    const candidates=available.length?available:active.filter(m=>m.safety.state.stage==='service'&&!m.order.testing&&m.order.defects.length<equipment.length);
+    const candidates=available.length?available:active.filter(m=>!(m.sim.state.q2&&m.order.defects.includes('q2-fuse'))&&m.safety.state.stage==='service'&&!m.order.testing&&m.order.defects.length<equipment.length);
     if(!candidates.length)return;
     const m=pick(candidates,rng);
-    const pool=equipment.filter(p=>!m.order?.defects.includes(p.id));
-    const chosen=[pick(pool,rng).id];
+    const pool=equipment.filter(p=>!m.order?.defects.includes(p.id)&&!(m.order&&p.id==='q2-fuse'));
+    const chosen=[shift.scenario==='q2'?'q2-fuse':pick(pool,rng).id];
     if(m.order){
       m.order.defects.push(chosen[0]);m.sim.setHiddenFaults(m.order.defects);m.sim.dispatch('reset');
       log(m,'incident',m.operator+' · '+codes.get(chosen[0]).symptom);return;
     }
     m.safety.destroy();
+    if(chosen[0]==='q2-fuse'){m.sim.state.q2??=newQ2();m.sim.state.q2.blown[1]=true;}
     m.sim.setHiddenFaults(chosen);m.sim.dispatch('reset');
     m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onChange:changed});
     const symptom=codes.get(chosen[0]).symptom;
-    m.order={id:'OT-'+String(serial+1).padStart(4,'0'),age:0,symptom,defects:chosen,progress:{},testing:false,remarks:0,measurements:[]};
+    m.order={id:'OT-'+String(serial+1).padStart(4,'0'),age:0,symptom,tripCount:m.sim.state.q2?.trips.length||0,defects:chosen,progress:{},testing:false,remarks:0,measurements:[]};
     log(m,'ot',m.operator+' · '+symptom);
   }
   function configure(n,settings={}){
@@ -89,7 +127,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(first){
       const limit=settings.limit??3,goal=settings.goal??3,mode=settings.mode??'mission';
       if(!Number.isInteger(limit)||limit<1||limit>10||!Number.isInteger(goal)||goal<1||goal>20||!['mission','endless'].includes(mode))throw RangeError('Configuration du quart invalide');
-      Object.assign(shift,{limit,goal,mode});
+      Object.assign(shift,{limit,goal,mode,scenario:settings.scenario==='q2'?'q2':'random'});
     }
     while(machines.length<n)machines.push(station(machines.length+1));
     count=n;
@@ -106,13 +144,19 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       m.sim.tick(dt);
       if(!o)continue;
       o.age+=dt;
+      const trips=s.q2?.trips||[];
+      while((o.tripCount||0)<trips.length){
+        const text=trips[o.tripCount||0];o.tripCount=(o.tripCount||0)+1;o.reaction='À la remise sous tension, les voyants sont restés éteints.';record(m,'protection',text);log(m,'protection','La commande reste éteinte à la remise sous tension.');
+      }
       if(o.age>=35&&o.remarks===0){o.remarks=1;log(m,'relance',m.operator+' · '+reply(m,'wait'));}
       if(o.age>=coffeeAt&&o.remarks===1){o.remarks=2;log(m,'café',m.operator+' · '+reply(m,'coffee'));}
       if(o.remarks===2&&o.age>=150+60*(o.coffeeNotes||0)){
         o.coffeeNotes=(o.coffeeNotes||0)+1;log(m,'message',m.operator+' · '+reply(m,'wait'));
       }
       if(o.testing&&s.cycleComplete&&!s.running){
-        m.total++;shift.closed++;shift.points+=Math.max(30,180+60*(o.defects.length-1)-Math.floor(o.age/12)-5*m.safety.state.unsafeAttempts);
+        record(m,'essai','Cycle complet observé à la sortie.');
+        if(s.q2&&discrepancies(s.q2).length){o.testing=false;o.retry=true;record(m,'écart',discrepancies(s.q2).join(' · '));log(m,'contrôle','Cycle fonctionnel. Reprendre le contrôle de conformité au folio.');continue;}
+        const report=assessment(m);(shift.reports??=[]).push(report);m.total++;shift.closed++;shift.points+=report.points;
         log(m,'clôture','Cycle complet validé. '+m.operator+' reprend son poste.');m.order=null;
       }
     }
@@ -121,17 +165,24 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   }
   function finish(){
     if(!count||shift.finished)return false;
+    for(const m of activeOrders()){
+      const partial=assessment(m);partial.partial=true;partial.points=0;partial.marks={};(shift.reports??=[]).push(partial);
+    }
     shift.finished=true;changed();return true;
   }
   function measure(m,mode,a,b){
     const result=mode==='Ω'&&!m.safety.canRepair()?{status:'unsafe'}:circuit.measure(m.sim.state,mode,a,b);
     if(m.order&&['open','value','floating'].includes(result.status)){
-      m.order.measurements.unshift({mode,a,b,result});m.order.measurements.length=Math.min(12,m.order.measurements.length);changed();
+      const relevant=m.order.defects.some(id=>{const p=codes.get(id);return (mode==='Ω'||mode===(points.get(a)?.domain==='ac'?'VAC':'VDC'))&&((a===p.a&&b===p.b)||(a===p.b&&b===p.a));})
+        ||(m.sim.state.q2&&mode==='VAC'&&[a,b].includes('U1_AC1')&&[a,b].includes('U1_AC2'));
+      record(m,relevant&&!m.order.history?.some(e=>e.kind==='montage')?'mesure pertinente':'mesure',mode+' · '+pinName(a)+' / '+pinName(b)+' · '+(result.value??result.status)+' '+(result.unit||''));
+      m.order.measurements.unshift({mode,a,b,result});changed();
     }return result;
   }
   function work(m,id){
     const part=codes.get(id),o=m.order;
     if(!o||!part||!m.safety.canRepair()||m.safety.state.repaired)return 'Intervention verrouillée. Vérifie la consignation et la VAT.';
+    if(id==='q2-fuse'&&m.sim.state.q2)return 'Interviens directement sur les bornes et les cartouches de Q2.';
     const step=o.progress[id]||0;
     const last=part.type==='fuse'?6:12;
     if(step>=last)return 'Intervention déjà terminée sur cet élément.';
@@ -149,18 +200,23 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(!m.sim.hiddenFaults().length&&Object.entries(o.progress).every(([key,v])=>v===(codes.get(key).type==='fuse'?6:12))){
       m.safety.repair(()=>true);message='Travaux terminés. Remets le poste en service puis réalise l’essai.';
     }
-    changed();return message;
+    record(m,'montage',part.name+' · '+message);changed();return message;
   }
   function test(m){
+    if(m.order?.defects.includes('q2-fuse')&&m.sim.state.q2&&m.safety.state.stage==='returned'&&!m.order.testing){
+      const issues=discrepancies(m.sim.state.q2);
+      if(issues.length)record(m,'écart au montage',issues.join(' · '));
+      if(!m.sim.state.controlPowered){const msg='Essai sans mouvement. U1 ne fournit pas le 24 V, S5 ne tient pas.';m.order.retry=true;m.order.reaction='J’ai appuyé pour l’essai. Le pupitre reste éteint et la palette ne part pas.';record(m,'essai',msg);log(m,'essai',msg);return msg;}
+    }
     if(!m.order||!m.safety.canTest()||m.sim.hiddenFaults().length)return 'Effectue la remise en service et le réarmement S5 avant l’essai.';
     if(m.sim.state.driveSelector!=='electric')return 'Remets S8 au centre pour essayer l’élévateur KE50.';
     if(m.order.testing)return 'Essai déjà en cours.';
     // Begin the acceptance cycle from the reference pallet arrangement.
     m.sim.dispatch('restart');m.sim.dispatch('reset');
     if(!cycle(m))return 'Cycle refusé. Vérifie le pupitre.';
-    m.order.testing=true;changed();return 'Essai en cours. Observe le cycle jusqu’à la sortie de la palette.';
+    m.order.testing=true;record(m,'essai','Cycle de validation lancé après réarmement.');changed();return 'Essai en cours. Observe le cycle jusqu’à la sortie de la palette.';
   }
-  return {configure,advance,measure,work,test,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
+  return {configure,advance,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
     snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};

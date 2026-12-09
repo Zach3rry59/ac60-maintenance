@@ -25,7 +25,10 @@ for(const [i,p] of equipment.entries())test('Diagnostic et remise en service · 
   assert.equal(f.measure(m,'Ω',p.a,p.b).status,'unsafe');
   for(const id of isolate)assert.equal(m.safety.act(id).ok,true,id);
   assert.equal(f.measure(m,'Ω',p.a,p.b).status,'open');
-  for(let n=0;n<(p.type==='fuse'?6:12);n++)f.work(m,p.id);
+  if(p.id==='q2-fuse'){
+    for(const [op,arg] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']])f.physical(m,op,arg,'hand','1 A aM');
+    f.finishWork(m);
+  }else for(let n=0;n<(p.type==='fuse'?6:12);n++)f.work(m,p.id);
   assert.equal(m.safety.state.repaired,true);assert.deepEqual(m.sim.hiddenFaults(),[]);
   for(const id of restore)assert.equal(m.safety.act(id).ok,true,id);
   m.sim.dispatch('reset');assert.match(f.test(m),/Essai en cours/);

@@ -7,7 +7,7 @@
     "build": "node scripts/build.mjs",
     "prestart": "npm run build",
     "start": "node scripts/serve.mjs",
-    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs && node scripts/verify-distribution.mjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

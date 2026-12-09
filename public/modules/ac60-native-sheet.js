@@ -142,6 +142,16 @@ export function mountAc60NativeSheet(host,entry,ctx){
   const getState=()=>ctx.getAc60State?.()||ctx.getAc60?.()?.state||null;
   const canAct=()=>!ctx.ac60Probing?.()&&(ctx.ac60CanAct?.()??true);
   const groups=workGroups(page,ctx.getAc60Wires?.());
+  const installation=getState()?.q2;
+  if(page===2&&installation){
+    for(const group of groups)for(const row of group.rows)for(const seg of row.segments){
+      const side=seg.a[0]==='Q2'?'a':seg.b[0]==='Q2'?'b':null;
+      if(!side)continue;
+      seg.design=endId(seg.a,true)+'|'+endId(seg.b);
+      const pin=installation.positions[seg.number];seg.present=!!pin;
+      if(pin)seg[side]=['Q2',pin,'Borne du montage'];
+    }
+  }
   const editable=ac60EditableLinks(page).length>0;
   const root=document.createElement('section');root.className='acn-folio schema-full sf-technical';
   root.dataset.ac60NativeFolio=String(page);root.dataset.schemaFull='';root.dataset.source=entry.id;
@@ -189,8 +199,10 @@ export function mountAc60NativeSheet(host,entry,ctx){
     });
     const probes=ctx.ac60Probes?.()||{};
     for(const n of paper.querySelectorAll('[data-ac60-pin]')){
-      n.classList.toggle('ac-probe-red',probes.red===n.dataset.ac60Pin);
-      n.classList.toggle('ac-probe-black',probes.black===n.dataset.ac60Pin);
+      const pinState=ctx.ac60PinStyle?.(n.dataset.ac60Pin);
+      n.classList.toggle('acn-live-pin',!!pinState?.live);
+      n.classList.toggle('ac-probe-red',pinState?.red||probes.red===n.dataset.ac60Pin);
+      n.classList.toggle('ac-probe-black',pinState?.black||probes.black===n.dataset.ac60Pin);
       n.classList.toggle('ac-pin-selected',!!selectedPin&&n.dataset.ac60Pin===selected+':'+selectedPin);
     }
     paper.querySelectorAll('[data-ac60-conductor]').forEach(p=>{
@@ -256,7 +268,7 @@ export function mountAc60NativeSheet(host,entry,ctx){
     }
     show();
   }
-  const select=(id,emit=false)=>{selected=id||'';selectedPin=null;wire=null;missingFocus=false;show();if(emit)ctx.onSelectPart?.(selected);};
+  const select=(id,emit=false)=>{selected=id||'';selectedPin=null;wire=null;missingFocus=false;show();if(emit)ctx.onSelectPart?.(selected,selectedPin);};
   function use(e){
     if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return;
     if(e.target.closest('a'))return;
@@ -266,7 +278,7 @@ export function mountAc60NativeSheet(host,entry,ctx){
     const node=e.target.closest('[data-schema-part],.acn-wire');
     if(!node||!paper.contains(node))return;
     if(e.type==='keydown')e.preventDefault();
-    if(node.dataset.schemaPart){select(node.dataset.schemaPart,true);return;}
+    if(node.dataset.schemaPart){select(node.dataset.schemaPart);selectedPin=pin?.dataset.ac60Pin?.split(':').slice(1).join(':')||'';show();ctx.onSelectPart?.(selected,selectedPin);return;}
     const p=node.querySelector('[data-ac60-conductor]');
     wire={number:p.dataset.ac60Conductor,from:p.dataset.from,to:p.dataset.to};
     const here=ac60CrossReference(page,wire.number)?.here;

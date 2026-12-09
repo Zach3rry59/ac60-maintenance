@@ -27,20 +27,35 @@ for(let page=2;page<=17;page++){
     for(const name of pins)if(!part.pins.some(pin=>pin.name===name))part.pins.push({name,page});
   }
 }
+map.get('Q2').pins.sort((a,b)=>['1','3','2','4'].indexOf(a.name)-['1','3','2','4'].indexOf(b.name));
+map.get('Q2').label='Sectionneur porte-fusibles bipolaire · 10 × 38 aM';
 map.get('YV7').label='Emplacement de pilote sans fil amont';
 map.get('S8').label='Sélecteur de motorisation';
+const names={
+  XR2:'Répartition du 24 V',X1:'Bornier de puissance',X2:'Bornier de commande et de sécurité',M3:'Moteur de levage KE50',XF1:'Connecteur de table et boucle de réarmement',
+  B1:'Détection taquet gauche sorti',B2:'Détection taquet droit sorti',B3:'Détection taquet gauche escamoté',B4:'Détection taquet droit escamoté',B5:'Présence palette sous élévateur',B6:'Présence palette en sortie',
+  B7:'Détection 2A3 sorti',B8:'Détection 2A3 rentré',B9:'Détection 3A4 sorti',B10:'Détection 3A4 rentré',
+  S9:'Fin de course haute',S10:'Position intermédiaire',S11:'Fin de course basse',YV0:'Pilote de sortie des taquets',YV1:'Pilote d’escamotage des taquets',
+  YV2:'Sortie de 2A3',YV3:'Rentrée de 2A3',YV4:'Sortie de 3A4',YV5:'Rentrée de 3A4',YV6:'Déblocage des vérins',YV8:'Sortie de 4A5',YV9:'Rentrée de 4A5'
+};
+for(const [id,name] of Object.entries(names))map.get(id).label=name;
 export const devices=[...map.values()],device=id=>map.get(id);
-export function connections(id,pin){
+export function connections(id,pin,q2){
   const key=/^[IQ]0\./.test(pin)?pin:id+':'+pin;
   const matches=end=>end===key||end.startsWith(key+':')||end===key+' amont'||end===key+' aval';
-  return links.filter(l=>matches(l.a)||matches(l.b)).map(l=>({...l,other:matches(l.a)?l.b:l.a}));
+  const source=q2?links.flatMap(l=>{
+    if(l.page!==2||!l.a.startsWith('Q2:')&&!l.b.startsWith('Q2:'))return [l];
+    const dest=q2.positions[l.wire];if(!dest)return [];
+    return [{...l,[l.a.startsWith('Q2:')?'a':'b']:'Q2:'+dest}];
+  }):links;
+  return source.filter(l=>matches(l.a)||matches(l.b)).map(l=>({...l,other:matches(l.a)?l.b:l.a}));
 }
 export function terminalPosition(i,n){
   const cols=Math.min(8,Math.ceil(n/2)),rows=Math.ceil(n/cols);
   return [((i%cols+.5)/cols-.5)*.81,rows===1?.26:.27-Math.floor(i/cols)*.53/(rows-1),.213];
 }
 // Local front is +Z. One set of geometry is used for the fitted backplate and the inspection camera.
-export function hardwareShape(g,item,x,y,z,scale=1){
+export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   const b=(dx,dy,dz,w,h,d,c)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,c);
   const c=(a,e,r,col,n=12)=>g.cyl(a.map((v,i)=>[x,y,z][i]+v*scale),e.map((v,i)=>[x,y,z][i]+v*scale),r*scale,col,n);
   const disk=(dx,dy,dz,r,col,n=12)=>c([dx,dy,dz-.034],[dx,dy,dz],r,col,n);
@@ -83,7 +98,7 @@ export function hardwareShape(g,item,x,y,z,scale=1){
     const strip=/^X/.test(id),fuse=/^Q/.test(id),relay=/^K/.test(id),plc=/^(MOD|U2)/.test(id);
     b(0,0,-.015,.85,.66,.24,strip?'8b9b8e':base);b(0,0,.11,.80,.55,.105,relay?dark:strip?'a8afa1':base);
     if(strip){for(let i=0;i<8;i++){const dx=(i-3.5)*.1;b(dx,0,.15,.014,.61,.1,'64756e');}}
-    else if(fuse){b(0,.03,.175,.55,.29,.09,dark);b(0,.055,.23,.47,.105,.08,'397598');}
+    else if(fuse){b(0,.03,.175,.55,.29,.09,dark);if(!openable)b(0,.055,.23,.47,.105,.08,'397598');}
     else if(relay){b(-.12,.025,.173,.35,.19,.05,'516765');b(-.12,.035,.206,.17,.08,.04,'c5d3c3');b(.22,.015,.176,.16,.23,.045,'709f8c');}
     else if(plc){b(0,.01,.17,.65,.31,.05,dark);for(let i=0;i<8;i++)disk(-.26+i*.074,.06,.212,.018,i%3?'759383':'72ce94',6);}
     else{b(-.13,.025,.175,.36,.19,.05,blue);for(let i=0;i<5;i++)b(.13+i*.04,0,.17,.014,.24,.055,dark);}

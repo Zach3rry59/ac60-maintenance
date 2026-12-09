@@ -122,7 +122,8 @@ function servicePart(g){
 }
 function fittings(g){
   g.group('kitCabinet');
-  for(const [id,[x,y,z]] of cabinetLocations)hardwareShape(g,device(id),x,y,z-.048,.134);
+  for(const [id,[x,y,z]] of cabinetLocations)if(id!=='Q2')hardwareShape(g,device(id),x,y,z-.048,.134);
+  g.group('kitQ2');const [qx,qy,qz]=cabinetLocations.get('Q2');hardwareShape(g,device('Q2'),qx,qy,qz-.048,.134);
   g.group('kitAir');hardwareShape(g,device('0Z10'),.75,1.55,1.0,.38);
   g.box(.75,1.53,.91,.46,.39,.09,'70827d');
 
@@ -186,7 +187,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         const seeFrame=behind(b.x,b.z)>-3.5,seeActor=behind(op[0],op[2])>-.55;
         if(near&&seeFrame)applyAc60Pose(g,m.sim.state,open);
         for(const n of interior)g[n].visible=open&&n==='cabinetCutaway';
-        g.kitCabinet.visible=open;g.kitAir.visible=true;
+        g.kitCabinet.visible=open;g.kitQ2.visible=open&&(m.sim.state.q2?.mounted??true);g.kitAir.visible=true;
         g.cabinetShell.visible=!open;g.kitDoorOpen.visible=open;g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
         g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;g.kitGauge.visible=s.residualAir;g.kitGaugeZero.visible=!s.residualAir;g.kitLockQ1.visible=s.electricLocked;
         g.kitLockAir.visible=s.airLocked;g.kitLockRack.visible=!s.airLocked||!s.electricLocked;g.kitChock.visible=s.loadSecured;

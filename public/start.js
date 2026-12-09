@@ -17,3 +17,5 @@ document.addEventListener('click',event=>{
     window.open('https://jeu-ac60.atelier-tsmi.pages.dev/'+link.hash,'_blank','noopener');
   }
 });
+
+if(new URLSearchParams(location.search).get('parcours')==='distribution')document.querySelector('[data-fps-factory]')?.click();
