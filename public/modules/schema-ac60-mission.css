@@ -1,0 +1,53 @@
+.ac60-mission {--ms-edge:#bdcbc9;--ms-blue:#15574d;--ms-ink:#172e29;color:var(--ms-ink);background:#f6f7f3;border:1px solid var(--ms-edge);border-radius:16px;padding:clamp(12px,2vw,24px);width:100%;min-width:0;box-sizing:border-box}
+.ac60-mission *, .ac60-mission *::before,.ac60-mission *::after {box-sizing:border-box}
+.ac60-mission [hidden] {display:none!important}
+.ms-head,.ms-binder-title,.ms-actions,.ms-live,.ms-nav,.ms-controls {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.ms-head,.ms-binder-title {justify-content:space-between}
+.ms-head p,.ms-head h1,.ms-post h2,.ms-binder-title h2 {margin:0}
+.ms-head p,.ms-muted,.ms-head [data-ms-phase] {color:#465f59}
+.ms-head [data-ms-record] {display:block}
+.ms-head h1 {font-size:clamp(1.45rem,3vw,2.4rem);line-height:1.15;letter-spacing:-.03em}
+.ms-nav {margin:1rem 0 .8rem;border-bottom:1px solid var(--ms-edge);padding-bottom:.65rem}
+.ms-nav button,.ms-post button {color:#16463d;background:#fff;border:1px solid #93ada7;border-radius:6px;min-height:40px;padding:.4rem .8rem;cursor:pointer;font:inherit;line-height:1.25}
+.ms-nav button[aria-current="location"],.ms-post button:hover {color:#fff;background:var(--ms-blue)}
+.ms-layout {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:clamp(.65rem,1.4vw,1.25rem)}
+.ms-observe,.ms-post,.ms-layout>*,.ms-post select,.ms-post input,.ms-post textarea,.ms-post fieldset,.ms-post [data-ms-drawing] {min-width:0;max-width:100%}
+.ms-observe {position:sticky;top:.35rem}
+.ms-scene-toggle {display:none}
+.ms-post {padding:clamp(.7rem,1.5vw,1.2rem);background:#fff;border:1px solid var(--ms-edge);border-radius:10px;overflow-wrap:anywhere}
+.ms-post h2,.ms-post h3,.ms-post h4 {color:var(--ms-ink);line-height:1.25}
+.ms-post h2 {font-size:1.25rem;margin-bottom:.6rem}
+.ms-post p,.ms-post li,.ms-post label,.ms-post details {color:#29423d}
+.ms-post label {display:grid;gap:.2rem;font-size:.88rem}
+.ms-post select,.ms-post input:not([type="radio"]),.ms-post textarea {width:100%;border:1px solid #95aea7;background:#fff;color:#123c33;border-radius:5px;padding:.4rem;font:inherit}
+.ms-post blockquote {margin:.75rem 0 1rem;border-left:3px solid #3d7969;padding:.6rem .8rem;color:#21473e;background:#edf5ee;line-height:1.4}
+.ms-post details,.ms-post [data-mission-safety],.ms-meter,.ms-wires,.ms-debrief {margin:.75rem 0 0}
+.ms-post fieldset {border:1px solid var(--ms-edge);border-radius:6px}
+.ms-post summary {cursor:pointer;font-weight:600}
+.ms-profile,.ms-meter-inputs,.ms-binder-controls,.ms-journal {display:flex;gap:.55rem;align-items:flex-end;flex-wrap:wrap}
+.ms-meter-inputs>label,.ms-binder-controls>label,.ms-profile>label,.ms-journal>label {flex:1 1 8rem;min-width:0}
+.ms-journal>label:has(textarea) {flex-basis:100%}
+.ms-meter .ms-actions {margin-top:.65rem}
+.ms-meter output,.ms-live span {color:#164239;background:#e6eeea;border-radius:5px;padding:.36rem .6rem;font-weight:600;font-size:.85rem}
+.ms-live {margin-top:.4rem}
+.ms-feedback {position:sticky;z-index:2;bottom:.4rem;background:#184e43;color:#fff;border-radius:8px;max-width:55rem;margin:.75rem auto 0;padding:.6rem .8rem}
+.ms-feedback:empty {display:none}
+.ms-wires label {display:grid;grid-template-columns:auto minmax(4rem,1fr) minmax(3.2rem,.8fr) minmax(4rem,1fr);align-items:center;padding:.5rem;gap:.25rem;cursor:pointer}
+.ms-wires label:has(:checked) {background:#dceee9}
+.ms-pin {font-family:ui-monospace,monospace;text-align:center;font-weight:600}
+.ms-wire {text-align:center;line-height:1;border-bottom:2px solid #235268;font-size:.85rem}
+.ms-binder-controls {margin:.3rem 0 .5rem}
+.ms-binder-title a,.ms-actions a {color:#145c67;text-decoration:underline}
+.ms-post .acn-folio {max-width:100%;margin:0}
+.ms-post [data-schema-paper] {overflow:auto}
+.ms-post .ac-dossier-original {width:100%;height:auto}
+.ms-post [data-ms-replay-sheet] {margin-top:.6rem}
+.ms-post [data-ms-frame] {display:block}
+@media(max-width:820px) {
+  .ms-layout {grid-template-columns:minmax(0,1fr)}
+  .ms-observe {position:static}
+  .ms-scene-toggle {display:inline-flex;align-items:center;margin-bottom:.3rem;min-height:36px;border:1px solid #93ada7;border-radius:5px;background:white;color:#18483f;padding:.3rem .6rem}
+  .ms-collapsed [data-ms-scene] {display:none}
+  .ms-nav {gap:.3rem}
+  .ms-nav button {padding:.25rem .55rem;min-height:38px}
+}

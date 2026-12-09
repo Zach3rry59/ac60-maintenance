@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Atelier TSMI">
+  <path fill="#12363d" d="M15 2H49Q62 2 62 15V49Q62 62 49 62H15Q2 62 2 49V15Q2 2 15 2Z"/>
+  <path fill="#91decd" d="M9 38A23 23 0 0 1 55 38H49A17 17 0 0 0 15 38Z"/>
+  <path fill="#12363d" d="M31 13H33V21H31ZM14 21L15 20L20 26L19 27ZM48 20L50 22L45 27L43 25Z"/>
+  <path fill="#ffd46f" d="M29 36L47 22L36 40Q34 43 31 42Q27 40 29 36Z"/>
+  <path fill="#91decd" d="M13 46H25V50H13Z"/>
+  <path fill="#ffd46f" d="M44 43H48V47H52V51H48V55H44V51H40V47H44Z"/>
+</svg>

@@ -1,0 +1,28 @@
+/* Workshop drawings use the same paper, symbols and captions as the historical hoist. */
+.lb-sheet [data-pilot-board] {background:var(--sheet-paper,#fbfaf6)}
+.lb-sheet [data-pilot-board] text {stroke:none;pointer-events:none}
+.lb-sheet .pilot-ref {font-size:15px;font-weight:800;fill:#1e2226}
+.lb-sheet .pilot-caption {font-size:11.5px;fill:#585f67}
+.lb-sheet .pilot-source,.lb-sheet .pilot-polarity,.lb-sheet .pilot-motor-name {font-size:16px;font-weight:750;fill:#24282c}
+.lb-sheet .pilot-source {fill:#ac402c}
+.lb-sheet .pilot-zone {fill:#686356;font-size:11px;font-weight:750;letter-spacing:.07em}
+.lb-sheet .pilot-wire-label {fill:#6b665a;font-size:10px;font-weight:550}
+.lb-sheet .pilot-pin-label {fill:#3d5a80;font-size:11px}
+.lb-sheet .pilot-load-state {fill:#5f646a;font-weight:650;font-size:12px}
+.lb-sheet .pilot-thermal {fill:none;stroke:#393f45;stroke-width:1.2;stroke-dasharray:3 3}
+.lb-sheet [data-pilot-board] .pilot-blade {stroke-width:2.6}
+.lb-sheet [data-energized=true] [data-contact-state=closed] .pilot-blade {stroke:#1f7a3d}
+.lb-sheet [data-energized=true] [data-contact-state=open] .pilot-blade {stroke:#a83c27}
+.lb-sheet [data-energized=true] .pilot-coil {fill:#f2c230}
+.lb-sheet [data-energized=true] .pilot-lamp {fill:#a1e493;stroke:#297a46}
+.lb-sheet [data-energized=true] .pilot-motor {fill:#e2f5e1}
+.lb-sheet [data-energized=true] .pilot-load-state {fill:#146b3c}
+.lb-sheet [data-pilot-board] .lb-wire[data-flow=true]>.ts-wire {stroke:#ce5b16;stroke-width:2.3}
+.lb-sheet [data-pilot-board] .lb-traced>.ts-wire,.lb-sheet [data-pilot-board] .lb-wire:focus-visible>.ts-wire {stroke:#1b68ac;stroke-width:3}
+.lb-sheet [data-pilot-board] [data-sheet-symbol]:is(:focus-visible,.ts-active-part) {outline:1.6px dashed #236aa1;outline-offset:3px}
+.lb-sheet [data-pilot-board] [data-sheet-symbol]:is(:focus-visible,.ts-active-part)>.ts-hit {fill:#83b8e22c;stroke:none}
+.lb-sheet [data-pilot-board] [data-live-pin] {pointer-events:all;cursor:crosshair}
+.lb-sheet [data-pilot-board] .pilot-pin-target {fill:transparent;stroke:none}
+.lb-sheet [data-pilot-board] [data-live-pin]:hover .pilot-pin-target,.lb-sheet [data-pilot-board] [data-live-pin]:focus-visible .pilot-pin-target {fill:#417caf36}
+.lb-sheet [data-pilot-board] [data-degree="1"]>.lb-pin {fill:#2b2f34}
+.lb-sheet [data-pilot-board] [data-degree="0"]>.lb-pin {fill:#fbfaf6;stroke:#3d5a80;stroke-width:1.7}

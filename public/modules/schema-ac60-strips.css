@@ -1,0 +1,25 @@
+.st-sheet { margin-inline:0 }
+.st-sheet .acn-drawing-scroll { max-height:78vh; overflow:auto; overscroll-behavior:contain }
+.st-sheet svg { background:#fbfaf7 }
+.st-sheet svg text { font-family:system-ui,sans-serif; fill:#1f3036 }
+.st-sheet svg .st-band-title { font-size:12px; font-weight:700; fill:#54645e }
+.st-sheet .st-unit .acn-hit { fill:#edf1ed; stroke:#566660; stroke-width:1 }
+.st-sheet .st-unit:is(.ts-active-part,:focus-visible) .acn-hit,
+.st-sheet .st-peer:is(.ts-active-part,:focus-visible) .acn-hit { fill:#d2edfb; stroke:#1e638e; stroke-width:2 }
+.st-sheet .st-marker { fill:#fffef9; stroke:#798680; stroke-width:.9 }
+.st-sheet .st-screw { fill:#fbfaf7;stroke:#354640;stroke-width:1.6 }
+.st-sheet .st-slot,.st-sheet .st-tip { stroke:#354640;stroke-width:1.5;fill:none;pointer-events:none }
+.st-sheet .st-rail { stroke:#566660;stroke-width:2.1;fill:none }
+.st-sheet svg .st-pin-id,.st-sheet svg .st-part { font-size:15px; font-weight:720 }
+.st-sheet svg .st-pin-name { font-size:12px; fill:#335670 }
+.st-sheet svg .st-loom,.st-sheet svg .st-cable { font-size:12px; font-weight:650 }
+.st-sheet svg .st-spec,.st-sheet svg .st-io { font-size:10px; fill:#526762 }
+.st-sheet svg .st-core,.st-sheet svg .st-wire-no { font-size:12px; fill:#284b62 }
+.st-sheet svg .st-spare { font-size:12px; fill:#65706c; font-style:italic }
+.st-sheet .st-sheath { fill:none;stroke:#7e8984;stroke-width:1;stroke-dasharray:4 2 }
+.st-sheet svg .st-folio { fill:#07665e; font-weight:650; font-size:12px; text-decoration:underline }
+.st-sheet .st-ref-hit { fill:transparent }
+.st-sheet .st-ref:is(:hover,:focus-visible) .st-ref-hit { fill:#cce9e3 }
+.st-sheet .st-notes { padding:.3rem .8rem; font-size:.88rem }
+.st-sheet .st-notes p { margin:.4rem 0 }
+@media print { .st-sheet .acn-drawing-scroll {max-height:none;overflow:visible} }
