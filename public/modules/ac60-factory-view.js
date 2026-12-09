@@ -68,8 +68,8 @@ export function mountFactory(host,options={}){
     }enter();persist(true);};
   }
   function enter(){
-    mode='hall';panel='';main.innerHTML='<div class="v2-world"><canvas tabindex="0" aria-label="Atelier 3D partagé"></canvas><div class="v2-picks"></div><div class="v2-cross">+</div><div class="v2-hud"><strong data-status></strong><span data-goal-line></span></div><div class="v2-focus"></div><div class="v2-stick"><i></i></div><button class="v2-use" data-do="use">E · agir</button></div>'+
-      '<nav class="v2-bar">'+button('orders','Tablette <b data-badge></b>')+button('book','Schémas')+button('meter','Multimètre')+button('workpoint','Me guider')+button('directions','Se repérer')+'</nav><aside class="v2-panel" hidden></aside>';
+    mode='hall';panel='';main.innerHTML='<div class="v2-world"><canvas tabindex="0" aria-label="Atelier 3D partagé"></canvas><div class="v2-picks"></div><div class="v2-cross">+</div><div class="v2-hud"><strong data-status></strong><span data-goal-line></span></div><div class="v2-focus"></div><div class="v2-stick"><i></i></div><button class="v2-use" data-do="use">E · agir</button><aside class="v2-panel" hidden></aside></div>'+
+      '<nav class="v2-bar">'+button('orders','Tablette <b data-badge></b>')+button('book','Schémas')+button('meter','Multimètre')+button('workpoint','Me guider')+button('directions','Se repérer')+'</nav>';
     hall=createHall(q('.v2-world'),factory,{saved:session.pose,onUse:use});eventSeq=factory.events.at(-1)?.seq||0;
     hud();say('ZQSD / WASD pour marcher, souris pour regarder. Sur téléphone, utilise le stick et glisse à droite.');
   }

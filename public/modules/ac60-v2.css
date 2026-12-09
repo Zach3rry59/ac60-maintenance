@@ -23,3 +23,5 @@
 .v2 .next-object{outline:2px solid #ffc55b;outline-offset:3px;background:#a86a1d}.v2 .next-object:not(.detail-pick):after{content:attr(aria-label);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;background:#253c38;color:#fff4d3;font:650 11px/1.2 system-ui;padding:3px 6px;border-radius:4px}
 
 .v2 .hw-zone button[aria-pressed=true]{background:#e8d8ae;color:#21332d}.v2 .hw-reading{font:650 13px/1.35 Consolas,monospace;color:#e3f2cc}.v2 .hw-tools{flex-wrap:nowrap}.v2 .hw-top{align-items:flex-start}
+
+.v2 .v2-world>.v2-panel{bottom:8px;max-height:calc(100% - 16px)}.v2 .v2-world>.v2-panel.compact{max-height:28%}.v2 .v2-bar{position:relative;flex:none}
