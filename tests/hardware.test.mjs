@@ -49,7 +49,10 @@ test('Inspection tactile du pupitre, des rails et des circuits d’air sur un po
     await p.getByRole('button',{name:'Pointe rouge'}).tap();await tap('[data-port="II/14"]');
     await p.getByRole('button',{name:'Face avant'}).tap();
     await tap('[data-detent=hydraulic]');assert.match(await p.locator('.hw-state').innerText(),/hydraulique/);
-    await tap('[data-detent=electric]');await tap('[data-do=close]');await tap('[data-object=door]');
+    await p.getByRole('button',{name:'Élec. 7',exact:true}).tap();await p.locator('[data-probe]').selectOption('act');
+    await p.getByRole('button',{name:'0 · Élec.',exact:true}).tap();await tap('[data-do=close]');
+    await tap('[data-object=s8]');assert.match(await p.locator('.hw-state').innerText(),/électrique/);
+    await tap('[data-do=close]');await tap('[data-object=door]');
     const panelBounds=await p.locator('.hardware-panel').boundingBox(),barBounds=await p.locator('.v2-bar').boundingBox();
     assert.ok(panelBounds.y+panelBounds.height<=barBounds.y,'La platine laisse toute la barre de commandes accessible');
     for(const zone of Object.keys(sections)){
