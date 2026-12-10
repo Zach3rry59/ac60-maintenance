@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import {mkdir,copyFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {serve} from './serve.mjs';
+
+const record=process.argv.includes('--record');
+const server=await serve('dist');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
+const viewport={width:1280,height:800};
+const context=await browser.newContext({viewport,...(record?{recordVideo:{dir:'artifacts/recordings',size:viewport}}:{})});
+const page=await context.newPage(),video=page.video(),errors=[];
+page.on('pageerror',error=>errors.push(String(error)));
+page.setDefaultTimeout(20000);
+const hit=s=>page.locator(s).filter({visible:true}).first().click();
+const act=id=>hit('[data-do="'+id+'"]');
+const at=(post,key)=>hit('[data-post="'+post+'"][data-object="'+key+'"]');
+const travel=async()=>{
+  await page.waitForTimeout(200);
+  await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));
+};
+async function visit(post,person=false){
+  await act('directions');await hit('[data-'+(person?'meet':'guide')+'="'+post+'"]');await travel();
+}
+async function guided(key){
+  await act('workpoint');await travel();await at(2,key);
+}
+const pause=()=>page.waitForTimeout(record?1050:120);
+try{
+  await page.goto(server.url+'?parcours=voisine');
+  await page.locator('[name=name]').fill('Équipe de quart');await hit('.v2-primary');
+  await page.waitForFunction(()=>document.querySelector('[data-status]').textContent.includes('1 / 1 pannes'));
+  await visit(1,true);await at(1,'operator');
+  assert.match(await page.locator('.fps-jo-bubble:visible').innerText(),/Inès.*devis/is);
+  await pause();await hit('.fps-jo-bubble');
+  await visit(1);await at(1,'rack');assert.match(await page.locator('.uf-toast').innerText(),/en main/);
+  await act('orders');await hit('[data-guide="2"]');await travel();
+  await visit(2,true);await at(2,'operator');
+  assert.match(await page.locator('.fps-jo-bubble:visible').innerText(),/Jo.*appuyé/is);
+  await pause();await page.getByRole('button',{name:'Montre-moi'}).click();
+  await page.waitForFunction(()=>document.querySelector('.fps-jo-bubble')?.textContent.includes('Voilà'));
+  await pause();await hit('.fps-jo-bubble');
+  await visit(2);await at(2,'door');await hit('[data-device=Q2]');
+  await page.getByLabel('Calibre du multimètre').selectOption('VAC');
+  for(const [color,pin] of [['rouge','3'],['noire','4']]){
+    await page.getByRole('button',{name:'Pointe '+color,exact:true}).click();
+    await hit('[data-port="'+pin+'"]');
+  }
+  assert.match(await page.locator('.hw-reading').innerText(),/400 V/);await pause();
+  await act('orders');await hit('[data-tablet-app=carnet]');
+  await page.locator('textarea').fill('400 V entre les bornes 3 et 4. Vérifier la continuité hors énergie.');
+  await act('close');await at(2,'door');
+  for(const key of ['plate','stop','load','q1','q1','valve','rack','valve','vent','gauge','plate','prover','door','vat','prover','cabinet'])await guided(key);
+  await hit('[data-device=Q2]');await page.getByLabel('Calibre du multimètre').selectOption('Ω');
+  assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
+  await hit('[data-tool=hand]');
+  for(const key of ['handle','fuse-1','fuse-1','handle'])await hit('[data-operation="'+key+'"]');
+  await hit('[data-release-q2]');await pause();await act('close');
+  for(const key of ['door','valve','load','q1','q1'])await guided(key);
+  await at(2,'reset');
+  await visit(2,true);await at(2,'operator');await page.getByRole('button',{name:'Montre-moi'}).click();
+  await page.waitForFunction(()=>document.querySelector('[data-goal-line]').textContent.includes('Mission accomplie'),{},{timeout:65000});
+  assert.match(await page.locator('.fps-jo-bubble').innerText(),/deuxième petit-déjeuner/);await pause();
+  await act('orders');await hit('[data-tablet-app=gmao]');await hit('.v2-report summary');
+  assert.match(await page.locator('.v2-report').innerText(),/Cycle complet observé/);await pause();
+  await act('close');await act('directions');await act('guide-exit');await travel();await hit('[data-object=exit]');await act('finish');
+  assert.match(await page.locator('.v2-ranking').innerText(),/Équipe de quart/);
+  assert.equal(await page.locator('.v2-ranking li').count(),1);await pause();
+  assert.deepEqual(errors,[]);
+  await context.close();
+  if(video){await mkdir('dist/media',{recursive:true});await copyFile(await video.path(),'dist/media/quart-voisine.webm');}
+  console.log('Quart complet : mauvais poste, cadenas transporté, deux essais par Jo, mesures, cartouche, GMAO et classement.');
+}catch(error){
+  console.error(errors);
+  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/voisine-blocage.png'});
+  console.error(await page.locator('.v2-focus,.uf-toast,.fps-jo-bubble,[data-goal-line]').allTextContents());
+  throw error;
+}finally{await browser.close();await server.close();}
+

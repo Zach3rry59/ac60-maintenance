@@ -1,3 +1,4 @@
+const WHITE=[1,1,1];
 // Perspective renderer for the walkable workshop. Dimensions and reference
 // points come from the same model used on the electrical workbench.
 import {makeModel,applyAc60Pose} from './ac60-machine.js';
@@ -110,7 +111,7 @@ precision mediump float;
 #endif
 varying vec3 vN,vColor,vWorld,vShadow;
 varying float vSheen;
-uniform vec3 uEye,uSun;
+uniform vec3 uEye,uSun,uTint;
 uniform float uGlow,uHasShadow;
 uniform sampler2D uMap;
 uniform vec4 uWindows[3],uWindowFrames[3];
@@ -146,7 +147,7 @@ void main(){
  float bounce=max(0.,dot(n,normalize(vec3(.66,.22,.71))));
  vec3 irradiance=ambience+diffuse*(.45+.55*lit)*vec3(.31,.255,.18)+bounce*vec3(.10,.09,.07);
  float spec=pow(max(0.,dot(n,normalize(uSun+eye))),33.)*vSheen*(.19+.45*lit);
- vec3 col=vColor*(irradiance+uGlow)+vec3(spec);
+ vec3 col=vColor*uTint*(irradiance+uGlow)+vec3(spec);
  // Soft contact darkening joins equipment to the epoxy floor.
  if(vWorld.y<.04 && n.y>.55){
    vec2 aa=max(abs(vWorld.xz-vec2(.21,0.))-vec2(2.40,.73),vec2(0.));
@@ -163,7 +164,7 @@ void main(){
 }`;
 
 function makeGpu(gl,parts,boards){
-  const geo=program(gl,geometryVertex,geometryFragment,['aNormal','aColor','aSheen','uCamera','uModel','uLight','uShift','uEye','uSun','uGlow','uMap','uHasShadow','uWindows[0]','uWindowFrames[0]']);
+  const geo=program(gl,geometryVertex,geometryFragment,['aNormal','aColor','aSheen','uCamera','uModel','uLight','uShift','uEye','uSun','uTint','uGlow','uMap','uHasShadow','uWindows[0]','uWindowFrames[0]']);
   const depth=program(gl,`attribute vec3 aPosition;uniform mat4 uLight,uModel;uniform vec3 uShift;
   void main(){gl_Position=uLight*vec4((uModel*vec4(aPosition,1.)).xyz+uShift,1.);}`,
   `precision highp float;void main(){float v=clamp(gl_FragCoord.z,0.,.99999);vec2 z=fract(v*vec2(1.,255.));gl_FragColor=vec4(z.x-z.y/255.,z.y,0.,1.);}`,
@@ -221,7 +222,7 @@ function makeGpu(gl,parts,boards){
     for(const part of parts){
       if(!part.visible||!part.count||(shadowOnly&&!part.caster))continue;
       gl.uniformMatrix4fv(p.uModel,false,part.matrix||ID);gl.uniform3fv(p.uShift,part.shift||ORIGIN);
-      if(!shadowOnly)gl.uniform1f(p.uGlow,(part.glow||0)+(part.inspectGlow||0));
+      if(!shadowOnly){gl.uniform1f(p.uGlow,(part.glow||0)+(part.inspectGlow||0));gl.uniform3fv(p.uTint,part.tint||WHITE);}
       gl.drawArrays(gl.TRIANGLES,part.start,part.count);
     }
   }
@@ -328,7 +329,7 @@ function makeSoftware(canvas,parts,boards){
 }
 
 let cachedGeometry;
-export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animate,signs=[],populate}={}){
+export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animate,signs=[],populate,quality}={}){
   const reuse=geometryKey&&cachedGeometry?.key===geometryKey;
   const parts=reuse?cachedGeometry.parts.map(p=>({...p})):assembly?makeModel(assembly).parts:makeModel(undefined,buildWorld);
   const byName=Object.fromEntries(parts.map(p=>[p.name,p]));
@@ -342,7 +343,7 @@ export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animat
   populate?.(parts,byName);
   const boards=signs.map(board);
   let gl,driver,fallback,cam=null,lastNow=-Infinity,lastSize=[0,0],disposed=false;
-  let ratio=Math.min(1.7,window.devicePixelRatio||1),slowFrames=0;
+  let ratio=Math.min(1.7,window.devicePixelRatio||1),slowFrames=0,previousQuality;
   function startSoftware(){
     if(!fallback){
       fallback=document.createElement('canvas');fallback.className=canvas.className;
@@ -370,9 +371,15 @@ export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animat
     const now=performance.now(),software=canvas.dataset.renderer==='canvas2d';
     cam=fpsProjection(pose,w,h);
     if(software&&now-lastNow<60&&w===lastSize[0]&&h===lastSize[1])return;
-    if(populate&&!software&&!frame.idle&&Number.isFinite(lastNow)){
-      slowFrames=now-lastNow>175?slowFrames+1:0;
-      if(slowFrames>=4){ratio=Math.max(.6,ratio*.8);slowFrames=0;}
+    const profile=quality?.()||'auto';
+    if(quality&&previousQuality!==profile){
+      const density=window.devicePixelRatio||1;
+      ratio=Math.min(density,({low:.75,medium:1,high:1.7,auto:1})[profile]||1);
+      previousQuality=profile;slowFrames=0;
+    }
+    if(profile==='auto'&&populate&&!software&&!frame.idle&&Number.isFinite(lastNow)){
+      slowFrames=now-lastNow>38?slowFrames+1:0;
+      if(slowFrames>=15){ratio=Math.max(.6,ratio*.8);slowFrames=0;}
     }
     lastNow=now;lastSize=[w,h];
     const target=software?fallback:canvas,r=software?1:ratio;

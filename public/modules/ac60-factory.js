@@ -1,3 +1,4 @@
+import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
 import {newPair,fitContactor,kmIssues} from './ac60-contactors.js';
 import {newQ2,manipulateQ2,discrepancies} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
@@ -73,11 +74,12 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   }
   function station(id,data){
     let m;
-    const sim=createSimulation(undefined,event=>{
+    const sim=createSimulation(undefined,undefined,(action,state)=>{
       if(!m || internalCommand)return;
-      if(['Commande indisponible','Choix du cycle'].includes(event.label))return;
-      if(m.order?.testing && !sim.state.productionRequested)m.order.testing=false;
-      if(['Q1 ouvert','Q1 fermé','Arrêt d’urgence S4','S4 déverrouillé','Mouvement arrêté','Réarmement S5'].includes(event.label)||/^S[2367] /.test(event.label))record(m,'commande',event.label);
+      if(m.order?.testing&&!state.running&&!state.cycleComplete)m.order.testing=false;
+      if(['stop','power','estop','estop-right','estop-left','reset','guard-left','guard-right'].includes(action)){
+        record(m,'commande',state.phaseLabel);
+      }
     });
     if(data?.simulation)sim.restore(data.simulation);
     const hidden=sim.hiddenFaults();
@@ -88,7 +90,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
         sim.state.reverser[id].damaged=hidden.includes(fault)&&!data?.order?.progress?.[fault];
       }
     }
-    m={id,chat:data?.chat??0,operator:operators[id-1],sim,order:data?.order||null,coffee:data?.coffee??(data?.order?.age>=coffeeAt?1:0),door:!!data?.door,total:data?.total||0,safety:null};
+    m={id,chat:data?.chat??0,operator:shift.scenario==='voisine'?(id===2?'Jo':'Inès'):operators[id-1],dialogue:data?.dialogue||{},calledBack:!!data?.calledBack,sim,order:data?.order||null,coffee:data?.coffee??(data?.order?.age>=coffeeAt?1:0),door:!!data?.door,total:data?.total||0,safety:null};
     if(saved?.version===1&&m.order){
       for(const [id,n] of Object.entries(m.order.progress||{})){
         const stages=codes.get(id)?.type==='fuse'?[0,1,5,6]:[0,1,2,3,4,8,10,12];
@@ -119,16 +121,18 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(numberOfFaults()>=shift.limit||shift.finished)return;
     const active=activeOrders();
     const available=shift.mode==='mission'&&shift.closed+active.length>=shift.goal?[]:machines.slice(0,count).filter(m=>!m.order&&['service','returned'].includes(m.safety.state.stage)&&m.sim.state.productionRequested);
-    const candidates=available.length?available:active.filter(m=>!(m.sim.state.q2&&m.order.defects.includes('q2-fuse'))&&m.safety.state.stage==='service'&&!m.order.physical&&!m.order.testing&&m.order.defects.length<equipment.length);
+    const candidates=available.length?available:active.filter(m=>!(m.sim.state.q2&&m.order.defects.includes('q2-fuse'))&&m.safety.state.stage==='service'&&m.sim.state.productionRequested&&!m.order.physical&&!m.order.testing&&m.order.defects.length<equipment.length);
     if(!candidates.length)return;
-    const m=pick(candidates,rng);
+    const m=shift.scenario==='voisine'?candidates.find(m=>m.id===2):pick(candidates,rng);
+    if(!m)return;
     const pool=equipment.filter(p=>!m.order?.defects.includes(p.id)&&!(m.order&&p.id==='q2-fuse'));
-    const chosen=[shift.scenario==='km3'?'up-coil':shift.scenario==='q2'?'q2-fuse':pick(pool,rng).id];
+    const chosen=[shift.scenario==='km3'?'up-coil':['q2','voisine'].includes(shift.scenario)?'q2-fuse':pick(pool,rng).id];
     const failed=chosen[0];
     if(failed==='q2-fuse')m.sim.state.q2.blown[1]=true;
     if(failed==='up-coil'||failed==='down-coil')m.sim.state.reverser[failed==='up-coil'?'KM3':'KM4'].damaged=true;
     if(m.order){
-      m.order.defects.push(chosen[0]);m.sim.setHiddenFaults(m.order.defects);m.sim.dispatch('reset');
+      if(failed==='up-coil'||failed==='down-coil')m.order.physical=failed==='up-coil'?'KM3':'KM4';
+      m.order.defects.push(failed);m.sim.setHiddenFaults([...m.sim.hiddenFaults(),failed]);m.sim.dispatch('reset');
       log(m,'incident',m.operator+' · '+codes.get(chosen[0]).symptom);return;
     }
     m.safety.destroy();
@@ -139,16 +143,17 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     log(m,'ot',m.operator+' · '+symptom);
   }
   function configure(n,settings={}){
+    if(settings.scenario==='voisine'){n=2;settings={...settings,mode:'mission',limit:1,goal:1};}
     if(!Number.isInteger(n)||n<1||n>10)throw RangeError('1 à 10 machines');
     const first=count===0;
     if(first){
       const limit=settings.limit??3,goal=settings.goal??3,mode=settings.mode??'mission';
       if(!Number.isInteger(limit)||limit<1||limit>10||!Number.isInteger(goal)||goal<1||goal>20||!['mission','endless'].includes(mode))throw RangeError('Configuration du quart invalide');
-      Object.assign(shift,{limit,goal,mode,scenario:['q2','km3'].includes(settings.scenario)?settings.scenario:'random'});
+      Object.assign(shift,{limit,goal,mode,scenario:['q2','km3','voisine'].includes(settings.scenario)?settings.scenario:'random'});
     }
     while(machines.length<n)machines.push(station(machines.length+1));
     count=n;
-    if(first){alarm();alarmIn=28+rng()*18;}
+    if(first){if(shift.scenario!=='voisine')alarm();alarmIn=28+rng()*18;}
     changed();
   }
   function advance(dt){
@@ -156,11 +161,14 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     shift.seconds+=dt;
     for(const m of machines.slice(0,count)){
       const o=m.order,s=m.sim.state;
-      m.coffee=Math.max(0,Math.min(1,m.coffee+(o&&o.age>=coffeeAt?1:-1)*dt/(6+2*m.id)));
+      m.coffee=Math.max(0,Math.min(1,m.coffee+(o&&o.age>=coffeeAt&&!m.calledBack?1:-1)*dt/(6+2*m.id)));
       if(!o&&s.productionRequested&&!s.running&&s.armed&&s.power&&s.driveSelector==='electric'&&['service','returned'].includes(m.safety.state.stage)){
         internalCommand=true;try{cycle(m);}finally{internalCommand=false;}
       }
       m.sim.tick(dt);
+      if(!o && shift.scenario==='voisine' && m.id===2 && !shift.firstIncident && s.cycleComplete){
+        alarm();shift.firstIncident=!!m.order;
+      }
       if(!o)continue;
       o.age+=dt;
       const trips=s.q2?.trips||[];
@@ -181,11 +189,11 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
         for(const [id,n] of Object.entries(o.progress||{}))if(n>0&&n<(codes.get(id)?.type==='fuse'?6:12))issues.push(codes.get(id)?.name+' · remontage inachevé');
         if(issues.length){o.testing=false;o.retry=true;record(m,'écart',issues.join(' · '));log(m,'contrôle','Cycle fonctionnel. Reprendre le contrôle de conformité au folio.');continue;}
         const report=assessment(m);(shift.reports??=[]).push(report);m.total++;shift.closed++;shift.points+=report.points;
-        log(m,'clôture','Cycle complet validé. '+m.operator+' reprend son poste.');m.order=null;
+        log(m,'clôture','Cycle complet validé. '+m.operator+' reprend son poste.');m.order=null;m.calledBack=false;
       }
     }
     alarmIn-=dt;
-    if(alarmIn<=0){alarm();alarmIn=28+rng()*18;}
+    if(alarmIn<=0&&shift.scenario!=='voisine'){alarm();alarmIn=28+rng()*18;}
   }
   function finish(){
     if(!count||shift.finished)return false;
@@ -248,8 +256,17 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(!cycle(m))return 'Cycle refusé. Vérifie le pupitre.';
     m.order.testing=true;record(m,'essai','Cycle de validation lancé après réarmement.');changed();return 'Essai en cours. Observe le cycle jusqu’à la sortie de la palette.';
   }
-  return {blocked,configure,advance,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
+  function requestTrial(m){
+    if(m.order?.testing)return 'Le cycle est en cours. Observe la sortie.';
+    if(m.safety.state.stage==='returned'&&m.order)return test(m);
+    if(m.safety.state.stage!=='service'&&m.safety.state.stage!=='returned')return operatorLine(m,'isolated');
+    // Both the technician and the operator press the same start command.
+    if(!m.sim.state.running)m.sim.dispatch('cycle');
+    const text=operatorLine(m,visibleSymptom(m));
+    record(m,'observation au pupitre',text);return text;
+  }
+  return {requestTrial,blocked,configure,advance,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
-    snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
+    snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({dialogue:{...m.dialogue},calledBack:m.calledBack,chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};
 }

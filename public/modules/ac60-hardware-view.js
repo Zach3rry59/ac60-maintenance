@@ -149,7 +149,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     function gesture(op,arg=''){message=workQ2(op,arg,implement,spare,selected.id);refresh();}
     if(bench){
       const tray=make('div','hw-actions hw-toolbox');info.append(tray);
-      for(const [key,label] of [['','Inspecter'],['hand','Main'],['driver','Tournevis'],['pliers','Pince']]){
+      for(const [key,label] of [['','Ranger l’outil · repérage'],['hand','Main'],['driver','Tournevis'],['pliers','Pince']]){
         const b=action(tray,label,()=>{implement=equipment.tool=key;tool='';message='';refresh();});b.dataset.tool=key;b.setAttribute('aria-pressed',String(implement===key));
       }
       if(implement){
@@ -174,7 +174,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     if(perform?.has(selected.id))action(detail,perform.get(selected.id)[0],()=>{perform.get(selected.id)[1]();refresh();});
     const probeTools=make('div','hw-actions');
     const mayProbe=selected.pins.some(p=>resolve(p));
-    if(!implement&&mayProbe&&(selected.id!=='S8'||back)&&!['kh','kp'].includes(zone)){info.append(probeTools);for(const [id,label] of [['','Repérage'],['red','Pointe rouge'],['black','Pointe noire']]){
+    if((!bench||!implement)&&mayProbe&&(selected.id!=='S8'||back)&&!['kh','kp'].includes(zone)){info.append(probeTools);for(const [id,label] of [['','Repérage'],['red','Pointe rouge'],['black','Pointe noire']]){
       const b=action(probeTools,label,()=>{tool=id;refresh();});b.setAttribute('aria-pressed',String(tool===id));
     }}
     if(probeTools.isConnected){
@@ -259,5 +259,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
   };
   canvas.onpointercancel=()=>{drag=press=null;};
   refresh();let raf=requestAnimationFrame(frame);
-  return ()=>{stopped=true;cancelAnimationFrame(raf);renderer.destroy();};
+  const close=()=>{stopped=true;cancelAnimationFrame(raf);renderer.destroy();};
+  close.back=()=>{if(!selected)return false;choose(null);return true;};
+  return close;
 }

@@ -2,6 +2,7 @@ import {liftResponse,restingPhaseShort} from './ac60-contactors.js';
 import {protectQ2} from './ac60-q2.js';
 import {AC60DiagnosticModel} from './ac60-electrical.js';
 
+const interruptingCommands=new Set(['stop','estop','estop-right','estop-left','guard-left','guard-right','power']);
 const wiringFaultIds = new Set(["feed-wire","eject-wire","up-wire","down-wire"]);
 const workshopPins=new Set(['FEED_OUT','EJECT_OUT','LI1','LI2','X2_33','X2_42','KM4_21','KM3_21']);
 const validPatches=patches=>Array.isArray(patches)&&patches.length<=4&&patches.every(pair=>
@@ -36,7 +37,7 @@ function initialState() {
  * @param {(state: ReturnType<typeof initialState>) => void} onChange
  * @param {(event: {time:number, label:string, detail:string, kind:string}) => void} onEvent
  */
-export function createSimulation(onChange = () => {}, onEvent = () => {}) {
+export function createSimulation(onChange = () => {}, onEvent = () => {}, onCommand = () => {}) {
   const state = initialState();
   let targetHeight = 0;
   let targetPosition = 0;
@@ -410,10 +411,10 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
       return refuse("Corrigez la liaison hors schéma sur la platine avant de fermer Q1.");
     }
     const accepted = run(action);
-    if ((accepted || action === 'stop') && ['stop','estop','estop-right','estop-left','guard-left','guard-right','power'].includes(action)) state.productionRequested=false;
+    if ((accepted || action === 'stop') && interruptingCommands.has(action)) state.productionRequested=false;
     if (accepted && action==='cycle') state.productionRequested=true;
     settle();
-    if (accepted) onChange(state);
+    if (accepted) {onCommand(action,state);onChange(state);}
     return accepted;
   }
 

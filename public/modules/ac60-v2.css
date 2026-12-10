@@ -31,3 +31,18 @@
 .v2 .hw-labels .q2-terminal{width:auto;height:auto;min-width:40px;min-height:23px;padding:2px 4px;opacity:1;border-radius:4px;color:#f9f3da;background:#24453e}.v2 .hw-labels .km-terminal{font-size:11px;min-width:16px;padding:1px 2px;min-height:17px}.v2 .hw-toolbox{padding:5px;border:1px solid #79988a;border-radius:5px}.v2 .v2-report{margin:8px 0}.v2 .v2-report summary{cursor:pointer;font-weight:700}.v2 [data-ac60-native-folio]{background:#fafbf4;color:#183a38;color-scheme:light}.v2 .acn-folio select{max-width:100%}.v2 .acn-drawing-scroll{overflow:auto}.v2 [data-locate]{margin:4px 0}
 
 .v2 .acn-live-pin{stroke:#d26212!important;stroke-width:3px!important;filter:drop-shadow(0 0 2px #f29a32)}
+
+/* The hit areas follow visible fittings. Their captions appear only on focus. */
+.v2 .v2-pick[data-object]:not(.aimed):not(.next-object):not(:focus-visible){opacity:0}
+.v2 .v2-pick[data-object].aimed{opacity:.82}
+.v2-world:has(.hardware-panel:not([hidden]))>canvas,
+.v2-world:has(.hardware-panel:not([hidden]))>.v2-picks{visibility:hidden}
+.v2 .v2-world>.hardware-panel{inset:0;width:100%;height:100%;max-height:100%;box-sizing:border-box;border-radius:0}
+.v2-panel>header button[data-do=back]{margin-left:auto}
+.v2 .v2-world:has(.hardware-panel:not([hidden])){background:#203333}
+.v2 .fps-jo-bubble{max-width:min(360px,75%);text-align:left}
+.v2 .v2-panelbody label input[type=range]{width:min(190px,80%)}
+
+.operator-options{position:absolute;z-index:7;display:flex;gap:4px;max-width:95%}
+.operator-options[hidden]{display:none}
+.v2 .operator-options button{background:#ffefc9;color:#243b38;padding:5px 8px;font-size:13px;border:1px solid #634e37;border-radius:6px}

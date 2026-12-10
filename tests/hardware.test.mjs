@@ -42,7 +42,7 @@ test('Inspection tactile du pupitre, des rails et des circuits d’air sur un po
     await p.goto(process.env.CHECK_URL||server.url);
     await p.evaluate(s=>localStorage.setItem('ac60:usine:v1:formation',JSON.stringify(s)),save);
     await p.locator('[data-fps-factory]').tap();await p.locator('.v2-primary').tap();
-    const tap=selector=>p.locator(selector).filter({visible:true}).first().tap();
+    const tap=async selector=>{const target=p.locator(selector).filter({visible:true}).first();if(selector.startsWith('[data-object='))await target.tap();await target.tap();};
     await tap('[data-object=s8]');await tap('[data-detent=air]');
     assert.match(await p.locator('.hw-state').innerText(),/pneumatique/);
     await p.getByRole('button',{name:'Bloc de contacts'}).tap();
@@ -53,6 +53,7 @@ test('Inspection tactile du pupitre, des rails et des circuits d’air sur un po
     await p.getByRole('button',{name:'0 · Élec.',exact:true}).tap();await tap('[data-do=close]');
     await tap('[data-object=s8]');assert.match(await p.locator('.hw-state').innerText(),/électrique/);
     await tap('[data-do=close]');await tap('[data-object=door]');
+    await p.locator('.hardware-panel').waitFor({state:'visible'});
     const panelBounds=await p.locator('.hardware-panel').boundingBox(),barBounds=await p.locator('.v2-bar').boundingBox();
     assert.ok(panelBounds.y+panelBounds.height<=barBounds.y,'La platine laisse toute la barre de commandes accessible');
     for(const zone of Object.keys(sections)){

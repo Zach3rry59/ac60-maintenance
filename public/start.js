@@ -19,4 +19,4 @@ document.addEventListener('click',event=>{
   }
 });
 
-if(['distribution','km3'].includes(new URLSearchParams(location.search).get('parcours')))document.querySelector('[data-fps-factory]')?.click();
+if(['distribution','km3','voisine'].includes(new URLSearchParams(location.search).get('parcours')))document.querySelector('[data-fps-factory]')?.click();
