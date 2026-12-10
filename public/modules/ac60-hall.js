@@ -301,7 +301,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     const p=controls.pose;
     if(route.length&&!suspended){
       const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz);
-      if(len<.08){route.shift();if(!route.length){p.yaw=Math.atan2(look[0]-p.x,p.z-look[2]);p.pitch=clamp(Math.atan2(look[1]-p.y,Math.hypot(look[0]-p.x,look[2]-p.z)),-.5,.4);}}
+      if(len<.08){route.shift();if(!route.length){p.yaw=Math.atan2(look[0]-p.x,p.z-look[2]);p.pitch=clamp(Math.atan2(look[1]-p.y,Math.hypot(look[0]-p.x,look[2]-p.z)),-.22,.04);}}
       else{const step=Math.min(len,dt*3.1);walkFps(p,dx/len*step,dz/len*step,world);p.yaw=Math.atan2(dx,-dz);}
     }else controls.update(dt);
     if(demonstration){
@@ -323,7 +323,8 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       if(t.key==='operator'){const pos=operatorPoint(t.m);t.p=[pos[0],1.5,pos[2]];}
       const m=t.m,part=t.key.startsWith('part/'),inside=part&&Object.values(deviceMap).includes(t.key.slice(5));
       const near=Math.hypot(t.p[0]-p.x,t.p[2]-p.z)<=t.range;
-      t.hidden=!!inspected||!near||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
+      const emergencyContact=t.key.startsWith('part/Contact S')&&m.safety.state.stage!=='isolated';
+      t.hidden=!!inspected||!near||emergencyContact||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
         behindSolid(eye,t,Math.hypot(t.p[0]-p.x,t.p[1]-p.y,t.p[2]-p.z),world)||
         ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
     }

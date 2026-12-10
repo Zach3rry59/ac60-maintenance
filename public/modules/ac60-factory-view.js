@@ -1,4 +1,4 @@
-import {operatorLine} from './ac60-dialogue.js';
+import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
 import {mountAc60NativeSheet} from './ac60-native-sheet.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
 import {createFactory,equipment,machineName,operatorLocation,reply,pinName} from './ac60-factory.js';
@@ -317,13 +317,14 @@ export function mountFactory(host,options={}){
     const m=t.m,key=t.key;if(selected!==m.id){result='';}selected=m.id;
     if(['cabinet','air','field','s8'].includes(key)){hardware(m,key==='s8'?'pulpit':key,key==='s8'?'S8':null);return;}
     if(key==='operator'){
-      const situation=m.coffee>.1?'coffee':m.order?'witness':m.total?'complete':m.sim.state.running?'operating':'stopped';
+      const situation=m.coffee>.1?'coffee':m.order?.retry?visibleSymptom(m):m.order?'witness':m.total?'complete':m.sim.state.running?'operating':'stopped';
       function talk(kind){hall.speak(m,operatorLine(m,kind),actions);persist();}
       const actions=[
         ['Qu’as-tu vu ?',()=>talk(m.coffee>.1?'coffee':'question')],
         [m.coffee>.1?'Reviens au pupitre':'Montre-moi',()=>{
           if(m.coffee>.01){m.calledBack=true;hall.speak(m,'Je reviens au poste.');persist();return;}
           if(!['service','returned'].includes(m.safety.state.stage)){talk('isolated');return;}
+          if(m.order)m.calledBack=true;
           hall.demonstrate(m,()=>{const text=factory.requestTrial(m);persist();return text;});
         }]
       ];
