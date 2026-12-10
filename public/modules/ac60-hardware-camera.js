@@ -1,7 +1,7 @@
 import {layoutRows,cabinetLocations} from './ac60-hardware.js';
 import {blendCamera} from './ac60-camera.js';
 
-export const cabinetMount={x:-2.285,y:1.67-(layoutRows('cabinet').length-1)*.103,z:.685,scale:.134};
+const cabinetMount={x:-2.285,y:1.67-(layoutRows('cabinet').length-1)*.103,z:.685,scale:.134};
 const mounts={
   cabinet:cabinetMount, pulpit:{x:-2.3,y:1.36,z:.885,scale:.123},
   air:{x:.69,y:1.38,z:1.095,scale:.119}, field:{x:1.65,y:.79,z:1.09,scale:.14},
@@ -15,7 +15,8 @@ export function hardwareLayout(zone,controls,external){
     H1:[-2.51,1.81],H2:[-2.31,1.81],H3:[-2.11,1.81],
     'MOD.2':controls.test,S1:controls.stop,S8:controls.s8,S4:controls.s4,S5:controls.reset,Q1:controls.q1
   }:zone==='field'?{S9:external['up-limit'],S11:external['down-limit'],S6:controls.s6,S7:controls.s7}:zone==='air'?{
-    '0Z10':[.75,1.55],'0V11':controls.valve,YV0:external['extend-coil'],YV1:external['retract-coil']
+    P2:[.20,1.55],'0Z10':[.75,1.55],'0V11':controls.valve,'0V10':[.96,1.55],YV10:[1.18,1.55],D1:[1.40,1.55],
+    YV0:external['extend-coil'],'0V0':[.07,.82],YV1:external['retract-coil'],YV7:[.75,.64]
   }:{}));
   for(const [r,row] of rows.entries()){
     for(const [i,id] of row.entries()){

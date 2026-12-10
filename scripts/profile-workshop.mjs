@@ -44,7 +44,7 @@ for(const count of [1,5,10]){
    for(let j=1;j<frames.length;j++)intervals.push(frames[j]-frames[j-1]);
    const p=(a,k)=>a.sort((x,y)=>x-y)[Math.floor((a.length-1)*k)]??0;
    return {ms,hz:frames.length*1000/ms,events:index*1000/ms,p95:p(intervals,.95),long:intervals.filter(x=>x>50).length,latency:p(delays,.95)};
-  },{kind,duration});return {count,kind,...r};
+  },{kind,duration});if(!r.hz)throw Error('Aucun dessin mesuré pendant '+kind);return {count,kind,...r};
  }
  rows.push(await run('hall'));await act('directions');await hit('[data-guide="1"]');await page.waitForTimeout(300);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));
  const times={};async function timed(label,job){const start=performance.now();await job();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));(times[label]??=[]).push(Math.round(performance.now()-start));}

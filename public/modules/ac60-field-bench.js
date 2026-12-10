@@ -17,7 +17,7 @@ start.onclick=()=>{
  timings?.observe({type:'event',durationThreshold:16});
  const events=['pointerdown','pointermove','keydown'];
  for(const ev of events)window.addEventListener(ev,input,true);
- globalThis.ac60FrameSample=(canvas,time)=>{frames[canvas.closest('.hw-stage')?'armoire':'hall'].push(time);};
+ globalThis.ac60FrameSample=(_canvas,time)=>{frames[scene()].push(time);};
  start.disabled=true;panel.open=false;panel.querySelector('summary').textContent='Mesure en cours…';
  setTimeout(()=>{
   const duration=(performance.now()-startTime)/1000;

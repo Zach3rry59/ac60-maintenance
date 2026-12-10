@@ -112,7 +112,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     if(parts.pressure){parts.pressure.visible=machine.safety.state.residualAir;parts.purged.visible=!parts.pressure.visible;}
     for(const [mode] of selectorModes)if(parts['handle-'+mode])parts['handle-'+mode].visible=machine.sim.state.driveSelector===mode;
   });
-  let markers=[];
+  let markers=[],zoomButton=null;
   function marker(label,p,fn,attr,value){
     const el=action(layer,label,fn);el.dataset[attr]=value;markers.push([el,p]);
     return el;
@@ -124,7 +124,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     action(tools,'↶',()=>{angle=Math.max(-.55,angle-.14);dirty=true;}).ariaLabel='Tourner à gauche';
     action(tools,'↷',()=>{angle=Math.min(.55,angle+.14);dirty=true;}).ariaLabel='Tourner à droite';
     if(selected?.id==='S8')action(tools,back?'Face avant':'Bloc de contacts',()=>{back=!back;angle=-.085;pin='';refresh();});
-    if(selected)action(tools,zoom===1?'Agrandir':'Vue normale',()=>{renderer.travel();zoom=zoom===1?1.35:1;refresh();});
+    if(selected)zoomButton=action(tools,zoom===1?'Agrandir':'Vue normale',()=>{renderer.travel();zoom=zoom===1?1.35:1;refresh();});
     if(selected)action(tools,'Vue d’ensemble',()=>choose(null));
     if(!selected){
       for(const item of items){const [x,y]=positions.get(item.id);marker(item.id,[x,y-.19,.28],()=>choose(item),'device',item.id);}
@@ -258,10 +258,30 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     }
     raf=requestAnimationFrame(frame);
   }
-  surface.onpointerdown=e=>{if(e.target!==surface&&e.target!==layer)return;press=drag=[e.clientX,e.clientY];surface.setPointerCapture(e.pointerId);};
-  surface.onpointermove=e=>{if(!drag)return;angle=Math.max(-.62,Math.min(.62,angle-(e.clientX-drag[0])*.009));elevation=Math.max(-.30,Math.min(.42,elevation+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];dirty=true;};
+  function magnify(ratio){
+    if(!selected)return;
+    zoom=Math.max(1,Math.min(1.7,zoom*ratio));dirty=true;
+    if(zoomButton)zoomButton.textContent=zoom===1?'Agrandir':'Vue normale';
+  }
+  surface.addEventListener('wheel',e=>{
+    if(!selected)return;
+    e.preventDefault();magnify(Math.exp(-Math.sign(e.deltaY)*.11));
+  },{passive:false});
+  const fingers=new Map();
+  function spread(){
+    const [a,b]=fingers.values();return a&&b?Math.hypot(a[0]-b[0],a[1]-b[1]):0;
+  }
+  surface.onpointerdown=e=>{if(e.target!==surface&&e.target!==layer)return;press=drag=[e.clientX,e.clientY];fingers.set(e.pointerId,drag);surface.setPointerCapture(e.pointerId);if(fingers.size>1)press=null;};
+  surface.onpointermove=e=>{if(!drag)return;
+    if(fingers.size===2&&fingers.has(e.pointerId)){
+      const before=spread();fingers.set(e.pointerId,[e.clientX,e.clientY]);
+      if(before>8)magnify(spread()/before);
+      return;
+    }
+    if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.clientX,e.clientY]);
+    angle=Math.max(-.62,Math.min(.62,angle-(e.clientX-drag[0])*.009));elevation=Math.max(-.30,Math.min(.42,elevation+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];dirty=true;};
   surface.onpointerup=e=>{
-    drag=null;if(e.target!==surface&&e.target!==layer)return;if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)return;
+    fingers.delete(e.pointerId);drag=fingers.values().next().value||null;if(drag)return;if(e.target!==surface&&e.target!==layer)return;if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)return;
     const rect=surface.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
     if(!selected){
       for(const item of items){
@@ -273,7 +293,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
       if(nearest&&nearest[1]<32)nearest[0].click();
     }
   };
-  surface.onpointercancel=()=>{drag=press=null;};
+  surface.onpointercancel=()=>{fingers.clear();drag=press=null;};
   refresh();let raf=requestAnimationFrame(frame);
   const close=()=>{stopped=true;cancelAnimationFrame(raf);renderer.destroy();};
   close.back=()=>{if(!selected)return false;choose(null);return true;};

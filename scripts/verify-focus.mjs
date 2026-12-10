@@ -31,6 +31,9 @@ try{
   assert.equal(await page.locator('[data-hardware]').getAttribute('data-part'),'KM3');
   await page.screenshot({path:'artifacts/focus-km3.jpg',type:'jpeg',quality:90});
   await page.getByRole('button',{name:'Agrandir',exact:true}).click();await rest();
+  const cameraZoom=page.getByRole('button',{name:'Vue normale',exact:true});
+  assert.ok(await cameraZoom.isVisible());
+  await cameraZoom.click();await rest();
   await page.getByRole('button',{name:'Retour',exact:true}).click();await rest();
   await hit('[data-device="Q2"]');await rest();
   await page.getByRole('button',{name:'Quitter le gros plan'}).click();await rest();
@@ -40,4 +43,3 @@ try{
   if(movie)await copyFile(await movie.path(),'dist/media/focus-armoire.webm');
   console.log('Caméra du hall conservée pendant le trajet vers le rail, KM3, Q2 et le retour.');
 } finally {await browser.close();await server.close();}
-
