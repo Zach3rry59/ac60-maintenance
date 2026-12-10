@@ -1,7 +1,6 @@
 import {pairIds,kmLeads,stock as contactorStock} from './ac60-contactors.js';
 import {leads,poles,ratings} from './ac60-q2.js';
-import {createFpsRenderer} from './ac60-fps-renderer.js';
-import {device,devices,sections,layoutRows,connections,links,terminalPosition,hardwareShape,selectorModes} from './ac60-hardware.js';
+import {device,devices,sections,connections,links,terminalPosition,hardwareShape,selectorModes} from './ac60-hardware.js';
 import {ac60Observation,ac60ProbeForTerminal} from './ac60-workshop-state.js';
 
 const make=(tag,cls,label)=>{const el=document.createElement(tag);el.className=cls||'';if(label)el.textContent=label;return el;};
@@ -9,20 +8,18 @@ function action(parent,label,fn){
   const el=make('button','',label);el.type='button';el.onclick=fn;parent.append(el);return el;
 }
 
-export function showHardware(host,zone,machine,{initial,initialPin,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform,workQ2,releaseQ2,remember,equipment={tool:''}}){
+export function showHardware(host,zone,machine,{initial,initialPin,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform,worldCamera,layout,workQ2,releaseQ2,remember,equipment={tool:''}}){
   const items=devices.filter(item=>item.section===zone);
-  const rows=layoutRows(zone);
-  const width=Math.max(...rows.map(row=>row.length))*1.13+.32,height=rows.length*1.02+.25;
-  const positions=new Map(rows.flatMap((row,r)=>row.map((id,i)=>[id,[(i-(row.length-1)/2)*1.13,((rows.length-1)/2-r)*1.02,0]])));
+  const {rows,positions,width,height}=layout;
   let zoom=1,selected=items.find(d=>d.id===initial),angle=-.085,elevation=.08,tool='',pin=selected?.pins.some(p=>p.name===initialPin)?initialPin:'',dirty=true,previous='',drag=null,press=null,back=!!initialPin&&initial==='S8',stopped=false;
-  const top=make('div','hw-top'),title=make('strong'),tools=make('div','hw-tools'),stage=make('div','hw-stage'),canvas=make('canvas'),layer=make('div','hw-labels'),info=make('div','hw-info');
-  canvas.setAttribute('aria-label',sections[zone]+' en trois dimensions');stage.append(canvas,layer);top.append(title,tools);host.replaceChildren(top,stage,info);
+  const top=make('div','hw-top'),title=make('strong'),tools=make('div','hw-tools'),stage=make('div','hw-stage'),surface=stage,layer=make('div','hw-labels'),info=make('div','hw-info');
+  stage.setAttribute('aria-label',sections[zone]+' en trois dimensions');stage.append(layer);top.append(title,tools);host.replaceChildren(top,stage,info);
   const pair=machine.sim.state.reverser,q2=machine.sim.state.q2,partQ2=device('Q2');
   let implement=equipment.tool,spare=ratings[0],message='';
   const qpos=pin=>terminalPosition(partQ2.pins.findIndex(p=>p.name===pin),4);
   const parkKm=i=>[(i%5-2)*.19,-.45-Math.floor(i/5)*.11,.25];
   const parking=i=>[(i-1.5)*.19,-.43,.25];
-  const renderer=createFpsRenderer(canvas,{geometryKey:[zone,!!q2,!!pair].join('/'),assembly(g){
+  const renderer=worldCamera(machine,zone,g=>{
     g.group('backplate');g.box(0,0,-.24,width,height,.16,'a4b2ad');
     for(const sy of [-1,1])g.box(0,sy*height/2,-.06,width+.12,.09,.38,'586e70');
     for(const sx of [-1,1])g.box(sx*width/2,0,-.06,.09,height,.38,'586e70');
@@ -93,8 +90,8 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
       });
     }
     return {};
-  },animate(parts){
-    parts.backplate.visible=!back;
+  },parts=>{
+    parts.backplate.visible=!back&&zone!=='pulpit'&&zone!=='field';
     for(const item of items)parts[item.id].visible=!back||item===selected;
     for(const id of pairIds)if(pair&&parts[id]){
       const [x,y]=positions.get(id),item=device(id),fitting=pair[id];parts[id].visible=fitting.mounted&&!back;
@@ -114,7 +111,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     }
     if(parts.pressure){parts.pressure.visible=machine.safety.state.residualAir;parts.purged.visible=!parts.pressure.visible;}
     for(const [mode] of selectorModes)if(parts['handle-'+mode])parts['handle-'+mode].visible=machine.sim.state.driveSelector===mode;
-  }});
+  });
   let markers=[];
   function marker(label,p,fn,attr,value){
     const el=action(layer,label,fn);el.dataset[attr]=value;markers.push([el,p]);
@@ -122,11 +119,12 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
   }
   function refresh(){
     markers=[];layer.replaceChildren();info.replaceChildren();tools.replaceChildren();dirty=true;
+    host.dataset.part=selected?.id||'';
     title.textContent=selected?selected.id+' · '+selected.label:sections[zone];
     action(tools,'↶',()=>{angle=Math.max(-.55,angle-.14);dirty=true;}).ariaLabel='Tourner à gauche';
     action(tools,'↷',()=>{angle=Math.min(.55,angle+.14);dirty=true;}).ariaLabel='Tourner à droite';
     if(selected?.id==='S8')action(tools,back?'Face avant':'Bloc de contacts',()=>{back=!back;angle=-.085;pin='';refresh();});
-    if(selected)action(tools,zoom===1?'Agrandir':'Vue normale',()=>{zoom=zoom===1?1.35:1;refresh();});
+    if(selected)action(tools,zoom===1?'Agrandir':'Vue normale',()=>{renderer.travel();zoom=zoom===1?1.35:1;refresh();});
     if(selected)action(tools,'Vue d’ensemble',()=>choose(null));
     if(!selected){
       for(const item of items){const [x,y]=positions.get(item.id);marker(item.id,[x,y-.19,.28],()=>choose(item),'device',item.id);}
@@ -134,6 +132,21 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
       return;
     }
     const [x,y]=positions.get(selected.id),state=machine.sim.state;
+    if(!back){
+      for(const row of rows){
+        const index=row.indexOf(selected.id);
+        if(index<0)continue;
+        for(const id of row.slice(Math.max(0,index-1),index+2)){
+          const [px,py]=positions.get(id);
+          if(id===selected.id){
+            const nameplate=make('span','hw-nameplate',id);
+            layer.append(nameplate);markers.push([nameplate,[px,py-.105,.24]]);
+          }else{
+            marker(id,[px,py-.105,.24],()=>choose(device(id)),'neighbour',id).classList.add('hw-nameplate');
+          }
+        }
+      }
+    }
     const desc=make('p','hw-state',ac60Observation(selected.id,state,selected.pages[0])||selected.label);info.append(desc);
     if(selected.id==='S8'&&!back){
       selectorModes.forEach(([mode,label],i)=>{const a=(i-1)*.87;
@@ -192,9 +205,10 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
       const pos=back?[x+dx*.72,y+dy*.78,-.447]:[x+dx,y+dy,dz+.014];
       if(bench&&!bench.mounted)return;
       const lead=bench&&conductors.find(l=>bench.positions[l.id]===p.name);
-      const b=marker(bench&&implement?p.name+' · '+(lead?.id||'libre')+(bench.tight[p.name]?' ▪':' ◇'):'•',pos,
+      const b=marker(bench&&implement?p.name+' · '+(lead?.id||'libre')+(bench.tight[p.name]?' ▪':' ◇'):p.name,pos,
         ()=>bench&&implement&&!touch?gesture('terminal',p.name):pick(p),'port',p.name);
       if(bench&&implement){b.classList.add('q2-terminal');if(km){b.textContent=p.name;b.classList.add('km-terminal');}}
+      if(!implement)b.classList.add('hw-terminal-mark');
       b.ariaLabel=selected.id+' · '+p.name;b.title=selected.id+' · '+p.name+(lead?' · fil '+lead.id:'');b.setAttribute('aria-pressed',String(pin===p.name));
     });
     if(bench&&implement&&pin&&bench.mounted){
@@ -223,11 +237,13 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
       if(routes.childNodes.length)info.append(routes);
     }
   }
-  function choose(item){selected=item;implement=equipment.tool;remember?.(item?.id||'','');back=false;pin='';tool='';angle=-.085;elevation=.08;zoom=1;refresh();}
+  function choose(item){renderer.travel();selected=item;implement=equipment.tool;remember?.(item?.id||'','');back=false;pin='';tool='';angle=-.085;elevation=.08;zoom=1;refresh();}
+  let wasMoving=false;
   function frame(){
     if(stopped)return;
     const state=machine.sim.state,sig=[stage.clientWidth,stage.clientHeight,state.driveSelector,machine.safety.state.residualAir,state.power,state.running,state.lift,state.dogs,state.reverser?.active].join('|');
-    if(dirty||sig!==previous){
+    if(dirty||sig!==previous||renderer.moving||wasMoving){
+      wasMoving=renderer.moving;
       if(previous&&sig!==previous&&selected){const status=info.querySelector('.hw-state');if(status)status.textContent=ac60Observation(selected.id,state,selected.pages[0])||selected.label;}
       previous=sig;dirty=false;
       const [x,y]=selected?positions.get(selected.id):[0,0],aspect=stage.clientWidth/(stage.clientHeight||1);
@@ -242,22 +258,22 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     }
     raf=requestAnimationFrame(frame);
   }
-  canvas.onpointerdown=e=>{press=drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(!drag)return;angle=Math.max(-.62,Math.min(.62,angle-(e.clientX-drag[0])*.009));elevation=Math.max(-.30,Math.min(.42,elevation+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];dirty=true;};
-  canvas.onpointerup=e=>{
-    drag=null;if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)return;
-    const rect=canvas.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
+  surface.onpointerdown=e=>{if(e.target!==surface&&e.target!==layer)return;press=drag=[e.clientX,e.clientY];surface.setPointerCapture(e.pointerId);};
+  surface.onpointermove=e=>{if(!drag)return;angle=Math.max(-.62,Math.min(.62,angle-(e.clientX-drag[0])*.009));elevation=Math.max(-.30,Math.min(.42,elevation+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];dirty=true;};
+  surface.onpointerup=e=>{
+    drag=null;if(e.target!==surface&&e.target!==layer)return;if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)return;
+    const rect=surface.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
     if(!selected){
       for(const item of items){
         const [x,y]=positions.get(item.id),a=renderer.project([x-.45,y+.34,.15]),b=renderer.project([x+.45,y-.34,.15]);
         if(px>=a.x&&px<=b.x&&py>=a.y&&py<=b.y){choose(item);break;}
       }
     }else{
-      const nearest=markers.map(([el,p])=>{const t=renderer.project(p);return [el,Math.hypot(t.x-px,t.y-py)];}).sort((a,b)=>a[1]-b[1])[0];
+      const nearest=markers.filter(([el])=>el.tagName==='BUTTON'&&!el.hidden).map(([el,p])=>{const t=renderer.project(p);return [el,Math.hypot(t.x-px,t.y-py)];}).sort((a,b)=>a[1]-b[1])[0];
       if(nearest&&nearest[1]<32)nearest[0].click();
     }
   };
-  canvas.onpointercancel=()=>{drag=press=null;};
+  surface.onpointercancel=()=>{drag=press=null;};
   refresh();let raf=requestAnimationFrame(frame);
   const close=()=>{stopped=true;cancelAnimationFrame(raf);renderer.destroy();};
   close.back=()=>{if(!selected)return false;choose(null);return true;};

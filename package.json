@@ -11,7 +11,7 @@
     "test:comportements": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:q2": "node scripts/verify-distribution.mjs",
     "test:km3": "node scripts/verify-distribution.mjs --km3",
-    "test:voisine": "node scripts/verify-neighbor.mjs --record"
+    "test:voisine": "node scripts/verify-neighbor.mjs --record && node scripts/verify-focus.mjs --record"
   },
   "devDependencies": {
     "playwright": "1.62.1"

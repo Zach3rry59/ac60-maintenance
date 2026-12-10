@@ -184,15 +184,18 @@ function makeGpu(gl,parts,boards){
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,shadow,0);
   const shadowReady=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
-  let strideSum=0;
-  const streams=new Map();
-  for(const part of parts){
-    if(!streams.has(part.vertices)){streams.set(part.vertices,strideSum/10);strideSum+=part.vertices.length;}
-    part.start=streams.get(part.vertices);part.count=part.vertices.length/10;
+  function syncGeometry(){
+    gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
+    let strideSum=0;
+    const streams=new Map();
+    for(const part of parts){
+      if(!streams.has(part.vertices)){streams.set(part.vertices,strideSum/10);strideSum+=part.vertices.length;}
+      part.start=streams.get(part.vertices);part.count=part.vertices.length/10;
+    }
+    gl.bufferData(gl.ARRAY_BUFFER,strideSum*4,gl.STATIC_DRAW);
+    for(const [vertices,start] of streams)gl.bufferSubData(gl.ARRAY_BUFFER,start*40,vertices);
   }
-  gl.bufferData(gl.ARRAY_BUFFER,strideSum*4,gl.STATIC_DRAW);
-  for(const [vertices,start] of streams)gl.bufferSubData(gl.ARRAY_BUFFER,start*40,vertices);
+  syncGeometry();
   const openingData=new Float32Array(12),openingFrames=new Float32Array(12);
   parts.filter(p=>p.daylight).slice(0,3).forEach(({daylight:d},i)=>{
     openingData.set([...d.center,d.width/2],i*4);openingFrames.set([d.height/2,d.panes,d.normal[0],d.normal[2]],i*4);
@@ -250,7 +253,7 @@ function makeGpu(gl,parts,boards){
     textures.forEach(t=>gl.deleteTexture(t));gl.deleteTexture(shadow);gl.deleteRenderbuffer(zbuf);gl.deleteFramebuffer(fbo);
     gl.deleteBuffer(mesh);gl.deleteBuffer(signBuffer);[geo,depth,text].forEach(p=>gl.deleteProgram(p.p));
   }
-  return {draw,destroy};
+  return {draw,destroy,syncGeometry};
 }
 
 function transformed(v,m,shift){
@@ -399,5 +402,18 @@ export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animat
     disposed=true;canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restored);
     driver?.destroy();if(gl&&!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();fallback?.remove();
   }
-  return {draw,destroy,project:v=>cam?.project(v)??{x:-1,y:-1,depth:0,visible:false},get mode(){return canvas.dataset.renderer;}};
+  // A workpiece shares the room's depth buffer, projection and WebGL context.
+  function addAssembly(build){
+    const added=makeModel(build).parts;
+    for(const part of added){
+      part.vertices=new Float32Array(part.vertices);
+      part.caster=false;
+      part.shift=[0,0,0];
+      part.visible=false;
+      parts.push(part);
+    }
+    driver?.syncGeometry?.();
+    return Object.fromEntries(added.map(part=>[part.name,part]));
+  }
+  return {draw,destroy,addAssembly,project:v=>cam?.project(v)??{x:-1,y:-1,depth:0,visible:false},get mode(){return canvas.dataset.renderer;}};
 }

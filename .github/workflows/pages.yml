@@ -28,7 +28,9 @@ jobs:
         if: matrix.suite == 'voisine'
         with:
           name: film-du-quart
-          path: dist/media/quart-voisine.webm
+          path: |
+            dist/media/quart-voisine.webm
+            dist/media/focus-armoire.webm
           if-no-files-found: error
           retention-days: 1
       - uses: actions/upload-artifact@v4
@@ -56,6 +58,7 @@ jobs:
       - name: Vérifier le film et la révision du build
         run: |
           test -s dist/media/quart-voisine.webm
+          test -s dist/media/focus-armoire.webm
           node -e "require('node:assert/strict').equal(require('./dist/revision.json').commit, process.env.GITHUB_SHA)"
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

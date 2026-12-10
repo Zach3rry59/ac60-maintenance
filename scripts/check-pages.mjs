@@ -26,9 +26,12 @@ try {
   assert.ok((await page.goto(new URL('registre-ac60.html',base).href)).ok());
   await page.locator('details').first().waitFor();
   assert.ok((await page.goto(new URL('demonstration.html',base).href)).ok());
-  const video=page.locator('video[src*="quart-voisine"]');
-  await video.evaluate(async element=>{element.muted=true;await element.play();});
-  await page.waitForFunction(()=>document.querySelector('video[src*="quart-voisine"]').currentTime>.25);
+  for(const name of ['quart-voisine','focus-armoire']){
+    const video=page.locator('video[src*="'+name+'"]');
+    await video.evaluate(async element=>{element.muted=true;await element.play();});
+    await page.waitForFunction(asset=>document.querySelector('video[src*="'+asset+'"]').currentTime>.25,name);
+    await video.evaluate(element=>element.pause());
+  }
   console.log('Pages vérifié',actual,'· trois parcours, registre, comparaison et lecture de la vidéo.');
 } finally {await browser.close();}
 

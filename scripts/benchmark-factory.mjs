@@ -19,7 +19,7 @@ for(const mobile of [false,true])for(const count of [1,10]){
     window.sampleFrames={hall:0,detail:0};
     proto.bindFramebuffer=function(target,fb){framebuffers.set(this,fb);return bind.call(this,target,fb);};
     proto.clear=function(mask){if(!framebuffers.get(this)&&(mask&this.COLOR_BUFFER_BIT)){
-      const key=this.canvas.closest('.hw-stage')?'detail':this.canvas.closest('.v2-world')?'hall':'';
+      const key=(this.canvas.closest('.hw-stage')||this.canvas.closest('.v2-world')?.querySelector('.v2-workspace:not([hidden])'))?'detail':this.canvas.closest('.v2-world')?'hall':'';
       if(key)window.sampleFrames[key]++;
     }return clear.call(this,mask);};
   },snapshot);
@@ -40,7 +40,7 @@ for(const mobile of [false,true])for(const count of [1,10]){
   }
   await act('directions');await hit('[data-guide="1"]');await sample('Trajet vers le poste');await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));
   await hit('[data-post="1"][data-object=door]');await hit('[data-device=Q2]');
-  await sample('Armoire · rotation de Q2',async()=>{const r=await page.locator('.hw-stage canvas').first().boundingBox();await page.mouse.move(r.x+20,r.y+20);await page.mouse.down();
+  await sample('Armoire · rotation de Q2',async()=>{const r=await page.locator('.hw-stage canvas, .v2-workspace .hw-stage').first().boundingBox();await page.mouse.move(r.x+20,r.y+20);await page.mouse.down();
     for(let i=0;i<70;i++){await page.mouse.move(r.x+21+i,r.y+20);await page.waitForTimeout(30);}await page.mouse.up();});
   await act('orders');await sample('Tablette · accueil');await act('book');
   await page.locator('.original-page canvas[data-ready]').waitFor();await sample('PDF · lecture');

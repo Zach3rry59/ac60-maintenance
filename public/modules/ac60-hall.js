@@ -1,3 +1,4 @@
+import {createHardwareCamera,hardwareLayout} from './ac60-hardware-camera.js';
 import {blendCamera} from './ac60-camera.js';
 import {pupitreCamera} from './ac60-fps-room.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
@@ -142,8 +143,8 @@ function fittings(g){
     const [x,y,z]=serviceObjects[id];g.group('kit'+id);
     g.cyl([x,y,z-.045],[x,y,z+.035],.071,'db3e30',14);
   }
-  g.group('kitFixed');
-  g.cyl([-2.53,1.40,.85],[-2.53,1.40,.90],.045,'343d43',12);g.box(-3.17,1.29,.74,.53,.85,.16,'718781');
+  g.group('kitStop');g.cyl([-2.53,1.40,.85],[-2.53,1.40,.90],.045,'343d43',12);
+  g.group('kitFixed');g.box(-3.17,1.29,.74,.53,.85,.16,'718781');
   g.box(-3.17,1.12,.85,.35,.17,.08,'d0a840');g.box(.68,1.11,.94,.52,.78,.13,'546a70');
   g.box(-.75,.9,1.0,.38,.07,.15,'69746c');
   for(const [x,y,z] of [[-2.08,1.07,.91],[.55,1.03,1.10]]){
@@ -162,6 +163,7 @@ function fittings(g){
     g.group('kitLock'+id);g.box(x,y,z,.11,.105,.05,'ce4437');g.rod([x-.035,y+.04,z],[x-.035,y+.10,z],.011,'d5dad6');g.rod([x-.035,y+.10,z],[x+.035,y+.10,z],.011,'d5dad6');g.rod([x+.035,y+.1,z],[x+.035,y+.04,z],.011,'d5dad6');
   }
   g.group('kitDoorOpen');g.box(.46,0,0,.92,1.36,.04,'a9b7ac');
+  g.cyl([.27,.20,.02],[.27,.20,.07],.045,'343d43',12);
   g.group('kitDoorS4');g.cyl([.297,.012,.02],[.297,.012,.081],.076,'e24638',14);
 }
 export function createHall(host,factory,{saved,onUse,onPose}){
@@ -185,6 +187,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       if(seen.has(key))continue;seen.add(key);target(key,offset(componentPosition(part.id),b),label,m,.075,2.1);
     }
   }
+  let workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
   const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:true});},
     populate(parts){
       const fixed=parts.filter(p=>p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
@@ -213,7 +216,11 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         for(const [key,guard] of [['s6','S6'],['s7','S7']]){
           g['kit'+key].visible=true;g['kit'+key].shift=[0,0,m.sim.state.openGuards.includes(guard)?-.04:0];
         }
-        g.cabinetShell.visible=!open;const swing=doorAngles.get(m.id)??Number(open);
+        if(workView?.machine===m&&workView.zone==='cabinet'){
+          g.kitCabinet.visible=g.kitQ2.visible=g.kitKM3.visible=g.kitKM4.visible=false;
+        }
+        if(workView?.machine===m&&workView.zone==='air')g.kitAir.visible=false;
+        g.kitStop.visible=!open;g.cabinetShell.visible=!open;const swing=doorAngles.get(m.id)??Number(open);
         const progress=swing+clamp(Number(open)-swing,-frame.dt*5,frame.dt*5);
         doorAngles.set(m.id,progress);g.kitDoorOpen.visible=progress>.001;
         const a=-progress*1.52,c=Math.cos(a),sn=Math.sin(a);
@@ -298,6 +305,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
   }
   function setActive(active){suspended=!active;if(active)controls.resume({lock:false});else{route=[];controls.suspend();}}
   function tick(dt,time,paint){
+    sceneTime=time;
     const p=controls.pose;
     if(route.length&&!suspended){
       const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz);
@@ -331,6 +339,12 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     }
     let camera=inspected?{x:inspected.p[0],y:inspected.p[1]+.025,z:inspected.p[2]+.57,pitch:-.05,yaw:0}:p;
     if(focus)camera=blendCamera(p,focus.pose,Math.min(1,(performance.now()-focus.start)/190));
+    if(returnFlight&&!focus&&!inspected){
+      const t=(performance.now()-returnFlight.start)/310;
+      if(t<1)camera=blendCamera(returnFlight.pose,camera,t);
+      else returnFlight=null;
+    }
+    lastEye={...camera};
     renderer.draw(camera,{}, {t:time,dt,idle:suspended&&!inspected});
     if(inspected)for(const button of layer.querySelectorAll('[data-gesture]')){
       const local=servicePins[button.dataset.gesture],point=inspected.p.map((n,i)=>n+local[i]+(i===2?.107:0));
@@ -364,7 +378,20 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     }
   }
   function closeInspection(){inspected=null;focus=null;layer.querySelectorAll('[data-gesture]').forEach(n=>n.remove());}
-  return {tick,guide,highlight,
+  const mountHardware=createHardwareCamera(renderer,{
+    eye:()=>lastEye||controls.pose,
+    draw(machine,zone,camera,state){
+      workView={machine,zone};lastEye=camera;returnFlight=null;
+      const now=performance.now(),dt=Math.min(.1,(now-lastPaint)/1000);lastPaint=now;
+      renderer.draw(camera,state,{t:sceneTime,dt,idle:true});
+    },
+    leave(){
+      workView=null;
+      if(lastEye&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        returnFlight={pose:lastEye,start:performance.now()};
+    }
+  });
+  return {tick,guide,highlight,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
     focus(m){const b=bay(m.id);focus={machine:m,start:performance.now(),pose:{...pupitreCamera,x:b.x+pupitreCamera.x,z:b.z+pupitreCamera.z}};},
     speak,
     demonstrate(m,press){if(demonstration)return;choices.hidden=true;demonstration={machine:m,press,age:0,pressed:false};},

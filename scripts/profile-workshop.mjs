@@ -23,7 +23,7 @@ for(const count of [1,5,10]){
  const bind=WebGLRenderingContext.prototype.bindFramebuffer,clear=WebGLRenderingContext.prototype.clear,fb=new WeakMap();
  window.framesDrawn=[];window.inputTimes=[];
  WebGLRenderingContext.prototype.bindFramebuffer=function(t,v){fb.set(this,v);return bind.call(this,t,v);};
- WebGLRenderingContext.prototype.clear=function(mask){if(!fb.get(this)&&(mask&this.COLOR_BUFFER_BIT))framesDrawn.push([performance.now(),this.canvas.closest('.hw-stage')?'detail':'hall']);return clear.call(this,mask);};
+ WebGLRenderingContext.prototype.clear=function(mask){if(!fb.get(this)&&(mask&this.COLOR_BUFFER_BIT))framesDrawn.push([performance.now(),(this.canvas.closest('.hw-stage')||this.canvas.closest('.v2-world')?.querySelector('.v2-workspace:not([hidden])'))?'detail':'hall']);return clear.call(this,mask);};
  for(const k of ['pointermove','keydown','keyup'])window.addEventListener(k,()=>inputTimes.push(performance.now()),true);
  },snap);
  if(process.env.BENCH_PDF)await page.route('**/SCAC6000001G.pdf',r=>r.fulfill({path:process.env.BENCH_PDF,contentType:'application/pdf',headers:{'Access-Control-Allow-Origin':'*'}}));
@@ -31,7 +31,7 @@ for(const count of [1,5,10]){
  await hit('[data-fps-factory]');await hit('.v2-primary');await page.locator('.v2-world canvas[data-renderer]').waitFor();
  async function run(kind){
   const r=await page.evaluate(async({kind,duration})=>{
-   const begin=performance.now(),canvas=document.querySelector('.hw-stage canvas'),box=canvas?.getBoundingClientRect();
+   const begin=performance.now(),canvas=document.querySelector('.hw-stage canvas, .v2-workspace .hw-stage'),box=canvas?.getBoundingClientRect();
    let index=0,held='';const delays=[],intervals=[];framesDrawn.length=inputTimes.length=0;
    const interval=setInterval(()=>{
     if(kind==='detail'){canvas.dispatchEvent(new PointerEvent('pointermove',{pointerId:1,buttons:1,clientX:box.x+box.width*.5+38*Math.sin(index*.045),clientY:box.y+55,bubbles:true}));}
@@ -51,7 +51,7 @@ for(const count of [1,5,10]){
  await hit('[data-post="1"][data-object=door]');
  for(let i=0;i<2;i++){
  await timed('armoire',async()=>{await hit('[data-post="1"][data-object=cabinet]');await hit(km?'[data-device=KM3]':'[data-device=Q2]');});
- if(!i){const box=await page.locator('.hw-stage canvas').first().boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+55);await page.mouse.down();rows.push(await run('detail'));await page.mouse.up();}
+ if(!i){const box=await page.locator('.hw-stage canvas, .v2-workspace .hw-stage').first().boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+55);await page.mouse.down();rows.push(await run('detail'));await page.mouse.up();}
  await hit('[data-tool=""]');
  for(const p of ['3','4'])await timed('selection',()=>hit('[data-port="'+p+'"]'));
  const apply=async()=>{await hit('[data-port="4"]');const confirm=page.locator('[data-apply-pin="4"]');if(mobile&&await confirm.isVisible())await confirm.tap();};

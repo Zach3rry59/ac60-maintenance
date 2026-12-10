@@ -10,6 +10,8 @@ Dans cette mission de maintenance industrielle, Jo t’accueille devant un dépi
 
 Les deux Multitec démarrent en production. À la fin du premier cycle du poste 02, la tablette reçoit un ordre. Tu peux examiner les deux installations, parler aux opérateurs, prendre le cadenas sur l’autre poste et demander à Jo de refaire le geste. Après la consignation, la réparation et la remise en service, observe le cycle et ouvre la GMAO avant de rejoindre la sortie. Sur téléphone, touche une surface pour la reconnaître puis touche-la de nouveau pour agir. Le champignon d’arrêt d’urgence répond au premier appui.
 
+Dans l’armoire ouverte, touche un appareil pour approcher la caméra. Son voisin reste sur le même rail. Glisse pour changer d’angle, utilise **Agrandir** pour voir les bornes, puis **Retour** pour retrouver la platine. [Voir le mouvement de caméra](https://zach3rry59.github.io/ac60-maintenance/media/focus-armoire.webm)
+
 ## Parcours de distribution Q2
 
 [Rejouer le parcours](https://zach3rry59.github.io/ac60-maintenance/?parcours=distribution) · [Vidéo et mesures de fluidité](https://zach3rry59.github.io/ac60-maintenance/demonstration.html) · [Registre du matériel](https://zach3rry59.github.io/ac60-maintenance/registre-ac60.html)
