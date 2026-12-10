@@ -239,7 +239,7 @@ function safety(options,state){
   add(t(795,315,'Boucle de réarmement','dp-section')+t(898,364,'Bouchon','dp-note','middle'));
   if(!simple)add(t(886,418,'XF1 ↔ XM1 · 3-17 / 3-10','dp-note','middle'));
   const reset=[['S5','13','14','Réarmement bleu',false,ac60Observation('S5',state,4)==='Fermé'],
-    ['Q5','13','14','Aux. pompe · 2-11',false,true],['Q6','13','14','Aux. levage · 2-15',false,true],
+    ['Q5','13','14','Aux. pompe · 2-11',false,true],['Q6','13','14','Aux. levage · 2-15',false,!state?.reverser?.tripped],
     ['KM1','61','62','Retour contacteur · 3-14',true,!active]];
   let tail=xf10;
   reset.forEach(([id,a,b,name,nc,closed],i)=>{

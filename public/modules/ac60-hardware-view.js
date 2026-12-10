@@ -206,7 +206,10 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
       const label=implement==='driver'?(bench.tight[pin]?'Desserrer':'Serrer'):implement==='pliers'?(Object.values(bench.positions).includes(pin)?'Retirer le fil':'Raccorder '+(bench.selectedLead||'le fil')):'Examiner';
       if(implement!=='hand')action(info,label+' · '+selected.id+':'+pin,()=>gesture('terminal',pin)).dataset.applyPin=pin;
     }
-    if(selected.id==='Q6'&&pair?.tripped)action(info,'Réarmer Q6',()=>{message=workQ2('breaker','','hand','','KM3');info.append(make('output','hw-reading',message));});
+    if(selected.id==='Q6'&&pair){
+      if(pair.tripped)action(info,'Réarmer Q6',()=>{message=workQ2('breaker','','hand','','KM3');refresh();});
+      if(message)info.append(make('output','hw-reading',message));
+    }
     if(pin){
       const attached=connections(selected.id,pin,q2,pair);const p=available.find(v=>v.name===pin);
       const label=selected.id+' · '+pin;

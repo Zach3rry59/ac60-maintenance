@@ -238,6 +238,10 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       if(!m.sim.state.controlPowered){const msg='Essai sans mouvement. U1 ne fournit pas le 24 V, S5 ne tient pas.';m.order.retry=true;m.order.reaction='J’ai appuyé pour l’essai. Le pupitre reste éteint et la palette ne part pas.';record(m,'essai',msg);log(m,'essai',msg);return msg;}
     }
     if(!m.order)return 'Aucun ordre en cours.';
+    if(m.safety.state.stage==='returned'&&m.sim.state.reverser?.tripped&&!m.sim.state.armed){
+      const msg='Essai refusé au réarmement. Le départ de levage reste déclenché.';
+      m.order.retry=true;record(m,'essai',msg);log(m,'essai',msg);return msg;
+    }
     if(!m.safety.canTest())return blocked(m,'Effectue la remise en service et le réarmement S5 avant l’essai.');
     if(m.sim.state.driveSelector!=='electric')return 'Remets S8 au centre pour essayer l’élévateur KE50.';
     if(m.order.testing)return 'Essai déjà en cours.';

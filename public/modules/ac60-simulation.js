@@ -315,7 +315,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
       return refuse('Ce poste est équipé du KE50. Ramenez S8 au centre pour le levage.');
     if (action === "restart") {
       initialize(state.faultIds);
-      if (hidden.length) state.armed = false;
+      if (hidden.length||state.reverser?.tripped) state.armed = false;
       applyWiringFaults(wiring?.ids || []);
       log("Simulation réinitialisée", exercise ? "La machine retrouve la situation de départ de l’exercice." : "Deux palettes en magasin. L’élévateur est en bas et le convoyeur est libre.");
       return true;
@@ -372,6 +372,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
     if (!state.controlPowered) return refuse("Le pupitre reste éteint. La commande ne répond pas.");
     if (state.estop) return refuse("Déverrouillez d’abord l’arrêt d’urgence S4.");
     if (action === "reset") {
+      if(state.reverser?.tripped)return refuse('Réarmement indisponible. Le contact 13–14 de Q6 est ouvert.');
       if (state.armed) return refuse("La chaîne de sécurité est déjà réarmée.");
       if (!state.safetyHealthy) return refuse("Le réarmement ne tient pas. La puissance reste coupée.");
       state.armed = true;
