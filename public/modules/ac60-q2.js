@@ -10,7 +10,7 @@ export const poles=[['1','2'],['3','4']];
 export const q2Nodes={'1':'Q2_P1','2':'Q2_P2','3':'Q2_IN','4':'Q2_OUT'};
 export const ratings=['1 A aM','2 A aM'];
 export function newQ2(){
-  return {...terminals(leads),closed:true,fuses:[ratings[0],ratings[0]],blown:[false,true],trips:[]};
+  return {...terminals(leads),closed:true,fuses:[ratings[0],ratings[0]],blown:[false,false],trips:[]};
 }
 export function otherEnd(q,pin){
   const pair=poles.find(p=>p.includes(pin));

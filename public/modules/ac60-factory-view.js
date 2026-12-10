@@ -112,7 +112,7 @@ export function mountFactory(host,options={}){
     if(m?.order?.retry)return ['plate','Reprendre le diagnostic ou consigner à nouveau'];
     if(!m?.order)return ['door','Examiner le poste'];
     const state=m.safety.state,next=phases[state.next];
-    if(next?.[1]?.startsWith('lock-')&&!state.inHand)return ['rack','Prendre un cadenas au râtelier'];
+    if(next?.[1]?.startsWith('lock-')&&!s().equipment.padlock)return ['rack','Prendre un cadenas au râtelier'];
     if(next?.[0]==='vat'&&!m.door)return ['door','Ouvrir l’armoire pour la VAT'];
     if(state.stage==='isolated'&&!state.repaired)return m.door?['cabinet','Examiner les composants et les conducteurs']:['door','Ouvrir l’armoire'];
     if(next)return [next[0],serviceObjects[next[0]][3]];
@@ -225,11 +225,12 @@ export function mountFactory(host,options={}){
     q('.v2-panelbody').prepend(bar);
     if(initial){focusId=initial;focusPin=initialPin||'';}
     hardwareClose=showHardware(q('[data-hardware]'),zone,m,{initial,initialPin,
+      equipment:s().equipment,
       follow(id,pin){const dest=device(id);hardware(m,dest.section,id,dest.pins.some(p=>p.name===pin)?pin:'');},
       remember(id,pin){focusId=id;focusPin=pin;},
       workQ2(op,arg,tool,spare,id){const msg=factory.physical(m,op,arg,tool,spare,id);persist();return msg;},
       releaseQ2(){const msg=factory.finishWork(m);persist();return msg;},
-      showFolio(n,id,pin){page=n;focusId=id;focusPin=pin;focusWire='';book();},repairs:id=>m.order&&!(m.order.physical==='KM3'&&['KM3','KM4'].includes(id))&&!(m.sim.state.q2&&id==='Q2')?hall.devices(aliases[id]||id):[],
+      showFolio(n,id,pin){page=n;focusId=id;focusPin=pin;focusWire='';book();},repairs:id=>m.order&&!(['KM3','KM4'].includes(id)&&m.order.physical)&&!(m.sim.state.q2&&id==='Q2')?hall.devices(aliases[id]||id):[],
       repair:id=>inspect(m,id),changeMode(mode){
         if(!m.sim.dispatch('s8-'+mode))say('Le sélecteur est verrouillé pendant cette intervention.');
         else {if(m.order?.testing&&mode!=='electric')m.order.testing=false;say(m.sim.state.phaseLabel);persist();}
@@ -248,7 +249,7 @@ export function mountFactory(host,options={}){
     });
   }
   function equipmentPanel(m,key){
-    if(m.order?.physical==='KM3'&&['KM3','KM4'].includes(key))return hardware(m,'cabinet',key);
+    if(['KM3','KM4'].includes(key))return hardware(m,'cabinet',key);
     if(key==='Q2'&&m.sim.state.q2)return hardware(m,'cabinet','Q2');
     const choices=hall.devices(key);if(!choices.length)return;
     if(choices.length===1)return inspect(m,choices[0].id);
@@ -267,7 +268,7 @@ export function mountFactory(host,options={}){
     });
   }
   function pulpit(m){
-    drawer('pulpit','Pupitre · '+machineName(m.id),'<p>'+esc(m.sim.state.phaseLabel)+'</p><div class="v2-commands">'+[['feed','Amener'],['eject','Évacuer'],['up','Monter'],['down','Descendre'],['extend','Sortir taquets'],['retract','Rentrer taquets'],['stop','Arrêt']].map(([k,v])=>'<button data-cmd="'+k+'">'+v+'</button>').join('')+button('trial','Cycle de validation')+'</div>');
+    drawer('pulpit','Pupitre · '+machineName(m.id),'<p>'+esc(m.sim.state.phaseLabel)+'</p><div class="v2-commands">'+[['feed','Amener'],['eject','Évacuer'],['up','Monter'],['down','Descendre'],['extend','Sortir taquets'],['retract','Rentrer taquets'],['stop','Arrêt normal'],['cycle','Marche cycle'],['estop','S4 · arrêt d’urgence'],['reset','S5 · réarmer']].map(([k,v])=>'<button data-cmd="'+k+'">'+v+'</button>').join('')+button('trial','Cycle de validation')+'</div>');
   }
   function use(t){
     if(mode!=='hall'||panel)return;
@@ -276,7 +277,7 @@ export function mountFactory(host,options={}){
     if(['cabinet','air','field','s8'].includes(key)){hardware(m,key==='s8'?'pulpit':key,key==='s8'?'S8':null);return;}
     if(key==='operator'&&m.order?.reaction){say(m.operator+' — '+m.order.reaction);return;}
     if(key==='operator'){say(m.operator+' — '+(m.order&&!m.order.remarks&&!m.order.testing?m.order.symptom+' '+reply(m,'symptom'):reply(m,!m.order?'normal':m.order.testing?'test':m.coffee?'coffee':'wait')));return;}
-    if(key==='plate'&&m.order?.retry)factory.retry(m);
+    if(key==='plate'&&(m.order?.retry||!m.order))factory.retry(m);
     const state=m.safety.state,next=phases[state.next],lock=next?.[1]==='lock-electric'?'Q1':next?.[1]==='lock-air'?'0V11':'';
     if(key==='door'){
       m.door=!m.door;
@@ -286,18 +287,27 @@ export function mountFactory(host,options={}){
     if(key.startsWith('part/')){equipmentPanel(m,key.slice(5));return;}
     if(key==='test'){pulpit(m);return;}
     if(key==='reset'){say(m.sim.dispatch('reset')?'S5 · Réarmé.':'Réarmement refusé.');persist();return;}
-    if(!m.order){say(machineName(m.id)+' · Production en cours.');return;}
+    const bag=s().equipment;
     if(key==='rack'){
-      if(!lock){say('Râtelier à cadenas personnels.');return;}
-      state.inHand=lock;say('Cadenas '+lock+' en main.');persist();return;
+      bag.padlock=!bag.padlock;
+      const msg=bag.padlock?'Cadenas personnel en main.':'Cadenas rangé au râtelier.';
+      factory.record(m,'matériel',msg);say(msg);persist();return;
     }
+    const emergency={s4:'estop',s6:'estop-right',s7:'estop-left'}[key];
+    if(emergency){m.sim.dispatch(emergency);say(m.sim.state.phaseLabel);persist();return;}
     if(next?.[0]===key){
-      if(lock&&state.inHand!==lock){say(factory.blocked(m,'Prends le cadenas sur le râtelier.'));return;}
-      const r=factory.stage(m,next[1]);if(r.ok&&lock)state.inHand='';say(r.message);persist();return;
+      if(lock&&!bag.padlock){say('Prends le cadenas sur le râtelier.');return;}
+      const r=factory.stage(m,next[1]);
+      if(r.ok&&lock)bag.padlock=false;
+      say(r.message);persist();return;
     }
-    const label=next&&serviceObjects[next[0]]?.[3];
-    if(label&&state.stage!=='isolated')factory.record(m,'aide','Indication du prochain point après sélection de '+key+'.');
-    say(state.stage==='isolated'&&!state.repaired?'Poste consigné. Inspecte les composants de l’ordre.':label?'Prochain point de travail · '+label:'Poste disponible pour l’essai.');
+    if(key==='q1'||key==='stop'){
+      const ok=m.sim.dispatch(key==='q1'?'power':'stop');
+      say(ok?m.sim.state.phaseLabel:key==='q1'?'Q1 verrouillé par la consignation.':'Poste déjà arrêté.');persist();return;
+    }
+    if(key==='gauge'){say(state.residualAir?'Manomètre aval · pression présente.':'Manomètre aval · 0 bar.');return;}
+    say(serviceObjects[key]?.[3]||machineName(m.id));
+
   }
   on(host,'click',e=>{
     const ref=e.target.closest('.acn-folio a[href^="#electric?"]');
@@ -329,7 +339,7 @@ export function mountFactory(host,options={}){
     if(act==='meter')meter();
     if(act==='book')book();
     if(act==='measure'){if(!reachable())return say('Rejoins '+machineName(selected)+' pour poser les pointes.');result=valueLabel(factory.measure(machine(),range,red,black));panel==='book'?q('[data-reading]').textContent=result:meter();persist();}
-    if(act==='trial'){say(factory.test(machine()));closePanel();persist();}
+    if(act==='trial'){say(machine().order?factory.test(machine()):machine().sim.dispatch('cycle')?'Marche demandée.':machine().sim.state.phaseLabel);closePanel();persist();}
   });
   on(host,'change',e=>{
     const node=e.target;if(node.matches('[data-page]')){page=+node.value;book();}

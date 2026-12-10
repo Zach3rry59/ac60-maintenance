@@ -20,7 +20,7 @@ const phases = {
 
 function initialState() {
   return {
-    reverser:null,q2:null, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
+    productionRequested:true, reverser:null,q2:null, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
     conveyor: null, lift: null, dogs: null, extended: true, dogExtension: 1,
     height: 0, position: 0, stack: 2, carried: false, stockLift: 0,
     underSensor: false, exitSensor: false, cycleType: "unstack", stepMode: false,
@@ -410,6 +410,8 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
       return refuse("Corrigez la liaison hors schéma sur la platine avant de fermer Q1.");
     }
     const accepted = run(action);
+    if ((accepted || action === 'stop') && ['stop','estop','estop-right','estop-left','guard-left','guard-right','power'].includes(action)) state.productionRequested=false;
+    if (accepted && action==='cycle') state.productionRequested=true;
     settle();
     if (accepted) onChange(state);
     return accepted;
@@ -576,6 +578,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
         (saved.wiring && (!Array.isArray(saved.wiring.ids) || !saved.wiring.ids.every(id => wiringFaultIds.has(id))||
           !validPatches(saved.wiring.patches??[])))) return false;
     for (const key of Object.keys(defaults)) state[key] = restored[key] ?? defaults[key];
+    state.productionRequested=restored.productionRequested ?? (restored.power && restored.armed && !restored.estop && !restored.openGuards?.length && restored.phaseLabel!=='En pause' && (restored.running || restored.cycleComplete));
     if(state.reverser)state.reverser=structuredClone(state.reverser);
     if(state.q2)state.q2=structuredClone(state.q2);
     if (!['air','electric','hydraulic'].includes(state.driveSelector)) state.driveSelector='electric';

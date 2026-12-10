@@ -172,7 +172,7 @@ function build(s) {
   if(s.reverser){
     const pair=s.reverser;
     if(!pair.tripped)for(let i=1;i<=3;i++)join('PH'+i,'KM1_L'+i);
-    contacts(pair,pair.active,join);
+    contacts(pair,pair.active,join,ids(s));
     for(const id of pairIds){const p=pair[id];if(p.mounted&&!p.damaged)resistor(kmNode(id,'A1'),kmNode(id,'A2'),stock[p.ref].ohms);}
   }else{
     for(const [j,id] of pairIds.entries()){

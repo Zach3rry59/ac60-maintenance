@@ -9,7 +9,7 @@ export const stock={
 const wires={KM3:['216','220','217','221','218','206','1003','112','1005','1006'],KM4:['216','206','217','221','218','220','1006','112','1002','1003']};
 export const kmPins=['1','2','3','4','5','6','A1','A2','21','22'];
 export const kmLeads=Object.fromEntries(pairIds.map(id=>[id,kmPins.map((pin,i)=>({pin,id:wires[id][i]}))]));
-export function newPair(){return {KM3:{...terminals(kmLeads.KM3),ref:'24 DC',damaged:true,bin:false},KM4:{...terminals(kmLeads.KM4),ref:'24 DC',damaged:false,bin:false},active:'',tripped:false,events:[]};}
+export function newPair(){return {KM3:{...terminals(kmLeads.KM3),ref:'24 DC',damaged:false,bin:false},KM4:{...terminals(kmLeads.KM4),ref:'24 DC',damaged:false,bin:false},active:'',tripped:false,events:[]};}
 export function fitContactor(pair,id,op,arg,tool,spare){
  const part=pair[id],common=fitTerminal(part,id,kmLeads[id],op,arg,tool);if(common)return common;
  const ok=text=>({ok:true,text}),no=text=>({ok:false,text});
@@ -36,11 +36,13 @@ export function kmIssues(pair){
 }
 export const wireNets={216:'PH1',217:'PH2',218:'PH3',220:'M3_U',221:'M3_V',206:'M3_W',1002:'U_LIMIT_OUT',1005:'D_LIMIT_OUT',1003:'NET1003',1006:'NET1006',112:'M0'};
 export function kmNode(id,pin){return id+'_'+pin;}
-export function contacts(pair,active,join){
+export function contacts(pair,active,join,faults=[]){
  for(const id of pairIds){const p=pair[id];if(!p.mounted)continue;
-  for(const l of kmLeads[id]){const pin=p.positions[l.id];if(pin&&p.tight[pin])join(wireNets[l.id],kmNode(id,pin));}
+  for(const l of kmLeads[id]){const pin=p.positions[l.id];
+    if((l.id==='1002'&&faults.includes('up-wire'))||(l.id==='1005'&&faults.includes('down-wire')))continue;
+    if(pin&&p.tight[pin])join(wireNets[l.id],kmNode(id,pin));}
   if(id===active){for(const [a,b] of [['1','2'],['3','4'],['5','6']])join(kmNode(id,a),kmNode(id,b));}
-  else join(kmNode(id,'21'),kmNode(id,'22'));
+  else if(!faults.includes(id==='KM3'?'down-interlock':'up-interlock'))join(kmNode(id,'21'),kmNode(id,'22'));
  }
 }
 function continuity(pair,active){

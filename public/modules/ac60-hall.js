@@ -15,7 +15,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const serviceObjects={
   cabinet:[-2.27,1.84,.85,'Examiner la platine électrique'],air:[.77,1.60,1.03,'Distribution pneumatique'],
   field:[1.65,.78,1.04,'Inspecter le convoyeur et les capteurs'],s8:[-2.53,1.04,.87,'S8 · Hydraulique / Électrique / Pneumatique'],
-  plate:[-2.29,1.94,.83,'Plaque AC60'],stop:[-2.5,1.22,.91,'Arrêt du pupitre'],door:[-1.91,1.21,.86,'Poignée de l’armoire'],
+  plate:[-2.29,1.94,.83,'Plaque AC60'],stop:[-2.53,1.40,.91,'Arrêt normal'],s4:[-2.503,1.212,.943,'S4 · arrêt d’urgence'],s6:[2.7,1.32,1.09,'S6 · arrêt d’urgence'],s7:[-1.58,1.35,1.09,'S7 · arrêt d’urgence'],door:[-1.91,1.21,.86,'Poignée de l’armoire'],
   load:[-.75,.97,1.04,'Retenue mécanique'],q1:[-2.08,1.22,.9,'Q1 · sectionneur'],rack:[-3.18,1.54,.9,'Râtelier à cadenas'],
   valve:[.55,1.15,1.07,'0V11 · vanne d’isolement'],vent:[.82,1.02,1.07,'Échappement'],gauge:[.77,1.38,1.07,'Manomètre aval'],
   prover:[-3.17,1.12,.91,'Unité de contrôle VAT'],vat:[-2.28,.74,.85,'Bornes de vérification'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
@@ -127,7 +127,12 @@ function fittings(g){
   g.group('kitAir');hardwareShape(g,device('0Z10'),.75,1.55,1.0,.38);
   g.box(.75,1.53,.91,.46,.39,.09,'70827d');
 
-  g.group('kitFixed');g.box(-3.17,1.29,.74,.53,.85,.16,'718781');
+  for(const id of ['s6','s7']){
+    const [x,y,z]=serviceObjects[id];g.group('kit'+id);
+    g.cyl([x,y,z-.045],[x,y,z+.035],.071,'db3e30',14);
+  }
+  g.group('kitFixed');
+  g.cyl([-2.53,1.40,.85],[-2.53,1.40,.90],.045,'343d43',12);g.box(-3.17,1.29,.74,.53,.85,.16,'718781');
   g.box(-3.17,1.12,.85,.35,.17,.08,'d0a840');g.box(.68,1.11,.94,.52,.78,.13,'546a70');
   g.box(-.75,.9,1.0,.38,.07,.15,'69746c');
   for(const [x,y,z] of [[-2.08,1.07,.91],[.55,1.03,1.10]]){
@@ -135,7 +140,7 @@ function fittings(g){
   }
   g.box(.55,1.13,1.03,.22,.11,.08,'b49b48');g.box(.81,1.01,1.05,.10,.08,.08,'b68555');
   g.cyl([.77,1.38,1.0],[.77,1.38,1.09],.107,'e7e5cd',18);
-  for(const [id,p] of Object.entries(outside)){if(id==='s4-contact')continue;
+  for(const [id,p] of Object.entries(outside)){if(['s4-contact','s6-contact','s7-contact'].includes(id))continue;
     g.box(...p,.13,.11,.06,id.startsWith('s')?'bd4535':'607d84');}
   g.group('kitValve');g.box(.55,1.18,1.085,.18,.04,.05,'df5846');
   g.group('kitValveShut');g.box(.55,1.18,1.085,.04,.18,.05,'df5846');
@@ -188,6 +193,9 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         if(near&&seeFrame)applyAc60Pose(g,m.sim.state,open);
         for(const n of interior)g[n].visible=open&&n==='cabinetCutaway';
         g.kitCabinet.visible=open;g.kitQ2.visible=open&&(m.sim.state.q2?.mounted??true);for(const id of ['KM3','KM4'])g['kit'+id].visible=open&&(m.sim.state.reverser?.[id].mounted??true);g.kitAir.visible=true;
+        for(const [key,guard] of [['s6','S6'],['s7','S7']]){
+          g['kit'+key].visible=true;g['kit'+key].shift=[0,0,m.sim.state.openGuards.includes(guard)?-.04:0];
+        }
         g.cabinetShell.visible=!open;g.kitDoorOpen.visible=open;g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
         g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;g.kitGauge.visible=s.residualAir;g.kitGaugeZero.visible=!s.residualAir;g.kitLockQ1.visible=s.electricLocked;
         g.kitLockAir.visible=s.airLocked;g.kitLockRack.visible=!s.airLocked||!s.electricLocked;g.kitChock.visible=s.loadSecured;
@@ -215,7 +223,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
             }
           }else if(name.startsWith('jo'))p.shift=[op[0]-JO.position[0],Math.abs(stride)*.025,op[2]-JO.position[2]+(name==='joLegL'?stride*.12:name==='joLegR'?-stride*.12:0)];
           else{
-            const delta=['platform','rollerMarks','movingPallet','dogNear','dogFar','mushroom'].includes(name)||name.startsWith('stored')?p.shift:[0,0,0];
+            const delta=['platform','rollerMarks','movingPallet','dogNear','dogFar','mushroom','kits6','kits7'].includes(name)||name.startsWith('stored')?p.shift:[0,0,0];
             p.shift=[b.x+delta[0],delta[1],b.z+delta[2]];
           }
         }
@@ -258,7 +266,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       const m=t.m,part=t.key.startsWith('part/'),inside=part&&Object.values(deviceMap).includes(t.key.slice(5));
       const near=Math.hypot(t.p[0]-p.x,t.p[2]-p.z)<=t.range;
       t.hidden=!!inspected||!near||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
-        ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
+        ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='s4'||t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
     }
     const camera=inspected?{x:inspected.p[0],y:inspected.p[1]+.025,z:inspected.p[2]+.57,pitch:-.05,yaw:0}:p;
     renderer.draw(camera,{}, {t:time,idle:suspended&&!inspected});

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {kmLeads} from '../public/modules/ac60-contactors.js';
 import {createFactory,equipment,operatorLocation} from '../public/modules/ac60-factory.js';
 
 const isolate=['begin','stop','secure-load','separate','lock-electric','separate-air','lock-air','vent','check-air','identify','prove-before','vat','prove-after'];
@@ -27,6 +28,18 @@ for(const [i,p] of equipment.entries())test('Diagnostic et remise en service · 
   assert.equal(f.measure(m,'Ω',p.a,p.b).status,'open');
   if(p.id==='q2-fuse'){
     for(const [op,arg] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']])f.physical(m,op,arg,'hand','1 A aM');
+    f.finishWork(m);
+  }else if(['up-coil','down-coil'].includes(p.id)){
+    const id=p.id==='up-coil'?'KM3':'KM4';
+    const act=(op,arg,tool,spare)=>f.physical(m,op,arg,tool,spare,id);
+    for(const lead of kmLeads[id]){
+      act('terminal',lead.pin,'driver');act('terminal',lead.pin,'pliers');
+    }
+    act('latch','','driver');act('holder','','hand');act('bin','','hand');
+    act('holder','','hand','24 DC');act('latch','','driver');
+    for(const lead of kmLeads[id]){
+      act('lead',lead.id,'pliers');act('terminal',lead.pin,'pliers');act('terminal',lead.pin,'driver');
+    }
     f.finishWork(m);
   }else for(let n=0;n<(p.type==='fuse'?6:12);n++)f.work(m,p.id);
   assert.equal(m.safety.state.repaired,true);assert.deepEqual(m.sim.hiddenFaults(),[]);

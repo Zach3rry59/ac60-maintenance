@@ -9,7 +9,7 @@ function action(parent,label,fn){
   const el=make('button','',label);el.type='button';el.onclick=fn;parent.append(el);return el;
 }
 
-export function showHardware(host,zone,machine,{initial,initialPin,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform,workQ2,releaseQ2,remember}){
+export function showHardware(host,zone,machine,{initial,initialPin,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform,workQ2,releaseQ2,remember,equipment={tool:''}}){
   const items=devices.filter(item=>item.section===zone);
   const rows=layoutRows(zone);
   const width=Math.max(...rows.map(row=>row.length))*1.13+.32,height=rows.length*1.02+.25;
@@ -18,7 +18,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
   const top=make('div','hw-top'),title=make('strong'),tools=make('div','hw-tools'),stage=make('div','hw-stage'),canvas=make('canvas'),layer=make('div','hw-labels'),info=make('div','hw-info');
   canvas.setAttribute('aria-label',sections[zone]+' en trois dimensions');stage.append(canvas,layer);top.append(title,tools);host.replaceChildren(top,stage,info);
   const pair=machine.sim.state.reverser,q2=machine.sim.state.q2,partQ2=device('Q2');
-  let implement='',spare=ratings[0],message='';
+  let implement=equipment.tool,spare=ratings[0],message='';
   const qpos=pin=>terminalPosition(partQ2.pins.findIndex(p=>p.name===pin),4);
   const parkKm=i=>[(i%5-2)*.19,-.45-Math.floor(i/5)*.11,.25];
   const parking=i=>[(i-1.5)*.19,-.43,.25];
@@ -147,10 +147,10 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     const touch=matchMedia('(pointer:coarse)').matches;
     if(km)info.append(make('p','hw-state',bench.mounted?'Monté · '+contactorStock[bench.ref].label:bench.inHand?'Contacteur en main':'Rail libre'));
     function gesture(op,arg=''){message=workQ2(op,arg,implement,spare,selected.id);refresh();}
-    if(bench&&(km?machine.order?.physical==='KM3':machine.order?.defects.includes('q2-fuse'))){
+    if(bench){
       const tray=make('div','hw-actions hw-toolbox');info.append(tray);
       for(const [key,label] of [['','Inspecter'],['hand','Main'],['driver','Tournevis'],['pliers','Pince']]){
-        const b=action(tray,label,()=>{implement=key;tool='';message='';refresh();});b.dataset.tool=key;b.setAttribute('aria-pressed',String(implement===key));
+        const b=action(tray,label,()=>{implement=equipment.tool=key;tool='';message='';refresh();});b.dataset.tool=key;b.setAttribute('aria-pressed',String(implement===key));
       }
       if(implement){
         function part(label,dx,dy,op,arg=''){if(km&&op==='lead'){const b=action(tray,'Fil '+arg,()=>gesture(op,arg));b.dataset.operation='lead-'+arg;return b;}const b=marker(label,[x+dx,y+dy,.31],()=>gesture(op,arg),'operation',op+(arg?'-'+arg:''));return b;}
@@ -223,7 +223,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
       if(routes.childNodes.length)info.append(routes);
     }
   }
-  function choose(item){selected=item;implement='';remember?.(item?.id||'','');back=false;pin='';tool='';angle=-.085;elevation=.08;zoom=1;refresh();}
+  function choose(item){selected=item;implement=equipment.tool;remember?.(item?.id||'','');back=false;pin='';tool='';angle=-.085;elevation=.08;zoom=1;refresh();}
   function frame(){
     if(stopped)return;
     const state=machine.sim.state,sig=[stage.clientWidth,stage.clientHeight,state.driveSelector,machine.safety.state.residualAir,state.power,state.running,state.lift,state.dogs,state.reverser?.active].join('|');
