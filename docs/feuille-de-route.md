@@ -1,0 +1,30 @@
+# Maintenance AC60 · feuille de route publique
+
+Révision 4 du 10 décembre 2026. La phase A est autorisée. Les étapes suivantes nécessitent une validation distincte après essai du build précédent.
+
+| Étape | Intervention jouable et recette |
+|---|---|
+| A · Le premier quart | Deux postes indépendants, une panne Q2 au second, des commandes utilisables en production, une consignation, un essai observé et un bilan dans la GMAO. La même intervention doit fonctionner en usine libre. |
+| B · Servante et gestes | Prendre, déplacer, déposer et récupérer un objet unique, pousser la servante, monter une pièce sur son empreinte et reprendre le geste après sauvegarde. Tester sur deux machines. |
+| C · Ensemble de l’atelier | Documenter les 17 pages, les renvois et les variantes installées. Relier les appareils aux deux extrémités des conducteurs, aux instruments et à la conformité. Prouver la réutilisation sur un équipement différent. Approfondir les droits des ressources. |
+| V4 · Ligne de production | Deux machines différentes, un convoyeur et un tampon limité. Suivre chaque produit fini et tester blocage, attente, reprise et rattrapage. Estimer l’écart à une ligne saine comparable au niveau des produits finis. |
+| V5 · Carrière et construction | Contrats de maintenance, stock, coûts et ventes fictifs. Placer et raccorder les machines, vérifier les accès avant mise en service. Les profils Arcade et Réaliste partagent les mêmes protections. Le score pédagogique reste indépendant du temps et de l’économie. |
+| V6 · Réseaux et coopération | Échanges d’autorisation, robotique puis sessions privées par code. Préserver le jeu solo et le classement local. |
+
+Les figurines, répliques, outils et modèles du jeu sont originaux. Les références ludiques sont *Schedule I* pour les gestes et les personnages et *Satisfactory* pour les futurs ateliers construits.
+
+## Recette de phase A
+
+- Produire sur deux postes. Prendre un cadenas sur le premier, lire son manomètre et transporter le cadenas au second.
+- Actionner S4, S6 et S7 séparément. Observer l’autre poste, déverrouiller, réarmer, reprendre la sauvegarde et donner une marche explicite.
+- Examiner Q1 et les folios sans déclencher un indice. Vérifier la condamnation, le contrôle du VAT et la remise en service dans les deux parcours et en usine libre.
+- Manipuler Q2 et KM3/KM4 sur un poste sain et sur un poste en défaut. Recharger après déconnexion, fusion et erreur de référence. Observer le cycle puis contrôler la conformité.
+- Approcher les opérateurs à 10, 6, 5 et 2 m. Vérifier les silhouettes, la visibilité, les bulles, le pupitre, l’armoire et le retour au folio. Sur écran tactile, sélectionner séparément 21 et A1.
+- Mesurer sur 1, 5 et 10 postes, dont trois incidents simultanés. Distinguer dessins du hall et de l’inspection sur 30 secondes continues, latence, p95 et temps d’ouverture. Identifier les appareils physiques et les écrans émulés.
+- Sortir, reprendre et contrôler l’unicité du bilan et du classement. Conserver les tests historiques et les parcours Q2 et KM3 dans le workflow Pages.
+
+## Suivi et architecture
+
+Point de départ [97360aa](https://github.com/Zach3rry59/ac60-maintenance/commit/97360aa), [build de référence](https://github.com/Zach3rry59/ac60-maintenance/actions/runs/48488406271). Le hall décide de certaines actions à partir de l’OT. La simulation, les gestes de bornes, le VAT et le moteur de cycle sont réutilisables. Les deux interfaces d’inspection et la représentation des variantes seront à réexaminer en B/C. Le dossier constructeur provient d’un autre domaine. Les sauvegardes sont locales à chaque origine. Le raccordement au journal de formation passe par les fonctions explicites de lecture et d’écriture de l’OT.
+
+[Guide des appareils](../public/guide-appareils.md) · [Provenance](provenance.md) · [Brochure Multitec](https://www.erm-automatismes.com/d0007E2-multitec.pdf) · [Ressources Éduscol](https://sti.eduscol.education.fr/ressources_techniques/systeme-multitec) · [INRS ED 6109](https://www.inrs.fr/media.html?refINRS=ED+6109) · [Mesures Chrome](https://developer.chrome.com/docs/devtools/performance/reference)

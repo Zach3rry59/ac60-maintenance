@@ -25,11 +25,9 @@ Depuis **Usine virtuelle**, choisis ton pseudo, 1 à 10 palettiseurs et un plafo
 
 Le modèle mécanique utilise des dimensions relatives. Le PDF montre le câblage et les repères constructeur. Le chronomètre avance quand le hall est ouvert et visible.
 
-## Proposer une amélioration
+## Évolution du jeu
 
-1. Crée un fork de ce dépôt sur GitHub puis ouvre-le dans ton éditeur ou ton assistant IA.
-2. Sur une branche, décris un problème observable dans la mission, modifie le jeu et vérifie le résultat.
-3. Ouvre une pull request vers `main` avec les gestes à reproduire dans le jeu. Les tests s’exécutent sur la proposition. Une fois la proposition fusionnée, GitHub Actions reconstruit le site, rejoue les tests et publie le build validé sur GitHub Pages.
+La [feuille de route publique](docs/feuille-de-route.md) précise les étapes, la recette et le suivi. Lire le [registre de provenance](docs/provenance.md) avant tout apport de code ou de ressources. Les conditions de contribution restent à valider.
 
 ## Lancer le jeu
 
