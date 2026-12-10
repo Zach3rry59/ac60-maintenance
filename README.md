@@ -4,6 +4,12 @@
 
 Dans cette mission de maintenance industrielle, Jo t’accueille devant un dépileur de palettes. Tu peux examiner la machine, consulter les folios avec **C**, poser les pointes de mesure et intervenir après consignation. La main équipée, ouvre l’armoire avec **E**. Sélectionne un appareil sur le rail puis manipule ses vis, ses fils et son loquet. La progression reste dans le navigateur utilisé.
 
+## C’est celle d’à côté
+
+[Jouer le quart à deux postes](https://zach3rry59.github.io/ac60-maintenance/?parcours=voisine) · [Voir la partie filmée](https://zach3rry59.github.io/ac60-maintenance/media/quart-voisine.webm) · [Recette et comparaison visuelle](https://zach3rry59.github.io/ac60-maintenance/essais.html#phase-a)
+
+Les deux Multitec démarrent en production. À la fin du premier cycle du poste 02, la tablette reçoit un ordre. Tu peux examiner les deux installations, parler aux opérateurs, prendre le cadenas sur l’autre poste et demander à Jo de refaire le geste. Après la consignation, la réparation et la remise en service, observe le cycle et ouvre la GMAO avant de rejoindre la sortie. Sur téléphone, touche une surface pour la reconnaître puis touche-la de nouveau pour agir. Le champignon d’arrêt d’urgence répond au premier appui.
+
 ## Parcours de distribution Q2
 
 [Rejouer le parcours](https://zach3rry59.github.io/ac60-maintenance/?parcours=distribution) · [Vidéo et mesures de fluidité](https://zach3rry59.github.io/ac60-maintenance/demonstration.html) · [Registre du matériel](https://zach3rry59.github.io/ac60-maintenance/registre-ac60.html)

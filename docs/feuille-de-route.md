@@ -31,4 +31,16 @@ Point de départ [97360aa](https://github.com/Zach3rry59/ac60-maintenance/commit
 
 ### Checkpoint commandes et interventions
 
-Base du [lot commandes](https://github.com/Zach3rry59/ac60-maintenance/commits/main). Recette locale sur navigateur de bureau avec les 43 tests, puis les deux parcours Q2 et KM3. Les commandes de sécurité persistent après déverrouillage, réarmement et reprise. Les gestes de Q2 et des contacteurs utilisent le matériel installé sur chaque poste. Les essais physiques sur téléphone et PC de formation restent ouverts.
+Base du [lot commandes](https://github.com/Zach3rry59/ac60-maintenance/commit/b38a161e8c63f1c582f7410c0901d6a1d5614024). Recette locale sur navigateur de bureau avec les 43 tests, puis les deux parcours Q2 et KM3. Les commandes de sécurité persistent après déverrouillage, réarmement et reprise. Les gestes de Q2 et des contacteurs utilisent le matériel installé sur chaque poste. Les essais physiques sur téléphone et PC de formation restent ouverts.
+
+[Build intermédiaire 815b68b](https://github.com/Zach3rry59/ac60-maintenance/actions/runs/48657902680).
+
+### Quart de phase A
+
+[Quart à deux postes](https://zach3rry59.github.io/ac60-maintenance/?parcours=voisine) · [recette, captures et protocole terrain](https://zach3rry59.github.io/ac60-maintenance/essais.html#phase-a) · [SHA du build servi](https://zach3rry59.github.io/ac60-maintenance/revision.json).
+
+Le catalogue, les commandes de simulation, les bornes, le cadrage et la bulle sont partagés. Les répliques contextuelles résident dans ac60-dialogue.js. Les interventions du quart passent par l’usine normale. Les aides volontaires et la consignation contribuent au bilan. Les sauvegardes des parcours restent indépendantes.
+
+L’audit des imports depuis les pages et le point d’entrée ne trouve aucun appel à ac60-factory-scene.js. Vérifier les éventuels usages externes avant retrait. En B/C, examiner les deux surfaces de réparation (ac60-repair-board.js et ac60-hardware-view.js), les définitions de folios et la séparation des responsabilités de ac60-factory-view.js. Les entrées « Jouer » et « Usine virtuelle » réutilisent déjà le moteur de simulation et les contrôles de consignation. La validation pédagogique et les essais sur appareils de formation restent à effectuer.
+
+La recette chronométrée compare 97360aa au [quart avec cadrage corrigé](https://github.com/Zach3rry59/ac60-maintenance/commit/eb33081181e34504b795b4bd0124f3fd172644f2). Les mesures brutes indiquent aussi les premières ouvertures et réouvertures du classeur, de l’armoire et de la tablette. La phase A ajoute un constat d’essai interrompu dans le HUD et un guidage de cinq secondes. Le workflow enregistre une partie neuve, déploie le répertoire testé, compare son SHA public puis rejoue le quart depuis Pages.

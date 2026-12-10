@@ -25,6 +25,8 @@ jobs:
           path: dist
   publier:
     needs: verifier
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -40,3 +42,21 @@ jobs:
       - name: Publier le build testé
         id: deployment
         uses: actions/deploy-pages@v4
+
+  recette-publique:
+    needs: publier
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CHECK_URL: ${{ needs.publier.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/check-pages.mjs
+      - run: node scripts/verify-neighbor.mjs

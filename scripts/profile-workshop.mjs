@@ -1,6 +1,5 @@
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import {serve} from './serve.mjs';
 import {createFactory} from '../public/modules/ac60-factory.js';
 import {newPair} from '../public/modules/ac60-contactors.js';
@@ -10,10 +9,10 @@ const server=await serve(root),browser=await chromium.launch({executablePath:pro
 const mobile=process.argv.includes('--mobile'),km=process.argv.includes('--km3'),cpu4=process.argv.includes('--cpu4');
 const duration=30000,rows=[];
 try{
-for(const count of [1,10]){
+for(const count of [1,5,10]){
  const factory=createFactory({rng:()=>0});factory.configure(count,{mode:'endless',limit:3});
  for(let i=0;i<1000;i++)factory.advance(.1);
- const first=factory.machines[0];first.sim.state.q2=newQ2();first.order.defects[0]='q2-fuse';first.sim.setHiddenFaults(first.order.defects);
+ const first=factory.machines[0];first.sim.state.q2=newQ2();first.sim.state.q2.blown[1]=true;first.order.defects[0]='q2-fuse';first.sim.setHiddenFaults(first.order.defects);
  for(const id of 'begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' '))factory.stage(first,id);
  if(km){first.order.physical='KM3';first.order.defects[0]='up-coil';first.sim.state.reverser=newPair();first.sim.state.q2=null;first.sim.setHiddenFaults(first.order.defects);}
  const activeDefects=factory.machines.reduce((n,m)=>n+m.sim.hiddenFaults().length,0);
@@ -27,6 +26,7 @@ for(const count of [1,10]){
  WebGLRenderingContext.prototype.clear=function(mask){if(!fb.get(this)&&(mask&this.COLOR_BUFFER_BIT))framesDrawn.push([performance.now(),this.canvas.closest('.hw-stage')?'detail':'hall']);return clear.call(this,mask);};
  for(const k of ['pointermove','keydown','keyup'])window.addEventListener(k,()=>inputTimes.push(performance.now()),true);
  },snap);
+ if(process.env.BENCH_PDF)await page.route('**/SCAC6000001G.pdf',r=>r.fulfill({path:process.env.BENCH_PDF,contentType:'application/pdf',headers:{'Access-Control-Allow-Origin':'*'}}));
  await page.goto(server.url);const hit=s=>page.locator(s).filter({visible:true}).first().click(),act=k=>hit('[data-do="'+k+'"]');
  await hit('[data-fps-factory]');await hit('.v2-primary');await page.locator('.v2-world canvas[data-renderer]').waitFor();
  async function run(kind){
@@ -52,6 +52,7 @@ for(const count of [1,10]){
  for(let i=0;i<2;i++){
  await timed('armoire',async()=>{await hit('[data-post="1"][data-object=cabinet]');await hit(km?'[data-device=KM3]':'[data-device=Q2]');});
  if(!i){const box=await page.locator('.hw-stage canvas').first().boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+55);await page.mouse.down();rows.push(await run('detail'));await page.mouse.up();}
+ await hit('[data-tool=""]');
  for(const p of ['3','4'])await timed('selection',()=>hit('[data-port="'+p+'"]'));
  const apply=async()=>{await hit('[data-port="4"]');const confirm=page.locator('[data-apply-pin="4"]');if(mobile&&await confirm.isVisible())await confirm.tap();};
  await hit('[data-tool=driver]');await timed('desserrer',apply);await hit('[data-tool=pliers]');await timed('retirer',apply);await hit(km?'[data-operation=lead-221]':'[data-operation=lead-120]');await timed('raccorder',apply);await hit('[data-tool=driver]');await apply();
@@ -59,5 +60,5 @@ for(const count of [1,10]){
  }
  rows.push({count,activeDefects,times});console.log(JSON.stringify(rows.slice(-3)));await page.close();
 }
-await fs.mkdir('artifacts',{recursive:true});await fs.writeFile('artifacts/perf-'+phase+'.json',JSON.stringify({mobile,km,cpu4,browser:browser.version(),cpu:os.cpus()[0].model,rows},null,2));
+await fs.mkdir('artifacts',{recursive:true});await fs.writeFile('artifacts/perf-'+phase+'.json',JSON.stringify({mobile,km,cpu4,browser:browser.version(),pdfSource:process.env.BENCH_PDF?'copie locale de référence':'source distante',rows},null,2));
 }finally{await browser.close();await server.close();}

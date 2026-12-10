@@ -13,3 +13,5 @@ Le folio constructeur fixe les bornes, le sens des contacts au repos et les num�
 ### Rejouer les vérifications
 
 `npm ci`, `npx playwright install chromium`, `npm run build`, puis `npm test`. La chaîne GitHub publie le build après ces vérifications sur main. Le fichier `tests/material.test.mjs` vérifie les états et les mesures. Les parcours navigateur traversent l’atelier par ses commandes visibles. Pour refaire la vidéo, lancer `node scripts/verify-distribution.mjs --km3 --record` avec le moteur vidéo Playwright installé.
+
+Sur un poste d’usine, créer l’appareil sain pendant l’initialisation. Le générateur d’incidents modifie l’instance existante. Conserver les conducteurs, le serrage et les dommages des autres appareils. Toute commande physique passe par la simulation et son contrôle de consignation. Rejouer les tests de production, la reprise et le quart voisin depuis les commandes visibles.

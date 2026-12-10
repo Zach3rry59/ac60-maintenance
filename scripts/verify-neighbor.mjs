@@ -4,13 +4,14 @@ import {chromium} from 'playwright';
 import {serve} from './serve.mjs';
 
 const record=process.argv.includes('--record');
-const server=await serve('dist');
+const server=process.env.CHECK_URL?null:await serve('dist');
+const base=server?.url||process.env.CHECK_URL;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
 const viewport={width:1280,height:800};
 const context=await browser.newContext({viewport,...(record?{recordVideo:{dir:'artifacts/recordings',size:viewport}}:{})});
 const page=await context.newPage(),video=page.video(),errors=[];
 page.on('pageerror',error=>errors.push(String(error)));
-page.setDefaultTimeout(20000);
+page.setDefaultTimeout(process.env.CI?60000:20000);
 const hit=s=>page.locator(s).filter({visible:true}).first().click();
 const act=id=>hit('[data-do="'+id+'"]');
 const at=(post,key)=>hit('[data-post="'+post+'"][data-object="'+key+'"]');
@@ -26,7 +27,7 @@ async function guided(key){
 }
 const pause=()=>page.waitForTimeout(record?1050:120);
 try{
-  await page.goto(server.url+'?parcours=voisine');
+  await page.goto(base+'?parcours=voisine');
   await page.locator('[name=name]').fill('Équipe de quart');await hit('.v2-primary');
   await page.waitForFunction(()=>document.querySelector('[data-status]').textContent.includes('1 / 1 pannes'));
   await visit(1,true);await at(1,'operator');
@@ -74,5 +75,5 @@ try{
   await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/voisine-blocage.png'});
   console.error(await page.locator('.v2-focus,.uf-toast,.fps-jo-bubble,[data-goal-line]').allTextContents());
   throw error;
-}finally{await browser.close();await server.close();}
+}finally{await browser.close();await server?.close();}
 
