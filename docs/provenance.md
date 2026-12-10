@@ -7,7 +7,7 @@
 | Tests de navigateur | Playwright, dépendance de développement, licence Apache-2.0. |
 | Dossier SCAC6000001G | Référence technique distante liée depuis le classeur. La redistribution d’une copie du PDF demande une autorisation spécifique. |
 | Vues de composants | Géométrie créée en code. Documentation consultée pour la forme et la fonction. Aucun fichier CAD ni photographie de catalogue ajouté. |
-| Vidéos et captures | Les parcours historiques sont identifiés dans l’historique Git. Vérifier les documents éventuellement visibles avant toute nouvelle diffusion. Capturer les nouvelles preuves sur le rendu original du jeu. |
+| Vidéos et captures | Les parcours historiques sont identifiés dans l’historique Git. Le build exclut les deux anciens enregistrements et le lecteur renvoie à leur révision archivée. La nouvelle vidéo montre uniquement le rendu original du jeu. |
 
 Le responsable du projet doit choisir les usages permis du code et les conditions des contributions. Les options comprennent une licence permissive, une licence avec réciprocité ou des autorisations au cas par cas. L’appel aux contributions et les fusions externes sont suspendus jusqu’à cette décision. L’attribution et les notices des dépendances restent applicables.
 

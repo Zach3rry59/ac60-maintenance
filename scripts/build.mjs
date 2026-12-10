@@ -1,7 +1,10 @@
+import {basename} from 'node:path';
 import {cp,mkdtemp,rename,rm} from 'node:fs/promises';
 const staging=await mkdtemp('./dist-tmp-');
 try {
-  await cp('public',staging,{recursive:true});
+  // Keep historical recordings at their pinned archive until their document rights are established.
+  const archive=new Set(['parcours-q2.webm','parcours-km3.webm']);
+  await cp('public',staging,{recursive:true,filter:path=>!archive.has(basename(path))});
   await cp('node_modules/pdfjs-dist/build/pdf.min.mjs',staging+'/vendor/pdf.mjs');
   await cp('node_modules/pdfjs-dist/build/pdf.worker.min.mjs',staging+'/vendor/pdf.worker.min.mjs');
   await cp('node_modules/pdfjs-dist/standard_fonts',staging+'/vendor/standard_fonts',{recursive:true});

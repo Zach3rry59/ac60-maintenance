@@ -28,3 +28,7 @@ Les figurines, répliques, outils et modèles du jeu sont originaux. Les référ
 Point de départ [97360aa](https://github.com/Zach3rry59/ac60-maintenance/commit/97360aa), [build de référence](https://github.com/Zach3rry59/ac60-maintenance/actions/runs/48488406271). Le hall décide de certaines actions à partir de l’OT. La simulation, les gestes de bornes, le VAT et le moteur de cycle sont réutilisables. Les deux interfaces d’inspection et la représentation des variantes seront à réexaminer en B/C. Le dossier constructeur provient d’un autre domaine. Les sauvegardes sont locales à chaque origine. Le raccordement au journal de formation passe par les fonctions explicites de lecture et d’écriture de l’OT.
 
 [Guide des appareils](../public/guide-appareils.md) · [Provenance](provenance.md) · [Brochure Multitec](https://www.erm-automatismes.com/d0007E2-multitec.pdf) · [Ressources Éduscol](https://sti.eduscol.education.fr/ressources_techniques/systeme-multitec) · [INRS ED 6109](https://www.inrs.fr/media.html?refINRS=ED+6109) · [Mesures Chrome](https://developer.chrome.com/docs/devtools/performance/reference)
+
+### Checkpoint commandes et interventions
+
+Base du [lot commandes](https://github.com/Zach3rry59/ac60-maintenance/commits/main). Recette locale sur navigateur de bureau avec les 43 tests, puis les deux parcours Q2 et KM3. Les commandes de sécurité persistent après déverrouillage, réarmement et reprise. Les gestes de Q2 et des contacteurs utilisent le matériel installé sur chaque poste. Les essais physiques sur téléphone et PC de formation restent ouverts.
