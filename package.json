@@ -7,7 +7,11 @@
     "build": "node scripts/build.mjs",
     "prestart": "npm run build",
     "start": "node scripts/serve.mjs",
-    "test": "node --test --test-concurrency=1 tests/*.test.mjs && node scripts/verify-distribution.mjs && node scripts/verify-distribution.mjs --km3 && node scripts/verify-neighbor.mjs --record"
+    "test": "npm run test:comportements && npm run test:q2 && npm run test:km3 && npm run test:voisine",
+    "test:comportements": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:q2": "node scripts/verify-distribution.mjs",
+    "test:km3": "node scripts/verify-distribution.mjs --km3",
+    "test:voisine": "node scripts/verify-neighbor.mjs --record"
   },
   "devDependencies": {
     "playwright": "1.62.1"

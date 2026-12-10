@@ -7,8 +7,13 @@ on:
 permissions:
   contents: read
 jobs:
-  verifier:
+  essais:
+    name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [comportements, q2, km3, voisine]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,7 +23,40 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm test
+      - run: npm run test:${{ matrix.suite }}
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'voisine'
+        with:
+          name: film-du-quart
+          path: dist/media/quart-voisine.webm
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: diagnostic-${{ matrix.suite }}
+          path: artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 3
+  verifier:
+    needs: essais
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: film-du-quart
+          path: dist/media
+      - name: Vérifier le film et la révision du build
+        run: |
+          test -s dist/media/quart-voisine.webm
+          node -e "require('node:assert/strict').equal(require('./dist/revision.json').commit, process.env.GITHUB_SHA)"
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

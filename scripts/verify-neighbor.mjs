@@ -30,6 +30,7 @@ try{
   await page.goto(base+'?parcours=voisine');
   await page.locator('[name=name]').fill('Équipe de quart');await hit('.v2-primary');
   await page.waitForFunction(()=>document.querySelector('[data-status]').textContent.includes('1 / 1 pannes'));
+  console.log('Incident reçu sur la tablette.');
   await visit(1,true);await at(1,'operator');
   assert.match(await page.locator('.fps-jo-bubble:visible').innerText(),/Inès.*devis/is);
   await pause();await hit('.fps-jo-bubble');
@@ -40,6 +41,7 @@ try{
   await pause();await page.getByRole('button',{name:'Montre-moi'}).click();
   await page.waitForFunction(()=>document.querySelector('.fps-jo-bubble')?.textContent.includes('Voilà'));
   await pause();await hit('.fps-jo-bubble');
+  console.log('Cadenas récupéré et premier essai de Jo observé.');
   await visit(2);await at(2,'door');await hit('[data-device=Q2]');
   await page.getByLabel('Calibre du multimètre').selectOption('VAC');
   for(const [color,pin] of [['rouge','3'],['noire','4']]){
@@ -55,12 +57,14 @@ try{
   assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
   await hit('[data-tool=hand]');
   for(const key of ['handle','fuse-1','fuse-1','handle'])await hit('[data-operation="'+key+'"]');
+  console.log('Mesures enregistrées et cartouche remplacée.');
   await hit('[data-release-q2]');await pause();await act('close');
   for(const key of ['door','valve','load','q1','q1'])await guided(key);
   await at(2,'reset');
   await visit(2,true);await at(2,'operator');await page.getByRole('button',{name:'Montre-moi'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-goal-line]').textContent.includes('Mission accomplie'),{},{timeout:65000});
   assert.match(await page.locator('.fps-jo-bubble').innerText(),/deuxième petit-déjeuner/);await pause();
+  console.log('Cycle de remise en production observé.');
   await act('orders');await hit('[data-tablet-app=gmao]');await hit('.v2-report summary');
   assert.match(await page.locator('.v2-report').innerText(),/Cycle complet observé/);await pause();
   await act('close');await act('directions');await act('guide-exit');await travel();await hit('[data-object=exit]');await act('finish');
