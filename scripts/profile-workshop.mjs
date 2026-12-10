@@ -50,7 +50,7 @@ for(const count of [1,5,10]){
  const times={};async function timed(label,job){const start=performance.now();await job();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));(times[label]??=[]).push(Math.round(performance.now()-start));}
  await hit('[data-post="1"][data-object=door]');
  for(let i=0;i<2;i++){
- await timed('armoire',async()=>{await hit('[data-post="1"][data-object=cabinet]');await hit(km?'[data-device=KM3]':'[data-device=Q2]');});
+ await timed('armoire',async()=>{await hit('[data-post="1"][data-object=cabinet]');await hit(km?'[data-device=KM3]':'[data-device=Q2]');await page.evaluate(()=>new Promise(requestAnimationFrame));await page.waitForFunction(()=>document.querySelector('.hw-stage')?.getAttribute('aria-busy')!=='true');});
  if(!i){const box=await page.locator('.hw-stage canvas, .v2-workspace .hw-stage').first().boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+55);await page.mouse.down();rows.push(await run('detail'));await page.mouse.up();}
  await hit('[data-tool=""]');
  for(const p of ['3','4'])await timed('selection',()=>hit('[data-port="'+p+'"]'));

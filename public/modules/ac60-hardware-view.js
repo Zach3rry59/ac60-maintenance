@@ -243,17 +243,24 @@ export function showHardware(host,zone,machine,{initial,initialPin,follow,showFo
     if(stopped)return;
     const state=machine.sim.state,sig=[stage.clientWidth,stage.clientHeight,state.driveSelector,machine.safety.state.residualAir,state.power,state.running,state.lift,state.dogs,state.reverser?.active].join('|');
     if(dirty||sig!==previous||renderer.moving||wasMoving){
-      wasMoving=renderer.moving;
+      const moving=renderer.moving;
+      if(wasMoving!==moving||!stage.hasAttribute('aria-busy'))stage.setAttribute('aria-busy',String(moving));
+      wasMoving=moving;
       if(previous&&sig!==previous&&selected){const status=info.querySelector('.hw-state');if(status)status.textContent=ac60Observation(selected.id,state,selected.pages[0])||selected.label;}
       previous=sig;dirty=false;
       const [x,y]=selected?positions.get(selected.id):[0,0],aspect=stage.clientWidth/(stage.clientHeight||1);
       const tan=Math.tan((aspect<1?75:65)*Math.PI/360);
       const spanY=selected?((selected.id==='S8'||implement) ? .65 : .52):height*.55;
       const spanX=selected?(selected.id==='S8'?.81:.54):width*.54;
-      const radius=.26+Math.max(spanY/tan,spanX/(tan*aspect));
+      // Frame the part between the HUD controls, including loose leads below the rail.
+      const viewportHeight=stage.clientHeight||1;
+      const topEdge=top.offsetTop+top.offsetHeight+6,bottomEdge=info.offsetHeight+15;
+      const usable=Math.max(.4,1-(topEdge+bottomEdge)/viewportHeight);
+      const radius=.26+Math.max(spanY/(tan*usable),spanX/(tan*aspect));
       const d=radius/zoom*Math.cos(elevation);
       const yaw=angle+(back?Math.PI:0);
       const pose={x:x+d*Math.sin(yaw),y:y+radius/zoom*Math.sin(elevation),z:d*Math.cos(yaw),yaw:-yaw,pitch:-elevation};
+      pose.y+=(topEdge-bottomEdge)*d*tan/viewportHeight;
       renderer.draw(pose,state);for(const [el,p] of markers){const pt=renderer.project(p);el.hidden=!pt.visible;el.style.left=pt.x+'px';el.style.top=pt.y+'px';}
     }
     raf=requestAnimationFrame(frame);
