@@ -19,7 +19,7 @@ function graphicPoles(sheet,id,name,xs,y,kind,on,caption,reference){
     sheet.pin(id,String(2*i+2),x,y+40,{name,dy:14});
     if(kind==='fuse')art+=path(`M${x} ${y}v5l-7 4 9 23 -2 8`)+
       `<g transform="translate(${x-4} ${y+19}) rotate(-22)">${rect(-4,-12,8,24)}</g>`;
-    else if(kind==='breaker')art+=path(`M${x} ${y}v6l-9 4 9 10v20`)+rect(x-9,y+19,18,14)+t(x,y+30,'I>','dp-pin','middle');
+    else if(kind==='breaker')art+=path(on?`M${x} ${y}v4m-10 4 10 12v20`:`M${x} ${y}v6l-9 4 9 10v20`)+rect(x-9,y+19,18,14)+t(x,y+30,'I>','dp-pin','middle');
     else art+=contact(x,y,on)+path(`M${x} ${y+35}v5`);
   });
   sheet.group(id,name,art,{active:on});
@@ -53,7 +53,7 @@ function power(options,state){
     t(1280,25,'Table de transfert','dp-section'));
   graphicPoles(sh,'Q4','Sectionneur porte-fusibles bipolaire',xs4,fuseY,'fuse',false,'6 A','10 × 38 aM');
   graphicPoles(sh,'Q5','Disjoncteur moteur de pompe',xs5,fuseY,'breaker',false,'1,8–2,5 A','réglage 1,9 A');
-  graphicPoles(sh,'Q6','Disjoncteur moteur de levage',xs6,fuseY,'breaker',false,'0,75 A','');
+  graphicPoles(sh,'Q6','Disjoncteur moteur de levage',xs6,fuseY,'breaker',!!state?.reverser?.tripped,state?.reverser?.tripped?'Déclenché':'0,75 A','');
   graphicPoles(sh,'Q8','Porte-fusibles, départ optionnel',xs8,fuseY,'fuse',false,'6 A','10 × 38 aM');
   for(let i=0;i<3;i++){
     const net=125+i,y=railY[i+1],pole=String(i*2+1);
@@ -108,8 +108,8 @@ function power(options,state){
   if(!simple)add(path('M400 559h125','dp-link')+path('M525 559h18v8')+earth(543,567));
 
   graphicPoles(sh,'KM2','Contacteur de pompe (option hydraulique)',xs5,384,'contact',false,'','10-15');
-  graphicPoles(sh,'KM3','Contacteur montée',xs3,360,'contact',mainOn&&state?.lift==='up','','10-4');
-  graphicPoles(sh,'KM4','Contacteur descente',xsRev,360,'contact',mainOn&&state?.lift==='down','','10-5');
+  graphicPoles(sh,'KM3','Contacteur montée',xs3,360,'contact',mainOn&&(state?.reverser?state.reverser.active==='KM3':state?.lift==='up'),'','10-4');
+  graphicPoles(sh,'KM4','Contacteur descente',xsRev,360,'contact',mainOn&&(state?.reverser?state.reverser.active==='KM4':state?.lift==='down'),'','10-5');
   add(path('M1039 379h112','dp-link')+path('M1091 377l4 -6 4 6z','dp-arrow'));
   const core=['GY','BK','BN'];
   for(let i=0;i<3;i++){

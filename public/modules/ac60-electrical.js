@@ -1,3 +1,4 @@
+import {pairIds,kmPins,kmNode,contacts,stock,wireNets} from "./ac60-contactors.js";
 import {leads,q2Nodes,poles,otherEnd,suppliesU1} from './ac60-q2.js';
 // AC60 / KE50. Test points follow the original 1200 × 849 folios.
 // The AC sources and isolated 24 V control source are ideal. Resistances
@@ -121,6 +122,12 @@ const terminals=[
   [14,53,561,'KM1_A1'],[14,54,589,'M0'],[14,63,835,'M0'],[14,64,862,'YV0_A'],[14,65,889,'YV1_A']
 ];
 for (const [page,num,x,net] of terminals) point('X2_'+num,'X2:'+num,page,x,286,net);
+for(const id of pairIds)for(const pin of kmPins){
+  const power=/^[1-6]$/.test(pin);
+  const x=power?(id==='KM3'?859:997)+Math.floor((Number(pin)-1)/2)*27.7:(pin==='21'||pin==='22'?id==='KM3':id==='KM4')?295:197.5;
+  const y=power?(Number(pin)%2?371:408):({21:490,22:515,A1:546,A2:582})[pin];
+  point(kmNode(id,pin),id+' · '+pin,power?3:11,x,y,kmNode(id,pin),power?'ac':'dc');
+}
 const byId=new Map(faults.map(f=>[f.id,f]));
 const pins=new Map(points.map(p=>[p.id,p]));
 function ids(s) { return s.faultIds ?? (s.faultId ? [s.faultId] : []); }
@@ -141,7 +148,7 @@ function responds(s,act) {
   return false;
 }
 const nodes=[...new Set(points.map(p=>p.net))];
-nodes.push('M3_STAR');
+nodes.push('M3_STAR',...Object.values(wireNets));
 function build(s) {
   const group=new Map(nodes.map(n=>[n,n])), resistors=[];
   const root=id=>{while(group.get(id)!==id) id=group.get(id); return id;};
@@ -162,6 +169,19 @@ function build(s) {
     join('Q1_L1','Q2_IN');join('Q1_L2','Q2_P1');join('Q2_P1','Q2_P2');join('Q2_P2','U1_AC2');join('Q2_OUT','U1_AC1');
     if(!hasFault(s,'q2-fuse'))join('Q2_IN','Q2_OUT');
   }
+  if(s.reverser){
+    const pair=s.reverser;
+    if(!pair.tripped)for(let i=1;i<=3;i++)join('PH'+i,'KM1_L'+i);
+    contacts(pair,pair.active,join);
+    for(const id of pairIds){const p=pair[id];if(p.mounted&&!p.damaged)resistor(kmNode(id,'A1'),kmNode(id,'A2'),stock[p.ref].ohms);}
+  }else{
+    for(const [j,id] of pairIds.entries()){
+      const leg=j?'D':'U',other=j?'U':'D';
+      join(kmNode(id,'A1'),leg+'_A1');join(kmNode(id,'A2'),leg+'_A2');
+      join(kmNode(id,'21'),other+'_LOCK_IN');join(kmNode(id,'22'),other+'_A1');
+      for(let i=0;i<3;i++){join(kmNode(id,String(2*i+1)),'KM1_L'+(i+1));join(kmNode(id,String(2*i+2)),'M3_'+['U','V','W'][j?2-i:i]);}
+    }
+  }
   if (!hasFault(s,'q4-fuse')) join('KM1_L2','Q4_OUT');
   // Equivalent AC input impedances establish the line-side potential on
   // either side of an open fuse; they do not simulate electronic converters.
@@ -169,7 +189,7 @@ function build(s) {
   resistor('Q4_OUT','KM1_N',2300);
   ['U','V','W'].forEach((p,i)=>{
     resistor('M3_'+p,'M3_STAR',12);
-    if(s.lift && bus) join('M3_'+p,'KM1_L'+((s.lift==='up'?i:2-i)+1));
+    if(!s.reverser && s.lift && bus) join('M3_'+p,'KM1_L'+((s.lift==='up'?i:2-i)+1));
   });
   if(bus) {join('DC_PLUS','P24');join('DC_PLUS','KM1_A1');}
   resistor('KM1_A1','M0',240); resistor('KM1_A1','M0',120); // KM1 and YV10
@@ -184,7 +204,10 @@ function build(s) {
     if (on && wanted.has(b.act)) join('P24',n('OUT'));
     if(!hasFault(s,b.act+'-supply-wire')) join(n('OUT'),n('LIMIT_IN'));
     if (limitClosed(s,b.act)) join(n('LIMIT_IN'),n('LIMIT_OUT'));
-    if (!hasFault(s,b.act+'-wire')) join(n('LIMIT_OUT'),n('LOCK_IN'));
+    if (!s.reverser&&!hasFault(s,b.act+'-wire')) join(n('LIMIT_OUT'),n('LOCK_IN'));
+    if(s.reverser){
+      join(n('LOCK_IN'),kmNode(b.lock,'21'));join(n('A1'),kmNode(b.coil,'A1'));join(n('A2'),kmNode(b.coil,'A2'));continue;
+    }
     if (!hasFault(s,b.act+'-interlock') && s.lift !== (b.act==='up'?'down':'up')) join(n('LOCK_IN'),n('A1'));
     if (!hasFault(s,b.act+'-coil')) resistor(n('A1'),n('A2'),240);
     join(n('A2'),'M0');
@@ -280,7 +303,7 @@ function build(s) {
 }
 let lastKey='',lastTable;
 function network(s) {
-  const key=[s.q2?JSON.stringify([s.q2.positions,s.q2.tight,s.q2.blown,s.q2.fuses,s.q2.closed,s.q2.mounted]):'',s.driveSelector,s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
+  const key=[s.reverser?JSON.stringify(s.reverser):'',s.q2?JSON.stringify([s.q2.positions,s.q2.tight,s.q2.blown,s.q2.fuses,s.q2.closed,s.q2.mounted]):'',s.driveSelector,s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
     s.height<.001,s.height<=.001,s.height>=.999,Math.abs(s.height-.5)<.004,s.dogExtension>=.999,s.dogExtension<=.001,s.underSensor,s.exitSensor].join('|');
   if(key!==lastKey || !lastTable) {lastTable=build(s); lastKey=key;}
   return lastTable;

@@ -45,7 +45,7 @@ function markup(){
     <canvas class="fp-screen" data-fps-canvas tabindex="0" aria-label="Atelier en trois dimensions"></canvas>
     <div class="fp-corners" aria-hidden="true"></div>
     <div class="fp-mast"><span class="fp-logomark" aria-hidden="true"><i></i><i></i><i></i></span><b>Atelier <strong>TSMI</strong></b><span>Simulation solo</span></div>
-    <div class="fp-titlecard" data-fps-title><div class="fp-titlecopy"><p class="fp-eyebrow"><i></i> Multitec AC60</p><h1>La palette<br><em>refuse d’entrer.</em></h1>
+    <div class="fp-titlecard" data-fps-title><div class="fp-titlecopy"><p class="fp-eyebrow"><i></i> Multitec</p><h1>La palette<br><em>refuse d’entrer.</em></h1>
     <p>Jo t’attend au pupitre. Le convoyeur vient de s’arrêter.</p>
     <button class="fp-primary" type="button" data-fps-play>${icon('play')}<span>Jouer</span></button>
     <button type="button" class="fp-secondary" data-fps-factory>Usine virtuelle</button>
@@ -61,7 +61,7 @@ function markup(){
     </div>
     <div class="fp-bubbles" data-fps-bubbles></div>
     <div data-fps-probe-focus hidden></div>
-    <div data-fps-panel></div><div class="fp-pause" data-fps-pausemenu hidden><div><p class="fp-eyebrow">Multitec AC60</p><h2>En pause</h2><button class="fp-primary" type="button" data-fps-resume>${icon('play')} Reprendre</button><button class="fp-secondary" type="button" data-fps-open-tools>Outils de formation</button><a href="#home">Revenir à l’atelier</a></div></div>
+    <div data-fps-panel></div><div class="fp-pause" data-fps-pausemenu hidden><div><p class="fp-eyebrow">Multitec</p><h2>En pause</h2><button class="fp-primary" type="button" data-fps-resume>${icon('play')} Reprendre</button><button class="fp-secondary" type="button" data-fps-open-tools>Outils de formation</button><a href="#home">Revenir à l’atelier</a></div></div>
     <p class="fp-status" data-fps-notice role="status" hidden></p>
   </article>`;
 }

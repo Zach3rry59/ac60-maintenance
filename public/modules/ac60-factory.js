@@ -1,3 +1,4 @@
+import {newPair,fitContactor,kmIssues} from './ac60-contactors.js';
 import {newQ2,manipulateQ2,discrepancies} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {createMissionSafety} from './ac60-mission-safety.js';
@@ -41,44 +42,54 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   let events=valid?saved.events.slice(-80):[], unread=valid?saved.unread:0, machines=[];
   const shift=valid&&saved.shift?{...saved.shift}:{id:globalThis.crypto.randomUUID(),mode:'mission',limit:3,goal:3,seconds:0,points:0,closed:0,finished:false};
   const activeOrders=()=>machines.slice(0,count).filter(m=>m.order);
-  const numberOfFaults=()=>activeOrders().reduce((n,m)=>n+(m.sim.state.q2&&m.order.defects.includes('q2-fuse')?1:m.sim.hiddenFaults().length),0);
+  const numberOfFaults=()=>activeOrders().reduce((n,m)=>n+(m.order.physical||m.sim.state.q2&&m.order.defects.includes('q2-fuse')?Math.max(1,m.sim.hiddenFaults().length):m.sim.hiddenFaults().length),0);
   function log(m,kind,text){
     events.push({seq:++serial,machine:m.id,order:m.order?.id,kind,text});events=events.slice(-80);unread++;changed();
   }
   function record(m,kind,text){
     if(m.order)(m.order.history??=[]).push({time:Math.round(m.order.age),kind,text});
   }
+  function blocked(m,text){
+    m.safety.state.unsafeAttempts++;m.safety.state.spontaneous??=false;
+    record(m,'rappel de sécurité',text);changed();return text;
+  }
   function stage(m,id){
-    const r=m.safety.act(id);record(m,r.ok?'sécurité':'refus',r.message);return r;
+    const r=m.safety.act(id);if(r.ok&&id==='begin')m.order.firstIsolation??=m.safety.state.spontaneous;record(m,r.ok?'sécurité':'refus',r.message);return r;
   }
   function finishWork(m){
-    if(!m.order?.defects.includes('q2-fuse')||!m.sim.state.q2||!m.safety.canRepair())return 'Consignation et VAT requises.';
-    if(!m.sim.state.q2.mounted||!m.sim.state.q2.latched)return 'Le support doit être fixé sur le rail.';
+    const km=m.order?.physical==='KM3';
+    if(!m.order||(!km&&(!m.sim.state.q2||!m.order.defects.includes('q2-fuse'))))return 'Aucun chantier matériel ouvert.';
+    if(!m.safety.canRepair())return blocked(m,'Consignation et VAT requises.');
+    if(km&&['KM3','KM4'].some(id=>!m.sim.state.reverser[id].latched||!m.sim.state.reverser[id].mounted))return 'Refixer les appareils du bloc inverseur sur le rail.';
+    if(!km&&(!m.sim.state.q2.mounted||!m.sim.state.q2.latched))return 'Le support doit être fixé sur le rail.';
     const r=m.safety.repair(()=>true);
-    if(r.ok){m.sim.setHiddenFaults([]);record(m,'intervention','Zone libérée pour remise en service.');}
-    return r.message;
+    if(r.ok){m.sim.repairFault(km?'up-coil':'q2-fuse');record(m,'intervention','Zone libérée pour remise en service.');}
+    return r.ok?'Zone libérée pour essais. Le montage sera contrôlé à la remise en service.':r.message;
   }
-  function physical(m,op,arg,tool,spare){
-    if(!m.order?.defects.includes('q2-fuse')||!m.sim.state.q2)return 'Poste indisponible.';
+  function physical(m,op,arg,tool,spare,id='Q2'){
+    const km=m.order?.physical==='KM3'&&['KM3','KM4'].includes(id);
+    if(!km&&(!m.order?.defects.includes('q2-fuse')||!m.sim.state.q2))return 'Poste indisponible.';
     if(!m.safety.canRepair()||m.safety.state.repaired){
-      if(op!=='lead'){m.safety.state.unsafeAttempts++;record(m,'refus','Tentative de manipulation hors de la phase de travaux.');}
-      return 'Consigner et vérifier au VAT avant de manipuler.';
+      return blocked(m,'Consigner et vérifier au VAT avant de manipuler.');
+
     }
-    const r=manipulateQ2(m.sim.state.q2,op,arg,tool,spare);
+    const r=km?fitContactor(m.sim.state.reverser,id,op,arg,tool,spare):manipulateQ2(m.sim.state.q2,op,arg,tool,spare);
     if(r.ok){record(m,'montage',r.text);changed();}return r.text;
   }
   function retry(m){
     if(!m.order?.retry||m.safety.state.stage!=='returned')return;
     m.order.previousUnsafe=(m.order.previousUnsafe||0)+m.safety.state.unsafeAttempts;
-    m.safety.destroy();m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onChange:changed});
+    m.safety.destroy();m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
     m.order.retry=false;record(m,'intervention','Nouvelle consignation après essai.');
   }
   function assessment(m){
     const o=m.order,h=o.history||[],unsafe=(o.previousUnsafe||0)+m.safety.state.unsafeAttempts;
-    const marks={diagnostic:o.diagnosticWritten?15:0,mesure:h.some(e=>e.kind==='mesure pertinente')?20:0,
+    const assisted=h.some(e=>['aide','refus','rappel de sécurité'].includes(e.kind))||unsafe>0;
+    const marks={'prise de notes':o.diagnosticWritten?15:0,mesure:h.some(e=>e.kind==='mesure pertinente')?20:0,
       sécurité:Math.max(0,25-5*unsafe),réparation:25,essai:15};
-    return {id:o.id,machine:machineName(m.id),observations:o.observations||'',symptom:o.symptom,history:h,measurements:o.measurements,marks,
-      assisted:h.some(e=>e.kind==='aide'),seconds:Math.round(o.age),lost:Math.floor(o.age/30),points:Object.values(marks).reduce((a,b)=>a+b,0)};
+    const findings=(o.measurements||[]).filter(r=>r.mode==='Ω'&&r.result.status==='open').map(r=>'La mesure OL entre '+pinName(r.a)+' et '+pinName(r.b)+' établit une absence de continuité entre ces deux points au moment du relevé.');
+    return {findings:[...new Set(findings)],id:o.id,machine:machineName(m.id),observations:o.observations||'',symptom:o.symptom,history:h,measurements:o.measurements,marks,
+      assisted,autonomous:!assisted&&o.firstIsolation===true&&o.testing&&m.sim.state.cycleComplete&&m.safety.canTest(),seconds:Math.round(o.age),lost:Math.floor(o.age/30),points:Object.values(marks).reduce((a,b)=>a+b,0)};
   }
   function station(id,data){
     const sim=createSimulation();
@@ -90,7 +101,15 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
         m.order.progress[id]=stages[n]??0;
       }
     }
-    m.safety=createMissionSafety({simulation:sim,saved:data?.safety,operator:m.operator,scope:'factory',onChange:changed});
+    if(m.order){
+      const inherited=sim.hiddenFaults();
+      for(const [key,n] of Object.entries(m.order.progress||{})){
+        const part=codes.get(key);if(!part)continue;
+        if(n>=(part.type==='fuse'?1:2)&&n<(part.type==='fuse'?6:12)&&!inherited.includes(key))inherited.push(key);
+      }
+      sim.setHiddenFaults(inherited);
+    }
+    m.safety=createMissionSafety({simulation:sim,saved:data?.safety,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
     return m;
   }
   if(valid)machines=saved.machines.map((d,i)=>station(i+1,d));
@@ -104,21 +123,22 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(numberOfFaults()>=shift.limit||shift.finished)return;
     const active=activeOrders();
     const available=shift.mode==='mission'&&shift.closed+active.length>=shift.goal?[]:machines.slice(0,count).filter(m=>!m.order);
-    const candidates=available.length?available:active.filter(m=>!(m.sim.state.q2&&m.order.defects.includes('q2-fuse'))&&m.safety.state.stage==='service'&&!m.order.testing&&m.order.defects.length<equipment.length);
+    const candidates=available.length?available:active.filter(m=>!(m.sim.state.q2&&m.order.defects.includes('q2-fuse'))&&m.safety.state.stage==='service'&&!m.order.physical&&!m.order.testing&&m.order.defects.length<equipment.length);
     if(!candidates.length)return;
     const m=pick(candidates,rng);
     const pool=equipment.filter(p=>!m.order?.defects.includes(p.id)&&!(m.order&&p.id==='q2-fuse'));
-    const chosen=[shift.scenario==='q2'?'q2-fuse':pick(pool,rng).id];
+    const chosen=[shift.scenario==='km3'?'up-coil':shift.scenario==='q2'?'q2-fuse':pick(pool,rng).id];
     if(m.order){
       m.order.defects.push(chosen[0]);m.sim.setHiddenFaults(m.order.defects);m.sim.dispatch('reset');
       log(m,'incident',m.operator+' · '+codes.get(chosen[0]).symptom);return;
     }
     m.safety.destroy();
+    if(shift.scenario==='km3'){m.sim.state.reverser??=newPair();m.sim.state.reverser.KM3.damaged=true;}
     if(chosen[0]==='q2-fuse'){m.sim.state.q2??=newQ2();m.sim.state.q2.blown[1]=true;}
     m.sim.setHiddenFaults(chosen);m.sim.dispatch('reset');
-    m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onChange:changed});
+    m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
     const symptom=codes.get(chosen[0]).symptom;
-    m.order={id:'OT-'+String(serial+1).padStart(4,'0'),age:0,symptom,tripCount:m.sim.state.q2?.trips.length||0,defects:chosen,progress:{},testing:false,remarks:0,measurements:[]};
+    m.order={id:'OT-'+String(serial+1).padStart(4,'0'),age:0,symptom,physical:shift.scenario==='km3'?'KM3':null,damageCount:m.sim.state.reverser?.events.length||0,tripCount:m.sim.state.q2?.trips.length||0,defects:chosen,progress:{},testing:false,remarks:0,measurements:[]};
     log(m,'ot',m.operator+' · '+symptom);
   }
   function configure(n,settings={}){
@@ -127,7 +147,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(first){
       const limit=settings.limit??3,goal=settings.goal??3,mode=settings.mode??'mission';
       if(!Number.isInteger(limit)||limit<1||limit>10||!Number.isInteger(goal)||goal<1||goal>20||!['mission','endless'].includes(mode))throw RangeError('Configuration du quart invalide');
-      Object.assign(shift,{limit,goal,mode,scenario:settings.scenario==='q2'?'q2':'random'});
+      Object.assign(shift,{limit,goal,mode,scenario:['q2','km3'].includes(settings.scenario)?settings.scenario:'random'});
     }
     while(machines.length<n)machines.push(station(machines.length+1));
     count=n;
@@ -153,9 +173,14 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       if(o.remarks===2&&o.age>=150+60*(o.coffeeNotes||0)){
         o.coffeeNotes=(o.coffeeNotes||0)+1;log(m,'message',m.operator+' · '+reply(m,'wait'));
       }
+      const damage=s.reverser?.events||[];
+      while((o.damageCount||0)<damage.length){const msg=damage[o.damageCount||0];o.damageCount=(o.damageCount||0)+1;record(m,'conséquence',msg);log(m,'protection',m.operator+' · Le levage ne répond plus.');}
+      if(o.testing&&s.blockedCommand){const msg=s.phaseLabel;o.testing=false;o.retry=true;o.reaction=msg;record(m,'essai',msg);m.sim.dispatch('stop');log(m,'essai',msg);}
       if(o.testing&&s.cycleComplete&&!s.running){
         record(m,'essai','Cycle complet observé à la sortie.');
-        if(s.q2&&discrepancies(s.q2).length){o.testing=false;o.retry=true;record(m,'écart',discrepancies(s.q2).join(' · '));log(m,'contrôle','Cycle fonctionnel. Reprendre le contrôle de conformité au folio.');continue;}
+        const issues=[...(s.q2?discrepancies(s.q2):[]),...(s.reverser?kmIssues(s.reverser):[])];
+        for(const [id,n] of Object.entries(o.progress||{}))if(n>0&&n<(codes.get(id)?.type==='fuse'?6:12))issues.push(codes.get(id)?.name+' · remontage inachevé');
+        if(issues.length){o.testing=false;o.retry=true;record(m,'écart',issues.join(' · '));log(m,'contrôle','Cycle fonctionnel. Reprendre le contrôle de conformité au folio.');continue;}
         const report=assessment(m);(shift.reports??=[]).push(report);m.total++;shift.closed++;shift.points+=report.points;
         log(m,'clôture','Cycle complet validé. '+m.operator+' reprend son poste.');m.order=null;
       }
@@ -172,16 +197,20 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   }
   function measure(m,mode,a,b){
     const result=mode==='Ω'&&!m.safety.canRepair()?{status:'unsafe'}:circuit.measure(m.sim.state,mode,a,b);
+    if(result.status==='unsafe'&&m.order)blocked(m,'Mesure en ohms refusée avant la consignation et la VAT.');
     if(m.order&&['open','value','floating'].includes(result.status)){
-      const relevant=m.order.defects.some(id=>{const p=codes.get(id);return (mode==='Ω'||mode===(points.get(a)?.domain==='ac'?'VAC':'VDC'))&&((a===p.a&&b===p.b)||(a===p.b&&b===p.a));})
+      const kmCoil=m.order.physical==='KM3'&&['Ω','VDC'].includes(mode)&&['KM3_A1','KM3_A2'].every(k=>k===a||k===b);
+      const relevant=kmCoil||m.order.defects.some(id=>{const p=codes.get(id);return (mode==='Ω'||mode===(points.get(a)?.domain==='ac'?'VAC':'VDC'))&&((a===p.a&&b===p.b)||(a===p.b&&b===p.a));})
         ||(m.sim.state.q2&&mode==='VAC'&&[a,b].includes('U1_AC1')&&[a,b].includes('U1_AC2'));
-      record(m,relevant&&!m.order.history?.some(e=>e.kind==='montage')?'mesure pertinente':'mesure',mode+' · '+pinName(a)+' / '+pinName(b)+' · '+(result.value??result.status)+' '+(result.unit||''));
+      record(m,relevant&&!m.order.history?.some(e=>e.kind==='montage')?'mesure pertinente':'mesure',mode+' · '+pinName(a)+' / '+pinName(b)+' · '+(result.status==='open'?'OL · circuit ouvert':result.value??result.status)+' '+(result.unit||''));
       m.order.measurements.unshift({mode,a,b,result});changed();
     }return result;
   }
   function work(m,id){
     const part=codes.get(id),o=m.order;
-    if(!o||!part||!m.safety.canRepair()||m.safety.state.repaired)return 'Intervention verrouillée. Vérifie la consignation et la VAT.';
+    if(!o||!part)return 'Poste indisponible.';
+    if(!m.safety.canRepair()||m.safety.state.repaired)return blocked(m,'Intervention verrouillée. Vérifie la consignation et la VAT.');
+    if(o.physical==='KM3'&&['up-coil','down-coil','up-interlock','down-interlock'].includes(id))return 'Interviens sur le bloc inverseur de la platine.';
     if(id==='q2-fuse'&&m.sim.state.q2)return 'Interviens directement sur les bornes et les cartouches de Q2.';
     const step=o.progress[id]||0;
     const last=part.type==='fuse'?6:12;
@@ -208,7 +237,8 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       if(issues.length)record(m,'écart au montage',issues.join(' · '));
       if(!m.sim.state.controlPowered){const msg='Essai sans mouvement. U1 ne fournit pas le 24 V, S5 ne tient pas.';m.order.retry=true;m.order.reaction='J’ai appuyé pour l’essai. Le pupitre reste éteint et la palette ne part pas.';record(m,'essai',msg);log(m,'essai',msg);return msg;}
     }
-    if(!m.order||!m.safety.canTest()||m.sim.hiddenFaults().length)return 'Effectue la remise en service et le réarmement S5 avant l’essai.';
+    if(!m.order)return 'Aucun ordre en cours.';
+    if(!m.safety.canTest())return blocked(m,'Effectue la remise en service et le réarmement S5 avant l’essai.');
     if(m.sim.state.driveSelector!=='electric')return 'Remets S8 au centre pour essayer l’élévateur KE50.';
     if(m.order.testing)return 'Essai déjà en cours.';
     // Begin the acceptance cycle from the reference pallet arrangement.
@@ -216,7 +246,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(!cycle(m))return 'Cycle refusé. Vérifie le pupitre.';
     m.order.testing=true;record(m,'essai','Cycle de validation lancé après réarmement.');changed();return 'Essai en cours. Observe le cycle jusqu’à la sortie de la palette.';
   }
-  return {configure,advance,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
+  return {blocked,configure,advance,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
     snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};

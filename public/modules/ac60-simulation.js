@@ -1,3 +1,4 @@
+import {liftResponse,restingPhaseShort} from './ac60-contactors.js';
 import {protectQ2} from './ac60-q2.js';
 import {AC60DiagnosticModel} from './ac60-electrical.js';
 
@@ -19,7 +20,7 @@ const phases = {
 
 function initialState() {
   return {
-    q2:null, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
+    reverser:null,q2:null, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
     conveyor: null, lift: null, dogs: null, extended: true, dogExtension: 1,
     height: 0, position: 0, stack: 2, carried: false, stockLift: 0,
     underSensor: false, exitSensor: false, cycleType: "unstack", stepMode: false,
@@ -65,6 +66,11 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
     state.controlPowered = electrical.controlPowered(state);
     state.safetyHealthy = electrical.safetyHealthy(state);
     state.drivePowered = electrical.drivePowered(state);
+    if(state.reverser&&!state.lift&&!state.blockedCommand)state.reverser.active='';
+    const pair=state.reverser;
+    if(pair&&!pair.tripped&&!pair.active&&state.armed&&state.controlPowered&&state.safetyHealthy&&restingPhaseShort(pair)){
+      pair.tripped=true;pair.events.push('Q6 déclenché sur liaison entre phases par un contact fermé au repos.');
+    }
     const blocked = state.blockedCommand;
     state.commandedLift = blocked === "up" || blocked === "down" ? blocked : state.lift;
     state.commandedConveyor = blocked === "feed" || blocked === "eject" ? blocked : state.conveyor;
@@ -140,6 +146,16 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
       if (up && near(targetHeight, MID)) return refuse("L’élévateur soutient la pile. Escamotez les taquets pour poursuivre.");
       if (!up && targetHeight > 0) return refuse("Sortez les taquets pour retenir la pile avant de poursuivre la descente.");
       return refuse(up ? "Fin de course haute S9 déjà atteinte." : "Fin de course basse S11 déjà atteinte.");
+    }
+    if(state.reverser){
+      const pair=state.reverser,r=liftResponse(state,direction);pair.active=r.active;
+      if(r.burn){pair[r.burn].damaged=true;pair.events.push(r.burn+' · bobine 12 V coupée après excitation sous 24 V.');}
+      if(r.trip){pair.tripped=true;pair.events.push('Q6 déclenché sur liaison franche entre phases dans le circuit fermé.');}
+      if(r.motion!==direction){
+        state.blockedCommand=direction;
+        state.phaseLabel=r.motion?'Rotation inverse détectée · essai interrompu':'Ordre de '+(up?'montée':'descente')+' · plateau immobile';
+        return true;
+      }
     }
     if (noResponse(direction, (up ? "Montée" : "Descente") + " demandée · élévateur immobile",
       (up ? "Q0.2.8" : "Q0.2.9") + " est commandée. La position du plateau ne change pas.")) return true;
@@ -228,7 +244,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
   }
 
   function initialize(ids) {
-    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2});
+    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2,reverser:state.reverser});
     heldBy.clear();
     unloading = false;
     needsReturn = false;
@@ -535,7 +551,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
   }
 
   function snapshot() {
-    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state,q2:state.q2?structuredClone(state.q2):null, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
+    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state,reverser:state.reverser?structuredClone(state.reverser):null,q2:state.q2?structuredClone(state.q2):null, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
       unloading, needsReturn, exercise, wiring:wiring && {...wiring, ids:wiring.ids.slice()}};
   }
 
@@ -559,6 +575,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}) {
         (saved.wiring && (!Array.isArray(saved.wiring.ids) || !saved.wiring.ids.every(id => wiringFaultIds.has(id))||
           !validPatches(saved.wiring.patches??[])))) return false;
     for (const key of Object.keys(defaults)) state[key] = restored[key] ?? defaults[key];
+    if(state.reverser)state.reverser=structuredClone(state.reverser);
     if(state.q2)state.q2=structuredClone(state.q2);
     if (!['air','electric','hydraulic'].includes(state.driveSelector)) state.driveSelector='electric';
     state.faultIds = restored.faultIds.slice();

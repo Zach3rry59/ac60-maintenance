@@ -1,3 +1,5 @@
+import {showInstalledContacts} from './ac60-asbuilt.js';
+import {actualTerminal} from './ac60-contactors.js';
 import {powerFolios} from './ac60-native-power.js';
 import {ioFolios} from './ac60-native-io.js';
 import {stripFolios} from './ac60-native-strips.js';
@@ -182,7 +184,9 @@ export function mountAc60NativeSheet(host,entry,ctx){
   }
   const junctions=new Set([...adj].filter(([key,neighbors])=>key.includes(':')&&neighbors.size>=2).map(([key])=>key));
   const list=document.createElement('div');list.className='acn-grid';
-  list.innerHTML='<table><thead><tr><th>'+terms.link+'</th><th>Départ</th><th>Arrivée</th></tr></thead><tbody>'+edges.map(seg=>`<tr><td>${text(seg.number||'Sans numéro imprimé')}</td><td>${text(endId(seg.a,true))}</td><td>${text(endId(seg.b))}</td></tr>`).join('')+'</tbody></table>';
+  const pair=getState()?.reverser;
+  const installed=edges.map(seg=>({number:seg.number,a:actualTerminal(pair,seg.number,endId(seg.a,true)),b:actualTerminal(pair,seg.number,endId(seg.b))})).filter(l=>l.a&&l.b);
+  list.innerHTML='<table><thead><tr><th>'+terms.link+'</th><th>Départ</th><th>Arrivée</th></tr></thead><tbody>'+installed.map(seg=>`<tr><td>${text(seg.number||'Sans numéro imprimé')}</td><td>${text(seg.a)}</td><td>${text(seg.b)}</td></tr>`).join('')+'</tbody></table>';
   table.append(list);
   let selected=ctx.partId||'',wire=null,signature='';
   const wanted=ctx.ac60Focus?.wire;
@@ -234,7 +238,7 @@ export function mountAc60NativeSheet(host,entry,ctx){
   function render(){
     const s=getState();
     const compact=paper.clientWidth>0&&paper.clientWidth<540&&!ctx.print;
-    const sig=compact+JSON.stringify(s&&[s.driveSelector,s.power,s.armed,s.running,s.estop,s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedDogs,s.commandedConveyor,s.height>=.999,s.height<=.001,Math.abs(s.height-.5)<.004,
+    const sig=compact+JSON.stringify(s&&[s.driveSelector,s.power,s.armed,s.running,s.reverser?.active,s.reverser?.tripped,s.estop,s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedDogs,s.commandedConveyor,s.height>=.999,s.height<=.001,Math.abs(s.height-.5)<.004,
       page===16?Math.round(s.dogExtension*100):null,s.dogExtension>=.999,s.dogExtension<=.001,s.underSensor,s.exitSensor,s.openGuards,s.heldControls,s.auto,s.cycleType,s.faultIds]);
     if(sig===signature)return;signature=sig;
     const offsets=Array.from(paper.querySelectorAll('.acn-drawing-scroll'),f=>[f.scrollLeft,f.scrollTop]);
@@ -249,6 +253,7 @@ export function mountAc60NativeSheet(host,entry,ctx){
     else if(page>=12&&page<=14)drawing=drawAc60Strips(page,mainGroups,simple,compact);
     else drawing=drawAc60Pneumatic(page,edges,endId,simple,s);
     paper.innerHTML=drawing+outside.map(g=>drawGroup(g,simple,s,page,compact,junctions)).join('');
+    showInstalledContacts(paper,page,pair);
     for(const node of paper.querySelectorAll('[data-ac60-actuate]')){
       const command=ac60SymbolCommand(node.dataset.ac60Actuate);
       if(command)node.dataset.ac60Act=command.action;
@@ -281,7 +286,8 @@ export function mountAc60NativeSheet(host,entry,ctx){
     if(node.dataset.schemaPart){select(node.dataset.schemaPart);selectedPin=pin?.dataset.ac60Pin?.split(':').slice(1).join(':')||'';show();ctx.onSelectPart?.(selected,selectedPin);return;}
     const p=node.querySelector('[data-ac60-conductor]');
     wire={number:p.dataset.ac60Conductor,from:p.dataset.from,to:p.dataset.to};
-    const here=ac60CrossReference(page,wire.number)?.here;
+    const terminal=pair&&[wire.to,wire.from].find(end=>/^KM[34]:/.test(end));
+    const here=terminal?{part:terminal.split(':')[0],pin:terminal.split(':')[1]}:ac60CrossReference(page,wire.number)?.here;
     if(here){selected=here.part;selectedPin=here.pin;}
     missingFocus=false;show();ctx.onAc60Wire?.(wire.number,here);
   }

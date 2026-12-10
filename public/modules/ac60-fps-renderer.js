@@ -327,12 +327,16 @@ function makeSoftware(canvas,parts,boards){
   return {draw,destroy(){}};
 }
 
-export function createFpsRenderer(canvas,{buildWorld,assembly,animate,signs=[],populate}={}){
-  const parts=assembly?makeModel(assembly).parts:makeModel(undefined,buildWorld),byName=Object.fromEntries(parts.map(p=>[p.name,p]));
+let cachedGeometry;
+export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animate,signs=[],populate}={}){
+  const reuse=geometryKey&&cachedGeometry?.key===geometryKey;
+  const parts=reuse?cachedGeometry.parts.map(p=>({...p})):assembly?makeModel(assembly).parts:makeModel(undefined,buildWorld);
+  const byName=Object.fromEntries(parts.map(p=>[p.name,p]));
   for(const p of parts){
-    p.vertices=new Float32Array(p.vertices);
+    if(!reuse)p.vertices=new Float32Array(p.vertices);
     p.caster=p.castsShadow!==false&&!/ceiling|walls|roof|floor|architecture/i.test(p.name);
   }
+  if(geometryKey&&!reuse)cachedGeometry={key:geometryKey,parts:parts.map(p=>({...p}))};
   if(!assembly){byName.pneumaticLiftOption.visible=false;byName.hydraulicLiftOption.visible=false;}
   const interior=[byName.cabinetCutaway,...cabinetParts.map(d=>byName['cabinet:'+d.id])];
   populate?.(parts,byName);
@@ -382,7 +386,7 @@ export function createFpsRenderer(canvas,{buildWorld,assembly,animate,signs=[],p
     }
     animate?.(byName,frame,pose,state);
     for(const b of boards)b.visible=!b.group||!!byName[b.group]?.visible;
-    driver?.draw(cam,now);
+    driver?.draw(cam,now);globalThis.ac60FrameSample?.(canvas,performance.now());
   }
   function destroy(){
     disposed=true;canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restored);

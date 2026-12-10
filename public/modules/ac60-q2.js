@@ -1,3 +1,4 @@
+import {terminals,fitTerminal} from './ac60-fitting.js';
 // SCAC6000001G, folio électrique 1/13. One removable end per Q2 terminal.
 export const leads=[
   {id:'106',pin:'3',remote:'Q1:T1',node:'Q1_L1'},
@@ -9,8 +10,7 @@ export const poles=[['1','2'],['3','4']];
 export const q2Nodes={'1':'Q2_P1','2':'Q2_P2','3':'Q2_IN','4':'Q2_OUT'};
 export const ratings=['1 A aM','2 A aM'];
 export function newQ2(){
-  return {mounted:true,latched:true,closed:true,selectedLead:'',positions:Object.fromEntries(leads.map(l=>[l.id,l.pin])),
-    tight:{1:true,2:true,3:true,4:true},fuses:[ratings[0],ratings[0]],blown:[false,true],trips:[]};
+  return {...terminals(leads),closed:true,fuses:[ratings[0],ratings[0]],blown:[false,true],trips:[]};
 }
 export function otherEnd(q,pin){
   const pair=poles.find(p=>p.includes(pin));
@@ -51,22 +51,8 @@ export function discrepancies(q){
   return issues;
 }
 export function manipulateQ2(q,op,arg,tool,spare){
+  const common=fitTerminal(q,'Q2',leads,op,arg,tool);if(common)return common;
   const deny=text=>({ok:false,text}),done=text=>({ok:true,text});
-  if(op==='terminal'){
-    if(!q.mounted||!Object.hasOwn(q.tight,arg))return deny('Borne inaccessible.');
-    if(tool==='driver'){q.tight[arg]=!q.tight[arg];return done('Q2:'+arg+(q.tight[arg]?' serrée.':' desserrée.'));}
-    if(tool!=='pliers')return deny('Utilise le tournevis ou la pince sur cette borne.');
-    if(q.tight[arg])return deny('Le mors de la borne est serré.');
-    const id=Object.keys(q.positions).find(n=>q.positions[n]===arg);
-    if(id){q.positions[id]='';q.selectedLead=id;return done('Fil '+id+' retiré de Q2:'+arg+' et garé sous capuchon.');}
-    if(!q.selectedLead||q.positions[q.selectedLead])return deny('Sélectionne un fil au parking.');
-    const lead=q.selectedLead;q.positions[lead]=arg;q.selectedLead='';return done('Fil '+lead+' engagé en Q2:'+arg+'.');
-  }
-  if(op==='lead'&&leads.some(l=>l.id===arg)&&!q.positions[arg]){q.selectedLead=arg;return done('Fil '+arg+' pris au parking.');}
-  if(op==='latch'){
-    if(tool!=='driver'||!q.mounted)return deny('La fixation sur rail se manœuvre au tournevis.');
-    q.latched=!q.latched;return done(q.latched?'Clip de rail verrouillé.':'Clip de rail libéré.');
-  }
   if(tool!=='hand')return deny('Utilise la main pour cette pièce.');
   if(op==='holder'){
     if(q.mounted&&(q.latched||Object.values(q.positions).some(Boolean)))return deny('La fixation ou un conducteur retient encore le porte-fusibles.');

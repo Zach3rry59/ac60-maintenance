@@ -1,21 +1,30 @@
+import {playContactor} from './contact-workflow.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,copyFile} from 'node:fs/promises';
 import {serve} from './serve.mjs';
 
+const km=process.argv.includes('--km3');
 const record=process.argv.includes('--record'),server=process.env.CHECK_URL?null:await serve('dist');
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader'],slowMo:record?95:0});
-const viewport={width:1280,height:800};
-const context=await browser.newContext({viewport,...(record?{recordVideo:{dir:'artifacts/recordings',size:viewport}}:{})});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader'],slowMo:record?(km?45:95):0});
+const mobile=process.argv.includes('--mobile');
+const viewport=mobile?{width:390,height:844}:{width:1280,height:800};
+const context=await browser.newContext({viewport,...(mobile?{isMobile:true,hasTouch:true,deviceScaleFactor:2}:{}),...(record?{recordVideo:{dir:'artifacts/recordings',size:viewport}}:{})});
 const page=await context.newPage(),video=page.video(),errors=[];
 page.setDefaultTimeout(process.env.CI?60000:30000);
 page.on('pageerror',e=>{errors.push(String(e));console.error(e.message);});
 const visible=s=>page.locator(s).filter({visible:true}).first(),click=s=>visible(s).click(),act=id=>click('[data-do="'+id+'"]'),at=id=>'[data-object="'+id+'"][data-post="1"]';
 const guide=async()=>{await act('workpoint');await page.waitForTimeout(170);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));};
 const use=async(id,g=true)=>{if(g)await guide();await click(at(id));};
-const tool=t=>click('[data-tool="'+t+'"]'),op=k=>click('[data-operation="'+k+'"]'),port=p=>click('[data-port="'+p+'"]');
+const tool=t=>click('[data-tool="'+t+'"]'),op=k=>click('[data-operation="'+k+'"]'),port=async p=>{
+ const target=visible('[data-port="'+p+'"]');
+ if(!mobile)return target.click();
+ await target.tap();
+ const confirm=page.locator('[data-apply-pin="'+p+'"]');
+ if(await confirm.isVisible())await confirm.tap();
+};
 const pulse=async()=>{if(record)await page.waitForTimeout(650);};
-const inspect=async()=>{await use('cabinet');await click('[data-device=Q2]');};
+const inspect=async()=>{await use('cabinet');await click(km?'[data-device=KM3]':'[data-device=Q2]');};
 const changeFuse=async()=>{await tool('hand');await op('handle');await op('fuse-1');await op('fuse-1');await op('handle');};
 const detach=async p=>{await tool('driver');await port(p);await tool('pliers');await port(p);};
 const attach=async(p,id)=>{await tool('pliers');await op('lead-'+id);await port(p);await tool('driver');await port(p);};
@@ -42,7 +51,8 @@ async function backToPart(){
   await page.locator('[data-sheet-picker]').selectOption('Q2');await click('[data-locate]');
 }
 try{
-  await page.goto((server?.url||process.env.CHECK_URL).split('?')[0]+'?parcours=distribution');
+  if(km){await playContactor({page,click,act,use,tool,op,port,isolate,trial,pulse,inspect,base:(server?.url||process.env.CHECK_URL).split('?')[0]});}
+  else{await page.goto((server?.url||process.env.CHECK_URL).split('?')[0]+'?parcours=distribution');
   await click('.v2-primary');await act('orders');await click('[data-guide="1"]');
   await page.waitForTimeout(200);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));
   await use('door',false);await click('[data-device=Q2]');await measure('VAC',/400 V/);
@@ -65,8 +75,9 @@ try{
   await act('orders');await click('[data-tablet-app=gmao]');await page.locator('.v2-report summary').first().click();
   const report=await page.locator('.v2-report').innerText();assert.match(report,/fusion sur court-circuit/);assert.match(report,/400 V/);assert.match(report,/Cycle complet observé/);await pulse();
   await act('close');await act('directions');await act('guide-exit');await click('[data-object=exit]');await act('finish');await pulse();
-  assert.deepEqual(errors,[]);console.log('Parcours complet, essai en circuit ouvert, erreur de borne, fusion, reprise, correction et archive vérifiés.');
+  }
+  assert.deepEqual(errors,[]);console.log(km?'KM3 : bobine 12 V coupée à l’essai, remplacement 24 V, cycle et bilan archivés.':'Q2 : circuit ouvert, erreur de borne, fusion, reprise, correction et bilan archivés.');
   await context.close();
-  if(video){await mkdir('public/media',{recursive:true});await copyFile(await video.path(),'public/media/parcours-q2.webm');}
+  if(video){await mkdir('public/media',{recursive:true});await copyFile(await video.path(),km?'public/media/parcours-km3.webm':'public/media/parcours-q2.webm');}
 }catch(e){await page.screenshot({path:'artifacts/distribution-blocage.png'});throw e;}
 finally{await browser.close();await server?.close();}

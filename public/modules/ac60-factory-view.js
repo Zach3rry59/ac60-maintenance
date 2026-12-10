@@ -29,8 +29,9 @@ const duration=sec=>Math.floor(sec/60)+' min '+String(Math.floor(sec)%60).padSta
 const gestures=['screwA','leadA','screwB','leadB','piece','bin','spare','piece','leadA','screwA','leadB','screwB'];
 const instructions=['Desserrer la vis amont','Débrancher le conducteur amont','Desserrer la vis aval','Débrancher le conducteur aval','Déclipser la pièce','Déposer la pièce dans le bac','Choisir la rechange compatible','Monter la pièce','Rebrancher le conducteur amont','Resserrer la vis amont','Rebrancher le conducteur aval','Resserrer la vis aval'];
 export function mountFactory(host,options={}){
-  const replay=new URLSearchParams(location.search).get('parcours')==='distribution';
-  const key=factoryKey(options.profile)+(replay?':distribution':''),saved=readJson(key,null);
+  const routeName=new URLSearchParams(location.search).get('parcours');
+  const replay=['distribution','km3'].includes(routeName);
+  const key=factoryKey(options.profile)+(replay?':'+routeName:''),saved=readJson(key,null);
   let factory=createFactory({saved}),session=saved?.player||{},hall=null,panel='',page=2,part=null,selected=1;
   let reader=null,raf=0,last=0,painted=0,hudAt=0,saveAt=0,notifyAt=0,eventSeq=0,mode='setup',dead=false;
   const archiveKey=key+':archives';
@@ -45,7 +46,7 @@ export function mountFactory(host,options={}){
   let reportQueue=Promise.resolve(),reportState='',result='',probe='red',range='VDC',red='',black='';
   const q=s=>host.querySelector(s),machine=()=>factory.machines[selected-1],s=()=>factory.shift;
   const controller=new AbortController(),on=(el,k,fn)=>el.addEventListener(k,fn,{signal:controller.signal});
-  host.innerHTML='<section class="v2 uf-app"><header class="uf-head"><button data-do="home">‹ Atelier TSMI</button><h1>Usine virtuelle</h1><button data-do="rank">Classement</button></header><main class="v2-body"></main><output class="uf-toast" aria-live="polite" hidden></output></section>';
+  host.innerHTML='<section class="v2 uf-app"><header class="uf-head"><button data-do="home">‹ Atelier TSMI</button><h1>Usine virtuelle</h1><button data-do="rank">Classement local</button></header><main class="v2-body"></main><output class="uf-toast" aria-live="polite" hidden></output></section>';
   const main=q('.v2-body'),toast=q('.uf-toast');
   function say(msg){toast.textContent=msg;toast.hidden=false;notifyAt=performance.now()+5200;}
   function persist(journal=false){
@@ -67,15 +68,15 @@ export function mountFactory(host,options={}){
   function setup(){
     stopWorld();mode='setup';panel='';
     const active=factory.count&&!s().finished;
-    main.innerHTML='<form class="v2-menu"><small>ATELIER DE PALETTISATION</small><h2>Prise de poste</h2>'+
+    main.innerHTML='<form class="v2-menu"><small>Multitec — empileur-dépileur de palettes vides</small><h2>Prise de poste</h2>'+
       (active?'<p>'+esc(shiftSummary(factory.snapshot()))+'</p><button class="v2-primary">Reprendre le quart</button>':
-      '<label>Prénom ou pseudo<input name="name" maxlength="24" autocomplete="off"></label><label>Palettiseurs AC60 · KE50<select name="count">'+numbers(10)+'</select></label>'+
-      '<label>Intervention<select name="scenario">'+option('random','Pannes aléatoires')+option('q2','Distribution 400 V / 24 V · montage libre')+'</select></label><label>Quart<select name="mode">'+option('mission','Mission à terminer')+option('endless','Endless · service continu')+'</select></label>'+
+      '<label>Prénom ou pseudo<input name="name" maxlength="24" autocomplete="off"></label><label>Multitec · KE50<select name="count">'+numbers(10)+'</select></label>'+
+      '<label>Intervention<select name="scenario">'+option('random','Pannes aléatoires')+option('q2','Distribution 400 V / 24 V · montage libre')+option('km3','Levage électrique · bloc inverseur')+'</select></label><label>Quart<select name="mode">'+option('mission','Mission à terminer')+option('endless','Endless · service continu')+'</select></label>'+
       '<label>Maximum de pannes simultanées<select name="limit">'+numbers(10)+'</select></label><label data-goal>Ordres à valider<select name="goal">'+numbers(20)+'</select></label>'+
       '<small>Élévateur électrique KE50 · taquets pneumatiques</small><p>La première panne arrive à la prise de poste. D’autres peuvent suivre pendant le dépannage.</p><button class="v2-primary">Démarrer la production</button>')+'</form>';
     const form=q('form');if(!active){
       form.elements.name.value=options.pseudo||s().name||'';form.elements.count.value=factory.count||3;form.elements.limit.value=s().limit;form.elements.goal.value=s().goal;form.elements.mode.value=s().mode;
-      if(replay){form.elements.scenario.value='q2';form.elements.count.value='1';form.elements.goal.value='1';form.elements.limit.value='1';}
+      if(replay){form.elements.scenario.value=routeName==='km3'?'km3':'q2';form.elements.count.value='1';form.elements.goal.value='1';form.elements.limit.value='1';}
       const goal=()=>q('[data-goal]').hidden=form.elements.mode.value==='endless';form.elements.mode.onchange=goal;goal();
     }
     form.onsubmit=e=>{e.preventDefault();if(!active){
@@ -118,7 +119,7 @@ export function mountFactory(host,options={}){
     return ['test','Essai au pupitre'];
   }
   function reportsHtml(){
-    return readJson(archiveKey,[]).slice().reverse().map(r=>'<details class="v2-report"><summary>'+esc(r.id+' · '+r.machine+' · '+(r.partial?'quart interrompu':r.points+' pts')+' · '+(r.assisted?'avec aide':'en autonomie'))+'</summary><p>'+esc(duration(r.seconds)+' d’arrêt · '+r.lost+' palettes estimées à 30 s/palette')+'</p><p>'+esc(Object.entries(r.marks).map(([k,v])=>k+' '+v).join(' · '))+'</p><p>'+esc(r.observations)+'</p>'+r.history.map(e=>'<p>'+esc(duration(e.time)+' · '+e.kind+' · '+e.text)+'</p>').join('')+'</details>').join('');
+    return readJson(archiveKey,[]).slice().reverse().map(r=>'<details class="v2-report"><summary>'+esc(r.id+' · '+r.machine+' · '+(r.partial?'quart interrompu':r.points+' pts')+' · '+(r.autonomous===true?'réussi en autonomie':r.assisted?'avec accompagnement':r.partial?'interrompu':r.autonomous===undefined?'autonomie non documentée':'contrôles incomplets'))+'</summary><p>'+esc(duration(r.seconds)+' d’arrêt · '+r.lost+' palettes estimées à 30 s/palette')+'</p><p>'+esc(Object.entries(r.marks).map(([k,v])=>k+' '+v).join(' · '))+'</p><p>'+esc(r.observations)+'</p>'+(r.findings||[]).map(v=>'<p>'+esc(v)+'</p>').join('')+r.history.map(e=>'<p>'+esc(duration(e.time)+' · '+e.kind+' · '+e.text)+'</p>').join('')+'</details>').join('');
   }
   function tickets(app=tabletApp){
     tabletApp=app;
@@ -148,6 +149,7 @@ export function mountFactory(host,options={}){
       if(app==='carnet'){
         pageEl.innerHTML='<label>'+machineName(selected)+' · observations de l’intervention<textarea maxlength="1500" rows="3"></textarea></label>'+ (m.order?.measurements||[]).map(r=>'<p>'+esc(pinName(r.a)+' / '+pinName(r.b)+' · '+valueLabel(r.result))+'</p>').join('');
         const note=pageEl.querySelector('textarea');note.value=m.order?(m.order.observations||''):(s().notes?.[selected]||'');note.oninput=()=>{(s().notes??={})[selected]=note.value;if(m.order){m.order.observations=note.value;if(!m.order.history?.some(e=>e.kind==='montage'))m.order.diagnosticWritten=!!note.value.trim();}persist();};
+        note.onchange=()=>{if(m.order&&note.value.trim()){factory.record(m,'observation',note.value.trim());persist();}};
       }
       if(app==='ressources')pageEl.innerHTML=button('book','Ouvrir le classeur constructeur')+button('meter','Multimètre du poste');
       if(app==='reglages')pageEl.textContent=(s().mode==='endless'?'Service continu':'Mission')+' · '+factory.count+' machines · '+s().limit+' pannes simultanées maximum · '+s().points+' points.';
@@ -225,9 +227,9 @@ export function mountFactory(host,options={}){
     hardwareClose=showHardware(q('[data-hardware]'),zone,m,{initial,initialPin,
       follow(id,pin){const dest=device(id);hardware(m,dest.section,id,dest.pins.some(p=>p.name===pin)?pin:'');},
       remember(id,pin){focusId=id;focusPin=pin;},
-      workQ2(op,arg,tool,spare){const msg=factory.physical(m,op,arg,tool,spare);persist();return msg;},
+      workQ2(op,arg,tool,spare,id){const msg=factory.physical(m,op,arg,tool,spare,id);persist();return msg;},
       releaseQ2(){const msg=factory.finishWork(m);persist();return msg;},
-      showFolio(n,id,pin){page=n;focusId=id;focusPin=pin;focusWire='';book();},repairs:id=>m.order&&!(m.sim.state.q2&&id==='Q2')?hall.devices(aliases[id]||id):[],
+      showFolio(n,id,pin){page=n;focusId=id;focusPin=pin;focusWire='';book();},repairs:id=>m.order&&!(m.order.physical==='KM3'&&['KM3','KM4'].includes(id))&&!(m.sim.state.q2&&id==='Q2')?hall.devices(aliases[id]||id):[],
       repair:id=>inspect(m,id),changeMode(mode){
         if(!m.sim.dispatch('s8-'+mode))say('Le sélecteur est verrouillé pendant cette intervention.');
         else {if(m.order?.testing&&mode!=='electric')m.order.testing=false;say(m.sim.state.phaseLabel);persist();}
@@ -246,6 +248,7 @@ export function mountFactory(host,options={}){
     });
   }
   function equipmentPanel(m,key){
+    if(m.order?.physical==='KM3'&&['KM3','KM4'].includes(key))return hardware(m,'cabinet',key);
     if(key==='Q2'&&m.sim.state.q2)return hardware(m,'cabinet','Q2');
     const choices=hall.devices(key);if(!choices.length)return;
     if(choices.length===1)return inspect(m,choices[0].id);
@@ -289,10 +292,11 @@ export function mountFactory(host,options={}){
       state.inHand=lock;say('Cadenas '+lock+' en main.');persist();return;
     }
     if(next?.[0]===key){
-      if(lock&&state.inHand!==lock){say('Prends le cadenas sur le râtelier.');return;}
+      if(lock&&state.inHand!==lock){say(factory.blocked(m,'Prends le cadenas sur le râtelier.'));return;}
       const r=factory.stage(m,next[1]);if(r.ok&&lock)state.inHand='';say(r.message);persist();return;
     }
     const label=next&&serviceObjects[next[0]]?.[3];
+    if(label&&state.stage!=='isolated')factory.record(m,'aide','Indication du prochain point après sélection de '+key+'.');
     say(state.stage==='isolated'&&!state.repaired?'Poste consigné. Inspecte les composants de l’ordre.':label?'Prochain point de travail · '+label:'Poste disponible pour l’essai.');
   }
   on(host,'click',e=>{
@@ -316,6 +320,7 @@ export function mountFactory(host,options={}){
     if(act==='directions')directions();
     if(act==='workpoint'&&s().mode==='mission'&&s().closed>=s().goal){closePanel();hall.guide(0);return;}
     if(act==='workpoint'){
+      factory.record(machine(),'aide','Guidage vers le prochain geste.');
       const m=machine(),[key]=nextPoint(m);
       closePanel();hall.guide(selected,key);say(machineName(selected)+' · '+serviceObjects[key][3]);
     }

@@ -48,7 +48,7 @@ function restored(saved){
     message:typeof saved.message==='string'?saved.message.slice(0,400):s.message};
 }
 
-export function createMissionSafety({simulation,saved,operator='Jo',scope='mission',onChange=()=>{}}){
+export function createMissionSafety({simulation,saved,operator='Jo',scope='mission',onBlocked=()=>{},onChange=()=>{}}){
   const state=restored(saved);
   Object.defineProperty(state,'blocked',{enumerable:true,get:()=>state.unsafeAttempts});
   let host=null,internal=false;
@@ -115,7 +115,7 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
       (action==='estop'&&!simulation.state.estop)||(emergency&&!simulation.state.openGuards.includes(emergency)))return '';
     return 'Intervention en cours. Utiliser les opérations de déconsignation avant toute réalimentation ou commande de mouvement.';
   }
-  const removeGuard=simulation.guardCommands(commandReason);
+  const removeGuard=simulation.guardCommands(action=>{const reason=commandReason(action);if(reason){refuse(reason);onBlocked(reason);}return reason;});
   function inProcedure(action){
     internal=true;
     try {return simulation.dispatch(action);} finally {internal=false;}

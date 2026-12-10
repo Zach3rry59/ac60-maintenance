@@ -35,6 +35,14 @@ Le modèle mécanique utilise des dimensions relatives. Le PDF montre le câblag
 
 Avec Node.js 24 et npm, exécute `npm ci`, puis `npm start`. Ouvre l’adresse locale affichée. Pour vérifier le build, exécute `npx playwright install chromium`, `npm run build` puis `npm test`. Sur Linux, la commande `npx playwright install --with-deps chromium` installe également les bibliothèques nécessaires au navigateur.
 
+## Parcours libres dans l’usine
+
+- [Lever une palette · parcours KM3](https://zach3rry59.github.io/ac60-maintenance/?parcours=km3)
+- [Distribuer le 24 V · parcours Q2](https://zach3rry59.github.io/ac60-maintenance/?parcours=distribution)
+- [Vidéos et hypothèses des modèles](https://zach3rry59.github.io/ac60-maintenance/demonstration.html)
+- [Mesures et protocole sur téléphone ou PC](https://zach3rry59.github.io/ac60-maintenance/essais.html)
+- [Ajouter un appareil et vérifier sa reprise](public/guide-appareils.md)
+
 ## Repères dans le code
 
 - `public/modules/ac60-cabinet-surface.js` dessine les appareils, les bornes, les vis et les fils dans l’armoire.

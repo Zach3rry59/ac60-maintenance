@@ -1,3 +1,4 @@
+import {actualTerminal,pairIds} from './ac60-contactors.js';
 import {ac60NativeDevices,ac60OriginalLinks} from './ac60-native-sheet.js';
 
 export const sections={
@@ -28,6 +29,7 @@ for(let page=2;page<=17;page++){
   }
 }
 map.get('Q2').pins.sort((a,b)=>['1','3','2','4'].indexOf(a.name)-['1','3','2','4'].indexOf(b.name));
+for(const id of pairIds){const order=['1','3','5','21','A1','2','4','6','22','A2'];map.get(id).pins.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));}
 map.get('Q2').label='Sectionneur porte-fusibles bipolaire · 10 × 38 aM';
 map.get('YV7').label='Emplacement de pilote sans fil amont';
 map.get('S8').label='Sélecteur de motorisation';
@@ -40,15 +42,19 @@ const names={
 };
 for(const [id,name] of Object.entries(names))map.get(id).label=name;
 export const devices=[...map.values()],device=id=>map.get(id);
-export function connections(id,pin,q2){
+const referenceConnections=new Map();
+export function connections(id,pin,q2,pair){
   const key=/^[IQ]0\./.test(pin)?pin:id+':'+pin;
   const matches=end=>end===key||end.startsWith(key+':')||end===key+' amont'||end===key+' aval';
+  if(!q2&&!pair&&referenceConnections.has(key))return referenceConnections.get(key);
   const source=q2?links.flatMap(l=>{
     if(l.page!==2||!l.a.startsWith('Q2:')&&!l.b.startsWith('Q2:'))return [l];
     const dest=q2.positions[l.wire];if(!dest)return [];
     return [{...l,[l.a.startsWith('Q2:')?'a':'b']:'Q2:'+dest}];
   }):links;
-  return source.filter(l=>matches(l.a)||matches(l.b)).map(l=>({...l,other:matches(l.a)?l.b:l.a}));
+  const actual=pair?source.map(l=>({...l,a:actualTerminal(pair,l.wire,l.a),b:actualTerminal(pair,l.wire,l.b)})).filter(l=>l.a&&l.b):source;
+  const result=actual.filter(l=>matches(l.a)||matches(l.b)).map(l=>({...l,other:matches(l.a)?l.b:l.a}));
+  if(!q2&&!pair)referenceConnections.set(key,result);return result;
 }
 export function terminalPosition(i,n){
   const cols=Math.min(8,Math.ceil(n/2)),rows=Math.ceil(n/cols);

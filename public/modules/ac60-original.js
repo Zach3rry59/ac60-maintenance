@@ -1,7 +1,7 @@
 import {AC60DiagnosticModel} from './ac60-electrical.js';
 
 export const dossier='https://jeu-ac60.atelier-tsmi.pages.dev/assets/multitec/SCAC6000001G.pdf';
-let documentPromise;
+let documentPromise,lastSheet;
 async function original(){
   if(!documentPromise){
     documentPromise=(async()=>{
@@ -45,11 +45,19 @@ export function showOriginal(host,page,{pins=AC60DiagnosticModel.points,onPin,to
   (async()=>{
     try{
       const doc=await original();if(closed)return;
+      if(lastSheet?.page===page){
+        canvas.width=lastSheet.image.width;canvas.height=lastSheet.image.height;
+        canvas.getContext('2d').drawImage(lastSheet.image,0,0);
+      }else{
       const pdfPage=await doc.getPage(page);if(closed)return;
       const view=pdfPage.getViewport({scale:2200/pdfPage.getViewport({scale:1}).width});
       canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);
       task=pdfPage.render({canvas,canvasContext:canvas.getContext('2d'),viewport:view});
-      await task.promise;if(closed)return;refresh();status.textContent=page+' / '+doc.numPages;canvas.dataset.ready='true';
+      await task.promise;if(closed)return;
+      const image=document.createElement('canvas');image.width=canvas.width;image.height=canvas.height;
+      image.getContext('2d').drawImage(canvas,0,0);lastSheet={page,image};
+      }
+      refresh();status.textContent=page+' / '+doc.numPages;canvas.dataset.ready='true';
     }catch{if(!closed){status.textContent='Chargement interrompu. ';const link=document.createElement('a');link.href=dossier+'#page='+page;link.target='_blank';link.rel='noopener';link.textContent='Ouvrir le PDF';status.append(link);}}
   })();
   const close=()=>{closed=true;task?.cancel();};close.refreshProbes=refresh;return close;

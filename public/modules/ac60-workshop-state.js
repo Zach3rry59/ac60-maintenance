@@ -1,3 +1,4 @@
+import {pairIds,kmPins,kmNode} from './ac60-contactors.js';
 import {AC60DiagnosticModel} from './ac60-electrical.js';
 
 // Physical controls are independent of inspection targets. Only the handle or
@@ -87,6 +88,7 @@ const probes = new Map(Object.entries({
   'S9:21':'U_LIMIT_IN','S9:22':'U_LIMIT_OUT','S11:21':'D_LIMIT_IN','S11:22':'D_LIMIT_OUT',
   '111':'DC_PLUS','112':'DC_ZERO','113':'P24'
 }));
+for(const id of pairIds)for(const pin of kmPins)probes.set(id+':'+pin,kmNode(id,pin));
 for(const [i,p] of ['N','L1','L2','L3'].entries()){
   probes.set('KM1:'+(2*i+1),'Q1_'+p);probes.set('KM1:'+(2*i+2),'KM1_'+p);
   probes.set('XR0:'+p,'KM1_'+p);
@@ -136,7 +138,7 @@ export function ac60Observation(id,state,page,pin=''){
   if(id==='H3')return yes(armed&&state.running,'Allumé','Éteint');
   if(id==='KA1')return yes(armed,'Réarmé','Au repos');
   if(id==='KM1'||id==='KM3'||id==='KM4'){
-    const active=id==='KM1'?armed:state.lift===(id==='KM3'?'up':'down');
+    const active=id==='KM1'?armed:state.reverser?state.reverser.active===id:state.lift===(id==='KM3'?'up':'down');
     if(/^(21|61|71)/.test(pin))return yes(active,'Ouvert','Fermé');
     if(/^(53|13)/.test(pin))return yes(active,'Fermé','Ouvert');
     return yes(active,'Enclenché','Au repos');

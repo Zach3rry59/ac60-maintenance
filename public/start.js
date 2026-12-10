@@ -1,4 +1,5 @@
 import {mountAc60Mission} from './modules/ac60-fps-game.js';
+if(new URLSearchParams(location.search).has('mesure'))import('./modules/ac60-field-bench.js');
 const orderKey='ac60:ordre-de-travail';
 const readOrder=()=>JSON.parse(localStorage.getItem(orderKey)||'{}');
 const storeOrder=fields=>{
@@ -18,4 +19,4 @@ document.addEventListener('click',event=>{
   }
 });
 
-if(new URLSearchParams(location.search).get('parcours')==='distribution')document.querySelector('[data-fps-factory]')?.click();
+if(['distribution','km3'].includes(new URLSearchParams(location.search).get('parcours')))document.querySelector('[data-fps-factory]')?.click();
