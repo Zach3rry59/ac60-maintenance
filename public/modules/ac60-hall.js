@@ -283,8 +283,8 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       touched=null;onUse(t);
     };layer.append(button);markers.set(t,button);
   }
-  let hint=null;
-  function highlight(id,key){const next=world.targets.find(t=>t.key===key&&(t.m?.id||0)===id);if(next===hint)return;markers.get(hint)?.classList.remove("next-object");hint=next;markers.get(hint)?.classList.add("next-object");}
+  let hint=null,hintUntil=0;
+  function highlight(id,key){hintUntil=performance.now()+5000;const next=world.targets.find(t=>t.key===key&&(t.m?.id||0)===id);if(next===hint)return;markers.get(hint)?.classList.remove("next-object");hint=next;markers.get(hint)?.classList.add("next-object");}
   function guide(id,object='door'){
     const dest=id?bay(id):{x:0,z:4.25},p=controls.pose;
     const rows=Math.floor((machines.length-1)/2);
@@ -313,6 +313,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       }
       if(d.age>=1.8){d.machine.gesture=0;demonstration=null;if(d.message)speak(d.machine,d.message);}
     }
+    if(hint&&performance.now()>hintUntil){markers.get(hint)?.classList.remove('next-object');hint=null;}
     if(!paint)return;
     const eye=[p.x,p.y,p.z];
     for(const t of world.targets){

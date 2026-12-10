@@ -111,7 +111,7 @@ export function mountFactory(host,options={}){
     const n=factory.numberOfFaults(),m=machine(),info=s().mode==='endless'?'Endless':s().closed+' / '+s().goal+' OT';
     q('[data-status]').textContent=info+'  ·  '+n+' / '+s().limit+' pannes  ·  '+s().points+' pts';
     const target=m?bay(m.id):null,dist=target?Math.round(Math.hypot(hall.pose.x-(target.x-2.28),hall.pose.z-target.z-2.25)):0;
-    q('[data-goal-line]').textContent=s().mode==='mission'&&s().closed>=s().goal?'Mission accomplie · rejoindre la porte SORTIE':m?machineName(m.id)+' · '+m.operator+' · '+dist+' m':'';
+    q('[data-goal-line]').textContent=s().mode==='mission'&&s().closed>=s().goal?'Mission accomplie · rejoindre la porte SORTIE':m?machineName(m.id)+' · '+m.operator+' · '+dist+' m'+(m.order?.retry?' · Essai interrompu · Reprendre le diagnostic':''):'';
 
     q('[data-badge]').textContent=factory.unread||'';
     q('[data-carried]').textContent=[s().equipment.padlock?'Cadenas en main':'',
