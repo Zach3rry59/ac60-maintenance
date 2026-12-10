@@ -1,3 +1,4 @@
+import {blendCamera} from './ac60-camera.js';
 import {factoryKey,readJson,shiftSummary} from './ac60-shift.js';
 import {mountFactory} from './ac60-factory-view.js';
 import {createAc60Mission} from './ac60-mission-engine.js';
@@ -15,13 +16,7 @@ const exteriorControls=new Set(['feed','pupitre','q1','s5','s8']);
 const componentTargets=new Set(['meter-plc','meter-drive']);
 const aspectOf=canvas=>canvas.clientWidth/Math.max(1,canvas.clientHeight);
 
-function blendCamera(start,end,t){
-  const u=t*t*(3-2*t);
-  const mix=(a,b)=>a+(b-a)*u;
-  const turn=Math.atan2(Math.sin(end.yaw-start.yaw),Math.cos(end.yaw-start.yaw));
-  return {x:mix(start.x,end.x),y:mix(start.y,end.y),z:mix(start.z,end.z),
-    pitch:mix(start.pitch,end.pitch),yaw:start.yaw+turn*u};
-}
+
 
 const tools=['Main','Multimètre','VAT','Tablette'];
 const paths={

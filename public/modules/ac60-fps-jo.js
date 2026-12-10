@@ -284,10 +284,10 @@ export function createJoEncounter({onPress,onLine,onPhase}={}){
   };
 }
 
-export function mountJoBubble(host,{onSkip}={}){
+export function mountJoBubble(host,{onSkip,speaker='Jo'}={}){
   const doc=host.ownerDocument,bubble=doc.createElement('button');
   bubble.type='button';bubble.className='fps-jo-bubble';bubble.hidden=true;
-  const who=doc.createElement('small');who.textContent='Jo';
+  const who=doc.createElement('small');who.textContent=speaker;
   const text=doc.createElement('span'),cue=doc.createElement('i');
   cue.textContent='›';cue.setAttribute('aria-hidden','true');
   bubble.append(who,text,cue);bubble.setAttribute('aria-live','polite');
@@ -317,10 +317,11 @@ export function mountJoBubble(host,{onSkip}={}){
   }
   function skip(){visible=false;bubble.hidden=true;bubble.classList.remove('fps-jo-pop');}
   bubble.onclick=()=>{skip();onSkip?.();};
-  function say(message,kind='fault'){
+  function say(message,kind='fault',name=speaker){
+    who.textContent=name;
     if(!message){skip();return;}
     text.textContent=message;
-    bubble.setAttribute('aria-label','Jo : '+message+' · Passer la réplique');
+    bubble.setAttribute('aria-label',name+' · '+message+' · Passer la réplique');
     bubble.dataset.tone=kind;bubble.classList.remove('fps-jo-pop');bubble.hidden=false;
     visible=true;elapsed=0;
     width=bubble.offsetWidth||width;height=bubble.offsetHeight||height;

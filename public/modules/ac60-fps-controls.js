@@ -26,7 +26,7 @@ function enterBox(origin,dir,box){
   return low;
 }
 
-function behindSolid(from,target,distance,world){
+export function behindSolid(from,target,distance,world){
   if(distance<.001)return false;
   const ray=target.p.map((p,i)=>(p-from[i])/distance);
   return world.solids.some(s=>{
@@ -86,7 +86,7 @@ export function walkFps(pose,dx,dz,world){
 
 /** Mount on the viewing surface; panels call suspend()/resume() to keep
  * their own mouse, keyboard and scroll. Caller owns the render loop. */
-export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,getAimCamera,getTool,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
+export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,getAimCamera,getTool,getSensitivity=()=>1,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
   const doc=surface.ownerDocument,win=doc.defaultView;
   const pose={...world.spawn},keys=new Map();
   const cleanup=[];
@@ -121,8 +121,8 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     tool=slot;onTool(slot);
   }
   function look(dx,dy,sensitivity){
-    pose.yaw=(pose.yaw+dx*sensitivity)%(Math.PI*2);
-    pose.pitch=clamp(pose.pitch-dy*sensitivity,-pitchLimit,pitchLimit);
+    pose.yaw=(pose.yaw+dx*sensitivity*getSensitivity())%(Math.PI*2);
+    pose.pitch=clamp(pose.pitch-dy*sensitivity*getSensitivity(),-pitchLimit,pitchLimit);
     reticle();
   }
   function resetThumb(){
