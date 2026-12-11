@@ -202,8 +202,12 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     }
     shift.finished=true;changed();return true;
   }
+  // Sampling the screen cannot create log entries or repeat penalties.
+  function sample(m,mode,a,b){
+    return mode==='Ω'&&!m.safety.canRepair()?{status:'unsafe'}:circuit.measure(m.sim.state,mode,a,b);
+  }
   function measure(m,mode,a,b){
-    const result=mode==='Ω'&&!m.safety.canRepair()?{status:'unsafe'}:circuit.measure(m.sim.state,mode,a,b);
+    const result=sample(m,mode,a,b);
     if(result.status==='unsafe')blocked(m,'Mesure en ohms refusée avant la consignation et la VAT.');
     if(m.order&&['open','value','floating'].includes(result.status)){
       const kmCoil=m.order.physical==='KM3'&&['Ω','VDC'].includes(mode)&&['KM3_A1','KM3_A2'].every(k=>k===a||k===b);
@@ -265,7 +269,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     const text=operatorLine(m,visibleSymptom(m));
     record(m,'observation au pupitre',text);return text;
   }
-  return {requestTrial,blocked,configure,advance,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
+  return {requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
     snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({dialogue:{...m.dialogue},calledBack:m.calledBack,chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};

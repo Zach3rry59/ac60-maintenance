@@ -1,3 +1,4 @@
+import {releaseMouse} from './shift-controls.mjs';
 import {playContactor} from './contact-workflow.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -53,7 +54,7 @@ async function backToPart(){
 try{
   if(km){await playContactor({page,click,act,use,tool,op,port,isolate,trial,pulse,inspect,base:(server?.url||process.env.CHECK_URL).split('?')[0]});}
   else{await page.goto((server?.url||process.env.CHECK_URL).split('?')[0]+'?parcours=distribution');
-  await click('.v2-primary');await act('orders');await click('[data-guide="1"]');
+  await click('.v2-primary');await releaseMouse(page);await act('orders');await click('[data-guide="1"]');
   await page.waitForTimeout(200);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));
   await use('door',false);await click('[data-device=Q2]');await measure('VAC',/400 V/);
   await act('orders');await click('[data-tablet-app=carnet]');await page.locator('textarea').fill('400 V aux bornes 3–4 de Q2. Contrôler la continuité de la cartouche hors énergie.');await act('close');
@@ -67,7 +68,7 @@ try{
   // Fit a physically possible wrong terminal. The phase-to-phase path contains the 3–4 fuse.
   await detach('1');await attach('4','107');await native();
   assert.ok(await page.locator('[data-ac60-conductor="107"][data-to="Q2:4"]').count());await pulse();await backToPart();await trial();
-  await act('home');await page.reload();await click('.v2-primary');await isolate();
+  await act('home');await page.reload();await click('.v2-primary');await releaseMouse(page);await isolate();
   await measure('Ω',/Circuit ouvert|OL/);await detach('4');await attach('1','107');await tool('pliers');await attach('4','120');
   await measure('Ω',/Circuit ouvert|OL/);await changeFuse();await measure('Ω',/0 Ω/);await native();
   assert.ok(await page.locator('[data-ac60-conductor="120"][data-from="Q2:4"]').count());await pulse();await backToPart();await trial();

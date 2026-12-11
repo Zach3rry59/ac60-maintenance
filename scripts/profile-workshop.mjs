@@ -1,3 +1,4 @@
+import {releaseMouse} from './shift-controls.mjs';
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
 import {serve} from './serve.mjs';
@@ -28,7 +29,7 @@ for(const count of [1,5,10]){
  },snap);
  if(process.env.BENCH_PDF)await page.route('**/SCAC6000001G.pdf',r=>r.fulfill({path:process.env.BENCH_PDF,contentType:'application/pdf',headers:{'Access-Control-Allow-Origin':'*'}}));
  await page.goto(server.url);const hit=s=>page.locator(s).filter({visible:true}).first().click(),act=k=>hit('[data-do="'+k+'"]');
- await hit('[data-fps-factory]');await hit('.v2-primary');await page.locator('.v2-world canvas[data-renderer]').waitFor();
+ await hit('[data-fps-factory]');await hit('.v2-primary');await releaseMouse(page);await page.locator('.v2-world canvas[data-renderer]').waitFor();
  async function run(kind){
   const r=await page.evaluate(async({kind,duration})=>{
    const begin=performance.now(),canvas=document.querySelector('.hw-stage canvas, .v2-workspace .hw-stage'),box=canvas?.getBoundingClientRect();

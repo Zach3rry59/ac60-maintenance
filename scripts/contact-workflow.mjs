@@ -1,3 +1,4 @@
+import {releaseMouse} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 import {kmLeads} from '../public/modules/ac60-contactors.js';
 export async function playContactor({page,click,act,use,tool,op,port,isolate,trial,pulse,base,inspect}){
@@ -23,12 +24,12 @@ export async function playContactor({page,click,act,use,tool,op,port,isolate,tri
  }
  async function replacement(ref,first){
   for(const l of all){await detach(l);if(first&&l.id==='216'){await sheet(3,'216');}}
-  if(first){await sheet(11,'1003');await act('home');await page.reload();await click('.v2-primary');await inspect();}
+  if(first){await sheet(11,'1003');await act('close');await act('home');await page.reload();await click('.v2-primary');await releaseMouse(page);await inspect();}
   await tool('driver');await op('latch');await tool('hand');await op('holder');await op('bin');
   await page.getByLabel('Pièce au magasin').selectOption(ref);await op('holder');await tool('driver');await op('latch');
   for(const l of all)await connect(l);await pulse();
  }
- await page.goto(base+'?parcours=km3');await click('.v2-primary');await act('orders');await click('[data-guide="1"]');await page.waitForTimeout(170);await wait();
+ await page.goto(base+'?parcours=km3');await click('.v2-primary');await releaseMouse(page);await act('orders');await click('[data-guide="1"]');await page.waitForTimeout(170);await wait();
  await isolate();
  async function ohms(pattern){await tool('');await page.getByLabel('Calibre du multimètre').selectOption('Ω');
   await page.getByRole('button',{name:'Pointe rouge',exact:true}).click();await port('A1');await page.getByRole('button',{name:'Pointe noire',exact:true}).click();await port('A2');assert.match(await page.locator('.hw-reading').innerText(),pattern);}

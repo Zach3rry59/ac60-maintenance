@@ -1,4 +1,8 @@
 const paths = {
+  hand:'<path d="M7 12V6a1.4 1.4 0 0 1 2.8 0v5-7a1.4 1.4 0 0 1 2.8 0v7-6a1.4 1.4 0 0 1 2.8 0v8-4a1.4 1.4 0 0 1 2.8 0v8c0 3-2.2 6-5.8 6h-1c-1.6 0-3.1-.9-4-2.2L3.8 13a1.5 1.5 0 0 1 2.4-1.7L8 13.5"/>',
+  driver:'<path d="m3 21 9-9m-3 0 3 3 8-8q2-6-4-4zM3 21l3-1-2-2z"/>',
+  pliers:'<path d="M7 3v4l10 14M17 3v4L7 21M7 5l5 4 5-4"/><circle cx="12" cy="13" r="2"/>',
+
   meter: '<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M8 6h8v4H8z"/><circle cx="12" cy="15.5" r="2.5"/><path d="m12 15.5 1-1.6"/>',
   panels: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v18M3 9h12"/>',
   history: '<path d="M3 11a9 9 0 1 1 2.4 7.3M3 5v6h6M12 7v5l3 2"/>',

@@ -1,3 +1,4 @@
+import {releaseMouse} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 import {copyFile,mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
@@ -16,7 +17,7 @@ async function rest(){await page.waitForTimeout(record?950:480);}
 try{
   await mkdir('artifacts',{recursive:true});
   await page.goto(server.url+'?parcours=voisine');
-  await hit('.v2-primary');
+  await hit('.v2-primary');await releaseMouse(page);
   const world=await page.locator('.v2-world > canvas').elementHandle();
   await hit('[data-do="directions"]');await hit('[data-guide="1"]');
   await page.waitForTimeout(200);

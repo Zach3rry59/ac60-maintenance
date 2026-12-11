@@ -86,10 +86,11 @@ export function walkFps(pose,dx,dz,world){
 
 /** Mount on the viewing surface; panels call suspend()/resume() to keep
  * their own mouse, keyboard and scroll. Caller owns the render loop. */
-export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,getAimCamera,getTool,getSensitivity=()=>1,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
+export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,onLookMode=()=>{},getAimCamera,getTool,getSensitivity=()=>1,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
   const doc=surface.ownerDocument,win=doc.defaultView;
   const pose={...world.spawn},keys=new Map();
   const cleanup=[];
+  let freeLook=false,mouseUse=false;
   let active=false,heldLock=false,lockPending=false,disposed=false,lockGeneration=0;
   let drag=null,thumb=null,strafe=0,advance=0,vx=0,vz=0,wheelGate=0;
   let aimed=null,heldUse=null,tool=1;
@@ -136,14 +137,17 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
   }
   function suspend(){
     active=false;lockGeneration++;lockPending=false;heldLock=false;
+    mouseUse=false;freeLook=false;onLookMode('off');
     releaseUse();clearMotion();
     if(doc.pointerLockElement===surface)doc.exitPointerLock();
     reticle();
   }
   function pause(){if(active){suspend();onPause();}}
   function lock(){
-    if(!allowPointerLock||!active||lockPending||doc.pointerLockElement===surface||!surface.requestPointerLock)return;
+    if(!allowPointerLock||!active||lockPending||doc.pointerLockElement===surface)return;
     if(win.matchMedia?.('(pointer:coarse)').matches)return;
+    freeLook=true;onLookMode('free');
+    if(!surface.requestPointerLock)return;
     const token=++lockGeneration;
     lockPending=true;
     try{
@@ -156,6 +160,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     if(disposed)return;
     active=true;surface.focus?.({preventScroll:true});reticle();
     if(shouldLock)lock();
+    if(!freeLook)onLookMode('cursor');
   }
   function restore(value){
     if(!value||!['x','z','yaw','pitch'].every(k=>Number.isFinite(value[k])))return false;
@@ -167,17 +172,20 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
   listen(doc,'pointerlockchange',()=>{
     lockPending=false;
     if(doc.pointerLockElement===surface){
-      if(!active){doc.exitPointerLock();return;}
-      heldLock=true;drag=null;
+      if(!active||!freeLook){doc.exitPointerLock();return;}
+      heldLock=true;drag=null;onLookMode('locked');
     }else if(heldLock){heldLock=false;pause();}
   });
   listen(doc,'pointerlockerror',()=>{lockPending=false;});
   listen(doc,'mousemove',e=>{
-    if(active&&doc.pointerLockElement===surface)look(e.movementX,e.movementY,.0024);
+    if(!active||!freeLook)return;
+    const locked=doc.pointerLockElement===surface;
+    if(locked||(!lockPending&&e.target===surface))look(e.movementX||0,e.movementY||0,.0024);
   });
   listen(win,'keydown',e=>{
     if(!active||textEntry()||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
     const key=e.key.toLowerCase(),move=physicalKeys[e.code]||letterKeys[key];
+    if(e.code==='ShiftLeft'||e.code==='ShiftRight'){keys.set(e.code,'fast');return;}
     if(move){e.preventDefault();keys.set(e.code||key,move);return;}
     if(key==='escape'||key==='e'||e.code==='KeyE'||/^Digit[1-4]$/.test(e.code)||/^[1-4]$/.test(key)){
       e.preventDefault();if(e.repeat)return;
@@ -226,9 +234,13 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     if(e.pointerType==='touch'){
       const rect=surface.getBoundingClientRect();
       if(e.clientX<rect.left+rect.width*.46){startThumb(e,surface);return;}
-    }else if(doc.pointerLockElement===surface)return;
+    }else if(e.pointerType==='mouse'&&allowPointerLock){
+      if(freeLook){mouseUse=true;interact();}
+      else lock();
+      return;
+    }
     if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY,el:surface};capture(surface,e.pointerId);}
-    if(e.pointerType==='mouse')lock();
+
   });
   listen(win,'pointermove',e=>{
     if(!active)return;
@@ -238,6 +250,9 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     drag.x=e.clientX;drag.y=e.clientY;
   });
   function end(e){
+    if(mouseUse&&e.pointerType==='mouse'&&e.type!=='lostpointercapture'&&e.button!==2){
+      mouseUse=false;releaseUse();
+    }
     if(thumb?.id===e.pointerId){thumb=null;resetThumb();}
     if(drag?.id===e.pointerId)drag=null;
   }
@@ -249,14 +264,15 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     sx+=Number(pressed.has('right'))-Number(pressed.has('left'));
     sz+=Number(pressed.has('front'))-Number(pressed.has('back'));
     const n=Math.max(1,Math.hypot(sx,sz)),c=Math.cos(pose.yaw),s=Math.sin(pose.yaw);
-    const tx=(sx*c+sz*s)*speed/n,tz=(sx*s-sz*c)*speed/n;
+    const pace=speed*(pressed.has('fast')?1.5:1);
+    const tx=(sx*c+sz*s)*pace/n,tz=(sx*s-sz*c)*pace/n;
     const gain=1-Math.exp(-dt*17);
     vx+=(tx-vx)*gain;vz+=(tz-vz)*gain;
     if(Math.abs(vx)+Math.abs(vz)>.003)walkFps(pose,vx*dt,vz*dt,world);
     reticle();
   }
   return {pose,update,suspend,resume,setTool,interact,aim:reticle,release:releaseUse,restore,snapshot:()=>({...pose}),
-    get active(){return active;},get locked(){return doc.pointerLockElement===surface;},
+    get looking(){return freeLook;},get active(){return active;},get locked(){return doc.pointerLockElement===surface;},
     destroy(){disposed=true;suspend();for(const remove of cleanup)remove();}
   };
 }

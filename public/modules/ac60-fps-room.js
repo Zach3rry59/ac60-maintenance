@@ -282,6 +282,8 @@ export function buildFpsRoom({group,box,cyl,rod,face}){
   // into its surround for the actual command, including Jo's gesture.
   group('fpsAmenerBezel');
   box(-2.323,1.567,.87,.155,.091,.012,'263e42');
+  group('fpsStopCap');
+  cyl([-2.53,1.40,.85],[-2.53,1.40,.90],.045,'343d43',12);
   group('fpsAmenerCap');
   box(-2.323,1.567,.879,.137,.076,.010,'5fba98');
   const x=-2.323,y=1.567,z=.886;
@@ -291,6 +293,7 @@ export function buildFpsRoom({group,box,cyl,rod,face}){
 export function updateFpsRoom(parts,state,view={}){
   const get=id=>parts instanceof Map?parts.get(id):parts[id];
   const open=!!view.cabinetOpen,door=get('fpsServiceDoor'),cap=get('fpsAmenerCap'),bezel=get('fpsAmenerBezel');
+  const stop=get('fpsStopCap');if(stop)stop.visible=!open;
   const panel=get('fpsProbePanel');
   if(panel)panel.visible=open&&!!view.trainingPanel;
   updateInterventionEquipment(get,open,!!view.trainingPanel);

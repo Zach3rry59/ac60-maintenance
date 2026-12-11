@@ -1,3 +1,4 @@
+import {releaseMouse} from './shift-controls.mjs';
 import {chromium} from 'playwright';
 import os from 'node:os';
 import {writeFile,mkdir} from 'node:fs/promises';
@@ -24,7 +25,7 @@ for(const mobile of [false,true])for(const count of [1,10]){
     }return clear.call(this,mask);};
   },snapshot);
   await page.goto(server.url);const hit=s=>page.locator(s).filter({visible:true}).first().click(),act=k=>hit('[data-do="'+k+'"]');
-  await hit('[data-fps-factory]');await hit('.v2-primary');await page.locator('.v2-world canvas[data-renderer]').waitFor();
+  await hit('[data-fps-factory]');await hit('.v2-primary');await releaseMouse(page);await page.locator('.v2-world canvas[data-renderer]').waitFor();
   const hw=await page.locator('.v2-world>canvas').evaluate(canvas=>{
     const gl=canvas.getContext('webgl'),ext=gl?.getExtension('WEBGL_debug_renderer_info');
     return {renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):canvas.dataset.renderer,width:canvas.width,height:canvas.height,antialias:gl?.getContextAttributes().antialias};

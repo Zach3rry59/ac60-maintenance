@@ -42,14 +42,14 @@ test('Inspection tactile du pupitre, des rails et des circuits d’air sur un po
     await p.goto(process.env.CHECK_URL||server.url);
     await p.evaluate(s=>localStorage.setItem('ac60:usine:v1:formation',JSON.stringify(s)),save);
     await p.locator('[data-fps-factory]').tap();await p.locator('.v2-primary').tap();
-    const tap=async selector=>{if(selector.startsWith('[data-zone='))await p.locator('.work-zones summary').tap();const target=p.locator(selector).filter({visible:true}).first();if(selector.startsWith('[data-object='))await target.tap();await target.tap();};
+    const tap=async selector=>{if(selector.startsWith('[data-zone=')){await p.locator('.v2-bar [data-do=orders]').tap();await p.locator('[data-tablet-app=post]').tap();}const target=p.locator(selector).filter({visible:true}).first();if(selector.startsWith('[data-object='))await target.tap();await target.tap();};
     await tap('[data-object=s8]');await tap('[data-detent=air]');
     assert.match(await p.locator('.hw-state').innerText(),/pneumatique/);
     await p.getByRole('button',{name:'Bloc de contacts'}).tap();
     await p.getByRole('button',{name:'Pointe rouge'}).tap();await tap('[data-port="II/14"]');
     await p.getByRole('button',{name:'Face avant'}).tap();
     await tap('[data-detent=hydraulic]');assert.match(await p.locator('.hw-state').innerText(),/hydraulique/);
-    await p.getByRole('button',{name:'Élec. 7',exact:true}).tap();await p.locator('[data-probe]').selectOption('act');
+    await p.getByRole('button',{name:'Élec. 7',exact:true}).tap();await p.locator('[data-bookmode]').selectOption('pdf');await p.locator('[data-probe]').selectOption('act');
     await p.getByRole('button',{name:'0 · Élec.',exact:true}).tap();await tap('[data-do=close]');
     await tap('[data-object=s8]');assert.match(await p.locator('.hw-state').innerText(),/électrique/);
     await tap('[data-do=close]');await tap('[data-object=door]');

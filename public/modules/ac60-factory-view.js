@@ -1,3 +1,9 @@
+import {mountBinder} from './ac60-binder.js';
+import {createSimulation} from './ac60-simulation.js';
+import {createFpsRenderer} from './ac60-fps-renderer.js';
+import {buildFpsRoom,updateFpsRoom} from './ac60-fps-room.js';
+import {buildFpsJo,animateFpsJo} from './ac60-fps-jo.js';
+import {bindBack} from './ac60-play-input.js';
 import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
 import {mountAc60NativeSheet} from './ac60-native-sheet.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
@@ -13,6 +19,12 @@ import {showHardware} from './ac60-hardware-view.js';
 import {sections,device} from './ac60-hardware.js';
 import {tabletShell,tabletApps} from './ac60-tablet-shell.js';
 import {atelierIcon} from './ac60-icons.js';
+const belt=[
+  ['orders','T','panels','Tablette'],['book','C','book','Schémas'],['meter','M','meter','Multimètre'],
+  ['directions','V','pin','Plan'],['workpoint','G','focus','Me guider']
+];
+const equipmentBar=belt.map(([action,key,icon,name])=>
+  '<button data-do="'+action+'" aria-label="'+name+'" title="'+name+' ('+key+')"><kbd>'+key+'</kbd>'+atelierIcon(icon)+'<span>'+name+'</span>'+(action==='orders'?'<b data-badge></b>':'')+'</button>').join('');
 const phases=[
   ['plate','begin'],['stop','stop'],['load','secure-load'],['q1','separate'],['q1','lock-electric'],
   ['valve','separate-air'],['valve','lock-air'],['vent','vent'],['gauge','check-air'],['plate','identify'],
@@ -36,9 +48,34 @@ export function mountFactory(host,options={}){
   let factory=createFactory({saved}),session=saved?.player||{},hall=null,panel='',page=2,part=null,selected=1;
   let reader=null,raf=0,last=0,painted=0,hudAt=0,saveAt=0,notifyAt=0,eventSeq=0,mode='setup',dead=false;
   const archiveKey=key+':archives';
-  let bookMode='pdf',focusId='',focusPin='',focusWire='',lastReport='';
+  let handMeter=false;
+  let binder=null,bookMode='native',focusId='',focusPin='',focusWire='',lastReport='';
   let tabletApp='',hardwareClose=null,audio=null,doorTimer=0,folioReturn=false,returningHistory=false;
-  const zoomByFolio=new Map();
+  const zoomByFolio=new Map(),trail=[];
+  let restoring=false,currentZone='';
+  // Store navigation only. Going back never restores old machine state.
+  function rememberView(){
+    const m=machine();
+    if(panel==='hardware'&&hardwareClose){
+      const pose=hardwareClose.snapshot(),zone=currentZone;
+      return ()=>hardware(m,zone,pose.id,pose.pin,pose);
+    }
+    if(panel==='pulpit')return ()=>pulpit(m);
+    if(panel==='orders'){const app=tabletApp;return ()=>tickets(app);}
+    if(panel==='book'){
+      const at={page,bookMode,focusId,focusWire,focusPin,probe};
+      return ()=>{({page,bookMode,focusId,focusWire,focusPin,probe}=at);book();};
+    }
+    if(panel==='repair'&&part){const id=part.id;return ()=>inspect(m,id);}
+
+  }
+  function returnToView(){
+    const restore=trail.pop();
+    if(!restore)return false;
+    restoring=true;
+    try{restore();}finally{restoring=false;}
+    return true;
+  }
   function rememberZoom(){
     const node=q('[data-schema-zoom]');
     if(node)zoomByFolio.set(selected+'/'+page,node.value);
@@ -49,7 +86,7 @@ export function mountFactory(host,options={}){
     tone.frequency.value=hz;gain.gain.setValueAtTime(.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+.14);
     tone.connect(gain);gain.connect(audio.destination);tone.start();tone.stop(now+.15);
   }
-  let reportQueue=Promise.resolve(),reportState='',result='',probe='red',range='VDC',red='',black='';
+  let reportQueue=Promise.resolve(),reportState='',result='',probe='',range='VDC',red='',black='';
   const q=s=>host.querySelector(s),machine=()=>factory.machines[selected-1],s=()=>factory.shift;
   const controller=new AbortController(),on=(el,k,fn)=>el.addEventListener(k,fn,{signal:controller.signal});
   host.innerHTML='<section class="v2 uf-app"><header class="uf-head"><button data-do="home">‹ Atelier TSMI</button><h1>Usine virtuelle</h1><button data-do="rank">Classement local</button></header><main class="v2-body"></main><output class="uf-toast" aria-live="polite" hidden></output></section>';
@@ -70,7 +107,8 @@ export function mountFactory(host,options={}){
       if(summary!==reportState){reportState=summary;reportQueue=reportQueue.then(()=>publishSummary(snap,options)).catch(()=>{reportState='';if(!dead)say('Progression enregistrée sur ce navigateur. Journal de l’atelier indisponible.');});}
     }
   }
-  function stopWorld(){clearTimeout(doorTimer);hardwareClose?.();hardwareClose=null;reader?.();reader=null;if(hall){session.pose={...hall.pose};hall.destroy();hall=null;}}
+  let cover=null;
+  function stopWorld(){cover?.();cover=null;clearTimeout(doorTimer);hardwareClose?.();hardwareClose=null;reader?.();reader=null;if(hall){session.pose={...hall.pose};hall.destroy();hall=null;}}
   function setup(){
     stopWorld();mode='setup';panel='';
     const active=factory.count&&!s().finished;
@@ -80,7 +118,31 @@ export function mountFactory(host,options={}){
       '<label>Intervention<select name="scenario">'+option('random','Pannes aléatoires')+option('voisine','C’est celle d’à côté · 2 postes')+option('q2','Distribution 400 V / 24 V · montage libre')+option('km3','Levage électrique · bloc inverseur')+'</select></label><label>Quart<select name="mode">'+option('mission','Mission à terminer')+option('endless','Endless · service continu')+'</select></label>'+
       '<label>Maximum de pannes simultanées<select name="limit">'+numbers(10)+'</select></label><label data-goal>Ordres à valider<select name="goal">'+numbers(20)+'</select></label>'+
       '<small>Élévateur électrique KE50 · taquets pneumatiques</small><p>La première panne arrive à la prise de poste. D’autres peuvent suivre pendant le dépannage.</p><button class="v2-primary">Démarrer la production</button>')+'</form>';
-    const form=q('form');if(!active){
+    const form=q('form');
+    const scene=document.createElement('canvas');scene.className='shift-preview';scene.ariaHidden='true';
+    main.prepend(scene);
+    const preview=createSimulation();
+    const camera=createFpsRenderer(scene,{
+      buildWorld(g){buildFpsRoom(g);buildFpsJo(g);},
+      animate(parts,frame,eye,state){updateFpsRoom(parts,state,frame);animateFpsJo(parts,{age:frame.t,playerYaw:-.3,wave:.3});}
+    });
+    let paintedAt=-Infinity;
+    cover=now=>{
+      if(!now){camera.destroy();return;}
+      if(now-paintedAt<65||document.hidden)return;
+      paintedAt=now;
+      const t=matchMedia('(prefers-reduced-motion: reduce)').matches?0:now/1000;
+      const narrow=scene.clientWidth<720;
+      camera.draw({x:-3.75,y:1.55,z:3.34,yaw:narrow?.41:-.04+.04*Math.sin(t*.38),pitch:narrow?-.21:-.12},preview.state,{t,idle:true});
+    };
+    if(replay){
+      form.classList.add('story-card');
+      form.querySelector('small').textContent='AC60   /   Équipe de quart';
+      form.querySelector('h2').textContent=routeName==='voisine'?'C’est celle d’à côté':'Prise de poste';
+      for(const field of form.querySelectorAll('label:has(select),label~small'))field.hidden=true;
+      if(!active)form.querySelector('.v2-primary').textContent='Prendre mon quart   →';
+    }
+    if(!active){
       form.elements.name.value=options.pseudo||s().name||'';form.elements.count.value=factory.count||3;form.elements.limit.value=s().limit;form.elements.goal.value=s().goal;form.elements.mode.value=s().mode;
       if(replay){form.elements.scenario.value=routeName==='distribution'?'q2':routeName;form.elements.count.value=routeName==='voisine'?'2':'1';form.elements.goal.value='1';form.elements.limit.value='1';}
       const configureStory=()=>{
@@ -92,20 +154,23 @@ export function mountFactory(host,options={}){
         q('.v2-menu>p').textContent=fixed?'Deux postes en production. Prends ton quart et garde la tablette à portée.':'La première panne arrive à la prise de poste.';
       };
       form.elements.scenario.onchange=configureStory;configureStory();
-      const goal=()=>q('[data-goal]').hidden=form.elements.mode.value==='endless';form.elements.mode.onchange=goal;goal();
+      const goal=()=>q('[data-goal]').hidden=replay||form.elements.mode.value==='endless';form.elements.mode.onchange=goal;goal();
     }
     form.onsubmit=e=>{e.preventDefault();if(!active){
       const data=new FormData(form);factory.destroy();factory=createFactory();session={};selected=1;red=black='';page=2;
       factory.configure(+data.get('count'),{scenario:data.get('scenario'),mode:data.get('mode'),limit:+data.get('limit'),goal:+data.get('goal')});selected=factory.machines.find(m=>m.order)?.id||1;s().name=String(data.get('name')||'Technicien').trim().slice(0,24)||'Technicien';
     }else{
-      selected=Math.min(factory.count,session.selected||1);page=session.page||2;red=session.red||'';black=session.black||'';range=session.range||'VDC';focusId=session.focusId||'';focusPin=session.focusPin||'';focusWire=session.focusWire||'';bookMode=session.bookMode||'pdf';
+      selected=Math.min(factory.count,session.selected||1);page=session.page||2;red=session.red||'';black=session.black||'';range=session.range||'VDC';focusId=session.focusId||'';focusPin=session.focusPin||'';focusWire=session.focusWire||'';bookMode=session.bookMode||'native';
     }enter();persist(true);};
   }
   function enter(){
-    mode='hall';panel='';main.innerHTML='<div class="v2-world"><canvas tabindex="0" aria-label="Atelier 3D partagé"></canvas><div class="v2-picks"></div><div class="v2-cross">+</div><div class="v2-hud"><strong data-status></strong><span data-goal-line></span><span data-carried></span></div><div class="v2-focus"></div><div class="v2-stick"><i></i></div><button class="v2-use" data-do="use">E · agir</button><div class="v2-workspace" hidden></div><aside class="v2-panel" hidden></aside></div>'+
-      '<nav class="v2-bar">'+button('orders','Tablette <b data-badge></b>')+button('book','Schémas')+button('meter','Multimètre')+button('workpoint','Me guider')+button('directions','Se repérer')+'</nav>';
+    cover?.();cover=null;mode='hall';panel='';main.innerHTML='<div class="v2-world"><canvas tabindex="0" aria-label="Atelier 3D partagé"></canvas><div class="v2-picks"></div><div class="v2-cross">+</div><div class="v2-hud"><strong data-status></strong><span data-goal-line></span><span data-carried></span></div><div class="v2-focus"></div><div class="v2-stick"><i></i></div><button class="v2-use" data-do="use">E · agir</button><div class="v2-workspace" hidden></div><aside class="v2-panel" hidden></aside></div>'+
+      '<nav class="v2-bar" aria-label="Équipement">'+equipmentBar+'</nav>';
+    const held=document.createElement('div');held.className='ac-hand-meter';held.hidden=true;
+    held.innerHTML='<small>AC60   /   TRMS</small><output>— — —</output><button type="button" data-do="dial" aria-label="Tourner le sélecteur">VDC</button><div><i>V Ω</i><i>COM</i></div>';
+    q('.v2-world').append(held);
     hall=createHall(q('.v2-world'),factory,{saved:session.pose,onUse:use});eventSeq=factory.events.at(-1)?.seq||0;
-    hud();say('ZQSD / WASD pour marcher, souris pour regarder. Sur téléphone, utilise le stick et glisse à droite.');
+    hud();say(matchMedia('(pointer:coarse)').matches?'Stick à gauche · Glisse à droite pour regarder · Touche un objet pour le viser':'ZQSD / WASD · Clic pour agir · Clic droit pour revenir · Tab pour le curseur');
   }
   function hud(){
     const n=factory.numberOfFaults(),m=machine(),info=s().mode==='endless'?'Endless':s().closed+' / '+s().goal+' OT';
@@ -114,20 +179,39 @@ export function mountFactory(host,options={}){
     q('[data-goal-line]').textContent=s().mode==='mission'&&s().closed>=s().goal?'Mission accomplie · rejoindre la porte SORTIE':m?machineName(m.id)+' · '+m.operator+' · '+dist+' m'+(m.order?.retry?' · Essai interrompu · Reprendre le diagnostic':''):'';
 
     q('[data-badge]').textContent=factory.unread||'';
+    const held=q('.ac-hand-meter');
+    held.hidden=!handMeter||!!panel;
+    q('.v2-bar [data-do=meter]').setAttribute('aria-pressed',String(handMeter));
+    if(red&&black&&(panel==='hardware'||panel==='book'||!held.hidden)){
+      const value=reachable()?valueLabel(factory.sample(m,range,red,black)):'— — —';
+      const lcd=q('.hw-instrument .hw-reading')||q('[data-reading]');
+      if(lcd&&lcd.textContent!==value)lcd.textContent=value;
+      result=value;
+    }
+    if(!held.hidden){
+      held.querySelector('output').textContent=result||'— — —';
+      held.querySelector('button').textContent=range;
+    }
     q('[data-carried]').textContent=[s().equipment.padlock?'Cadenas en main':'',
       ({driver:'Tournevis',pliers:'Pince'})[s().equipment.tool]].filter(Boolean).join(' · ');
   }
   function closePanel(){
+    trail.length=0;main.dataset.view='';
     if(panel&&history.state?.ac60Panel===s().id){returningHistory=true;history.back();}
     clearTimeout(doorTimer);doorTimer=0;rememberZoom();folioReturn=false;hardwareClose?.();hardwareClose=null;reader?.();reader=null;panel='';part=null;q('.v2-panel').hidden=true;const work=q('.v2-workspace');work.hidden=true;work.replaceChildren();work.classList.remove('work-controls');hall.closeInspection();hall.setActive(true);}
   function prepareView(name,inspect=false){
+    if(!restoring&&panel&&(panel!==name||name==='hardware')){
+      const restore=rememberView();if(restore)trail.push(restore);
+    }
+    main.dataset.view=name;
     if(!panel&&history.state?.ac60Panel!==s().id)history.pushState({ac60Panel:s().id},'');
     rememberZoom();hardwareClose?.();hardwareClose=null;reader?.();reader=null;
     const work=q('.v2-workspace');work.hidden=true;work.replaceChildren();work.classList.remove('work-controls');
     const sheet=q('.v2-panel');sheet.hidden=true;sheet.replaceChildren();
     panel=name;hall.setActive(false);
     if(!inspect)hall.closeInspection();
-    if(name==='hardware'||name==='orders')toast.hidden=true;
+    q('.ac-hand-meter').hidden=true;
+    if(name==='hardware'||name==='orders'||name==='book')toast.hidden=true;
   }
   function drawer(name,title,body,{inspect=false}={}){
     prepareView(name,inspect);
@@ -153,10 +237,11 @@ export function mountFactory(host,options={}){
     return readJson(archiveKey,[]).slice().reverse().map(r=>'<details class="v2-report"><summary>'+esc(r.id+' · '+r.machine+' · '+(r.partial?'quart interrompu':r.points+' pts')+' · '+(r.autonomous===true?'réussi en autonomie':r.assisted?'avec accompagnement':r.partial?'interrompu':r.autonomous===undefined?'autonomie non documentée':'contrôles incomplets'))+'</summary><p>'+esc(duration(r.seconds)+' d’arrêt · '+r.lost+' palettes estimées à 30 s/palette')+'</p><p>'+esc(Object.entries(r.marks).map(([k,v])=>k+' '+v).join(' · '))+'</p><p>'+esc(r.observations)+'</p>'+(r.findings||[]).map(v=>'<p>'+esc(v)+'</p>').join('')+r.history.map(e=>'<p>'+esc(duration(e.time)+' · '+e.kind+' · '+e.text)+'</p>').join('')+'</details>').join('');
   }
   function tickets(app=tabletApp){
-    tabletApp=app;
+    const apps=[...tabletApps,['plan','Plan de l’atelier','pin'],['post','Équipement','circuit']];
+
     const orders=factory.machines.filter(m=>m.order);
     const rows=orders.map(m=>'<button class="v2-ticket" data-guide="'+m.id+'"><b>'+m.order.id+' · '+machineName(m.id)+'</b><span>'+esc(m.order.symptom)+'</span><small>'+m.operator+' · '+operatorLocation(m)+' · Rejoindre →</small></button>').join('');
-    drawer('orders','Tablette de maintenance','');
+    drawer('orders','Tablette de maintenance','');tabletApp=app;
     const body=q('.v2-panelbody'),shell=tabletShell();body.classList.add('fps-panel-content');body.append(shell);
     const get=sel=>shell.querySelector(sel);
     get('.fps-tablet-status').textContent=orders.length+' OT en cours';
@@ -164,7 +249,7 @@ export function mountFactory(host,options={}){
     get('.fps-tablet-banner strong').textContent='Atelier de palettisation';
     const home=get('.fps-tablet-home'),application=get('.fps-tablet-app');
     home.hidden=!!app;application.hidden=!app;
-    for(const [id,title,icon] of tabletApps){
+    for(const [id,title,icon] of apps){
       const tile=document.createElement('button');tile.type='button';tile.dataset.tabletApp=id;
       tile.innerHTML='<span class="fps-app-tile">'+atelierIcon(icon)+'</span><span>'+title+'</span>';
       tile.onclick=()=>tickets(id);get('.fps-tablet-apps').append(tile);
@@ -173,8 +258,15 @@ export function mountFactory(host,options={}){
     if(!app&&first)home.insertAdjacentHTML('beforeend','<button class="v2-ticket" data-guide="'+first.id+'"><b>'+first.order.id+' · '+machineName(first.id)+'</b><small>'+esc(first.order.symptom)+' · Rejoindre →</small></button>');
     const m=machine();
     if(app){
-      get('.fps-tablet-app h3').textContent=tabletApps.find(a=>a[0]===app)[1];
+      get('.fps-tablet-app h3').textContent=apps.find(a=>a[0]===app)[1];
       const pageEl=get('.fps-tablet-page');
+      if(app==='plan')pageEl.innerHTML='<div class="bay-map">'+factory.machines.map(post=>
+        '<article><button data-guide="'+post.id+'">'+machineName(post.id)+'<small>'+(post.order?post.order.id:'Production')+'</small></button><button data-meet="'+post.id+'">'+post.operator+'</button></article>'
+      ).join('')+'</div>'+button('guide-exit','Rejoindre la porte de sortie')+button('workpoint','Approcher du point d’intervention');
+      if(app==='post'){
+        pageEl.innerHTML='<p>'+machineName(m.id)+'</p><div class="bay-map">'+Object.entries(sections).map(([id,title])=>
+          '<button data-zone="'+id+'" '+(id==='cabinet'&&!m.door?'disabled':'')+'>'+title+'</button>').join('')+'</div>';
+      }
       if(app==='ordre')pageEl.innerHTML=rows||'<p>Aucun ordre ouvert.</p>';
       if(app==='gmao')pageEl.innerHTML=reportsHtml()+factory.events.slice(-20).reverse().map(e=>'<p><b>'+machineName(e.machine)+'</b> · '+esc(e.text)+'</p>').join('');
       if(app==='carnet'){
@@ -204,9 +296,7 @@ export function mountFactory(host,options={}){
     get('.fps-tablet-back').onclick=get('.fps-tablet-home-key').onclick=()=>tickets('');
     factory.read();
   }
-  function directions(){
-    drawer('directions','Allées de l’atelier',button('guide-exit','Rejoindre la porte de sortie')+button('workpoint','Approcher du point d’intervention')+factory.machines.map(m=>'<button class="v2-ticket" data-guide="'+m.id+'">'+machineName(m.id)+' · '+m.operator+' · '+(m.order?m.order.id:'Production')+'</button><button data-meet="'+m.id+'">Rejoindre '+m.operator+'</button>').join(''));
-  }
+  function directions(){tickets('plan');}
   function leaveShift(){
     drawer('exit','Porte de sortie','<p>'+s().closed+' ordre(s) validé(s) · '+s().points+' points · '+duration(s().seconds)+'</p><p>'+ (factory.numberOfFaults()?'Des interventions sont encore ouvertes. Le bilan conserve les ordres validés.':'Tu peux rendre ton quart.')+'</p>'+button('finish','Sortir et enregistrer mon score')+button('close','Rester dans l’atelier'));
   }
@@ -226,6 +316,25 @@ export function mountFactory(host,options={}){
   function book(){
     drawer('book','Classeur constructeur · '+machineName(selected),'<div class="v2-bookbar"><label>Document<select data-bookmode>'+option('pdf','PDF constructeur')+option('native','Installation · schéma interactif')+'</select></label><label>Folio<select data-page>'+Array.from({length:17},(_,i)=>option(i+1,sheetName(i+1))).join('')+'</select></label><label>Outil<select data-probe>'+option('','Lecture')+option('act','Manœuvrer les organes')+option('red','Pointe rouge')+option('black','Pointe noire')+option('potential','Aide · bornes sous tension')+'</select></label><a href="'+dossier+'" target="_blank" rel="noopener">PDF</a><a href="'+new URL('../registre-ac60.html',import.meta.url)+'" target="_blank" rel="noopener">Registre des appareils</a></div><div data-paper></div>'+meterBar());
     q('[data-page]').value=page;q('[data-probe]').value=probe;q('[data-bookmode]').value=bookMode;linkMeter();
+    const body=q('.v2-panelbody');
+    binder=mountBinder(body,{page,sheetName,
+      jump(entry){
+        if(entry.page<1||entry.page>17)return;
+        rememberZoom();page=entry.page;focusId=entry.id||'';focusPin=entry.pin||'';focusWire=entry.wire||'';
+        if(entry.id||entry.wire)bookMode='native';
+        book();
+      },
+      onMode(value){bookMode=value;probe='';book();},
+      onProbe(value){const control=q('[data-probe]');control.value=value;control.dispatchEvent(new Event('change',{bubbles:true}));}
+    });
+    binder.sync();
+    function placeLead(id){
+      if(!reachable())return say('Rejoins le poste pour poser les pointes.');
+      if(probe==='red')red=id;else black=id;
+      result=red&&black?valueLabel(factory.measure(machine(),range,red,black)):'';
+      probe=probe==='red'?'black':'red';q('[data-probe]').value=probe;
+      q('[data-reading]').textContent=result||'—';linkMeter();binder.sync();persist();
+    }
     if(bookMode==='native'&&page!==1&&page!==15){
       const area=q('[data-paper]'),m=machine();
       const jump=document.createElement('button');jump.type='button';jump.dataset.locate='';
@@ -240,10 +349,15 @@ export function mountFactory(host,options={}){
         onSelectPart:(id,pin)=>{focusWire='';locate(id,pin);},ac60Probing:()=>['red','black'].includes(probe),onAc60Pin:term=>{
           if(!reachable())return say('Rejoins le poste pour poser les pointes.');
           const node=ac60ProbeForTerminal(page,term);if(!node)return say('Point hors du modèle de mesure.');
-          if(probe==='red')red=node;else black=node;linkMeter();persist();
+          placeLead(node);
         }});
       const zoom=q('[data-schema-zoom]');
-      if(zoom){zoom.value=zoomByFolio.get(selected+'/'+page)||'1';zoom.onchange({target:zoom});}
+      if(zoom){
+        zoom.value=zoomByFolio.get(selected+'/'+page)||(area.clientWidth<540?'2':'1');
+        zoom.onchange({target:zoom});
+        const found=[...area.querySelectorAll('[data-schema-part]')].find(el=>el.dataset.schemaPart===focusId);
+        if(found)found.scrollIntoView({block:'nearest',inline:'center'});
+      }
       return;
     }
     reader=showOriginal(q('[data-paper]'),page,{tool:()=>probe,selection:()=>({red,black}),readState:()=>machine().sim.state,command(action){
@@ -251,28 +365,33 @@ export function mountFactory(host,options={}){
       const m=machine(),ok=m.sim.dispatch(action);
       if(ok&&m.order?.testing&&!m.sim.state.running&&!m.sim.state.cycleComplete)m.order.testing=false;
       say(ok?m.sim.state.phaseLabel:'Commande verrouillée.');persist();
-    },onPin(p){if(!['red','black'].includes(probe))return;if(probe==='red')red=p.id;else black=p.id;result='';linkMeter();q('[data-reading]').textContent='—';}});
+    },onPin(p){if(!['red','black'].includes(probe))return;placeLead(p.id);}});
   }
   function reachable(){
     const b=bay(selected);return Math.abs(hall.pose.x-b.x)<=3.8&&Math.abs(hall.pose.z-b.z)<=2.9;
   }
   function meter(){
-    const m=machine();
-    drawer('meter','Multimètre · '+machineName(m.id),meterBar()+button('book','Poser les pointes sur les folios')+'<h3>Relevés du poste</h3>'+(m.order?.measurements||[]).map(r=>'<p>'+esc(pinName(r.a)+' / '+pinName(r.b)+' · '+valueLabel(r.result))+'</p>').join(''));linkMeter();
+    if(panel==='hardware'&&hardwareClose?.shortcut('KeyM'))return;
+    if(panel==='book'){q('.v2-panelbody').classList.toggle('measure-open');return;}
+    if(panel)closePanel();
+    handMeter=!handMeter;
+    if(handMeter){
+      s().equipment.tool='';
+      say('Vise un appareil ou ouvre le classeur avec C. Les pointes se posent sur les bornes.');
+    }else toast.hidden=true;
+    hud();
   }
-  function hardware(m,zone,initial,initialPin){
+  function hardware(m,zone,initial,initialPin,view){
     if(zone==='cabinet'&&!m.door){say('Ouvre la porte de l’armoire pour accéder aux rails.');return;}
     prepareView('hardware');
     const work=q('.v2-workspace');
     work.hidden=false;
-    work.innerHTML='<header class="work-head"><details class="work-zones"><summary>'+esc(zone==='kp'||zone==='kh'?'Dossier d’option':machineName(m.id))+' · '+esc(sections[zone])+'</summary></details><div class="work-exit">'+button('back','Retour')+'<button data-do="close" aria-label="Quitter le gros plan">×</button></div></header><div data-hardware></div>';
+    currentZone=zone;
+    work.innerHTML='<header class="work-head"><strong>'+esc(zone==='kp'||zone==='kh'?'Dossier d’option':machineName(m.id))+' · '+esc(sections[zone])+'</strong><div class="work-exit">'+button('back','Retour')+'<button data-do="close" aria-label="Quitter le gros plan">×</button></div></header><div data-hardware></div>';
     const aliases={S4:'Contact S4',S6:'Contact S6',S7:'Contact S7',S9:'Fin de course S9',S11:'Fin de course S11',YV0:'Électrovanne YV0',YV1:'Électrovanne YV1'};
-    const bar=document.createElement('nav');bar.className='hw-zone';bar.setAttribute('aria-label','Sous-ensembles du poste');
-    for(const [key,title] of Object.entries(sections)){const b=document.createElement('button');b.type='button';b.dataset.zone=key;b.disabled=key==='cabinet'&&!m.door;b.textContent=title;b.setAttribute('aria-pressed',String(key===zone));bar.append(b);}
-    work.querySelector('.work-zones').append(bar);
     if(initial){focusId=initial;focusPin=initialPin||'';}
-    hardwareClose=showHardware(q('[data-hardware]'),zone,m,{initial,initialPin,
-      worldCamera:hall.hardwareCamera,layout:hall.hardwareLayout(zone),equipment:s().equipment,
+    hardwareClose=showHardware(q('[data-hardware]'),zone,m,{initial,initialPin,view,
+      handMeter,worldCamera:hall.hardwareCamera,layout:hall.hardwareLayout(zone),equipment:s().equipment,
       follow(id,pin){const dest=device(id);hardware(m,dest.section,id,dest.pins.some(p=>p.name===pin)?pin:'');},
       remember(id,pin){focusId=id;focusPin=pin;},
       workQ2(op,arg,tool,spare,id){const msg=factory.physical(m,op,arg,tool,spare,id);persist();return msg;},
@@ -283,8 +402,8 @@ export function mountFactory(host,options={}){
         if(!m.sim.dispatch('s8-'+mode))say('Le sélecteur est verrouillé pendant cette intervention.');
         else {if(m.order?.testing&&mode!=='electric')m.order.testing=false;say(m.sim.state.phaseLabel);persist();}
       },
-      meter:{range:()=>range,setRange(v){range=v;result=red&&black?valueLabel(factory.measure(m,range,red,black)):'';persist();},
-        reading:()=>[red?'R · '+pinName(red):'',black?'N · '+pinName(black):'',result].filter(Boolean).join(' / ')},
+      meter:{range:()=>range,contacts:node=>[node===red?'red':'',node===black?'black':''].filter(Boolean).join(' '),setRange(v){range=v;result=red&&black?valueLabel(factory.measure(m,range,red,black)):'';persist();},
+        reading:()=>result||(red&&black?'—':red?'Poser COM':black?'Poser V Ω':'— — —')},
       onProbe(color,node){
         if(color==='red')red=node;else black=node;
         result=red&&black?valueLabel(factory.measure(m,range,red,black)):'';
@@ -301,7 +420,7 @@ export function mountFactory(host,options={}){
     if(key==='Q2'&&m.sim.state.q2)return hardware(m,'cabinet','Q2');
     const choices=hall.devices(key);if(!choices.length)return;
     if(choices.length===1)return inspect(m,choices[0].id);
-    drawer('device',key+' · '+machineName(m.id),choices.map(p=>'<button data-inspect="'+p.id+'">'+p.name+'</button>').join(''),{inspect:true});
+    if(device(key))hardware(m,device(key).section,key);
   }
   function inspect(m,id){
     part=equipment.find(p=>p.id===id);if(!part||!m.order)return;
@@ -316,18 +435,27 @@ export function mountFactory(host,options={}){
     });
   }
   function pulpit(m){
-    drawer('pulpit','Pupitre · '+machineName(m.id),'<p>'+esc(m.sim.state.phaseLabel)+'</p><div class="v2-commands">'+[['feed','Amener'],['eject','Évacuer'],['up','Monter'],['down','Descendre'],['extend','Sortir taquets'],['retract','Rentrer taquets'],['stop','Arrêt normal'],['start','Marche cycle'],['estop','S4 · arrêt d’urgence'],['reset','S5 · réarmer']].map(([k,v])=>'<button data-cmd="'+k+'">'+v+'</button>').join('')+button('trial','Cycle de validation')+'</div>',{inspect:true});
+    drawer('pulpit','Pupitre · '+machineName(m.id),'<div class="ac-console"></div>',{inspect:true});
+    hall.focus(m,q('.ac-console'));
   }
   function back(){
-    if(panel==='hardware'&&folioReturn){folioReturn=false;book();return;}
+    if(!panel){
+      if(doorTimer){clearTimeout(doorTimer);doorTimer=0;return;}
+      toast.hidden=true;
+      if(hall.back())return;
+      if(handMeter){handMeter=false;hud();return;}
+      hall.toggleCursor();return;
+    }
+    if(panel==='book'&&binder?.back())return;
+    if(panel==='hardware'&&folioReturn){folioReturn=false;if(!returnToView())book();return;}
     if(panel==='hardware'&&hardwareClose?.back?.())return;
     if(panel==='orders'&&tabletApp){tickets('');return;}
-    closePanel();
+    if(!returnToView())closePanel();
   }
   function use(t){
     if(mode!=='hall'||panel)return;
     if(t.key==='exit'){leaveShift();return;}
-    const m=t.m,key=t.key;if(selected!==m.id){result='';}selected=m.id;
+    const m=t.m,key=t.key;if(selected!==m.id){red=black=result='';}selected=m.id;
     if(['cabinet','air','field','s8'].includes(key)){hardware(m,key==='s8'?'pulpit':key,key==='s8'?'S8':null);return;}
     if(key==='operator'){
       const situation=m.coffee>.1?'coffee':m.order?.retry?visibleSymptom(m):m.order?'witness':m.total?'complete':m.sim.state.running?'operating':'stopped';
@@ -354,7 +482,7 @@ export function mountFactory(host,options={}){
       }return;
     }
     if(key.startsWith('part/')){equipmentPanel(m,key.slice(5));return;}
-    if(key==='test'){pulpit(m);hall.focus(m);return;}
+    if(key==='test'){pulpit(m);return;}
     if(key==='reset'){say(m.sim.dispatch('reset')?'S5 · Réarmé.':'Réarmement refusé.');persist();return;}
     const bag=s().equipment;
     if(key==='rack'){
@@ -381,18 +509,23 @@ export function mountFactory(host,options={}){
   on(host,'click',e=>{
     const ref=e.target.closest('.acn-folio a[href^="#electric?"]');
     if(ref){e.preventDefault();const p=new URLSearchParams(ref.hash.split('?')[1]);page=Number(p.get('schema')?.split(':')[1])||page;focusId=p.get('repere')||'';focusPin=p.get('borne')||'';focusWire=p.get('fil')||'';book();return;}
-    const meet=e.target.closest('[data-meet]');if(meet){selected=+meet.dataset.meet;closePanel();hall.guide(selected,'operator');return;}
-    const route=e.target.closest('[data-guide]');if(route){selected=+route.dataset.guide;result='';closePanel();hall.guide(selected);return;}
-    const zone=e.target.closest('[data-zone]');if(zone){hardware(machine(),zone.dataset.zone);return;}
-    const chosen=e.target.closest('[data-inspect]');if(chosen){inspect(machine(),chosen.dataset.inspect);return;}
+    const meet=e.target.closest('[data-meet]');if(meet){if(selected!==+meet.dataset.meet)red=black=result='';selected=+meet.dataset.meet;closePanel();hall.guide(selected,'operator');return;}
+    const route=e.target.closest('[data-guide]');if(route){if(selected!==+route.dataset.guide)red=black=result='';selected=+route.dataset.guide;closePanel();hall.guide(selected);return;}
+    const zone=e.target.closest('[data-zone]');if(zone){
+      if(!reachable())return say('Rejoins le poste pour examiner le matériel.');
+      if(panel==='orders'&&tabletApp==='post')trail.length=0;
+      hardware(machine(),zone.dataset.zone);return;
+    }
     const cmd=e.target.closest('[data-cmd]');if(cmd?.dataset.cmd==='start'){say(factory.requestTrial(machine()));persist();return;}
-    if(cmd){say(machine().sim.dispatch(cmd.dataset.cmd)?machine().sim.state.phaseLabel:'Commande refusée.');return;}
+    if(cmd){const m=machine(),ok=m.sim.dispatch(cmd.dataset.cmd);
+      if(ok&&m.order?.testing&&!m.sim.state.running&&!m.sim.state.cycleComplete)m.order.testing=false;
+      say(ok?m.sim.state.phaseLabel:'Commande refusée.');persist();return;}
     const act=e.target.closest('[data-do]')?.dataset.do;if(!act)return;
     if(act==='home'){persist(true);options.leave();return;}
-    if(act==='setup'){setup();return;}
+    if(act==='setup'){handMeter=false;setup();return;}
     if(act==='rank'){
       if(mode==='hall')drawer('rank','Classement sur ce navigateur',ranking());
-      else{main.innerHTML='<section class="v2-menu"><h2>Classement sur ce navigateur</h2>'+ranking()+button('setup','Prise de poste')+'</section>';}return;
+      else{cover?.();cover=null;main.innerHTML='<section class="v2-menu"><h2>Classement sur ce navigateur</h2>'+ranking()+button('setup','Prise de poste')+'</section>';}return;
     }
     if(mode!=='hall')return;
     if(act==='back')back();
@@ -409,19 +542,33 @@ export function mountFactory(host,options={}){
     if(act==='guide-exit'){closePanel();hall.guide(0);}
     if(act==='finish'&&panel==='exit')end();
     if(act==='meter')meter();
-    if(act==='book')book();
-    if(act==='measure'){if(!reachable())return say('Rejoins '+machineName(selected)+' pour poser les pointes.');result=valueLabel(factory.measure(machine(),range,red,black));panel==='book'?q('[data-reading]').textContent=result:meter();persist();}
+    if(act==='dial'){
+      const values=['VDC','VAC','Ω'];range=values[(values.indexOf(range)+1)%3];result='';hud();persist();
+    }
+    if(act==='book'){if(panel==='hardware'&&focusId)page=device(focusId)?.pages[0]||page;book();}
+    if(act==='measure'){if(!reachable())return say('Rejoins '+machineName(selected)+' pour poser les pointes.');result=valueLabel(factory.measure(machine(),range,red,black));q('[data-reading]').textContent=result;persist();}
     if(act==='trial'){say(machine().order?factory.test(machine()):machine().sim.dispatch('cycle')?'Marche demandée.':machine().sim.state.phaseLabel);closePanel();persist();}
   });
   on(host,'change',e=>{
     const node=e.target;if(node.matches('[data-page]')){rememberZoom();page=+node.value;book();}
     if(node.matches('[data-bookmode]')){bookMode=node.value;if(bookMode==='native')probe='';book();}
-    if(node.matches('[data-probe]')){probe=node.value;if(probe==='potential')factory.record(machine(),'aide','Affichage des potentiels du circuit.');reader?.refreshProbes();}
+    if(node.matches('[data-probe]')){probe=node.value;binder?.sync();if(probe==='potential')factory.record(machine(),'aide','Affichage des potentiels du circuit.');reader?.refreshProbes();}
     if(node.matches('[data-red],[data-black],[data-range]')){red=q('[data-red]').value;black=q('[data-black]').value;range=q('[data-range]').value;result='';q('[data-reading]').textContent='—';reader?.refreshProbes();}
   });
-  on(window,'keydown',e=>{if(mode!=='hall'||e.target.matches('input,select,textarea'))return;
-    if(e.key==='Escape'&&(panel||doorTimer)){e.preventDefault();back();}
-    if(e.key.toLowerCase()==='c'&&!e.repeat){e.preventDefault();if(panel==='book')closePanel();else book();}
+  bindBack(host,()=>mode==='hall',back,controller.signal);
+  on(window,'keydown',e=>{
+    if(mode!=='hall'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    if(e.key==='Escape'){if(panel||doorTimer||handMeter){e.preventDefault();back();}return;}
+    if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
+    if(e.key==='Tab'&&!panel&&!e.shiftKey){e.preventDefault();hall.toggleCursor();return;}
+    if(panel==='hardware'&&hardwareClose?.shortcut(e.code)){e.preventDefault();return;}
+    const action=belt.find(([,key])=>e.code==='Key'+key)?.[0];
+    if(!action)return;
+    e.preventDefault();
+    if(panel===action||(panel==='orders'&&action==='directions'&&tabletApp==='plan')){
+      if(!returnToView())closePanel();return;
+    }
+    q('.v2-bar [data-do="'+action+'"]').click();
   });
   on(window,'popstate',()=>{
     if(returningHistory){returningHistory=false;return;}
@@ -432,6 +579,7 @@ export function mountFactory(host,options={}){
   });
   on(window,'pagehide',()=>persist(true));on(document,'visibilitychange',()=>{last=0;if(document.hidden)persist(true);});
   function tick(now){
+    cover?.(now);
     const dt=last?Math.min(10,(now-last)/1000):0;last=now;
     if(mode==='hall'&&!document.hidden){
       for(let remaining=dt;remaining>0;remaining-=.1)factory.advance(Math.min(.1,remaining));
@@ -443,7 +591,12 @@ export function mountFactory(host,options={}){
           const operator=factory.machines[event.machine-1];
           hall.speak(operator,operatorLine(operator,'complete'));
         }
-        if(event.kind==='ot')navigator.vibrate?.(80);
+        if(event.kind==='ot'){
+          navigator.vibrate?.(80);
+          if(!panel&&s().scenario==='voisine'&&event.machine===2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            q('.v2-bar [data-do=orders]').animate?.([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:420,iterations:2});
+          }
+        }
         say(machineName(event.machine)+' · '+event.text);if(panel==='orders'&&tabletApp!=='carnet')tickets(tabletApp);persist(true);
       }
       if(now-hudAt>280){hud();if(panel==='book'&&probe==='potential')reader?.refreshProbes();hudAt=now;}

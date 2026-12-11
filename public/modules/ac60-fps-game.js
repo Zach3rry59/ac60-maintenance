@@ -1,3 +1,5 @@
+import {consoleDistance} from './ac60-pulpit.js';
+import {bindBack} from './ac60-play-input.js';
 import {blendCamera} from './ac60-camera.js';
 import {factoryKey,readJson,shiftSummary} from './ac60-shift.js';
 import {mountFactory} from './ac60-factory-view.js';
@@ -39,11 +41,12 @@ function markup(){
   return `<article data-fps-game data-mode="menu" class="fp-game" aria-label="Simulation de maintenance AC60">
     <canvas class="fp-screen" data-fps-canvas tabindex="0" aria-label="Atelier en trois dimensions"></canvas>
     <div class="fp-corners" aria-hidden="true"></div>
-    <div class="fp-mast"><span class="fp-logomark" aria-hidden="true"><i></i><i></i><i></i></span><b>Atelier <strong>TSMI</strong></b><span>Simulation solo</span></div>
-    <div class="fp-titlecard" data-fps-title><div class="fp-titlecopy"><p class="fp-eyebrow"><i></i> Multitec</p><h1>La palette<br><em>refuse d’entrer.</em></h1>
-    <p>Jo t’attend au pupitre. Le convoyeur vient de s’arrêter.</p>
-    <button class="fp-primary" type="button" data-fps-play>${icon('play')}<span>Jouer</span></button>
-    <button type="button" class="fp-secondary" data-fps-factory>Usine virtuelle</button>
+    <div class="fp-mast"><span class="fp-logomark" aria-hidden="true"><i></i><i></i><i></i></span><b>Atelier <strong>TSMI</strong></b><span>AC60 · Maintenance</span></div>
+    <div class="fp-titlecard" data-fps-title><div class="fp-titlecopy"><p class="fp-eyebrow"><i></i> Multitec · KE50</p><h1>Prise de<br><em>poste.</em></h1>
+    <p>Deux machines. Une panne. Jo a déjà sa petite idée.</p>
+    <a class="fp-primary shift-play" href="?parcours=voisine">${icon('play')}<span>C’est celle d’à côté</span></a>
+    <button class="fp-secondary" type="button" data-fps-play><span>La palette refuse d’entrer</span></button>
+    <button type="button" class="fp-secondary" data-fps-factory>Quart personnalisé</button>
     <a class="fp-return" href="#home">${icon('back')} Atelier TSMI</a></div></div>
     <div class="fp-hud" data-fps-hud hidden>
       <div class="fp-objective">${icon('target')}<div><small>Objectif</small><span data-fps-objective></span></div></div>
@@ -62,7 +65,7 @@ function markup(){
 }
 
 export function mountAc60Mission(host,options={}){
-  for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css'])style(name);
+  for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css','ac60-immersive.css','ac60-binder.css'])style(name);
   host.innerHTML=markup();
   const root=host.firstElementChild,q=s=>root.querySelector(s),by=s=>q('[data-fps-'+s+']');
   const lastShift=shiftSummary(readJson(factoryKey(options.profile),null));
@@ -128,7 +131,7 @@ export function mountAc60Mission(host,options={}){
     if(meterDraw<1){pendingFocus=target.id;return;}
     enterProbe('components',target.id);
   }
-  function stow(){if(mode==='meter')leaveProbe();else if(panels.active)panels.close();}
+  function stow(){if(mode==='meter')leaveProbe();else if(panels.active)panels.back();}
   function equip(n){
     if(mode!=='play')return;
     pendingFocus=null;
@@ -180,6 +183,7 @@ export function mountAc60Mission(host,options={}){
   function onPanelChange(id){
     if(!id)return;
     controls.suspend();if(id==='armoire')setCabinet(true);
+    if(id==='pupitre'){setCabinet(false);easeView();}
     if(id==='tablette')setSlot(4);
     setMode('panel');root.dataset.post=id;save();
   }
@@ -293,7 +297,7 @@ export function mountAc60Mission(host,options={}){
       if(closeMeter&&probeView.training){
         camera={...probeCamera,z:Math.max(probeCamera.z,.790+.54/(aspect*Math.tan(37.5*Math.PI/180)))};
       }else if(closeMeter)camera=interventionCamera(aspect);
-      else if(closePup)camera=pupitreCamera;
+      else if(closePup)camera=post==='pupitre'?{...pupitreCamera,y:1.425,pitch:0,z:consoleDistance(canvas)}:pupitreCamera;
       else if(tablet)camera=pose;
       else camera=chaseCamera(pose,world,aspect);
       if(transition){
@@ -310,6 +314,7 @@ export function mountAc60Mission(host,options={}){
           cabinetOpen:closeMeter||cabinetOpen,feedPressed:replay?state.commandedConveyor==='feed':holdFeed||jp.buttonDepth>.2,
           buttonDepth:holdFeed?1:jp.buttonDepth,tool:slot};
         renderer.draw(camera,state,frame);lastPaint=now;
+        if(post==='pupitre')panels.project(renderer.project);
         if(closeMeter&&!transition){
           if(!probeView.opened){
             const training=probeView.training;
@@ -327,6 +332,13 @@ export function mountAc60Mission(host,options={}){
     }
     raf=requestAnimationFrame(render);
   }
+  bindBack(root,()=>mode!=='menu',()=>{
+    if(mode==='pause')walk();
+    else if(mode!=='play')stow();
+    else if(bubble.visible)bubble.skip();
+    else if(walkingTool!==1)controls.setTool(1);
+    else if(controls.looking){controls.suspend();walk(false);}
+  },hooks.signal);
   const click=(key,fn)=>on(by(key),'click',fn);
   click('factory',()=>{
     dispose();

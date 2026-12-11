@@ -1,3 +1,4 @@
+import {releaseMouse} from '../scripts/shift-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -16,7 +17,7 @@ test('Quart complet sur le matériel 3D, cadenas et score après passage par la 
     const page=await browser.newPage({viewport:{width:960,height:680}});
     page.setDefaultTimeout(process.env.CI?45000:10000);
     await page.goto(server.url);await page.evaluate(save=>localStorage.setItem('ac60:usine:v1:formation',JSON.stringify(save)),save);
-    await page.locator('[data-fps-factory]').click();await page.locator('.v2-primary').click();
+    await page.locator('[data-fps-factory]').click();await page.locator('.v2-primary').click();await releaseMouse(page);
     const act=k=>page.locator('[data-do="'+k+'"]').filter({visible:true}).first().click();
     const at=k=>page.locator('[data-post="1"][data-object="'+k+'"]');
     const go=async()=>{await act('directions');await act('workpoint');await page.waitForTimeout(140);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));};

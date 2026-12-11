@@ -1,0 +1,75 @@
+/* Sheets and live installation. The page itself gets all available height. */
+.v2 .v2-world>.v2-panel.wide{inset:0;width:100%;height:100%;max-height:none;box-sizing:border-box;border:none;background:#13212aed;border-radius:0;box-shadow:none}
+.v2 .wide>header{height:48px;flex-shrink:0;border-bottom:1px solid #ffffff20;background:#13202a;padding:5px 16px}
+.v2 .wide>header h2{color:#f3f5ef;font-size:15px;letter-spacing:.015em}
+.v2 .wide>header button,.v2 .wide .v2-bookbar button,.v2 .wide .v2-panelbody select,.v2 .wide [data-locate]{font-size:13px;font-weight:600;background:#29404c;border:1px solid #78959a70;min-height:32px;height:32px;padding:4px 9px;border-radius:5px;color:#eff4ed;max-width:100%;min-width:0}
+.v2 .wide>header button:hover,.v2 .wide .v2-bookbar button:hover,.v2 .wide [data-locate]:hover{border-color:var(--amber)}
+.v2 .wide .v2-panelbody{display:grid;grid-template-columns:clamp(196px,19vw,286px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'index tools' 'index drawing' 'index meter';overflow:hidden;flex:1;min-height:0;padding:0;position:relative}
+.v2 .wide .sheet-index{grid-area:index;background:#152731;display:flex;flex-direction:column;min-height:0;padding-top:8px;overflow:hidden}
+.v2 .sheet-index input{padding:9px 10px;margin:0 10px 8px;min-width:0;background:#0f1f29;color:white;border:1px solid #546873;border-radius:5px;font:500 14px system-ui}
+.v2 .sheet-index input::placeholder{color:#b5c5c6}
+.v2 .sheet-index nav{overflow-y:auto;scrollbar-width:thin;padding:0 6px}
+.v2 .sheet-index nav button{border:0;border-radius:4px;background:none;color:#deebe9;display:grid;grid-template-columns:43px 1fr;width:100%;text-align:left;padding:9px 6px;gap:4px;line-height:1.28;align-items:center;font-size:12px;min-height:39px;font-weight:500;overflow-wrap:anywhere}
+.v2 .sheet-index b{color:#89cfc2;font:700 12px Consolas,monospace;text-align:center;padding:4px 0}
+.v2 .sheet-index button:is(:hover,:focus-visible){background:#2b414d}
+.v2 .sheet-index [aria-current=page]{box-shadow:inset 3px 0 var(--amber);background:#304551;color:white;font-weight:700}
+.v2 .sheet-index [aria-current=page] b{color:#ffd47c}
+.v2 .wide .v2-bookbar{grid-area:tools;display:flex;align-items:center;gap:5px;padding:9px;min-width:0;background:#1a303c}
+.v2 .wide .v2-bookbar label{font-size:0;display:block;flex:0 1 auto}
+.v2 .wide .v2-bookbar label:has([data-page]){flex:1 1 190px}
+.v2 .wide .v2-bookbar :is(select,label){width:auto}
+.v2 .wide .v2-bookbar a{font-size:12px;margin:0 5px;color:#cfdddf}
+.v2 .wide .v2-bookbar [data-tip=red]{background:#a7332b}
+.v2 .wide .v2-bookbar [data-tip=black]{background:#11181c}
+.v2 .wide [data-tip=red] button[data-tip=red],.v2 .wide [data-tip=black] button[data-tip=black]{outline:2px solid var(--amber)}
+.v2 .wide .mobile-index{display:none}
+.v2 .wide [data-paper]{grid-area:drawing;overflow:auto;min-height:0;min-width:0;background:#e4e9e6;overscroll-behavior:contain;color:#142b36;scrollbar-width:thin;padding:0 12px 8px}
+.v2 .wide [data-paper].panning{cursor:grabbing;user-select:none}
+.v2 .wide [data-paper] .acn-folio{background:transparent;color:#13212c;border:0;padding:0;margin:0;max-width:none;width:100%}
+.v2 .wide [data-paper] .acn-workbar,.v2 .wide .original-tools{background:#e4e9e6;display:flex;align-items:center;min-height:44px;gap:8px;padding:5px 0;flex-wrap:wrap;font-size:12px;color:#13212a}
+.v2 .wide .acn-workbar label{min-width:0;max-width:50%;font-size:0}
+.v2 .wide .acn-workbar select,.v2 .wide .original-tools button{border:1px solid #b9c9c4;background:white;color:#1a353d;font-size:13px;max-width:min(100%,240px);color-scheme:light}
+.v2 .wide .acn-caption{display:none}
+.v2 .wide .acn-info{margin:0 0 6px;border:0;border-left:3px solid #268c75;background:#f6faf8;color:#1d4650;font:500 13px/1.35 system-ui;padding:7px 10px}
+.v2 .wide [data-locate]{grid-area:drawing;z-index:3;justify-self:end;align-self:start;margin:6px 15px 0 0;background:#155a53;color:white;max-width:36%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.v2 .wide [data-schema-paper]{background:white;padding:2px;box-shadow:0 2px 6px #152b321f}
+.v2 .wide [data-schema-paper] .acn-wire:hover [data-ac60-conductor]{stroke:#d36219;stroke-width:2.4}
+.v2 .wide [data-schema-paper] [data-schema-part]:hover{filter:drop-shadow(0 0 3px #efa728)}
+.v2 .wide .acn-table{background:#fff;margin-top:8px;border-radius:3px;padding:8px;font-size:13px;color:#1d3b49}
+.v2 .wide .v2-meter{grid-area:meter;display:flex;align-items:center;background:#192934;gap:6px;padding:6px 10px}
+.v2 .wide .v2-meter label{display:flex;align-items:center;flex:1;gap:6px;font-size:12px;white-space:nowrap}
+.v2 .wide .v2-meter label:first-child{flex:0 0 122px}
+.v2 .wide .v2-meter button{background:#28594f;min-height:30px;font-size:13px;padding:5px 12px}
+.v2 .wide .v2-meter output{padding:4px 10px;font:700 17px/1.4 Consolas,monospace;border-radius:3px;color:#19352b;background:#dae6c6;text-align:right;min-width:80px}
+.v2 .wide .v2-panelbody:not(.measure-open) .v2-meter label:not(:first-child){display:none}
+.v2 .wide .v2-panelbody:not(.measure-open) .v2-meter:before{content:'MULTIMÈTRE';font-size:10px;font-weight:800;letter-spacing:.13em;color:#e5c27e;margin-right:auto}
+.v2 .v2-body[data-view=book]~.uf-toast{top:auto;bottom:55px;max-width:min(90vw,360px)}
+@media(max-width:1050px){
+  .v2 .wide .v2-bookbar a{display:none}
+  .v2 .wide .v2-panelbody{grid-template-columns:minmax(0,1fr);grid-template-areas:'tools' 'drawing' 'meter'}
+  .v2 .wide .sheet-index{display:none}
+  .v2 .wide .sheet-index.open{display:flex;position:absolute;inset:0 15% 0 0;z-index:5;box-shadow:0 0 0 100vmax #17232c77}
+  .v2 .wide .mobile-index{display:block;order:-1}
+}
+@media(max-width:650px){
+  .v2 .wide>header{height:41px;padding:3px 6px}
+  .v2 .wide>header h2{font-size:12px}
+  .v2 .wide .v2-bookbar{display:grid;grid-template-columns:31px minmax(0,1fr) repeat(3,auto);padding:4px;gap:4px}
+  .v2 .wide .v2-bookbar label:has([data-page]){grid-column:2/4;grid-row:1}
+  .v2 .wide .v2-bookbar .mobile-index{grid-area:1/1}
+  .v2 .wide .v2-bookbar button:nth-of-type(1){grid-area:1/4}
+  .v2 .wide .v2-bookbar button:nth-of-type(2){grid-area:1/5}
+  .v2 .wide .v2-bookbar label:has([data-bookmode]){grid-column:1/3}
+  .v2 .wide .v2-bookbar label:has([data-probe]){max-width:24vw}
+  .v2 .wide .v2-bookbar .meter-toggle{display:none}
+  .v2 .wide .v2-panelbody select,.v2 .wide .v2-bookbar button,.v2 .wide [data-locate]{font-size:11px;padding:3px 5px}
+  .v2 .wide .v2-bookbar label select{width:100%}
+  .v2 .wide [data-paper]{padding:0 4px 5px}
+  .v2 .wide [data-paper] .acn-workbar{padding:4px 0;min-height:38px;gap:3px}
+  .v2 .wide [data-paper] .acn-workbar label{max-width:32%}
+  .v2 .wide [data-locate]{margin:4px 5px 0 0;max-width:34%}
+  .v2 .wide .v2-meter{padding:5px;flex-wrap:nowrap}
+  .v2 .wide .v2-panelbody:not(.measure-open) .v2-meter:before{display:none}
+  .v2 .wide .v2-meter label:first-child{flex:1}
+  .v2 .wide .v2-meter output{font-size:13px;min-width:56px;padding:2px;white-space:normal}
+}

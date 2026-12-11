@@ -1,5 +1,6 @@
 import {createHardwareCamera,hardwareLayout} from './ac60-hardware-camera.js';
 import {blendCamera} from './ac60-camera.js';
+import {mountPulpit,consoleDistance} from './ac60-pulpit.js';
 import {pupitreCamera} from './ac60-fps-room.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
 import {createFpsControls,walkFps,behindSolid} from './ac60-fps-controls.js';
@@ -265,25 +266,37 @@ export function createHall(host,factory,{saved,onUse,onPose}){
   });
   let route=[],look=null,suspended=false,aim=null,inspected=null,focus=null,speaker=null,hover=null,touched=null,guideTarget=null;
   const choices=document.createElement('div');choices.className='operator-options';choices.hidden=true;host.append(choices);
-  const bubble=mountJoBubble(host,{onSkip(){choices.hidden=true;}});
+  let preferLook=!matchMedia('(pointer:coarse)').matches;
+  function cursor(){controls.suspend();controls.resume({lock:false});}
+  function dismiss(){
+    const talking=!choices.hidden;
+    choices.hidden=true;bubble.skip();speaker=null;
+    if(talking&&!suspended&&preferLook)controls.resume();
+  }
+  const bubble=mountJoBubble(host,{onSkip:dismiss});
   let demonstration=null;
   function speak(m,text,actions=[]){
+    if(actions.length&&controls.looking)cursor();
     speaker=m;bubble.say(text,'greeting',m.operator);choices.replaceChildren();
     for(const [label,run] of actions){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=run;choices.append(button);
     }
+    if(!actions.length&&!choices.hidden&&preferLook&&!suspended)controls.resume();
     choices.hidden=!actions.length;
   }
-  const controls=createFpsControls({surface:canvas,stick,stickKnob:stick.firstElementChild,world,allowPointerLock:false,getSensitivity:()=>factory.shift.sensitivity||1,
-    onUse:t=>onUse(t),onAim:t=>aim=t,onPause(){if(!suspended)controls.resume({lock:false});}});
-  controls.resume({lock:false});if(saved)controls.restore(saved);
+  const controls=createFpsControls({surface:canvas,stick,stickKnob:stick.firstElementChild,world,onLookMode(mode){host.dataset.look=mode;hover=touched=null;},
+    getSensitivity:()=>factory.shift.sensitivity||1,
+    onUse:t=>{if(!route.length)onUse(t);},onAim:t=>aim=t,onPause(){
+      if(!suspended){preferLook=false;controls.resume({lock:false});}
+    }});
+  controls.resume({lock:preferLook});if(saved)controls.restore(saved);
   // Only actionable, reachable surfaces receive a projected pick marker.
   const markers=new Map();for(const t of world.targets){
     const button=document.createElement('button');button.type='button';button.className='v2-pick';button.title=t.label;button.setAttribute('aria-label',t.label);
     button.dataset.object=t.key;button.dataset.post=t.m?.id||0;button.hidden=true;button.textContent=({cabinet:'Platine 3D',s8:'S8',air:'Air',field:'Capteurs'})[t.key]||'•';
     button.onpointerenter=()=>hover=t;button.onpointerleave=()=>{if(hover===t)hover=null;};
     button.onclick=e=>{
-      if(suspended||t.hidden)return;
+      if(suspended||t.hidden||controls.looking)return;
       if(e.pointerType==='touch'&&guideTarget!==t&&touched!==t&&!['s4','s6','s7'].includes(t.key)){
         touched=t;return;
       }
@@ -303,7 +316,22 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     const end=person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
     route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];look=person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;setActive(true);
   }
-  function setActive(active){suspended=!active;if(active)controls.resume({lock:false});else{route=[];controls.suspend();}}
+  function setActive(active){
+    suspended=!active;
+    if(active)controls.resume({lock:preferLook});
+    else{route=[];dismiss();controls.suspend();}
+  }
+  function toggleCursor(){
+    if(suspended)return;
+    preferLook=!controls.looking;
+    if(preferLook){dismiss();controls.resume();}else cursor();
+  }
+  function back(){
+    if(bubble.visible||!choices.hidden){dismiss();return true;}
+    if(route.length){route=[];guideTarget=null;return true;}
+    if(touched){touched=null;return true;}
+    return false;
+  }
   function tick(dt,time,paint){
     sceneTime=time;
     const p=controls.pose;
@@ -338,7 +366,12 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
     }
     let camera=inspected?{x:inspected.p[0],y:inspected.p[1]+.025,z:inspected.p[2]+.57,pitch:-.05,yaw:0}:p;
-    if(focus)camera=blendCamera(p,focus.pose,Math.min(1,(performance.now()-focus.start)/190));
+    if(focus){
+      focus.pose.z=focus.b.z+consoleDistance(canvas);
+      const progress=Math.min(1,(performance.now()-focus.start)/270);
+      camera=blendCamera(focus.from,focus.pose,progress);
+      focus.surface.hidden=progress<1;
+    }
     if(returnFlight&&!focus&&!inspected){
       const t=(performance.now()-returnFlight.start)/310;
       if(t<1)camera=blendCamera(returnFlight.pose,camera,t);
@@ -346,6 +379,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     }
     lastEye={...camera};
     renderer.draw(camera,{}, {t:time,dt,idle:suspended&&!inspected});
+    if(focus&&!focus.surface.hidden)focus.draw(point=>renderer.project(offset(point,focus.b)));
     if(inspected)for(const button of layer.querySelectorAll('[data-gesture]')){
       const local=servicePins[button.dataset.gesture],point=inspected.p.map((n,i)=>n+local[i]+(i===2?.107:0));
       const projected=renderer.project(point);button.style.left=projected.x+'px';button.style.top=projected.y+'px';
@@ -358,17 +392,21 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         if(!choices.hidden){const box=host.querySelector('.fps-jo-bubble');choices.style.left=box.style.left;choices.style.top=(box.offsetTop+box.offsetHeight+3)+'px';}
       }
     }
-    if(!bubble.visible)choices.hidden=true;
+    if(!bubble.visible&&!choices.hidden)dismiss();
     for(const [t,el] of markers){
       const proj=t.hidden||suspended?null:renderer.project(t.p);
       el.hidden=!proj?.visible;if(el.hidden)continue;
       el.style.left=proj.x+'px';el.style.top=proj.y+'px';el.classList.toggle('aimed',t===(touched||hover||aim));
     }
-    const target=touched||hover||aim;const display=host.querySelector('.v2-focus');display.textContent=route.length?'Trajet en cours':target&&!target.hidden?target.label+' · E':'';
+    const target=touched||hover||aim;const display=host.querySelector('.v2-focus');display.textContent=route.length?'Trajet en cours':!suspended&&choices.hidden&&target&&!target.hidden?target.label+(controls.looking?' · Clic / E':''):'';
     onPose?.(p);
   }
-  const cancel=()=>route=[];canvas.addEventListener('pointerdown',cancel);stick.addEventListener('pointerdown',cancel);
-  const manual=e=>{if(/^(Key[WAZQSD]|Arrow)/.test(e.code))cancel();};window.addEventListener('keydown',manual);
+  const cancel=e=>{
+    if(e.button!==0)return;
+    route=[];
+    if(e.pointerType==='mouse'&&!suspended){preferLook=true;if(!choices.hidden){dismiss();e.stopImmediatePropagation();}}
+  };canvas.addEventListener('pointerdown',cancel,true);stick.addEventListener('pointerdown',cancel,true);
+  const manual=e=>{if(/^(Key[WAZQSD]|Arrow)/.test(e.code))route=[];};window.addEventListener('keydown',manual);
   function inspect(m,id,gesture){
     closeInspection();setActive(false);inspected={m,id,type:equipment.find(part=>part.id===id).type,p:offset(componentPosition(id),bay(m.id))};
     const labels={screwA:'Vis amont',leadA:'Conducteur amont',screwB:'Vis aval',leadB:'Conducteur aval',piece:'Corps de la pièce',bin:'Bac des pièces déposées',spare:'Rechange · '+equipment.find(e=>e.id===id).name,other:'Rechange incompatible'};
@@ -377,7 +415,10 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       button.textContent='+';button.title=button.ariaLabel=label;button.onclick=()=>gesture(key);layer.append(button);
     }
   }
-  function closeInspection(){inspected=null;focus=null;layer.querySelectorAll('[data-gesture]').forEach(n=>n.remove());}
+  function closeInspection(){
+    if((inspected||focus)&&lastEye&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      returnFlight={pose:lastEye,start:performance.now()};
+    inspected=null;focus=null;layer.querySelectorAll('[data-gesture]').forEach(n=>n.remove());}
   const mountHardware=createHardwareCamera(renderer,{
     eye:()=>lastEye||controls.pose,
     draw(machine,zone,camera,state){
@@ -391,11 +432,16 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         returnFlight={pose:lastEye,start:performance.now()};
     }
   });
-  return {tick,guide,highlight,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
-    focus(m){const b=bay(m.id);focus={machine:m,start:performance.now(),pose:{...pupitreCamera,x:b.x+pupitreCamera.x,z:b.z+pupitreCamera.z}};},
+  return {tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
+    focus(m,surface){
+      const b=bay(m.id);surface.hidden=true;
+      focus={machine:m,b,surface,draw:mountPulpit(surface,m),from:lastEye||controls.pose,
+        start:performance.now()-(matchMedia('(prefers-reduced-motion: reduce)').matches?300:0),
+        pose:{...pupitreCamera,x:b.x+pupitreCamera.x,y:1.425,pitch:0}};
+    },
     speak,
-    demonstrate(m,press){if(demonstration)return;choices.hidden=true;demonstration={machine:m,press,age:0,pressed:false};},
+    demonstrate(m,press){if(demonstration)return;dismiss();demonstration={machine:m,press,age:0,pressed:false};},
 setActive,inspect,closeInspection,interact(){controls.interact();controls.release();},pose:controls.pose,
     devices:key=>equipment.filter(p=>(deviceMap[p.id]||p.name)===key),
-    destroy(){window.removeEventListener('keydown',manual);controls.destroy();bubble.destroy();renderer.destroy();}};
+    destroy(){canvas.removeEventListener('pointerdown',cancel,true);stick.removeEventListener('pointerdown',cancel,true);window.removeEventListener('keydown',manual);controls.destroy();bubble.destroy();renderer.destroy();}};
 }

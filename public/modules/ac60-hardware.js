@@ -103,7 +103,33 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   }else{
     const strip=/^X/.test(id),fuse=/^Q/.test(id),relay=/^K/.test(id),plc=/^(MOD|U2)/.test(id);
     b(0,0,-.015,.85,.66,.24,strip?'8b9b8e':base);b(0,0,.11,.80,.55,.105,relay?dark:strip?'a8afa1':base);
-    if(strip){for(let i=0;i<8;i++){const dx=(i-3.5)*.1;b(dx,0,.15,.014,.61,.1,'64756e');}}
+    if(id==='Q2'){
+      // Recesses for the separate cartridge carriers share the same hinge.
+      for(const side of [-1,1]){
+        const mid=side*.178;
+        b(mid,0,.165,.347,.40,.05,'9ca99e');
+        b(mid,.008,.191,.295,.33,.021,'293940');
+        b(mid,.176,.212,.31,.032,.02,'f1ebd8');
+        b(mid,-.158,.213,.31,.029,.03,'84928c');
+        b(mid+.11,.176,.226,.039,.018,.012,'537f75');
+        if(!openable)b(mid,.038,.232,.271,.139,.068,'426882');
+        for(const sy of [-1,1])b(side*.375,sy*.18,.18,.043,.19,.04,'edf0de');
+      }
+      b(0,0,.196,.021,.4,.037,'d9ddcc');
+      b(0,-.214,.196,.18,.032,.031,'5c6e71');
+    }else if(id==='KM3'||id==='KM4'){
+      b(0,0,.165,.775,.423,.04,'293d47');
+      b(-.052,0,.191,.576,.351,.041,'c8d1c7');
+      b(-.052,.013,.21,.492,.223,.029,'546761');
+      b(-.10,.024,.219,.31,.144,.024,'273c43');
+      b(-.10,-.005,.229,.226,.043,.021,'a5b3aa');
+      b(.284,.006,.192,.124,.353,.054,'719485');
+      b(.284,.113,.223,.104,.066,.015,'e6e9db');
+      for(const y of [-.09,-.055,-.02,.015])b(.284,y,.224,.082,.015,.013,'40584f');
+      for(const dx of [-.36,-.175,.005,.185,.365])for(const dy of [-.19,.19])
+        b(dx,dy,.199,.018,.062,.032,'697f7e');
+      for(const dy of [-.123,.125])b(-.052,dy,.23,.47,.018,.026,'f5f0d7');
+    }else if(strip){for(let i=0;i<8;i++){const dx=(i-3.5)*.1;b(dx,0,.15,.014,.61,.1,'64756e');}}
     else if(fuse){b(0,.03,.175,.55,.29,.09,dark);if(!openable)b(0,.055,.23,.47,.105,.08,'397598');}
     else if(relay){b(-.12,.025,.173,.35,.19,.05,'516765');b(-.12,.035,.206,.17,.08,.04,'c5d3c3');b(.22,.015,.176,.16,.23,.045,'709f8c');}
     else if(plc){b(0,.01,.17,.65,.31,.05,dark);for(let i=0;i<8;i++)disk(-.26+i*.074,.06,.212,.018,i%3?'759383':'72ce94',6);}
@@ -112,6 +138,10 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   for(const [i,pin] of item.pins.entries()){
     const [dx,dy,dz]=terminalPosition(i,item.pins.length),r=item.pins.length>22?.022:.033;
     if(id==='S8'){disk(dx*.72,dy*.78,-.412,r,'cac4a7',8);continue;}
+    if(['KM3','KM4','Q2'].includes(id)){
+      disk(dx,dy,dz-.012,.053,'334447');
+      disk(dx,dy,dz-.006,.042,'6e7774');
+    }
     disk(dx,dy,dz,r,metal,8);b(dx,dy,dz+.004,r*1.25,.009,.006,dark);
   }
 }

@@ -2,7 +2,26 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/)
 
-Dans cette mission de maintenance industrielle, Jo t’accueille devant un dépileur de palettes. Tu peux examiner la machine, consulter les folios avec **C**, poser les pointes de mesure et intervenir après consignation. La main équipée, ouvre l’armoire avec **E**. Sélectionne un appareil sur le rail puis manipule ses vis, ses fils et son loquet. La progression reste dans le navigateur utilisé.
+Commence par le quart à deux postes, ou choisis **La palette refuse d’entrer** pour la mission avec Jo. **Quart personnalisé** permet de configurer de 1 à 10 postes. Chaque progression reste dans le navigateur utilisé.
+
+### Commandes du quart
+
+| Geste | Effet |
+| --- | --- |
+| Souris, ZQSD ou WASD, Maj | Regarder librement, marcher, accélérer |
+| Clic gauche ou E | Agir sur l’objet visé |
+| Tab | Libérer la souris ou reprendre le regard |
+| Clic droit | Revenir d’un niveau, quitter un dialogue ou interrompre le trajet |
+| T, C, M | Tablette, classeur, multimètre |
+| V, G | Plan des postes, guidage pédagogique à la demande |
+| 1, 2, 3, 4 sur Q2 et KM3/KM4 | Mesure, main, tournevis, pince |
+| R, N en mesure | Choisir la pointe rouge ou noire |
+
+En inspection, sélectionne la pièce sur le rail. La molette et le pincement règlent le zoom. Les flèches gauche et droite changent l’angle, tout comme le déplacement de la souris près du bord de l’écran. Le clic droit remonte dans les vues et conserve le montage réalisé.
+
+Fais glisser une pointe depuis le multimètre sur une borne ou sélectionne successivement les deux. Au tournevis, clique ou dessine un demi-tour autour d’une vis. Avec la pince, déplace un fil garé sur une borne libre et desserrée. Au tactile, confirme le geste sur la borne choisie.
+
+Le classeur s’ouvre sur le schéma de l’installation. Son index accepte un repère comme KM3, une borne comme KM3:A1 ou un numéro de fil comme 120. Le document constructeur est disponible dans le même lecteur. Utilise Page précédente et Page suivante pour feuilleter le dossier. Le bouton du composant localisé rejoint la pièce si le poste est accessible.
 
 ## C’est celle d’à côté
 
@@ -10,7 +29,7 @@ Dans cette mission de maintenance industrielle, Jo t’accueille devant un dépi
 
 Les deux Multitec démarrent en production. À la fin du premier cycle du poste 02, la tablette reçoit un ordre. Tu peux examiner les deux installations, parler aux opérateurs, prendre le cadenas sur l’autre poste et demander à Jo de refaire le geste. Après la consignation, la réparation et la remise en service, observe le cycle et ouvre la GMAO avant de rejoindre la sortie. Sur téléphone, touche une surface pour la reconnaître puis touche-la de nouveau pour agir. Le champignon d’arrêt d’urgence répond au premier appui.
 
-Dans l’armoire ouverte, touche un appareil pour approcher la caméra. Son voisin reste sur le même rail. Glisse pour changer d’angle. La molette, le pincement à deux doigts ou **Agrandir** rapprochent les bornes. **Retour** retrouve la platine. [Voir le mouvement de caméra](https://zach3rry59.github.io/ac60-maintenance/media/focus-armoire.webm)
+Dans l’armoire ouverte, touche un appareil pour approcher la caméra. Son voisin reste sur le même rail. La molette, le pincement à deux doigts ou **Agrandir** rapprochent les bornes. **Retour** remonte d’un niveau. [Voir le mouvement de caméra](https://zach3rry59.github.io/ac60-maintenance/media/focus-armoire.webm)
 
 ## Parcours de distribution Q2
 

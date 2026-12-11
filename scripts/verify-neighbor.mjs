@@ -1,3 +1,4 @@
+import {releaseMouse} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,copyFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
@@ -28,7 +29,7 @@ async function guided(key){
 const pause=()=>page.waitForTimeout(record?1050:120);
 try{
   await page.goto(base+'?parcours=voisine');
-  await page.locator('[name=name]').fill('Équipe de quart');await hit('.v2-primary');
+  await page.locator('[name=name]').fill('Équipe de quart');await hit('.v2-primary');await releaseMouse(page);
   await page.waitForFunction(()=>document.querySelector('[data-status]').textContent.includes('1 / 1 pannes'));
   console.log('Incident reçu sur la tablette.');
   await visit(1,true);await at(1,'operator');

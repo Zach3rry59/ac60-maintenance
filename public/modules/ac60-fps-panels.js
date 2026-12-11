@@ -1,4 +1,4 @@
-import {selectorModes} from './ac60-selector.js';
+import {mountPulpit} from './ac60-pulpit.js';
 import {mountBoard} from './ac60-repair-board.js';
 import {bindAc60CommandGestures} from './ac60-workshop-state.js';
 import {distributionDeviceInfo} from './ac60-pilot-distribution.js';
@@ -36,20 +36,21 @@ export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,on
   const closer=query('[data-fps-panel-close]'),state=mission.state;
   const kit={...state.meterContacts,pins:{},tool:'',detail:'original',value:null,selected:null};
   for(const color of ['red','black'])if(folioPins[kit[color]])kit.pins[color]=folioPins[kit[color]];
-  let active='',clean=null,refreshBody=null,replay=null,lastStage='',isClosed=false,nextTip='red';
+  const trail=[];
+  let projectPulpit=null,active='',clean=null,refreshBody=null,replay=null,lastStage='',isClosed=false,nextTip='red';
   function readState(){return replay?state.trialFrames[replay.index].state:mission.simulation.state;}
   function feedback(txt){
     if(active)message.textContent=txt||'';
     else announce?.(txt);
   }
   function cleanup(){
-    clean?.();clean=null;refreshBody=null;replay=null;
+    clean?.();clean=null;projectPulpit=null;refreshBody=null;replay=null;
     post.replaceChildren();message.replaceChildren();
   }
   function close(){
     if(!active)return;
     mission.setMeterContacts(kit.mode,kit.red,kit.black);
-    cleanup();active='';host.hidden=true;delete host.dataset.fpsPanel;
+    cleanup();trail.length=0;active='';host.hidden=true;delete host.dataset.fpsPanel;
     onPanelChange?.('');onClose?.();
   }
   function requestJo(method,line){
@@ -90,24 +91,24 @@ export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,on
       const folio=button(post,'Retrouver Q1 sur la distribution',()=>{
         state.folio=2;kit.selected={page:2,part:'Q1'};kit.tool='';mission.save();open('classeur');
       });folio.dataset.msQ1Folio='';
-    }else post.append(output,group);
-    const rows=id==='q1'?[['power','Manœuvrer la poignée de Q1']]:
-      [['feed','Amener'],['eject','Évacuer'],['stop','Arrêt'],['reset','S5 · réarmer'],['estop','S4 · arrêt d’urgence'],['power','Q1 · manœuvrer']];
-    for(const [command,label] of rows){
-      const b=document.createElement('button');b.type='button';b.dataset.ac60Act=command;b.textContent=label;group.append(b);
+      const key=button(group,'Manœuvrer la poignée de Q1',()=>{});
+      key.dataset.ac60Act='power';
+    }else{
+      post.append(group,output);
+      projectPulpit=mountPulpit(group,{sim:mission.simulation},true);
     }
-    const detents=[];
-    if(id==='pupitre'){
-      const selector=document.createElement('fieldset'),caption=document.createElement('legend');caption.textContent='S8 · Motorisation';selector.append(caption);post.append(selector);
-      for(const [mode,label] of selectorModes){const b=button(selector,label,()=>{feedback(mission.command('s8-'+mode).message);refreshBody?.();});detents.push([mode,b]);}
-    }
+    const detents=[...group.querySelectorAll('[data-detent]')].map(b=>{
+      const mode=b.dataset.detent;
+      b.onclick=()=>{feedback(mission.command('s8-'+mode).message);refreshBody?.();};
+      return [mode,b];
+    });
     clean=bindAc60CommandGestures(group,()=>guarded,()=>refreshBody?.());
     refreshBody=()=>{
       const s=mission.simulation.state;
       for(const [mode,b] of detents)b.setAttribute('aria-pressed',String(s.driveSelector===mode));
       output.textContent=id==='q1'?'Poignée Q1 · '+(s.power?'fermée':'ouverte')+' · amont alimenté':
         s.phaseLabel+' · M1 '+(s.conveyor?'en rotation':'arrêté')+' · B5 '+(s.underSensor?'occupé':'libre');
-      for(const b of group.children)b.classList.toggle('fps-held',s.heldControls?.includes(b.dataset.ac60Act));
+      for(const b of group.querySelectorAll('[data-ac60-act]'))b.classList.toggle('fps-held',s.heldControls?.includes(b.dataset.ac60Act));
     };
     if(state.stage==='repare'&&id==='pupitre'){
       const b=button(post,'Rappeler Jo pour l’essai',()=>requestJo('test'));b.dataset.msAction='test';
@@ -175,9 +176,17 @@ export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,on
     refreshBody?.();
     scroll.scrollTop=0;
   }
-  function open(id){
+  function back(){
+    if(active==='armoire'){
+      const detail=post.querySelector('[data-op=back]');
+      if(detail){detail.click();return;}
+    }
+    if(trail.length)open(trail.pop(),true);else close();
+  }
+  function open(id,returning=false){
     if(isClosed||!Object.hasOwn(stations,id))return false;
     if(id==='ralenti'&&!state.trialFrames.length||id==='debrief'&&state.stage!=='reussi')return false;
+    if(!returning&&active&&active!==id)trail.push(active);
     active=id;host.hidden=false;host.dataset.fpsPanel=id;heading.textContent=stations[id];
     if(shortcuts.includes(id)&&id!=='vat')mission.station(id);
     build();onPanelChange?.(id);closer.focus({preventScroll:true});return true;
@@ -227,7 +236,7 @@ export function createFpsPanels(host,{mission,onPanelChange,onClose,onNewGame,on
     return {ok:!kit.value||['value','open'].includes(kit.value.status),color,next:nextTip,value:kit.value,message};
   }
   closer.onclick=close;card.addEventListener('keydown',trap);
-  return {open,close,refresh,tick,startMeter,setRange,
+  return {open,close,back,project:project=>projectPulpit?.(project),refresh,tick,startMeter,setRange,
     placeProbe:(id,color=nextTip)=>applyContact(id,color,true),
     measurePin:(id,color=nextTip)=>applyContact(id,color,false),
     get meter(){return kit;},get sceneState(){return readState();},get active(){return active;},

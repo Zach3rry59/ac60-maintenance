@@ -41,7 +41,7 @@ test('Parcours tactile de dix machines, ordre, armoire, tablette, sortie et clas
     const door=page.locator('[data-post="1"][data-object=door]');
     await door.waitFor();await page.waitForFunction(()=>!document.querySelector('.v2-focus')?.textContent.includes('Trajet'));
     await door.tap();await page.waitForFunction(()=>document.querySelector('.uf-toast')?.textContent.includes('ouverte'));
-    await act('book');assert.equal(await page.locator('[data-page] option').count(),17);
+    await act('book');await page.locator('[data-bookmode]').selectOption('pdf');assert.equal(await page.locator('[data-page] option').count(),17);
     if(process.env.CHECK_URL){
       await page.locator('.original-page canvas[data-ready]').waitFor();
       const ink=await page.locator('.original-page canvas').evaluate(el=>{
