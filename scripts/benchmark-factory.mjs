@@ -43,7 +43,7 @@ for(const mobile of [false,true])for(const count of [1,10]){
   await hit('[data-post="1"][data-object=door]');await hit('[data-device=Q2]');
   await sample('Armoire · rotation de Q2',async()=>{const r=await page.locator('.hw-stage canvas, .v2-workspace .hw-stage').first().boundingBox();const x=r.x+r.width*.5,y=r.y+r.height*.66;await page.mouse.move(x,y);await page.mouse.down();
     for(let i=0;i<70;i++){await page.mouse.move(x+1+i,y);await page.waitForTimeout(30);}await page.mouse.up();});
-  await act('orders');await sample('Tablette · accueil');await act('book');
+  await act('orders');await sample('Tablette · accueil');await page.keyboard.press('c');await page.locator('[data-bookmode]').selectOption('pdf');
   await page.locator('.original-page canvas[data-ready]').waitFor();await sample('PDF · lecture');
   await page.locator('[data-bookmode]').selectOption('native');await sample('Schéma natif · lecture');await page.close();
 }

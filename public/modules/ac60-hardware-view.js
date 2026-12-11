@@ -128,7 +128,9 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
   });
   let markers=[],zoomButton=null;
   function marker(label,p,fn,attr,value){
-    const el=action(layer,label,fn);el.dataset[attr]=value;markers.push([el,p]);
+    const el=action(layer,label,fn);
+    // A hit target becomes actionable only when its final projection is known.
+    el.hidden=true;el.dataset[attr]=value;markers.push([el,p]);
     return el;
   }
   function refresh(){
@@ -339,7 +341,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
       const yaw=angle+(back?Math.PI:0);
       const pose={x:x+d*Math.sin(yaw),y:y+radius/zoom*Math.sin(elevation),z:d*Math.cos(yaw),yaw:-yaw,pitch:-elevation};
       pose.y+=(topEdge-bottomEdge)*d*tan/viewportHeight;
-      renderer.draw(pose,state);for(const [el,p] of markers){const pt=renderer.project(p);el.hidden=!pt.visible;el.style.left=pt.x+'px';el.style.top=pt.y+'px';}
+      renderer.draw(pose,state);for(const [el,p] of markers){const pt=renderer.project(p);el.hidden=moving||!pt.visible;el.style.left=pt.x+'px';el.style.top=pt.y+'px';}
       cables.refresh();
     }
     raf=requestAnimationFrame(frame);
@@ -377,7 +379,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     angle=Math.max(-.62,Math.min(.62,angle-(e.clientX-drag[0])*.009));elevation=Math.max(-.30,Math.min(.42,elevation+(e.clientY-drag[1])*.007));drag=[e.clientX,e.clientY];dirty=true;};
   surface.onpointerup=e=>{
     if(e.button!==0||!fingers.has(e.pointerId))return;
-    fingers.delete(e.pointerId);drag=fingers.values().next().value||null;if(drag)return;if(e.target!==surface&&e.target!==layer)return;if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)return;
+    fingers.delete(e.pointerId);drag=fingers.values().next().value||null;if(drag||renderer.moving)return;if(e.target!==surface&&e.target!==layer)return;if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)return;
     const rect=surface.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
     if(!selected){
       for(const item of items){

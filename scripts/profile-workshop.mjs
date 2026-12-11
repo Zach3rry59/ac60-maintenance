@@ -57,7 +57,7 @@ for(const count of [1,5,10]){
  for(const p of ['3','4'])await timed('selection',()=>hit('[data-port="'+p+'"]'));
  const apply=async()=>{await hit('[data-port="4"]');const confirm=page.locator('[data-apply-pin="4"]');if(mobile&&await confirm.isVisible())await confirm.tap();};
  await hit('[data-tool=driver]');await timed('desserrer',apply);await hit('[data-tool=pliers]');await timed('retirer',apply);await hit(km?'[data-operation=lead-221]':'[data-operation=lead-120]');await timed('raccorder',apply);await hit('[data-tool=driver]');await apply();
- await timed('tablette',()=>act('orders'));await timed('classeur',async()=>{await act('book');await page.locator('.original-page canvas[data-ready]').waitFor();});await act('close');
+ await timed('tablette',()=>act('orders'));await timed('classeur',async()=>{await page.keyboard.press('c');await page.locator('[data-bookmode]').selectOption('pdf');await page.locator('.original-page canvas[data-ready]').waitFor();});await act('close');
  }
  rows.push({count,activeDefects,times});console.log(JSON.stringify(rows.slice(-3)));await page.close();
 }
