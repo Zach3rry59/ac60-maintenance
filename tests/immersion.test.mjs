@@ -94,7 +94,9 @@ test('Q2 · glisser les pointes et le fil, tourner la vis et reprendre la partie
     await page.locator('[data-probe-key=black]').dragTo(port(4));
     assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
     await page.keyboard.press('3');
-    const bolt=port(4),r=await bolt.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+    const bolt=port(4);
+    await bolt.waitFor({state:'visible'});
+    const r=await bolt.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
     await page.mouse.move(x,y);await page.mouse.down();
     for(let i=0;i<18;i++)await page.mouse.move(x+26*Math.cos(i*.22),y-26*Math.sin(i*.22));
     await page.mouse.up();
