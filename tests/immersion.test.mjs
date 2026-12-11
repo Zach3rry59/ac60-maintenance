@@ -26,26 +26,36 @@ test('Souris libre, clic au réticule et retours successifs dans le même poste'
     await page.evaluate(({key,saved})=>localStorage.setItem(key,JSON.stringify(saved)),{key,saved:{...f.snapshot(),player:{pose,selected:1}}});
     f.destroy();
     const hit=sel=>page.locator(sel).filter({visible:true}).first().click();
-    const back=()=>page.mouse.click(642,401,{button:'right'});
+    const back=async()=>{
+      await page.mouse.down({button:'right'});await page.mouse.up({button:'right'});
+    };
     const view=sel=>page.locator(sel).first().waitFor({state:'visible'});
     await hit('[data-fps-factory]');await hit('.v2-primary');
     await view('.v2-world[data-look=locked]');
-    await page.waitForFunction(()=>document.querySelector('.v2-focus').textContent.includes('Écran'));
+    const screen=()=>page.waitForFunction(()=>document.querySelector('.v2-focus').textContent.includes('Écran'));
+    await screen();
+    const mouse=page.locator('.v2-world > canvas');
+    assert.ok(await mouse.evaluate(el=>document.pointerLockElement===el));
+    // Exercise both directions with equal relative movement and no buttons.
+    const turn=async dx=>{
+      for(let i=0;i<5;i++)await mouse.dispatchEvent('mousemove',{movementX:dx,movementY:0,buttons:0});
+    };
+    await turn(32);
+    await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Écran'));
+    await turn(-32);await screen();
     await page.mouse.down();await page.mouse.up();
     await view('.ac-display');
     assert.equal(await page.locator('.v2-panel:visible').count(),0);
     await back();await view('.v2-world[data-look=locked]');
-    await page.waitForFunction(()=>document.querySelector('.v2-focus').textContent.includes('Écran'));
-    // Playwright's absolute mouse coordinates do not define a delta after
-    // recapture. Supply relative motion through the locked canvas, as a mouse
-    // does, with no buttons down. The real pointer lock and clicks stay active.
-    const mouse=page.locator('.v2-world > canvas');
-    assert.ok(await mouse.evaluate(el=>document.pointerLockElement===el));
-    for(let i=0;i<5;i++)await mouse.dispatchEvent('mousemove',{movementX:32,movementY:0,buttons:0});
-    await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Écran'));
     await page.keyboard.press('Tab');await view('.v2-world[data-look=cursor]');
-    // The previous free-look gesture deliberately drops the screen target.
-    // Reorient from the map regardless of the starting cursor coordinates.
+    // Inspect the saved walking camera, independent of hover state and of
+    // the rendering cadence of the projected labels.
+    const after=await page.evaluate(key=>{
+      window.dispatchEvent(new Event('pagehide'));
+      return JSON.parse(localStorage.getItem(key)).player.pose;
+    },key);
+    for(const axis of ['x','z','yaw','pitch'])assert.ok(Math.abs(after[axis]-pose[axis])<1e-6,
+      'Retour au pupitre · '+axis+' attendu '+pose[axis]+' obtenu '+after[axis]);
     await page.keyboard.press('v');await hit('[data-guide="1"]');
     await page.waitForFunction(()=>{
       const door=document.querySelector('[data-post="1"][data-object=door]');

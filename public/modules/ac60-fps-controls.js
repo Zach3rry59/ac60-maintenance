@@ -90,7 +90,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
   const doc=surface.ownerDocument,win=doc.defaultView;
   const pose={...world.spawn},keys=new Map();
   const cleanup=[];
-  let freeLook=false,mouseUse=false;
+  let freeLook=false,mouseUse=false,lockTime=-Infinity;
   let active=false,heldLock=false,lockPending=false,disposed=false,lockGeneration=0;
   let drag=null,thumb=null,strafe=0,advance=0,vx=0,vz=0,wheelGate=0;
   let aimed=null,heldUse=null,tool=1;
@@ -173,14 +173,20 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     lockPending=false;
     if(doc.pointerLockElement===surface){
       if(!active||!freeLook){doc.exitPointerLock();return;}
-      heldLock=true;drag=null;onLookMode('locked');
+      heldLock=true;lockTime=win.performance.now();drag=null;onLookMode('locked');
     }else if(heldLock){heldLock=false;pause();}
   });
   listen(doc,'pointerlockerror',()=>{lockPending=false;});
   listen(doc,'mousemove',e=>{
     if(!active||!freeLook)return;
     const locked=doc.pointerLockElement===surface;
-    if(locked||(!lockPending&&e.target===surface))look(e.movementX||0,e.movementY||0,.0024);
+    if(locked){
+      // Some platforms emit a warp from the free pointer to the centre on
+      // recapture. A right-button return must never rotate the player's head.
+      if(!heldLock||(e.buttons&2))return;
+      if(e.timeStamp-lockTime<120&&Math.hypot(e.movementX,e.movementY)>85)return;
+    }else if(lockPending||e.target!==surface)return;
+    look(e.movementX||0,e.movementY||0,.0024);
   });
   listen(win,'keydown',e=>{
     if(!active||textEntry()||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
