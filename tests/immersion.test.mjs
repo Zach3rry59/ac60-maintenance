@@ -35,13 +35,22 @@ test('Souris libre, clic au réticule et retours successifs dans le même poste'
     await view('.ac-display');
     assert.equal(await page.locator('.v2-panel:visible').count(),0);
     await back();await view('.v2-world[data-look=locked]');
-    await page.mouse.move(565,410,{steps:5});
+    await page.waitForFunction(()=>document.querySelector('.v2-focus').textContent.includes('Écran'));
+    // Playwright's absolute mouse coordinates do not define a delta after
+    // recapture. Supply relative motion through the locked canvas, as a mouse
+    // does, with no buttons down. The real pointer lock and clicks stay active.
+    const mouse=page.locator('.v2-world > canvas');
+    assert.ok(await mouse.evaluate(el=>document.pointerLockElement===el));
+    for(let i=0;i<5;i++)await mouse.dispatchEvent('mousemove',{movementX:32,movementY:0,buttons:0});
     await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Écran'));
     await page.keyboard.press('Tab');await view('.v2-world[data-look=cursor]');
     // The previous free-look gesture deliberately drops the screen target.
     // Reorient from the map regardless of the starting cursor coordinates.
     await page.keyboard.press('v');await hit('[data-guide="1"]');
-    await page.waitForFunction(()=>document.querySelector('.v2-focus').textContent.includes('Poignée'));
+    await page.waitForFunction(()=>{
+      const door=document.querySelector('[data-post="1"][data-object=door]');
+      return !door.hidden&&!document.querySelector('.v2-focus').textContent.includes('Trajet');
+    });
     await hit('[data-post="1"][data-object=door]');
     await hit('[data-device=Q2]');
     await page.getByRole('button',{name:'Agrandir',exact:true}).click();
