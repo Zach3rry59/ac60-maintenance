@@ -39,3 +39,13 @@ Les gants, les vêtements, la servante et les instruments sont des volumes origi
 - [Master Lock, fiche de présentation de la famille 410](https://cdn.masterlock.com/sheet/cn_eu/cn.masterlock.eu_410LTRED.pdf#page=1) pour l’anse métallique, le corps coloré, les reliefs latéraux et l’étiquette.
 
 Les dessins, marques et photographies des fabricants restent dans leurs documents. L’unité de contrôle, ses voyants et les animations du jeu sont pédagogiques. Ces modèles ne certifient ni les dimensions ni les performances d’un appareil réel.
+
+## Bornes, gestes et instruments
+
+- [Chauvin Arnoux, C.A 762 IP2X, page 10](https://www.chauvin-arnoux.com/sites/default/files/HLHBY9DW.PDF#page=10). Le modèle réel possède une touche AUTO TEST. Le jeu réunit l’appui et le contact dans le même geste. Le bip de l’autotest n’atteste aucune absence de tension sur l’installation.
+- [Fluke, manuel 15B et 17B](https://assets.fluke.com/manuals/15b17b__umeng0000.pdf#page=12). L’affichage OL et le seuil de continuité sous 50 Ω inspirent le comportement du multimètre dans le jeu. Les plages et l’arrondi de l’écran virtuel sont des choix de simulation.
+- [Schneider Electric, commande rotative prolongée](https://productinfo.se.com/compactnsuserguide/viewer?docidentity=LockingTheExtendedRotaryHandle-B8A56B10&extension=xml&lang=fr&manualidentity=LowVoltageElectricalDistributionCom-C836D5A8). Référence de mouvement pour la languette du sectionneur. Les mécanismes de condamnation dépendent du modèle et de ses accessoires. Q6 présente une adaptation fictive.
+- [Phoenix Contact, UK 5 N](https://www.phoenixcontact.com/fr-fr/produits/bloc-de-jonction-de-traversee-uk-5-n-3004362). Repères visuels pour la géométrie des bornes sur rail. Le regroupement des 73 repères X2 sur trois lignes répond à la lisibilité de l’écran.
+- Festo, vérin normalisé DSBC, notice 8189606, édition 2023-11. Référence visuelle pour la tige et le profilé. Les silhouettes d’options restent indicatives.
+
+L’implantation des câbles et des goulottes est une reconstruction originale. Les repères et les connexions proviennent des données de folios. La scène ne constitue ni une procédure d’intervention ni une validation d’habilitation.

@@ -37,9 +37,15 @@ Sur le rail, vise directement une borne avec l’outil choisi si les cibles sont
 
 Dans le plan V, rejoins la servante. Saisis la poignée jaune puis marche pour la pousser ou la tirer. Clic droit ou nouvelle prise de la poignée pour la stationner. Ouvre le tiroir haut et prends C01 puis C02. Chaque prise se fait en un appui sur téléphone. Une prise supplémentaire range le précédent à la ceinture. Utilise les emplacements du plateau pour la dépose. Le plan permet de rappeler une servante bloquée. Le deuxième tiroir contient les protections, le troisième les rechanges.
 
-Le VAT voyage avec toi. La petite unité jaune et noire fixée au bâti reste au poste. Si tu poses le VAT sur le plateau, il faut le reprendre avant de pouvoir l’utiliser. Les deux pointes ont chacune une prise. Les cercles indiquent où les saisir. Le premier contact reste visible pendant la pose du second.
+En jeu, sors le VAT avec **5**, puis appuie sur **F** ou touche une seconde fois son emplacement. Rapproche les pointes pour entendre l’autotest. À l’armoire, sélectionne les deux bornes de travail sur le matériel. L’exercice distingue l’autotest de l’appareil et le contrôle de zone. La procédure est simplifiée et réservée à cette simulation.
 
-Sur Q1 et 0V11, saisis la poignée, décris un quart de tour vers le repère et relâche. E ou le repère donne accès au cran sans rotation précise. Approche le cadenas de l’œillet et les pointes du VAT des deux contacts, par glissement ou appui. Le clic droit annule une prise avant engagement. Sur S8 et le multimètre, tourne la manette ou utilise les crans. Sur Q2, tire le tiroir puis la cartouche vers le bas. Repousse en sens inverse. Les touches de la rangée numérique utilisent la position physique du clavier.
+Avec le multimètre, tourne le sélecteur. En **Ω** et **CONT**, **F** permet aussi de toucher les pointes entre elles. Le circuit ouvert s’affiche **OL**. Seul CONT émet un bip en dessous du seuil de jeu. Le carnet garde l’explication de la mesure.
+
+Dans le quart à deux postes, ouvre **V → Pause café** pour écouter les collègues ou **V → Cour extérieure** pour trouver Pascal. Les opérateurs des machines reviennent à leur poste sur demande. Le **Magasin de pièces** se trouve par la seconde porte, près de la sortie. Sur Q2, dépose la cartouche dans la poche avant d’en choisir une autre. Dans le hall, **P** range ou reprend une cartouche, **X** la lâche. Reprends-la au sol ou pose-la sur la servante. La pièce conserve son identité et son état.
+
+Sur l’armoire en sécurité, les flèches des goulottes permettent de tirer les caches et de les reclipser. Sur le disjoncteur Q6 de cette simulation, le levier, la languette et le cadenas sont indépendants. Récupère le cadenas correspondant avant de refermer l’appareil.
+
+Sur Q1 et 0V11, saisis la poignée, décris un quart de tour vers le repère et relâche. E ou le repère donne accès au cran sans rotation précise. Sur Q1, tire la languette jaune avant de présenter l’anse du cadenas. Vise la serrure puis clique pour tourner la clé. Le clic droit annule une prise avant engagement. Sur S8 et le multimètre, tourne la manette ou utilise les crans. Sur Q2, tire le tiroir puis la cartouche vers le bas. Repousse en sens inverse. Les touches de la rangée numérique utilisent la position physique du clavier.
 
 [Fiche pédagogique à relire](docs/fiche-risques.md) · [Mesures et protocole de terrain](https://zach3rry59.github.io/ac60-maintenance/essais.html#phase-b)
 

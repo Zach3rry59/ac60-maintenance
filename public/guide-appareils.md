@@ -34,3 +34,9 @@ Après le build, `node scripts/verify-focus.mjs --record` vérifie le passage ra
 `ac60-tool-models.js` contient les formes communes de la servante et de la vue subjective. `ac60-hands.js` adapte la prise au cadrage. Dans le hall WebGL, le rendu des mains partage le même canevas avec une profondeur séparée du reste de l’atelier. L’état d’un outil et les mesures restent la responsabilité de la simulation. Les témoins visuels de contact indiquent la pose des pointes. Le contrôle de mission décide si la manœuvre est recevable.
 
 Pour tester un nouvel outil, le sortir, le déposer sur le plateau, tenter inutilement de le sélectionner à distance, reprendre la partie, le récupérer, puis l’utiliser au second poste. Observer le résultat en paysage, en portrait et avec les mouvements réduits.
+
+## Montage et état individuel
+
+Le registre `installKE50` instancie les appareils avant la panne. La propriété `condition.causes` décrit des hypothèses par famille. Seules les entrées de `condition.drivers` disposent d’un incident programmable. La propriété `condition.faults` relit les dommages du montage et les défauts de simulation. Une prise manuelle de Q6 ne se confond pas avec son déclenchement. Son cadenas possède une identité dans l’inventaire.
+
+Les nouveaux appareils utilisent les liaisons des folios pour les conducteurs et la fonction `terminalPosition` pour les prises. Contrôler le repère et les deux extrémités, le trajet et la reprise avec une goulotte ouverte. Lorsqu’une borne n’a pas de nœud électrique, l’outil ne doit inventer aucune mesure. Les exemples de régression sont dans `tests/workshop-live.test.mjs`.

@@ -35,7 +35,15 @@ Les références à *Schedule I* concernent la présence des personnages, le ryt
 
 ## Objets en main
 
-Dans le hall, le matériel se trouve là où le joueur l’a laissé. Les cadenas personnels commencent dans le tiroir haut de la servante. Les prendre, les porter, les poser et les récupérer doit rester possible sans ordre de travail. Le raccourci choisit un objet porté. Il ne crée aucune pièce et ne la téléporte pas depuis un autre poste. Le VAT est un outil portable à deux pointes. Son unité de contrôle reste fixée au bâti.
+Dans le hall, le matériel se trouve là où le joueur l’a laissé. Les cadenas personnels commencent dans le tiroir haut de la servante. Les prendre, les porter, les poser et les récupérer doit rester possible sans ordre de travail. Le raccourci choisit un objet porté. Il ne crée aucune pièce et ne la téléporte pas depuis un autre poste. Le VAT est un outil portable à deux pointes. La rencontre des pointes déclenche le retour sonore de l’autotest dans le jeu. Le contrôle aux bornes utilise deux points de l’installation et une validation indépendante de la zone simulée. La documentation distingue ce raccourci de jeu des commandes propres à chaque appareil réel.
+
+Le joueur peut suivre une cartouche de son casier à la main, la ranger, la déposer sur la servante, la lâcher ou la remonter. Une cartouche fondue le reste dans chaque lieu et après reprise. Une poignée appartient à sa porte. Les organes mobiles entraînent leurs points de prise et l’animation reste lisible même quand les mains changent de côté.
+
+## Vie de l’atelier
+
+Donner un rôle et une silhouette à chaque collègue. Une pause commence par un trajet, un geste au distributeur puis une discussion. Les plaisanteries et les râleries ne doivent jamais couvrir un refus de sécurité. Réserver la cigarette au coin extérieur. Préserver une première mission centrée sur Jo. Le quart libre ouvre le magasin, la cour et les conversations d’équipe.
+
+À terme, le calendrier d’usine fixera les pauses des équipes. Le recrutement, la formation et la responsabilité d’un atelier devront avoir des conséquences sur le travail en cours. Chaque palette de l’AC60 doit pouvoir être suivie jusqu’au palettiseur, au quai puis au client.
 
 Montrer la prise et la cible simultanément. Conserver une seule représentation de chaque instrument. Vérifier la lisibilité des doigts, de la pointe et du point de contact sur un écran vertical. Une étiquette aide à repérer une pièce. Un geste sur la pièce déclenche son effet. Si l’outil manque, indiquer où le retrouver.
 
