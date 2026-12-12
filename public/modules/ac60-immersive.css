@@ -205,3 +205,17 @@
 @media(max-height:610px){.fp-game .fp-titlecopy :is(.shift-play,[data-fps-play],[data-fps-factory]){padding:9px 10px;min-width:188px;margin-block:5px}}
 
 .v2 .hw-labels .hw-id-band{position:absolute;transform:translate(-50%,-50%);pointer-events:none;color:#132b38;font:800 clamp(10px,1vw,15px)/1.1 Consolas,monospace;white-space:nowrap}
+
+.v2 .hw-stage[data-zoomed=true]{cursor:grab}
+.v2 .hw-stage[data-zoomed=true]:active{cursor:grabbing}
+.v2 .v2-workspace .hw-labels [data-rail-port]{font:700 10px/1 monospace;padding:1px;min-height:15px;min-width:15px;max-width:28px;border-radius:20px;background:#20323aeb;color:#ffedc5;border:1px solid #dcb464}
+.v2 .v2-workspace .hw-labels [data-rail-port][data-contact~=red]{background:#be382d}
+.v2 .v2-workspace .hw-labels [data-rail-port][data-contact~=black]{background:#050a0d;outline:1px solid white}
+.v2 .v2-workspace .hw-labels [data-rail-port][data-tight=false]{background:#a64b18}
+.v2 .hw-hint{background:#152632e8;color:#f8f3e8;border-radius:4px;padding:5px 8px}
+@media(max-width:750px){
+.v2 .hw-info:has(.hw-toolbox) .hw-hint{display:none}
+.v2 .v2-workspace .hw-tools{flex-wrap:wrap;justify-content:end}
+.v2 .v2-workspace .hw-tools button{padding-inline:6px}
+.v2 .v2-workspace .hw-labels [data-rail-port]{min-width:24px;min-height:24px}
+}
