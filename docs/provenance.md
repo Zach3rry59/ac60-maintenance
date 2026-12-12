@@ -12,3 +12,17 @@
 Le responsable du projet doit choisir les usages permis du code et les conditions des contributions. Les options comprennent une licence permissive, une licence avec réciprocité ou des autorisations au cas par cas. L’appel aux contributions et les fusions externes sont suspendus jusqu’à cette décision. L’attribution et les notices des dépendances restent applicables.
 
 [Licences de dépôt GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) · [Catalogue Schneider Electric](https://iportal.se.com/Contents/docs/0100CT1501_SEC-18.PDF) · [Brochure ERM](https://www.erm-automatismes.com/d0007E2-multitec.pdf)
+
+## Familles de la servante et des gestes · 12 décembre 2026
+
+Les formes MécaTélé, les pièces mobiles et les sons sont générés par le jeu. Les documents suivants sont des références visuelles ou fonctionnelles. Les repères et le schéma du poste proviennent du dossier SCAC6000001G. Une ressemblance avec un appareil de catalogue ne prouve aucune équivalence de référence, de dimensions, de contacts ou de calibre. Aucun fichier de modèle, photo, extrait de plan ou symbole propriétaire de ces catalogues n’est distribué.
+
+| Famille | Documentation consultée et portée |
+|---|---|
+| Q1 | [Schneider Electric, Vario VCF1](https://iportal.se.com/Contents/docs/SQD-VCF1.PDF). Contraste entre plastron, arbre et poignée. |
+| Q2 | [Schneider Electric, TeSys DF102](https://www.se.com/fr/fr/product/DF102/). Forme d’un support bipolaire pour cartouches 10 × 38. La référence de silhouette ne détermine pas le calibre des fusibles de l’exercice. |
+| KA1 | [Catalogue CA2-D et CA3-D](https://docs.rs-online.com/a29b/0900766b8009c33a.pdf). Contacteur auxiliaire indépendant. Le CA3-DN31 sert à étudier les reliefs et les rangées de vis. |
+| KM3 et KM4 | [Schneider Electric, LC1D09BD](https://iportal.se.com/Contents/docs/SQD-LC1D09BD.PDF). Famille de puissance, trois pôles. Le jeu conserve les auxiliaires et les bornes des folios de la variante KE50. |
+| S8, poussoirs et arrêts | [Harmony XB4](https://download.se.com/files?p_Doc_Ref=DIA5ED2121212FR) et [XB4BD33](https://www.se.com/fr/fr/product/XB4BD33/). Trois positions maintenues, tête et blocs de contacts distincts. |
+| Air | [Festo HE-D-MIDI](https://ftp.festo.com/Public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/FR_FR/170682.pdf). Famille de vannes, sans transposer les caractéristiques à l’installation. Cadran créé pour le jeu. |
+| Contrôles | [CATU, famille de VAT](https://www.catuelec.com/pdf_catu_es/81354). Pointes et réponses simulées. [Fiche de relecture](fiche-risques.md). |

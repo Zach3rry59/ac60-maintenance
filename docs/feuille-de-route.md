@@ -1,6 +1,6 @@
 # Maintenance AC60 · feuille de route publique
 
-Révision 4 du 10 décembre 2026. La phase A est autorisée. Les étapes suivantes nécessitent une validation distincte après essai du build précédent.
+Révision 4 du 10 décembre 2026. Les phases A et B sont autorisées. La phase C et les étapes suivantes attendent une validation distincte.
 
 | Étape | Intervention jouable et recette |
 |---|---|
@@ -44,3 +44,11 @@ Le catalogue, les commandes de simulation, les bornes, le cadrage et la bulle so
 L’audit des imports depuis les pages et le point d’entrée ne trouve aucun appel à ac60-factory-scene.js. Vérifier les éventuels usages externes avant retrait. En B/C, examiner les deux surfaces de réparation (ac60-repair-board.js et ac60-hardware-view.js), les définitions de folios et la séparation des responsabilités de ac60-factory-view.js. Les entrées « Jouer » et « Usine virtuelle » réutilisent déjà le moteur de simulation et les contrôles de consignation. La validation pédagogique et les essais sur appareils de formation restent à effectuer.
 
 La recette chronométrée compare 97360aa au [quart avec la caméra du hall](https://github.com/Zach3rry59/ac60-maintenance/commit/77745d1c61cf82c3619f9d2b7668beb2f81d6b47). Les mesures brutes indiquent aussi les premières ouvertures et réouvertures du classeur, de l’armoire et de la tablette. La phase A ajoute un constat d’essai interrompu dans le HUD et un guidage de cinq secondes. Le workflow enregistre une partie neuve et le passage du rail à la pièce, déploie le répertoire testé, compare son SHA public puis rejoue le quart depuis Pages.
+
+### Suivi du 12 décembre 2026 · fin de A, itération B
+
+- [Correctif de caméra 75991b9](https://github.com/Zach3rry59/ac60-maintenance/commit/75991b91f70c460dfa9665c9adfa01412366a028) et [validation publique](https://github.com/Zach3rry59/ac60-maintenance/actions/runs/48906528707). Déplacement libre du cadrage et mesure depuis le rail. La sélection détaillée reste utile quand les bornes se recouvrent.
+- [Code B c663625](https://github.com/Zach3rry59/ac60-maintenance/commit/c663625f28278d1d7a8105c48ad294810ea2fd9f) · [quart en ligne](https://zach3rry59.github.io/ac60-maintenance/?parcours=voisine) · [révision effectivement servie](https://zach3rry59.github.io/ac60-maintenance/revision.json) · [recette, performances et essai tactile](https://zach3rry59.github.io/ac60-maintenance/essais.html#phase-b). Le workflow de publication inclut la documentation du point de contrôle. Vérifier la révision Pages et le rejeu dans le dernier [workflow de main](https://github.com/Zach3rry59/ac60-maintenance/actions/workflows/pages.yml).
+- Essais locaux sur deux postes avec déplacement de la servante, prise, dépose et récupération, verrouillage, reprise à mi-course de Q1, mesures, cartouche, bobine de tension incorrecte, nouvelle intervention, redémarrage et bilan. Le film du quart privilégie le trajet Q2. Les erreurs KM3 et la reprise à mi-course ont leurs propres tests.
+- Limites du modèle B. Le déplacement de la servante suit la marche, les roulettes sont décoratives et le plateau propose quatre emplacements. Le magasin réapprovisionne automatiquement les références. Les pièces et les mains en cours de geste utilisent des représentations stylisées. La reprise conserve les crans intermédiaires de Q1 et de la vanne et les contacts posés du VAT. Les glissements sans engagement, dont les fils et les vis, reprennent au dernier état stable. Le manomètre suit deux niveaux idéalisés, sans dynamique des fluides. Les protections sont manipulables et leur adéquation reste à examiner avec le formateur dans la [fiche de relecture](fiche-risques.md). Le tactile est testé par émulation sur ordinateur.
+- La phase C reste en attente.

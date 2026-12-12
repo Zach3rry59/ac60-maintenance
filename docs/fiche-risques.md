@@ -1,0 +1,30 @@
+# Fiche de relecture pédagogique · AC60 KE50
+
+Version du 12 décembre 2026 à valider avec le formateur. Cette simulation simplifie l’installation. Elle ne constitue ni une habilitation ni une procédure pour intervenir sur une machine réelle.
+
+## Cadre du scénario
+
+Le joueur est un intervenant fictif accompagné par un responsable de consignation. Les autorisations et les interventions des autres rôles sont condensées. L’opérateur de production participe au constat et à l’essai. L’ordre de travail et le guidage ne confèrent aucun droit électrique.
+
+| Danger représenté | Réponse du jeu | Point à faire relire |
+|---|---|---|
+| Alimentation et réapparition de tension | Q1 a deux crans. Le verrou est associé au poste et à sa clé. La commande de retour reste bloquée pendant l’intervention. | Identifier toutes les sources, les limites de la zone, les retours possibles et les responsabilités. Déterminer les mesures complémentaires propres au dossier, y compris les conditions de mise à la terre et en court-circuit. |
+| Mesurage et vérification d’absence de tension | Le multimètre sert au diagnostic simulé. Le VAT a deux pointes et une unité de contrôle distincte. Un contrôle avant et après est attendu. Les deux cibles déclenchent un contrôle groupé du modèle. | Les cibles ne reproduisent pas tous les points de mesure réels. Vérifier les modes opératoires, les compétences, les protections et l’accès aux points de diagnostic. |
+| Air comprimé | La vanne sépare l’air. L’aval peut rester sous pression. Le jeu distingue la purge et le contrôle sur le cadran. L’aiguille seule ne débloque aucune intervention. | Examiner les volumes piégés, clapets et mouvements induits. Les deux valeurs idéalisées du jeu, 6 et 0 bar, ne constituent pas une mesure sur site. |
+| Élévateur, taquets et palettes | Une retenue simulée précède la dissipation. Les mouvements restent inhibés durant la réparation. La remise en service demande un nouvel ordre volontaire. | Faire vérifier les charges, les moyens de retenue, l’absence de personnes exposées et la coordination de l’essai. |
+
+Le tiroir de protection met à disposition des objets de repérage et de protection. Leur manipulation reste pédagogique. Le jeu ne certifie ni leur adéquation ni leur état et ne décide pas à la place du responsable. Le formateur doit déterminer les situations justifiant protections collectives, balisage, signalisation, tapis ou EPI adaptés. Aucun bonus au gain de temps ne permet de contourner un contrôle.
+
+## Relecture
+
+- [ ] Identifier les rôles et les documents associés à chaque étape.
+- [ ] Vérifier l’analyse des risques avec les folios de la variante utilisée.
+- [ ] Distinguer une mesure de diagnostic d’un contrôle d’absence de tension.
+- [ ] Vérifier les conséquences d’un échec ou d’une reprise après interruption.
+
+Références consultées le 12 décembre 2026
+
+- [INRS, ED 6109, Consignations et déconsignations](https://www.inrs.fr/media.html?refINRS=ED+6109)
+- [INRS, prévention du risque électrique](https://www.inrs.fr/risques/electriques/prevention-risque-electrique.html)
+- [CATU, famille de détecteurs bipolaires](https://www.catuelec.com/pdf_catu_es/81354)
+- Dossier SCAC6000001G accessible depuis le classeur du jeu. Relecture de la procédure et des habilitations à effectuer avec les documents applicables au site.

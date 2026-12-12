@@ -14,10 +14,17 @@ Commence par le quart à deux postes, ou choisis **La palette refuse d’entrer*
 | Clic droit | Revenir d’un niveau, quitter un dialogue ou interrompre le trajet |
 | T, C, M | Tablette, classeur, multimètre |
 | V, G | Plan des postes, guidage pédagogique à la demande |
+| 1 à 4 ou molette dans le hall | Outils personnalisables via Tablette → Réglages |
 | 1, 2, 3, 4 sur Q2 et KM3/KM4 | Mesure, main, tournevis, pince |
 | R, N en mesure | Choisir la pointe rouge ou noire |
 
-En inspection, sélectionne la pièce sur le rail. La molette et le pincement règlent le zoom. Les flèches gauche et droite changent l’angle, tout comme le déplacement de la souris près du bord de l’écran. Le clic droit remonte dans les vues et conserve le montage réalisé.
+Sur le rail, vise directement une borne avec l’outil choisi si les cibles sont assez espacées. La molette agrandit la zone pointée. Déplace la vue avec ZQSD ou WASD, un glissement en gros plan ou le bouton central. Les flèches changent l’angle. F recentre la vue. Au tactile, pince et fais glisser. Le clic droit remonte dans les vues et conserve le montage réalisé.
+
+Dans le plan V, rejoins la servante. Saisis la poignée jaune puis marche pour la pousser ou la tirer. Clic droit ou nouvelle prise de la poignée pour la stationner. Ouvre le tiroir haut et prends les cadenas. Une prise supplémentaire range le précédent à la ceinture. Utilise les emplacements du plateau pour la dépose. Le plan permet de rappeler une servante bloquée. Le deuxième tiroir contient les protections, le troisième les rechanges.
+
+Sur Q1 et 0V11, saisis la poignée, décris un quart de tour vers le repère et relâche. E ou le repère donne accès au cran sans rotation précise. Approche le cadenas de l’œillet et les pointes du VAT des deux contacts, par glissement ou appui. Le clic droit annule une prise avant engagement. Sur S8 et le multimètre, tourne la manette ou utilise les crans. Sur Q2, tire le tiroir puis la cartouche vers le bas. Repousse en sens inverse. Les touches de la rangée numérique utilisent la position physique du clavier.
+
+[Fiche pédagogique à relire](docs/fiche-risques.md) · [Mesures et protocole de terrain](https://zach3rry59.github.io/ac60-maintenance/essais.html#phase-b)
 
 Fais glisser une pointe depuis le multimètre sur une borne ou sélectionne successivement les deux. Au tournevis, clique ou dessine un demi-tour autour d’une vis. Avec la pince, déplace un fil garé sur une borne libre et desserrée. Au tactile, confirme le geste sur la borne choisie.
 
