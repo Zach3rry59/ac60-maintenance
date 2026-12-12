@@ -298,4 +298,19 @@ test('Sans Jo, la dépose guidée sur A reste immobile pendant le départ du lot
   t.use('estopA','resetA');t.run(1);assert.deepEqual(position(),stopped);
   t.use('startA');t.run(2);assert.equal(t.l.inA,id);
 });
-
+test('Déchargement partagé · Jo peut se placer devant le stock sans intercepter le dépôt',()=>{
+  const {plant}=shift(),world=plant.world;
+  const stock=world.targets.find(t=>t.id==='palletStock');
+  const jo=world.targets.find(t=>t.id==='jo');
+  world.solids.push({id:'jo',box:[2.448,2.812,0,1.75,-1.331,-1.009]});
+  for(const z of [.72,.84,1.01,1.13]){
+    const pose={x:4.7,y:1.62,z,yaw:1.48,pitch:-.3};
+    jo.p=[4.22,1.42,.12];
+    const step=approach(world,pose,stock);
+    assert.ok(step);
+    for(let i=0;i<200&&step(.05);i++);
+    jo.p=[2.63,1.42,-1.17];
+    assert.equal(fpsAim(pose,world),stock);
+    assert.ok(pose.x>stock.p[0]+.85);
+  }
+});

@@ -127,6 +127,23 @@ async function play(touch){
     }
     console.log('Tab',modes);
     await press('4');await see('Lire');
+    await press('x');assert.equal(hand(await saved()),undefined);
+    // Une cible lancée reste masquée pendant sa chute de 0,45 s.
+    const {minute}=await saved();
+    await page.waitForFunction(({key,minute})=>JSON.parse(localStorage.getItem(key)).minute>minute+.3,{key,minute});
+    await guide('lost/poster');await see('Reprendre');
+    await capture('objet');
+    if(touch)await hit('.hh-use');
+    else{
+      await page.mouse.move(x,y);
+      await press('Tab');await mode(true);
+      await page.mouse.down();await page.mouse.up();
+      await press('Tab');await mode(false);
+    }
+    assert.equal(hand(await saved()).id,'poster');
+    await sky();
+    if(!touch)await sky();
+    await see('Lire');await wait(420);
     await guide('door');await see('Interrompre');
     await press('r');await see('Lire');
     assert.equal(await q('.les-layer').count(),0);
@@ -167,7 +184,10 @@ async function play(touch){
     assert.equal(organized.equipment.kit.slots[1],drink.id);
     assert.equal(organized.equipment.kit.items.filter(o=>o.id===drink.id).length,1);
     await wait(1000);await press('i');
-    await wait(620);await sky();await see('Limonade');
+    await wait(620);
+    const x=Math.round(viewport.width*.51),y=Math.round(viewport.height*.52);
+    await drag({x,y},{x:x+(touch?98:130),y:y-22});
+    await see('Limonade');
     await button('Mes besoins');await wait(1300);
     await hit('.hh-use');await choose('Boire la limonade');
     await choose('Fermer');await wait(1600);

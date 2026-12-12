@@ -79,10 +79,15 @@ async function unload(){
   await wait(470);
   assert.equal((await saved()).line.hands.length,2);
   if(record)await wait(1200);
-  await snap('portage');await page.keyboard.press('t');await page.locator('.hh-device').waitFor();
-  await page.keyboard.press('t');await wait(260);
+  await snap('portage');
+  if(touch)await label('Téléphone');else await page.keyboard.press('t');
+  await page.locator('.hh-device').waitFor();
+  if(touch)await hit('.hh-close');else await page.keyboard.press('t');
+  await wait(260);
   assert.equal((await saved()).line.hands.length,2);
-  await act('palletStock');
+  await aim('palletStock');
+  await until(()=>document.querySelector('.hh-use span')?.innerText.includes('Déposer 2 au stock'),10000);
+  await use();assert.equal((await saved()).line.hands.length,0);
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.stock.length===4,60000);
   await shot('stock');if(record)await wait(2200);await snap('stock');log('Quatre au stock');
 }
@@ -158,8 +163,9 @@ async function deliver(){
     await aim('startB');await waitPairs(2);
     log('Deux paires');await shot('quai');
   }
-  await page.keyboard.press('t');await label('Contacts');await label('Appeler Sylvie');
-  await snap('camion');await page.keyboard.press('t');
+  if(touch)await label('Téléphone');else await page.keyboard.press('t');
+  await label('Contacts');await label('Appeler Sylvie');
+  await snap('camion');if(touch)await hit('.hh-close');else await page.keyboard.press('t');
   await act();await act('sign');await act('hanger');
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.dock===1);
   await act('startB');await aim('sensor');
