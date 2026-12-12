@@ -418,7 +418,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
       }
     }
   });
-  let paintedAction=null;
+  let paintedAction=null,unpainted=0;
   let route=[],look=null,suspended=false,aim=null,inspected=null,focus=null,speaker=null,hover=null,touched=null,guideTarget=null;
   const choices=document.createElement('div');choices.className='operator-options';choices.hidden=true;host.append(choices);
   let preferLook=!matchMedia('(pointer:coarse)').matches;
@@ -559,6 +559,9 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   }
   function tick(dt,time,paint){
     sceneTime=time;actorSpace();
+    // Input ticks can be faster than WebGL on a high-refresh monitor.
+    // Include skipped frames in the elapsed time for speech and mechanisms.
+    unpainted=Math.min(.25,unpainted+dt);
     const p=controls.pose;
     if(route.length&&!suspended){
       const cx=p.x,cz=p.z;
@@ -622,7 +625,8 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     }
     if(shot)camera=shot;
     lastEye={...camera};
-    renderer.draw(camera,{}, {t:time,dt,idle:suspended&&!inspected});
+    renderer.draw(camera,{}, {t:time,dt:unpainted,idle:suspended&&!inspected});
+    unpainted=0;
     paintedAction=action;
     if(focus&&!focus.surface.hidden)focus.draw(point=>renderer.project(offset(point,focus.b)));
     if(inspected)for(const button of layer.querySelectorAll('[data-gesture]')){

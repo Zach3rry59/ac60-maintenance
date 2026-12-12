@@ -52,6 +52,20 @@ Une partie interrompue en inspection perdait des extrémités de fils après le 
 
 Les régressions supplémentaires de cette itération sont dans [workshop-live.test.mjs](../tests/workshop-live.test.mjs). Les parcours filmés et les contrôles du déploiement sont produits par [la chaîne de vérification](https://github.com/Zach3rry59/ac60-maintenance/actions). Les gestes de tous les modèles, les collisions de tous les objets et le plaisir d’un étudiant découvrant le jeu restent à vérifier séparément.
 
+### Mesures avec l’équipe et les goulottes
+
+Le relevé `node scripts/profile-workshop.mjs equipe` précède la correction du cumul du temps des animations entre deux images. Même navigateur et même profil PC que pour les gants, avec trois défauts actifs et un dossier de référence local. Chaque situation dure trente secondes. Aucun autre parcours de jeu automatisé ne tournait pendant ce relevé.
+
+| Postes | Hall, images/s | Détail Q2, images/s | Intervalle p95 hall / détail | Première ouverture de l’armoire |
+| --- | --- | --- | --- | --- |
+| 1 | 59,9 | 124,8 | 17,7 / 9,5 ms | 1,413 s |
+| 5 | 60,0 | 124,9 | 17,6 / 10,1 ms | 1,351 s |
+| 10 | 60,0 | 124,9 | 17,6 / 9,9 ms | 1,388 s |
+
+[Résultats bruts](../public/mesures-equipe.json) · Les valeurs comptent les rendus soumis par le jeu, indépendamment du taux de rafraîchissement physique. Le temps d’ouverture comprend le déplacement de la caméra et la sélection de Q2. La première ouverture à un poste a pris 63 ms de plus que lors du relevé précédent. Il faut répéter la mesure pour déterminer la part attribuable aux nouvelles géométries.
+
+Le [test de la pause](../tests/crew.test.mjs) suit le plan de l’atelier, attend deux prises de parole distinctes, rejoint la cour et va chercher une cartouche au magasin. Le temps entre deux images du hall inclut les mises à jour des commandes où aucune nouvelle image n’était demandée. Ce cumul évite de ralentir les répliques et les gestes sur un écran à fréquence élevée.
+
 ### Essais avec les gants
 
 Un essai à la souris a montré le cadran du multimètre en double et l’index derrière l’écran de démarrage. Le cadran est désormais projeté sur le boîtier. Le pupitre du tutoriel est rendu avant les gants dans le même canevas. Un essai manuel a également vérifié la prise et la dépose à la servante. Les parcours de régression couvrent les prises, le plateau, la reprise, les deux postes et le retour au bilan.
