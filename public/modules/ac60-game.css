@@ -57,9 +57,11 @@
 .hs-overlay .hs-link{display:block;margin-top:26px}
 .hs-surface{pointer-events:none;z-index:1}
 .hs-surface button{pointer-events:auto;position:absolute;touch-action:none}
-.hs-surface button:disabled{pointer-events:none}
+.hs-surface>button.from-right svg{scale:-1 1}
+.hs:has(.hs-surface:not([hidden])) .hs-note{bottom:6%;z-index:2;max-width:90%;background:#913715}
+.hs:has(.hs-surface:not([hidden])) .hs-hints:has(+.hs-note:not([hidden])){visibility:hidden}
 .hs-surface>button{translate:-50% -50%;border-radius:50%}
-.hs-surface button:not(:disabled){outline:3px solid #fff2aa;box-shadow:0 0 0 7px #ffae00,0 0 24px 10px #ffab0080;animation:ping 1s ease-in-out alternate infinite}
+.hs-surface button.expected{outline:3px solid #fff2aa;box-shadow:0 0 0 7px #ffae00,0 0 24px 10px #ffab0080;animation:ping 1s ease-in-out alternate infinite}
 @keyframes ping{to{box-shadow:0 0 0 5px #ffad00,0 0 0 15px #ffbc0040}}
 .hs-surface button i,.hs-surface button span,.hs-surface button em{position:absolute;font:bold clamp(12px,1.2vw,20px)/1 Arial;background:#1a293a;color:white;padding:2px 5px;border-radius:4px}
 .hs-surface button i{top:calc(100% + 13px);left:50%;translate:-50%}
@@ -69,14 +71,14 @@
 .hs-surface button[data-key=rotate]{cursor:grab}
 .hs-surface button[data-key=rotate]:active{cursor:grabbing}
 .hs-surface>button svg{width:132%;position:absolute;left:-16%;top:-16%;stroke:#fff4b1;fill:none;stroke-width:6;overflow:visible;filter:drop-shadow(0 2px 2px #152031);animation:indicate 1s ease-in-out infinite alternate}
-.hs-surface>button:disabled svg{display:none}
+.hs-surface>button:not(.expected) svg{display:none}
 .hs-glass{position:absolute;container-type:size;background:linear-gradient(135deg,#102635,#224150);color:#dbfaff;border-radius:4px;display:flex;justify-content:center;align-items:flex-start;flex-direction:column;padding-left:4px}
 .hs-glass small{font-size:6cqw;font-weight:900;margin:0 0 2cqw 3cqw}
 .hs-glass small span{color:#ffb711}
 .hs-glass[data-ready=true] small span{color:#60f2bc}
 .hs-glass b{font:700 5cqw monospace;padding-left:3cqw}
 .hs-glass button{width:27%;aspect-ratio:1;right:7%;top:22%;background:#2ac88a;border:2px solid #95ffcf;border-radius:9%;display:grid;place-items:center}
-.hs-glass button:disabled{background:#40606e;border-color:#587581}
+.hs-glass button:not(.expected){background:#40606e;border-color:#587581}
 .hs-glass svg{width:70%;fill:white}
 @media (max-aspect-ratio:1/1){
  .hs-title{padding:0 7vw 6vh;align-items:flex-end;justify-content:center;background:linear-gradient(0deg,#0c1a31fa 0%,#102139cf 33%,transparent 66%)}

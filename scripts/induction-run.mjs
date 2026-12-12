@@ -31,15 +31,27 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
     await send('touchEnd');await cdp.detach();
   }else{
     if(interrupt){
+      await page.locator('[data-key=start]').click();
+      await step('rotate');
+      assert.match(await page.locator('.hs-note').innerText(),/pneumatique/);
       await knob.click();await step('rotate');
       await page.mouse.move(...pt(-.8,.28));await page.mouse.down();
       await page.mouse.move(...pt(0,.4),{steps:5});await page.mouse.click(...pt(0,.4),{button:'right'});
       await page.mouse.up();await step('rotate');
+      await page.mouse.move(...pt(-.82,.32));await page.mouse.down();
+      for(let i=1;i<=12;i++)await page.mouse.move(...pt(-.82+1.64*i/12,.44));
+      await page.mouse.up();
+      await step('rotate');
+      assert.match(await page.locator('.hs-glass b').innerText(),/\/ I$/);
+      await page.locator('[data-key=reset]').click();
+      assert.match(await page.locator('.hs-note').innerText(),/hydraulique/);
       await page.mouse.click(480,350,{button:'right'});await step('walk');
       await rest(650);await approach();await step('rotate');await knob.waitFor();
+      assert.match(await page.locator('.hs-glass b').innerText(),/\/ I$/);
     }
-    await page.mouse.move(...pt(-.82,.32));await page.mouse.down();
-    for(let i=1;i<=12;i++)await page.mouse.move(...pt(-.82*(1-i/12),.44));
+    const from=interrupt ? .82 : -.82;
+    await page.mouse.move(...pt(from,.32));await page.mouse.down();
+    for(let i=1;i<=12;i++)await page.mouse.move(...pt(from*(1-i/12),.44));
     await page.mouse.up();
   }
   await step('reset');await rest(1100);

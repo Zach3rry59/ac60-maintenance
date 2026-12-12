@@ -13,7 +13,7 @@ import {mountAc60NativeSheet} from './ac60-native-sheet.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
 import {createFactory,equipment,machineName,operatorLocation,reply,pinName} from './ac60-factory.js';
 import {createHall,bay,serviceObjects} from './ac60-hall.js';
-import {factoryKey,readJson,scores,recordShift,shiftSummary,publishSummary} from './ac60-shift.js';
+import {factoryKey,readJson,scores,recordShift,shiftSummary,publishSummary,shiftNotice} from './ac60-shift.js';
 import {showOriginal,dossier} from './ac60-original.js';
 import {diagramSources} from './ac60-exercises.js';
 import {AC60DiagnosticModel as circuit} from './ac60-electrical.js';
@@ -784,20 +784,24 @@ export function mountFactory(host,options={}){
     if(mode==='hall'&&!document.hidden){
       for(let remaining=dt;remaining>0;remaining-=.1)factory.advance(Math.min(.1,remaining));
       const paint=panel!=='hardware'&&now-painted>=(!panel||panel==='repair'||panel==='pulpit'?15.5:170);hall.tick(dt,s().seconds,paint);if(paint)painted=now;
-      const event=factory.events.at(-1);
-      if(event&&event.seq!==eventSeq){
-        eventSeq=event.seq;if(['ot','incident','protection','clôture','essai'].includes(event.kind))chime(event.kind==='clôture'?740:460);
-        if(event.kind==='clôture'){
+      const latest=factory.events.at(-1);
+      if(latest&&latest.seq>eventSeq){
+        const event=shiftNotice(factory.events,eventSeq,!!panel||!!engaged||(!toast.hidden&&now<notifyAt));
+        eventSeq=latest.seq;
+        if(['ot','incident','protection','clôture','essai'].includes(event?.kind))chime(event.kind==='clôture'?740:460);
+        if(event?.kind==='clôture'){
           const operator=factory.machines[event.machine-1];
           hall.speak(operator,operatorLine(operator,'complete'));
         }
-        if(event.kind==='ot'){
+        if(event?.kind==='ot'){
           navigator.vibrate?.(80);
           if(!panel&&s().scenario==='voisine'&&event.machine===2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
             q('.v2-bar [data-do=orders]').animate?.([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:420,iterations:2});
           }
         }
-        say(machineName(event.machine)+' · '+event.text);if(panel==='orders'&&tabletApp!=='carnet')tickets(tabletApp);persist(true);
+        if(event)say(machineName(event.machine)+' · '+event.text);
+        if(panel==='orders'&&tabletApp!=='carnet')tickets(tabletApp);
+        persist(true);
       }
       if(mentor&&now-mentorAt>=80){mentor.draw();mentorAt=now;}
       if(now-hudAt>280){hud();if(panel==='book'&&probe==='potential')reader?.refreshProbes();hudAt=now;}

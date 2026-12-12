@@ -22,3 +22,15 @@ export async function publishSummary(data,{getWorkOrder,saveWorkOrder}){
   const report=lines.join('\n');
   if(order.report!==report)await saveWorkOrder({report},{report:order.report||''});
 }
+
+// Chatter remains on the tablet. Never let a coffee break cover an action,
+// a refusal or a machine fault, even if several events arrive in one frame.
+const chatter=new Set(['message','café','relance']);
+export function shiftNotice(events,since,occupied){
+  let ambient;
+  for(let i=events.length-1;i>=0&&events[i].seq>since;i--){
+    if(!chatter.has(events[i].kind))return events[i];
+    if(!occupied)ambient??=events[i];
+  }
+  return ambient;
+}

@@ -4,8 +4,18 @@ import {chromium} from 'playwright';
 import {serve} from '../scripts/serve.mjs';
 import {playInduction} from '../scripts/induction-run.mjs';
 import {createFactory} from '../public/modules/ac60-factory.js';
+import {shiftNotice} from '../public/modules/ac60-shift.js';
 import {career} from '../public/modules/ac60-career.js';
 import {controlStep} from '../public/modules/ac60-lesson-console.js';
+
+test('Une réplique de Jo ne masque ni le cadenas pris ni un refus',()=>{
+  const lock={seq:10,kind:'matériel'},coffee={seq:11,kind:'café'};
+  assert.equal(shiftNotice([lock,coffee],9,true),lock);
+  assert.equal(shiftNotice([lock,coffee],10,true),undefined);
+  assert.equal(shiftNotice([lock,coffee],10,false),coffee);
+  const refusal={seq:12,kind:'protection'};
+  assert.equal(shiftNotice([coffee,refusal],10,true),refusal);
+});
 
 test('Le dernier quart actif reste prioritaire après un lien direct, même sans tutoriel terminé',t=>{
   const saves=new Map();
