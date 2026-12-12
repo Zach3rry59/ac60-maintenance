@@ -4,7 +4,9 @@ Version du 12 décembre 2026 à valider avec le formateur. Cette simulation simp
 
 ## Cadre du scénario
 
-Le joueur est un intervenant fictif accompagné par un responsable de consignation. Les autorisations et les interventions des autres rôles sont condensées. L’opérateur de production participe au constat et à l’essai. L’ordre de travail et le guidage ne confèrent aucun droit électrique.
+Les Ateliers représente deux postes simplifiés et un quai fictif. Le joueur intervient sur un raccord de jeu et des boutons simulés. Le quai et sa détection QUA-1 sont propres au scénario. Au changement de commande, les postes conservent leurs arrêts. Le trajet d’aide n’effectue aucune manœuvre. Vérifier en relecture la visibilité du geste de Jo et les limites de cette représentation avant toute utilisation en cours.
+
+Dans les quarts de dépannage, le joueur est un intervenant fictif accompagné par un responsable de consignation. Les autorisations et les interventions des autres rôles sont condensées. L’opérateur de production participe au constat et à l’essai. L’ordre de travail et le guidage ne confèrent aucun droit électrique.
 
 | Danger représenté | Réponse du jeu | Point à faire relire |
 |---|---|---|

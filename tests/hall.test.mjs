@@ -26,14 +26,14 @@ test('Inès distingue la pause entre deux cycles d’un arrêt demandé sur le p
   f.destroy();
 });
 
-test('Depuis le couloir, chaque opérateur laisse les commandes et le testeur visibles',()=>{
+test('Depuis le couloir, chaque opérateur laisse les commandes, les dossiers et les retenues visibles',()=>{
   for(let id=1;id<=10;id++){
     const [x,,z]=operatorPoint({id,coffee:0});
     const post=bay(id);
     assert.ok(x> -8.05&&x<8.05);
     assert.ok(z>post.z+.9&&z<post.z+2.25);
-    assert.equal(serviceObjects.rack,undefined);
-    for(const key of ['prover','q1']){
+    assert.equal(serviceObjects.prover,undefined);
+    for(const key of ['rack','pocket','load','q1']){
       const [localX]=serviceObjects[key];
       assert.ok(Math.abs(post.x+localX-x)>.58,key+' au poste '+id);
     }
@@ -96,6 +96,16 @@ test('Parcours tactile de dix machines, ordre, armoire, tablette, sortie et clas
     // Use the nearby first bay for the physical checks independently of the randomly assigned OT.
     await act('directions');await page.locator('[data-guide="1"]').tap();
     const door=page.locator('[data-post="1"][data-object=door]');
+    await door.waitFor();await page.waitForFunction(()=>!document.querySelector('.v2-focus')?.textContent.includes('Trajet'));
+    await act('book');
+    assert.equal(await page.locator('[data-bookmode]').count(),0);
+    const canvas=page.locator('.v2-world > canvas');
+    for(const [event,x,y] of [['pointerdown',210,420],['pointermove',320,342],['pointerup',320,342]]){
+      await canvas.dispatchEvent(event,{pointerType:'touch',pointerId:53,clientX:x,clientY:y,button:0,bubbles:true});
+    }
+    const pocket=page.locator('[data-post="1"][data-object=pocket]');
+    await pocket.tap();await pocket.tap();
+    await act('directions');await page.locator('[data-guide="1"]').tap();
     await door.waitFor();await page.waitForFunction(()=>!document.querySelector('.v2-focus')?.textContent.includes('Trajet'));
     await door.tap();await page.waitForFunction(()=>document.querySelector('.uf-toast')?.textContent.includes('ouverte'));
     await act('book');await page.locator('[data-bookmode]').selectOption('pdf');assert.equal(await page.locator('[data-page] option').count(),17);

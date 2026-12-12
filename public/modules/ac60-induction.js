@@ -266,6 +266,7 @@ export function mountInduction(host,options,open){
     if(titleView&&now-painted<(reduced?300:33))return;
     painted=now;
     if(titleView)hall.shot(coverPose());
+    if(bench&&active!=='watch'&&s.running&&!s.auto){m.sim.tick(dt);sound.machine(s);}
     if(active==='watch'){
       factory.advance(dt);sound.machine(s);
       // Jo steps back along the service aisle, clear of the discharge end.

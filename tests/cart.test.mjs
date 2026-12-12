@@ -1,3 +1,4 @@
+import {stepWithTools} from './site-tools.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -14,7 +15,7 @@ test('Servante unique, clé personnelle, plateau et migration sur deux postes',(
   assert.ok(inv.transfer('C02','plateau/1'));
   assert.equal(inv.transfer('C01','plateau/1'),false);
   assert.equal(post.safety.state.electricLocked,false);
-  for(const id of ['begin','stop','secure-load','separate','lock-electric'])assert.ok(f.stage(post,id).ok);
+  for(const id of ['begin','stop','secure-load','separate','lock-electric'])assert.ok(stepWithTools(f,post,id).ok);
   assert.equal(inv.mounted(post,'Q1').id,'C01');
   assert.equal(inv.transfer('C01','main'),false);
   assert.equal(inv.object('KC01').place,'anneau');
@@ -36,10 +37,10 @@ test('Servante unique, clé personnelle, plateau et migration sur deux postes',(
   legacy.destroy();
 });
 
-test('Aucune réserve au poste, deux prises, un seul objet en main et reprise des six raccourcis',()=>{
+test('Aucune réserve au poste, deux prises, un seul objet en main et migration vers huit raccourcis',()=>{
   const f=createFactory();f.configure(2,{scenario:'voisine'});
   const inv=f.inventory,post=f.machines[1];
-  for(const id of ['begin','stop','secure-load','separate'])assert.ok(f.stage(post,id).ok);
+  for(const id of ['begin','stop','secure-load','separate'])assert.ok(stepWithTools(f,post,id).ok);
   assert.equal(f.stage(post,'lock-electric').ok,false);
   assert.equal(post.safety.state.electricLocked,false);
   assert.equal(inv.transfer('C01','main'),false);
@@ -57,7 +58,7 @@ test('Aucune réserve au poste, deux prises, un seul objet en main et reprise de
   const old=JSON.parse(JSON.stringify(f.snapshot()));f.destroy();
   old.shift.equipment.kit.slots=['hand','pliers','driver','meter'];
   const g=createFactory({saved:old}),kit=g.inventory;
-  assert.deepEqual(kit.kit.slots,['hand','pliers','driver','meter','vat','lock']);
+  assert.deepEqual(kit.kit.slots,['hand','pliers','driver','meter','vat','lock','','']);
   assert.equal(kit.at('plateau/0').id,'vat');
   assert.ok(kit.transfer('vat','main'));assert.equal(kit.kit.active,5);
   assert.ok(kit.equip('lock'));assert.equal(kit.kit.active,6);

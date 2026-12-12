@@ -1,3 +1,4 @@
+import {stepWithTools} from './site-tools.mjs';
 import {prepareLocks} from '../scripts/test-equipment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -62,6 +63,7 @@ test('Souris libre, clic au réticule et retours successifs dans le même poste'
       const door=document.querySelector('[data-post="1"][data-object=door]');
       return !door.hidden&&!document.querySelector('.v2-focus').textContent.includes('Trajet');
     });
+    await hit('[data-post="1"][data-object=pocket]');
     await hit('[data-post="1"][data-object=door]');
     await hit('[data-device=Q2]');
     await page.getByRole('button',{name:'Agrandir',exact:true}).click();
@@ -91,7 +93,7 @@ test('Q2 · glisser les pointes et le fil, tourner la vis et reprendre la partie
     const m=f.machines[0];
     prepareLocks(f);
   for(const action of ['begin','stop','secure-load','separate','lock-electric','separate-air','lock-air','vent','check-air','identify','prove-before','vat','prove-after'])
-      assert.ok(f.stage(m,action).ok,action);
+      assert.ok(stepWithTools(f,m,action).ok,action);
     m.door=true;
     await page.goto(server.url);
     const saved={...f.snapshot(),player:{pose:{x:-6.27,z:2.25,yaw:0,pitch:.1},selected:1}};
@@ -121,7 +123,8 @@ test('Q2 · glisser les pointes et le fil, tourner la vis et reprendre la partie
     await page.getByLabel('Calibre du multimètre').selectOption('Ω');
     await page.locator('[data-probe-key=red]').dragTo(port(3));
     await page.locator('[data-probe-key=black]').dragTo(port(4));
-    assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
+    await page.locator('[data-hardware][data-measured=true]').waitFor();
+  assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
     await page.keyboard.press('3');
     const bolt=port(4);
     await bolt.waitFor({state:'visible'});

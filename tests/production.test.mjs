@@ -1,3 +1,4 @@
+import {stepWithTools} from './site-tools.mjs';
 import {prepareLocks} from '../scripts/test-equipment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +37,7 @@ test('Un dépannage Q2 conserve la borne desserrée sur le contacteur voisin du 
   const f=createFactory({rng:()=>0});f.configure(2,{scenario:'q2',limit:1});
   const [m,neighbor]=f.machines;
   prepareLocks(f);
-  for(const key of 'begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' '))assert.ok(f.stage(m,key).ok);
+  for(const key of 'begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' '))assert.ok(stepWithTools(f,m,key).ok);
   f.physical(m,'terminal','21','driver','','KM3');
   f.physical(m,'handle','','hand','','Q2');
   const again=createFactory({saved:structuredClone(f.snapshot())});

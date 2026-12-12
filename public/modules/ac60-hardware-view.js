@@ -1,7 +1,7 @@
 import {lockSlide,operateBreaker} from './ac60-mechanisms.js';
 import {lockModel} from './ac60-tool-models.js';
 import {channels,buildLoom,buildLid,tails} from './ac60-loom.js';
-import {ranges} from './ac60-instruments.js';
+import {ranges,probePair} from './ac60-instruments.js';
 import {grip,rotary,downstreamBar} from './ac60-gestures.js';
 import {workMotion} from './ac60-view-motion.js';
 import {atelierIcon} from './ac60-icons.js';
@@ -29,10 +29,72 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
   const cables=attachLeads(host);
   let selectorAngle=null,drawerTravel=null,flipped=0;
   const brands=['Q1','KM3','KM4','Q2','KA1','S8','0V11'];
-  if(handMeter)tool='red';
+  const probes=probePair();
+  let projectedAt=0,frames=0,nextReading=0;
   let vatTimer=0;
-  if(view)({zoom,angle,elevation,tool,spare,back,implement}=view);
-  if(tester){tool=tester.next();implement='';}
+  if(view)({zoom,angle,elevation,spare,back}=view);
+  const heldKind=()=>inventory?inventory.at('main')?.kind:handMeter?'meter':equipment.tool;
+  function syncTool(){
+    const kind=heldKind();
+    tool=tester?tester.next():kind==='meter'?probes.active:'';
+    implement=tool?'':['driver','pliers'].includes(kind)?kind:kind==='part'||!kind&&equipment.tool==='hand'?'hand':'';
+  }
+  function blank(){
+    projectedAt=frames=0;
+    probes.suspend();
+    meter.clear?.();
+    host.dataset.measured='false';
+    const lcd=host.querySelector('.hw-instrument .hw-reading');
+    if(lcd)lcd.textContent='— — —';
+  }
+  function clear(){probes.clear();blank();}
+  function selectTool(kind,color){
+    if(inventory&&!inventory.equip(kind)){
+      message='Outil hors de portée · vérifie son emplacement.';refresh();return;
+    }
+    if(kind!=='meter'||!color)clear();
+    if(color)probes.arm(color);
+    equipment.tool=kind==='meter'?'':kind;
+    syncTool();
+    if(!inventory){tool=kind==='meter'?probes.active:'';implement=equipment.tool;}
+    message='';onChange?.();refresh();
+  }
+  function place(ref,node){
+    if(!tool||tester||docs)return;
+    if(!probes.place(ref,node)){
+      probes.remove(tool);message='Point hors du modèle de mesure.';
+    }else message='';
+    blank();tool=probes.active;
+  }
+  function resolvePin(item,p){
+    return ac60ProbeForTerminal(p.page,/^[IQ]0\./.test(p.name)?p.name:item.id+':'+p.name);
+  }
+  function instrument(){
+    const box=make('div','hw-actions hw-instrument');
+    info.append(box);
+    for(const [id,label] of [['','Repérage'],['red','Pointe rouge'],['black','Pointe noire']]){
+      const b=action(box,label,()=>{
+        if(id)return selectTool('meter',id);
+        if(heldKind()==='meter')inventory?.stow();
+        clear();tool='';equipment.tool=implement='';onChange?.();refresh();
+      });
+      b.ariaLabel=b.title=label;
+      if(id){b.dataset.probeKey=id;bindToolTaps(b,7);}
+      b.textContent=id==='red'?'V Ω':id==='black'?'COM':'Ranger';
+      b.setAttribute('aria-pressed',String(tool===id));
+    }
+    const dial=make('select');dial.ariaLabel='Calibre du multimètre';
+    for(const mode of ranges)dial.append(new Option(mode,mode));dial.value=meter.range();
+    dial.onchange=()=>{meter.setRange(dial.value);refresh();};
+    box.prepend(dial);box.prepend(make('output','hw-reading',probes.reported?meter.reading():'— — —'));
+    const dialKey=action(box,'',()=>{dial.selectedIndex=(dial.selectedIndex+1)%ranges.length;dial.onchange();});
+    dialKey.title=dialKey.ariaLabel='Tourner le sélecteur';dialKey.className='dial-knob';
+    rotary(dialKey,{start:(dial.selectedIndex-1)*46,min:-46,max:92,
+      commit:v=>{dial.selectedIndex=Math.round(v/46)+1;dial.onchange();}});
+    return box;
+  }
+  syncTool();
+  if(!tester)blank();
   const qpos=pin=>terminalPosition(partQ2.pins.findIndex(p=>p.name===pin),4);
   const parkKm=i=>[(i%5-2)*.19,-.395-Math.floor(i/5)*.112,.25];
   const parking=i=>[(i-1.5)*.19,-.43,.25];
@@ -271,12 +333,12 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
   function refresh(){
     animate(.26);markers=[];layer.replaceChildren();info.replaceChildren();tools.replaceChildren();dirty=true;
     host.dataset.part=selected?.id||'';
-    host.dataset.heldTool=tool||(selected&&implement)||'';
+    host.dataset.heldTool=tool||implement||'';
     info.classList.toggle('bench-info',!!selected);
     title.textContent=selected?selected.id+' · '+selected.label:sections[zone];
     action(tools,'↶',()=>{angle=Math.max(-.55,angle-.14);dirty=true;}).ariaLabel='Tourner à gauche';
     action(tools,'↷',()=>{angle=Math.min(.55,angle+.14);dirty=true;}).ariaLabel='Tourner à droite';
-    if(selected?.id==='S8')action(tools,back?'Face avant':'Bloc de contacts',()=>{back=!back;angle=-.085;pin='';refresh();});
+    if(selected?.id==='S8')action(tools,back?'Face avant':'Bloc de contacts',()=>{clear();back=!back;angle=-.085;pin='';refresh();});
     action(tools,'⌖',center).ariaLabel='Recentrer (F)';
     zoomButton=action(tools,zoom===1?'Agrandir':'Vue normale',()=>{if(zoom===1)magnify(1.35);else center();});
     if(selected)action(tools,'Vue d’ensemble',()=>choose(null)).dataset.overview='';
@@ -317,34 +379,27 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
           !machine.sim.hiddenFaults().length&&Object.keys(machine.order.progress).length)
           action(deck,'Libérer la zone',()=>{message=releaseQ2();refresh();}).dataset.finishInstall='';
         for(const [code,label] of [['red','V Ω'],['black','COM'],['driver','Tournevis'],['pliers','Pince']]){
-          const hot=action(deck,label,()=>{
-            if(inventory&&!inventory.equip(['red','black'].includes(code)?'meter':code)){
-              message='Outil posé sur la servante.';refresh();return;
-            }
-            tool=['red','black'].includes(code)?code:'';
-            implement=equipment.tool=tool?'':code;
-            refresh();
-          });
+          const probe=['red','black'].includes(code);
+          const hot=action(deck,label,()=>selectTool(probe?'meter':code,probe?code:''));
           hot.dataset.railTool=code;hot.setAttribute('aria-pressed',String((tool||implement)===code));
         }
-        if(tool)deck.prepend(make('output','hw-reading',rangeText()));
-        function rangeText(){return meter.range()+' · '+meter.reading();}
+        if(tool)instrument();
         for(const item of items){
           const bench=item.id==='Q2'?q2:pairIds.includes(item.id)?pair?.[item.id]:null;
           if(bench&&!bench.mounted)continue;
           const [x,y]=positions.get(item.id);
           item.pins.forEach((p,i)=>{
-            const node=ac60ProbeForTerminal(p.page,/^[IQ]0\./.test(p.name)?p.name:item.id+':'+p.name);
+            const node=resolvePin(item,p);
             if(tool?!node:!bench||!['driver','pliers'].includes(implement))return;
             const [dx,dy,dz]=terminalPosition(i,item.pins.length);
             const el=marker(p.name,[x+dx,y+dy,dz+.015],()=>{
-              if(tool){onProbe(tool,node);tool=tool==='red'?'black':'red';}
+              if(tool)place(item.id+':'+p.name,node);
               else message=workQ2('terminal',p.name,implement,spare,item.id);
               refresh();
             },'railPort',item.id+':'+p.name);
             el.title=el.ariaLabel=item.id+' · '+p.name;
             el.dataset.density=String(Math.ceil(item.pins.length/2));
-            if(tool)el.dataset.contact=meter.contacts(node);
+            if(tool)el.dataset.contact=probes.color(item.id+':'+p.name);
             else el.dataset.tight=String(bench.tight[p.name]);
           });
         }
@@ -420,15 +475,13 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
       const inPocket=inventory?.at('main');
       if(inPocket?.kind==='part'&&!inPocket.origin&&(km?contactorStock[inPocket.ref]:ratings.includes(inPocket.ref)))spare=inPocket.ref;
       const tray=make('div','hw-actions hw-toolbox');info.append(tray);
-      for(const [key,label] of [['','Ranger l’outil · repérage'],['hand','Main'],['driver','Tournevis'],['pliers','Pince']]){
-        const slot=tray.children.length+1;
-        const b=action(tray,label,()=>{
-          if(inventory&&!inventory.equip(key||'meter')){message='Outil posé sur la servante.';refresh();return;}
-          implement=equipment.tool=key;tool='';message='';onChange?.();refresh();
-        });
-        b.dataset.tool=key;b.ariaLabel=label;b.title=label+' ('+slot+')';
-        b.innerHTML='<kbd>'+slot+'</kbd>'+atelierIcon(key||'meter')+'<span>'+(key?label:'Mesure')+'</span>';
-        b.setAttribute('aria-pressed',String(implement===key));
+      for(const [key,label] of [['','Mesure'],['hand','Main'],['driver','Tournevis'],['pliers','Pince']]){
+        const kind=key||'meter';
+        const slot=inventory?.kit.slots.findIndex((s,i)=>(inventory.quick?.(i+1)?.kind||s)===kind)??-1;
+        const b=action(tray,label,()=>selectTool(kind));
+        b.dataset.tool=key;b.ariaLabel=label;b.title=label+(slot<0?'':' ('+(slot+1)+')');
+        b.innerHTML=(slot<0?'':'<kbd>'+(slot+1)+'</kbd>')+atelierIcon(kind)+'<span>'+label+'</span>';
+        b.setAttribute('aria-pressed',String(key?implement===key:!!tool));
       }
       if(implement){
         function part(label,dx,dy,op,arg=''){const b=marker(label,[x+dx,y+dy,.31],()=>gesture(op,arg),'operation',op+(arg?'-'+arg:''));
@@ -515,30 +568,15 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
       const b=marker('',[x,y+(selected.id==='0V11'?.205:0),.26],()=>{run();if(!stopped)refresh();},'actuator',selected.id);
       b.className='ac-rotary-hit';b.ariaLabel=b.title=label;
     }
-    const probeTools=make('div','hw-actions hw-instrument');
     const mayProbe=selected.pins.some(p=>resolve(p));
-    if((!inventory||inventory.available('meter'))&&(!bench||!implement)&&mayProbe&&(selected.id!=='S8'||back)&&!['kh','kp'].includes(zone)){info.append(probeTools);for(const [id,label] of [['','Repérage'],['red','Pointe rouge'],['black','Pointe noire']]){
-      const b=action(probeTools,label,()=>{
-        if(id)inventory?.equip('meter');
-        else if(inventory?.at('main')?.kind==='meter')inventory.stow();
-        tool=id;onChange?.();refresh();
-      });b.ariaLabel=b.title=label;
-      if(id){b.dataset.probeKey=id;bindToolTaps(b,7);}
-      b.textContent=id==='red'?'V Ω':id==='black'?'COM':'Ranger';
-      b.setAttribute('aria-pressed',String(tool===id));
-    }}
-    if(probeTools.isConnected){
-      const dial=make('select');dial.ariaLabel='Calibre du multimètre';
-      for(const mode of ranges)dial.append(new Option(mode,mode));dial.value=meter.range();
-      dial.onchange=()=>{meter.setRange(dial.value);refresh();};probeTools.prepend(dial);probeTools.prepend(make('output','hw-reading',meter.reading()||'— — —'));
-      const dialKey=action(probeTools,'',()=>{dial.selectedIndex=(dial.selectedIndex+1)%ranges.length;dial.onchange();});
-      dialKey.title=dialKey.ariaLabel='Tourner le sélecteur';dialKey.className='dial-knob';
-      rotary(dialKey,{start:(dial.selectedIndex-1)*46,min:-46,max:92,
-        commit:v=>{dial.selectedIndex=Math.round(v/46)+1;dial.onchange();}});
-    }
+    const probeTools=(!inventory||inventory.available('meter'))&&(!bench||!implement)&&mayProbe&&(selected.id!=='S8'||back)&&!docs?instrument():null;
     const sel=make('select');sel.setAttribute('aria-label','Borne ou orifice');sel.append(new Option('Choisir une borne ou un orifice',''));
-    function resolve(p){return ac60ProbeForTerminal(p.page,/^[IQ]0\./.test(p.name)?p.name:selected.id+':'+p.name);}
-    function pick(p){pin=p.name;remember?.(selected.id,pin);const node=resolve(p);if(node&&tool&&!['kh','kp'].includes(zone)){onProbe(tool,node);tool=tool==='red'?'black':'red';}refresh();}
+    function resolve(p){return resolvePin(selected,p);}
+    function pick(p){
+      pin=p.name;remember?.(selected.id,pin);
+      if(tool)place(selected.id+':'+pin,resolve(p));
+      refresh();
+    }
     const available=selected.pins;
     available.forEach((p,i)=>{
       sel.append(new Option(p.name,p.name));const [dx,dy,dz]=terminalPosition(i,available.length);
@@ -551,7 +589,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
       if(bench&&implement){b.classList.add('q2-terminal');if(km){b.textContent=p.name;b.classList.add('km-terminal');}}
       if(!bench||!implement)b.classList.add('hw-terminal-mark');
       const terminal=resolve(p);
-      if(terminal&&probeTools.isConnected)b.dataset.contact=meter.contacts(terminal);
+      if(terminal&&probeTools)b.dataset.contact=probes.color(selected.id+':'+p.name);
       if(bench&&implement){
         if(implement==='pliers'&&lead){
           grip(b,{move(dx,dy){b.style.translate=dx+'px '+dy+'px';},
@@ -648,11 +686,21 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
   }
   function orbit(dx,dy){angle=limit(angle+dx,.65);elevation=limit(elevation+dy,.44);dirty=true;}
   function center(){motion.reset();panX=panY=0;angle=-.085;elevation=.08;zoom=1;dirty=true;zoomButton.textContent='Agrandir';}
-  function choose(item){renderer.travel();center();selected=item;implement=equipment.tool;remember?.(item?.id||'','');back=false;pin='';tool=tester?tester.next():inventory?.at('main')?.kind==='meter'&&!implement?'red':'';refresh();}
+  function choose(item){
+    renderer.travel();center();selected=item;
+    if(!tester)clear();
+    message='';syncTool();remember?.(item?.id||'','');back=false;pin='';refresh();
+  }
   let wasMoving=false,lastContacts='';
   function frame(now){
     motion.frame(now);
     if(stopped)return;
+    // Observe the live circuit without registering a second measurement in the report.
+    if(probes.reported&&meter.live&&now>=nextReading){
+      nextReading=now+100;
+      const lcd=info.querySelector('.hw-instrument .hw-reading'),reading=meter.live();
+      if(lcd&&lcd.textContent!==reading)lcd.textContent=reading||'— — —';
+    }
     const state=machine.sim.state,sig=[stage.clientWidth,stage.clientHeight,state.driveSelector,machine.safety.state.residualAir,state.power,state.running,state.lift,state.dogs,state.reverser?.active].join('|');
     if(dirty||sig!==previous||renderer.moving||wasMoving||host.leadPoint||tester&&tester.closing||now<until){
       const moving=renderer.moving;
@@ -692,7 +740,27 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
       // probes. Keep drawing until the wrist reaches that final position.
       const contacts=markers.filter(([b])=>b.dataset.contact&&!b.hidden)
         .map(([b])=>b.dataset.contact+b.style.left+b.style.top).join();
-      if(lastContacts!==contacts){lastContacts=contacts;animate(.22);}
+      if(lastContacts!==contacts){
+        lastContacts=contacts;animate(.23);
+        if(!tester&&probes.any)blank();
+      }
+      if(!tester&&probes.complete){
+        if(!contacts.includes('red')||!contacts.includes('black')||host.leadPoint){
+          if(projectedAt)blank();
+        }else{
+          if(!projectedAt)projectedAt=now;
+          const seated=host.probeSeated?.every(Boolean)??(now-projectedAt>=180);
+          if(++frames>1&&seated){
+            probes.seat(true,(red,black)=>{
+              onProbe('red',red);onProbe('black',black);
+              const lcd=info.querySelector('.hw-instrument .hw-reading');
+              if(lcd)lcd.textContent=meter.reading();
+              host.dataset.measured='true';
+            });
+          }
+          if(!probes.reported)dirty=true;
+        }
+      }
       cables.refresh();
     }
     raf=requestAnimationFrame(frame);
@@ -717,20 +785,33 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
     }
   }});
   refresh();let raf=requestAnimationFrame(frame);
-  const close=()=>{clearTimeout(vatTimer);stopped=true;motion.destroy();cancelAnimationFrame(raf);cables.destroy();renderer.destroy();};
+  const close=()=>{if(!tester)clear();clearTimeout(vatTimer);stopped=true;motion.destroy();cancelAnimationFrame(raf);cables.destroy();renderer.destroy();};
+  close.applyContact=({id,pin:target})=>{
+    if(selected?.id!==id||(!tool&&!['driver','pliers'].includes(implement)))return false;
+    const hit=layer.querySelector('[data-port="'+CSS.escape(target)+'"]');
+    if(!hit)return false;
+    hit.click();
+    return true;
+  };
   close.snapshot=()=>({id:selected?.id,pin,zoom,panX,panY,angle,elevation,tool,spare,implement,back});
   close.shortcut=code=>{
     if(motion.shortcut(code))return true;
-    if(!selected){
-      const codeTool={Digit1:'red',Digit3:'driver',Digit4:'pliers',KeyM:'red',KeyR:'red',KeyN:'black'}[code];
-      const key=info.querySelector('[data-rail-tool="'+codeTool+'"]');
-      if(key){key.click();return true;}
+    const digit=Number(/^Digit([1-8])$/.exec(code)?.[1]);
+    if(digit&&inventory?.equipSlot&&!tester){
+      if(!inventory.equipSlot(digit))message='Case vide ou outil inaccessible.';
+      else{message='';clear();syncTool();onChange?.();}
+      refresh();return true;
     }
-    const slot={Digit1:'',Digit2:'hand',Digit3:'driver',Digit4:'pliers',KeyM:''}[code];
-    if(slot!==undefined){
-      const key=info.querySelector('[data-tool="'+slot+'"]');
-      if(key){key.click();if(code==='KeyM'){tool='red';refresh();}return true;}
-      if(code==='KeyM'&&info.querySelector('[data-probe-key]')){tool=tool?'':'red';refresh();return true;}
+    const key={KeyM:'red',KeyR:'red',KeyN:'black',Digit1:'red',Digit3:'driver',Digit4:'pliers'}[code];
+    if(key&&!tester){
+      const el=info.querySelector('[data-rail-tool="'+key+'"]')||
+        (code==='KeyM'?info.querySelector('[data-tool=""]'):null)||
+        info.querySelector('[data-probe-key="'+key+'"],[data-tool="'+key+'"]');
+      if(el){el.click();return true;}
+    }
+    if(code==='Digit2'&&!tester){
+      const hand=info.querySelector('[data-tool="hand"]');
+      if(hand){hand.click();return true;}
     }
     const lead=code==='KeyR'?'red':code==='KeyN'?'black':'';
     if(lead){const b=info.querySelector('[data-probe-key="'+lead+'"]');if(b){b.click();return true;}}
@@ -739,9 +820,13 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,tester,h
   close.back=()=>{
     if(motion.cancel()||cables.cancel())return true;
     if(zoom!==1||panX||panY){center();return true;}
+    if(!tester&&probes.any){
+      probes.remove(probes.complete?probes.active==='red'?'black':'red':probes.color(selected?.id+':'+pin)|| (probes.active==='red'?'black':'red'));
+      blank();tool=probes.active;pin='';refresh();return true;
+    }
     if(!selected)return false;
     if(pin){pin='';remember?.(selected.id,'');refresh();return true;}
-    if(tool&&!tester){tool='';refresh();return true;}
+    if(tool&&!tester){inventory?.stow();tool='';equipment.tool='';onChange?.();refresh();return true;}
     if(back){back=false;refresh();return true;}
     choose(null);return true;
   };

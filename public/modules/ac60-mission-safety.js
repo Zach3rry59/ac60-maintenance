@@ -1,3 +1,4 @@
+import {restraintAt} from './ac60-site-assets.js';
 import {AC60DiagnosticModel} from './ac60-electrical.js';
 import {newIntervention,refuseManeuver} from './builder-traffic-service.js';
 
@@ -16,9 +17,9 @@ const steps=[
   ['vent','Purger les volumes pneumatiques du poste'],
   ['check-air','Contrôler la pression résiduelle et la retenue des charges'],
   ['identify','Repérer le circuit de commande du convoyeur et la zone KM3'],
-  ['prove-before','Contrôler le VAT sur son unité de vérification'],
+  ['prove-before','Contrôler le fonctionnement du VAT avant usage'],
   ['vat','Effectuer la VAT au point de travail'],
-  ['prove-after','Contrôler à nouveau le VAT sur son unité'],
+  ['prove-after','Contrôler à nouveau le fonctionnement du VAT'],
   ['clear','Vérifier le remontage, évacuer les outils et libérer la zone'],
   ['air-return','Faire déconsigner l’air et rétablir la pression sous contrôle'],
   ['release-load','Faire vérifier la tenue des charges puis retirer les retenues'],
@@ -48,9 +49,12 @@ function restored(saved){
     message:typeof saved.message==='string'?saved.message.slice(0,400):s.message};
 }
 
-export function createMissionSafety({simulation,saved,operator='Jo',scope='mission',onBlocked=()=>{},onChange=()=>{}}){
+export function createMissionSafety({simulation,saved,operator='Jo',scope='mission',inventory,stationId,onBlocked=()=>{},onChange=()=>{}}){
   const state=restored(saved);
   Object.defineProperty(state,'blocked',{enumerable:true,get:()=>state.unsafeAttempts});
+  // The legacy exercise has no inventory. In the workshop a confirmation
+  // alone cannot secure a load, including after a saved game is restored.
+  const protectedLoad=()=>state.loadSecured&&(!inventory||!!restraintAt(inventory,stationId));
   let host=null,internal=false;
   const formatStep=text=>text.replaceAll('Jo',operator).replace('le circuit de commande du convoyeur et la zone KM3',scope==='factory'?'le poste et les points de travail de l’ordre':'le circuit de commande du convoyeur et la zone KM3');
   function draw(){
@@ -146,10 +150,16 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
     return true;
   }
   const ready=()=>state.stage==='isolated'&&!simulation.state.power&&state.electricLocked&&state.airLocked&&
-    !state.residualAir&&state.loadSecured&&state.vatVerified;
+    !state.residualAir&&protectedLoad()&&state.vatVerified;
   function act(id){
     if(!Object.hasOwn(labels,id))return feedback(false,'Opération inconnue.');
     if(steps[state.next]?.[0]!==id)return refuse('Opération bloquée. '+(steps[state.next]?.[1]||'La remise en service est terminée.')+'.');
+    if(inventory&&state.loadSecured&&!protectedLoad())
+      return refuse('Retenue du poste absente. Fais vérifier la mise en sécurité par le formateur.');
+    if(inventory&&['prove-before','vat','prove-after'].includes(id)){
+      const vat=inventory.object('vat');
+      if(vat?.kind!=='vat'||vat.place!=='main')return refuse('Prends le VAT en main avant son contrôle.');
+    }
     let message=labels[id]+'.';
     switch(id){
       case 'begin':
@@ -160,6 +170,15 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
         break;
       case 'secure-load':
         if(simulation.state.running)return refuse('Attendre l’arrêt du mouvement avant de sécuriser la charge.');
+        if(inventory){
+          const restraint=restraintAt(inventory,stationId,'main');
+          if(!restraint)return refuse('Il faut la retenue mécanique adaptée et vérifiée pour ce poste. Prends-la au râtelier.');
+          inventory.move(restraint,'poste/'+stationId+'/retained');
+          inventory.kit.active=1;
+          state.loadSecured=true;
+          message=restraint.id+' en place. Retenue simulée confirmée par l’intervenant autorisé.';
+          break;
+        }
         state.loadSecured=true;message='Dans ce scénario, l’intervenant autorisé confirme la retenue mécanique de la pile, de la palette et du plateau depuis la zone protégée.';break;
       case 'separate':
         if(simulation.state.power&&!inProcedure('power'))return refuse('Q1 n’a pas pu être ouvert.');
@@ -190,7 +209,14 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
       case 'air-return':
         state.airLocked=false;state.airIsolated=false;state.residualAir=true;
         message='La consignation pneumatique est levée sur autorisation. La remise en pression se déroule avec les retenues en place.';break;
-      case 'release-load':state.loadSecured=false;break;
+      case 'release-load':
+        if(inventory){
+          const restraint=restraintAt(inventory,stationId);
+          if(!state.residualAir||state.airIsolated||!restraint)return refuse('La tenue de la charge reste à confirmer.');
+          inventory.hold(restraint);
+          message=restraint.id+' en main. Range-la au râtelier.';
+        }
+        state.loadSecured=false;break;
       case 'unlock':state.electricLocked=false;break;
       case 'return':
         if(!simulation.state.power&&!inProcedure('power'))return refuse('La remise sous tension est refusée par le modèle de la machine.');

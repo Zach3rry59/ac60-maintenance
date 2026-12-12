@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-tmp-*/
 playwright-report/
+/debug.log
 test-results/
 .env
 .env.*

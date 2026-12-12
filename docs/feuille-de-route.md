@@ -1,17 +1,20 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 5 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 7 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
-Le parcours d’entrée va de la rencontre avec Jo au premier dépannage réussi. Après le premier cycle, le joueur reste sur son poste pour constater le symptôme, préparer la zone, mesurer, intervenir, observer le nouvel essai et consulter le résultat. Le quart à deux postes sert ensuite à réutiliser ces gestes librement.
+Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La version d’essai reste locale. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
 
-| État | Périmètre et preuves attendues |
+| État | Périmètre et preuves |
 | --- | --- |
-| Acquis à préserver | Les livraisons A et B ont apporté le quart à deux postes, la servante, les gestes, la reprise, les deux parcours industriels et le guidage à la demande. Les limites techniques de chaque version sont consignées dans l’historique. |
-| Itération en cours | Rendu, tutoriel, caméra, interaction physique, conséquences persistantes et instances des équipements. Vérifier la première partie complète, la reprise après une erreur et le passage au quart suivant. |
-| Validation humaine ouverte | Observer un débutant sur PC et téléphone, sans manuel. Relever le premier blocage, sa compréhension du diagnostic et sa décision de reprendre un quart. Un parcours scripté ne répond pas à ces questions. |
-| Extension envisagée | Compléter les appareils et leurs liaisons au fil des interventions. Distinguer une référence consultable d’une simulation électromécanique détaillée. Les jalons ultérieurs ne sont pas un ordre de générer une usine entière. |
+| Intégré | Inventaire à huit cases, retenues et dossiers par poste, pupitre et mesures, quartier, équipe, commerces et pointage. Le jeu libre conserve les parcours historiques. |
+| Joué dans Chromium | Contrat recto verso, premier incident, deux palettes, quai et expédition. Une journée au tactile émulé donne 30 €. Sur ordinateur, une nuit après la première palette et une reprise par le menu donnent deux versements de 30 € pour la même commande. |
+| À rejouer | `node scripts/verify-prologue.mjs --night --record` sur PC, puis `node scripts/verify-prologue.mjs --touch` en vue 390 × 844. Les films Playwright de ces commandes sont muets. Le jeu produit le son en direct. |
+| À poursuivre | Contrôler le cadrage de Jo en vue étroite, les remises d’objets en boutique et le coût de la pluie. Plusieurs actions du comptoir passent par des vues illustrées. L’animation des objets au sol et du nettoyage reste partielle. |
+| Essais ouverts | Téléphone réel, retour d’un nouveau joueur, performances à 30 images/s et relecture pédagogique. Le dossier distant dépend de la disponibilité de son hébergeur. |
+
+## Repères antérieurs · jeu libre
 
 ## Avancement du cahier des charges · 12 décembre 2026
 

@@ -7,13 +7,27 @@ const topSlot=i=>[(i-1.5)*.216,1.005,.014];
 const traySlot=(i,n)=>[(i-(n-1)/2)*Math.min(.172,.82/n),.035,.058];
 const drawerY=i=>.967-.206*i;
 const tools=['meter','vat','driver','pliers'];
-const type=o=>tools.includes(o.kind)?o.kind:o.kind==='lock'?'lock':o.kind==='part'&&o.ref.includes('aM')?'fuse':o.kind==='part'?'device':'kit';
+const type=o=>tools.includes(o.kind)||['book','lock','brick','restraint'].includes(o.kind)?o.kind:
+  o.kind==='part'&&o.ref.includes('aM')?'fuse':o.kind==='part'?'device':'kit';
 function contents(g,name){
   if(name==='lock'){
     lockModel(g,0,0,0,1.14,true);
   }else if(name==='fuse'){
     g.cyl([0,0,-.084],[0,0,.084],.027,'f5f0d7',14);
     for(const dir of [-1,1])g.cyl([0,0,dir*.061],[0,0,dir*.09],.029,steel,14);
+  }else if(name==='restraint'){
+    g.box(0,0,0,.108,.055,.29,'ffbc30');
+    for(const z of [-.106,.106]){
+      g.box(0,.044,z,.113,.035,.038,steel);
+      for(const x of [-.046,.046])g.rod([x,.061,z],[x,.094,z],.007,dark);
+      g.rod([-.046,.094,z],[.046,.094,z],.009,dark);
+    }
+  }else if(name==='book'){
+    g.box(0,0,0,.137,.024,.193,'244e77');g.box(0,.014,0,.118,.004,.176,'f2eddb');
+    for(let i=0;i<4;i++)g.box(0,.017,-.052+.014*i,.094,.002,.006,dark);
+  }else if(name==='brick'){
+    g.box(0,0,0,.094,.069,.184,'b35234');
+    for(const z of [-.06,0,.06])g.box(0,.035,z,.057,.003,.026,'79321d');
   }else if(name==='device'){
     g.box(0,0,0,.116,.08,.165,dark);g.box(0,.045,0,.072,.013,.081,steel);
     for(const x of [-.04,0,.04])g.box(x,.042,.062,.015,.006,.015,'e5bc7e');
@@ -94,8 +108,8 @@ export function cartMesh(g){
       g.rod([-.023,-.163,0],[.023,-.163,0],.004,dark);
     }else ({meter:meterModel,driver:driverModel,pliers:pliersModel})[id](g);
   }
-  for(const t of ['device','kit','lock','fuse'])for(let i=0;i<10;i++){
-    g.group('cart:'+t+i);contents(g,t);
+  for(const t of ['device','kit','lock','fuse','book','brick','restraint']){
+    g.group('cart:tool-'+t);contents(g,t);
   }
 }
 
@@ -113,6 +127,7 @@ export function moveCart(cart,dx,dz,world){
 export function mountCart(inventory,target,world){
   const {kit,at}=inventory,cart=kit.cart;
   let attached=false,open=[0,0,0,0],parts={},grip=null;
+  const models=new Map();
   const point=([x,y,z])=>[cart.x+x*Math.cos(cart.yaw)+z*Math.sin(cart.yaw),y,cart.z-x*Math.sin(cart.yaw)+z*Math.cos(cart.yaw)];
   const picks=new Map();
   function mark(key,label,pos,r=.088){
@@ -139,7 +154,8 @@ export function mountCart(inventory,target,world){
     if(t.item){
       const o=inventory.object(t.item);
       if(inventory.transfer(t.item,'main'))return o.ref+' en main.';
-    }else if(t.place&&at('main')&&inventory.transfer(at('main').id,t.place))return 'Objet posé sur le plateau.';
+    }else if(t.place&&at('main')&&inventory.transfer(at('main').id,t.place,t.trayIndex))
+      return t.place.startsWith('tiroir/')?'Objet rangé dans le tiroir.':'Objet posé sur le plateau.';
     return 'Prends un objet avant de le poser.';
   }
   function follow(p){
@@ -150,7 +166,6 @@ export function mountCart(inventory,target,world){
   function update(dt){
     for(let i=1;i<=3;i++)open[i]+=clamp((cart.drawer===i?.422:0)-open[i],dt*1.35);
     const contents=kit.items.filter(o=>o.place==='tiroir/'+cart.drawer);
-    const slots=cart.drawer===1?2:cart.drawer===2?4:6;
     const used=new Set(contents.map(o=>o.trayIndex));
     for(const o of contents)if(!Number.isInteger(o.trayIndex)){
       o.trayIndex=[0,1,2,3,4,5].find(i=>!used.has(i));used.add(o.trayIndex);
@@ -162,10 +177,10 @@ export function mountCart(inventory,target,world){
         const j=Number(key.slice(-1));t.p=point([0,drawerY(j),.365+open[j]]);
       }else{
         const top=i<4,o=top?at('plateau/'+i):contents.find(o=>o.trayIndex===i-4);
-        t.item=o?.id;t.place=top?'plateau/'+i:'';
-        t.disabled||=top?!o&&!at('main'):!o||open[cart.drawer]<.397;
-        t.label=o?.ref||'Poser ici';
-        const [x,h,z]=traySlot(i-4,Math.max(slots,...contents.map(o=>1+o.trayIndex)));
+        t.item=o?.id;t.place=top?'plateau/'+i:'tiroir/'+cart.drawer;t.trayIndex=top?undefined:i-4;
+        t.disabled||=!o&&!at('main')||!top&&open[cart.drawer]<.397;
+        t.label=o?.ref||(top?'Poser ici':'Ranger dans le tiroir');
+        const [x,h,z]=traySlot(i-4,6);
         t.p=point(top?topSlot(i):[x,h+drawerY(cart.drawer),z+open[cart.drawer]]);
       }
     }
@@ -174,24 +189,21 @@ export function mountCart(inventory,target,world){
     const c=Math.cos(cart.yaw),s=Math.sin(cart.yaw);
     for(const [name,part] of Object.entries(parts)){
       const i=Number(name.slice(-1)),tray=name.startsWith('tray');
-      let origin=[cart.x,0,cart.z],angle=0;
-      if(name.startsWith('tool-')){
-        const item=inventory.object(name.slice(5));
-        part.visible=!!item?.place.startsWith('plateau/');
-        if(part.visible){
-          const pos=point(topSlot(Number(item.place.slice(-1))));
-          part.matrix=[c,0,-s,0,-s,0,-c,0,0,1,0,0,...pos,1];
-        }
-        continue;
-      }
-      if(name!=='body'&&!tray){
-        const t=picks.get('item'+i),o=inventory.object(t.item);
-        part.visible=!!o&&name===type(o)+i;if(!part.visible)continue;
-        origin=t.p;angle=o.angle;
-      }
-      const a=angle?Math.cos(cart.yaw+angle):c,b=angle?Math.sin(cart.yaw+angle):s;
-      part.matrix=[a,0,-b,0,0,1,0,0,b,0,a,0,...origin,1];part.shift=tray?[open[i]*s,0,open[i]*c]:[0,0,0];
+      if(name.startsWith('tool-'))continue;
+      part.matrix=[c,0,-s,0,0,1,0,0,s,0,c,0,cart.x,0,cart.z,1];part.shift=tray?[open[i]*s,0,open[i]*c]:[0,0,0];
     }
+    // One instance per serial number. World drops use the same mesh as a drawer
+    // or tray, even when the cart and the player are in different rooms.
+    for(const [id,p] of models)p.visible=false;
+    function show(id,pos,yaw=0){
+      const part=models.get(id);
+      if(!part)return;
+      const a=Math.cos(yaw),b=Math.sin(yaw);
+      part.visible=true;
+      part.matrix=part.flat?[a,0,-b,0,-b,0,-a,0,0,1,0,0,...pos,1]:[a,0,-b,0,0,1,0,0,b,0,a,0,...pos,1];
+    }
+    for(const t of picks.values())if(t.item)show(t.item,t.p,cart.yaw);
+    for(const t of world.cargo||[])if(t.item)show(t.item,t.drawAt||t.p,t.angle);
   }
   function approach(narrow=false){
     const [x,,z]=point([0,0,narrow?1.98:1.55]);
@@ -208,7 +220,14 @@ export function mountCart(inventory,target,world){
     return picks.get('drawer'+(cart.drawer||1));
   }
   return {update,animate,follow,release,approach,use,pickup,get attached(){return attached;},
-    populate(fixed){parts=Object.fromEntries(fixed.filter(p=>p.name.startsWith('cart:')).map(p=>[p.name.slice(5),p]));},
+    populate(fixed){
+      parts=Object.fromEntries(fixed.filter(p=>p.name.startsWith('cart:')).map(p=>[p.name.slice(5),p]));
+      for(const [name,p] of Object.entries(parts))if(name.startsWith('tool-'))p.visible=false;
+      for(const o of kit.items)if(o.kind!=='key'){
+        const p={...parts['tool-'+type(o)],name:'cargo:'+o.id,flat:tools.includes(o.kind)};
+        models.set(o.id,p);fixed.push(p);
+      }
+    },
     rescue(p){release();Object.assign(cart,homeCart,{drawer:0});if(Math.hypot(cart.x-p.x,cart.z-p.z)<1.2)cart.x=1.55;footprint();}};
 }
 

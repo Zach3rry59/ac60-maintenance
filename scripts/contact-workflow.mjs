@@ -32,7 +32,8 @@ export async function playContactor({page,click,act,use,tool,op,port,isolate,tri
  await page.goto(base+'?parcours=km3');await click('.v2-primary');await releaseMouse(page);await act('orders');await click('[data-guide="1"]');await page.waitForTimeout(170);await wait();
  await isolate();
  async function ohms(pattern){await tool('');await page.getByLabel('Calibre du multimètre').selectOption('Ω');
-  await page.getByRole('button',{name:'Pointe rouge',exact:true}).click();await port('A1');await page.getByRole('button',{name:'Pointe noire',exact:true}).click();await port('A2');assert.match(await page.locator('.hw-reading').innerText(),pattern);}
+  await page.getByRole('button',{name:'Pointe rouge',exact:true}).click();await port('A1');await page.getByRole('button',{name:'Pointe noire',exact:true}).click();await port('A2');await page.locator('[data-hardware][data-measured=true]').waitFor();
+  assert.match(await page.locator('.hw-reading').innerText(),pattern);}
  await ohms(/OL|ouvert/);await displacedLead();await replacement('12 DC',true);await ohms(/60 Ω/);await trial();
  await page.waitForFunction(()=>document.querySelector('[data-goal-line]').textContent.includes('Reprendre'),{},{timeout:90000});await isolate();
  await ohms(/OL|ouvert/);await replacement('24 DC',false);await ohms(/240 Ω/);await trial();

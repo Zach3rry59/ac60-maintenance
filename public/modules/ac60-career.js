@@ -72,7 +72,7 @@ export function paintTitle(screen,book,{play,classic,custom}){
     <button class="hs-play" data-play><svg width="26" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2L22 12L5 22Z"/></svg><span></span></button>
     <div class="hs-modes"><button data-fps-factory>Quart personnalisé</button>
     <button data-fps-play title="La palette refuse d’entrer" aria-label="La palette refuse d’entrer">Mission bonus</button></div>
-    </div><div class="hs-studio">ATELIER TSMI <b>///</b> AC60</div>`;
+    </div><a class="hs-studio" style="pointer-events:auto;color:inherit" href="./">← MENU PRINCIPAL</a>`;
   const q=s=>screen.querySelector(s);
   if(book.summary){
     const summary=document.createElement('span');summary.className='v2-resume';

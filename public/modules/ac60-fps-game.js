@@ -66,7 +66,7 @@ function markup(){
 }
 
 export function mountAc60Mission(host,options={}){
-  for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css','ac60-immersive.css','ac60-binder.css','ac60-game.css'])style(name);
+  for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css','ac60-immersive.css','ac60-binder.css','ac60-game.css','ac60-contact-controls.css'])style(name);
   if(options.startTitle){
     let mounted=mountInduction(host,options,(id,lesson)=>{
       if(id==='lesson'){

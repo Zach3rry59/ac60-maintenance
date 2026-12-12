@@ -1,0 +1,138 @@
+.hs-talk{
+  --talk-bg:#172a31;--talk-text:#fff5da;--talk-key:#ffc64e;--talk-mint:#8bebc8;
+  position:absolute;inset:0;pointer-events:none;color:var(--talk-text);
+  font:500 17px/1.35 "Segoe UI",sans-serif;text-align:left;
+}
+.hs-talk-large{font-size:21px}
+.hs-talk *{box-sizing:border-box}
+.hs-talk button,.hs-talk input{font:inherit;color:inherit;letter-spacing:normal;text-transform:none}
+.hs-talk button{
+  position:relative;cursor:pointer;min-height:44px;background:#304952;font-weight:650;
+  padding:.48em .86em;border:1px solid #6f8686;border-radius:6px;touch-action:manipulation;line-height:1.2;
+}
+.hs-talk button[hidden]{display:none}
+.hs-talk button:hover{border-color:var(--talk-key);background:#43616c}
+.hs-talk :focus-visible{outline:3px solid #47b9ff;outline-offset:2px}
+.hs-talk button:active{translate:0 1px}
+.hs-talk button:disabled{opacity:.64;cursor:default}
+.hs-bubble,.hs-paper-menu{
+  pointer-events:auto;background:var(--talk-bg);box-shadow:0 4px 19px #10192470;
+  padding:.88em 1.15em;border-radius:10px;border:1px solid #58737b;overflow:auto;overscroll-behavior:contain
+}
+.hs-bubble{
+  position:absolute;bottom:max(5.5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(660px,94%);max-height:80%;border-left:6px solid var(--speaker,var(--talk-key));
+}
+.hs-bubble[data-who=sylvie]{--speaker:#ffb6ba}
+.hs-bubble[data-who=bernard]{--speaker:#a6cfff}
+.hs-bubble[data-who=player]{--speaker:var(--talk-mint)}
+.hs-bubble b{font-size:.92em;letter-spacing:.08em;text-transform:uppercase;color:var(--speaker,var(--talk-key))}
+.hs-bubble p{margin:.16em 0 .76em;font-size:1.17em;line-height:1.35;text-wrap:pretty}
+.hs-options{display:flex;flex-wrap:wrap;gap:7px;align-items:stretch}
+.hs-bubble button:first-child,.hs-paper-menu .hs-pen,.hs-signed button[data-do=leave]{
+  background:var(--talk-key);color:#182a2f;border-color:#ffe69e
+}
+.hs-talk button.hs-leave{margin-left:auto;background:none;border-color:transparent;color:#e3ddcc}
+.hs-talk .hs-leave:hover{border-color:#e3ddcc}
+.hs-slip{
+  float:right;background:#fff2cb;color:#453923;font:bold .8em/1.45 monospace;text-align:center;padding:.5em;
+  margin:.28em .18em .8em .84em;transform:rotate(5deg);box-shadow:2px 3px 1px #0005
+}
+.hs-slip s,.hs-slip strong{display:block;color:#a63422;border:2px solid;text-transform:uppercase}
+.hs-slip strong{color:#196652;transform:rotate(-8deg)}
+.hs-contract{
+  position:absolute;inset:0;pointer-events:auto;background:#12283185;
+  display:grid;grid-template-rows:minmax(0,1fr) auto;align-content:center;justify-items:center;gap:9px;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+}
+.hs-desk{
+  display:flex;flex-direction:column;align-items:center;width:100%;overflow:auto;
+  overscroll-behavior:contain;touch-action:pan-y;
+}
+.hs-clip{flex:none;width:100%;margin:auto;overflow:clip;padding:10px}
+.hs-hold{position:relative;flex:none;margin:auto;width:min(30.4em,100%)}
+.hs-zoom .hs-hold{width:min(40em,100%)}
+.hs-sheet{
+  position:relative;background:linear-gradient(179deg,transparent 48%,#67411c12 50%,#fff5 50.2%,transparent 53%),#fff1cf;
+  color:#1e3437;box-shadow:0 6px 15px #10151a85,0 1px 0 1px #fff3da inset;
+  padding:1.15em 1.5em .9em;font:normal .95em/1.32 Consolas,"Courier New",monospace;
+  transform:rotate(-.47deg);overflow-wrap:anywhere;user-select:text;
+}
+.hs-grip{position:absolute;width:9em;bottom:-.5em;pointer-events:none;mask-image:linear-gradient(black 66%,transparent)}
+.hs-grip-left{right:calc(100% - 1.33em)}
+.hs-grip-right{left:calc(100% - 1.33em);transform:scaleX(-1)}
+.hs-sheet header,.hs-sheet footer{
+  display:flex;align-items:center;justify-content:space-between;gap:.45em;font-size:.81em;
+  padding-bottom:.66em;border-bottom:1px dashed #7e7055;
+}
+.hs-sheet footer{margin-top:1em;padding:.6em 0 0;border:0;border-top:1px dashed #7e7055;justify-content:center}
+.hs-sheet header span{background:#ffcf56;transform:rotate(-3deg);padding:.25em .6em;font-weight:800;text-transform:uppercase;box-shadow:1px 2px #b99847}
+.hs-sheet h2{color:inherit;font:900 1.55em/1.1 "Segoe UI",sans-serif;margin:.46em 0 .28em;text-transform:uppercase;letter-spacing:-.03em}
+.hs-sheet p{margin:.55em 0}
+.hs-employer{display:flex;align-items:center;flex-wrap:wrap;gap:.42em}
+.hs-employer i{color:#a9352b;font-size:1.45em}
+.hs-employer input{
+  background:#fffaf0;width:8.8em;max-width:100%;color:#184d8e;border:0;border-bottom:2px solid #194470;
+  padding:.25em .35em;font-size:max(16px,1em);font-weight:bold;user-select:text
+}
+.hs-pay,.hs-bus{display:flex;gap:.85em;align-items:center;margin:.7em 0;padding:.52em .7em;background:#e1e9be;color:#164438}
+.hs-pay strong,.hs-bus strong{font:900 2.45em/1 "Segoe UI",sans-serif;letter-spacing:-.04em}
+.hs-pay b{font-size:.91em}
+.hs-autographs{display:grid;grid-template-columns:1fr .95fr 1fr;gap:.66em;text-align:center;font-size:.87em;margin-top:1em}
+.hs-autographs svg{display:block;margin:auto;width:min(100%,8.6em);stroke:#214588;stroke-width:2.4;stroke-linecap:round;fill:none;overflow:visible}
+.hs-autographs>div{border-bottom:1px solid #806436}
+.hs-autographs>div:first-child svg{transform:rotate(-4deg) skewX(15deg) scaleX(.77)}
+.hs-stamp{
+  border:3px double;border-radius:4px;padding:.29em .15em;align-self:center;display:inline-block;text-align:center;
+  text-transform:uppercase;transform:rotate(-9deg);color:#b34735;font:bold 1em/1.05 Consolas,monospace
+}
+.hs-autograph{visibility:hidden}
+.hs-signing .hs-autograph,.hs-signed .hs-autograph{visibility:visible}
+.hs-signing .hs-autograph path{stroke-dasharray:1;stroke-dashoffset:var(--hs-ink,1)}
+.hs-bus{color:#fff7d9;background:#155367}
+.hs-bus strong{padding:.1em .36em;background:#ffc550;color:#193741;border-radius:4px}
+.hs-bus h2{margin:0;font-size:1.32em}
+.hs-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;font:inherit;text-align:center}
+.hs-sheet th,.hs-sheet td{padding:.55em .18em;border-bottom:1px solid #cab78e;color:inherit;text-align:center}
+.hs-sheet th{font-size:.87em}
+.hs-sheet tr:nth-child(even){background:#eadab3}
+.hs-sheet .hs-margin{font:italic 1.12em Georgia,serif;color:#274995;transform:rotate(-2deg);margin:1em auto;text-align:center}
+.hs-bleed{text-align:center;transform:scaleX(-1);opacity:.28}
+.hs-paper-menu{max-height:38vh;width:min(100%,900px);padding:.78em .88em}
+.hs-note:not(:empty){text-align:center;margin:0 auto .65em;line-height:1.25}
+.hs-note button{margin-left:.5em;font-size:.88em}
+.hs-paper-menu .hs-options{justify-content:center}
+.hs-paper-menu .hs-pen{padding-left:2.34em}
+.hs-paper-menu .hs-pen:before{
+  content:"";position:absolute;left:1.1em;top:calc(50% - .8em);width:.4em;height:1.6em;
+  background:linear-gradient(#1b3557 12%,#fff2c0 12% 18%,#1b4a79 18% 80%,#123965 80%);
+  clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%);transform:rotate(38deg);
+}
+.hs-zoom .hs-sheet{font-size:1.27em;transform:none}
+@media (max-width:600px){
+  .hs-talk{font-size:16px}
+  .hs-talk-large{font-size:19px}
+  .hs-sheet{font-size:.88em;padding:.95em 1.03em .83em}
+  .hs-grip{font-size:.62em}
+  .hs-zoom .hs-sheet{font-size:1.09em}
+  .hs-sheet td{font-size:min(1em,4.7vw);white-space:nowrap;letter-spacing:-.03em}
+  .hs-pay,.hs-bus{gap:.65em}
+  .hs-pay strong{font-size:2em}
+  .hs-autographs{gap:.42em}
+  .hs-paper-menu,.hs-bubble{padding:.7em}
+  .hs-paper-menu button{padding:.4em .66em;font-size:.94em;flex-grow:1}
+  .hs-note{font-size:.92em}
+  .hs-bubble{bottom:max(12px,env(safe-area-inset-bottom))}
+  .hs-employer label{display:flex;align-items:center;gap:.33em}
+  .hs-employer input{width:6.5em}
+}
+@media (max-height:535px) and (min-width:610px){
+  .hs-contract{grid-template-columns:minmax(0,1fr) min(33%,310px);grid-template-rows:minmax(0,1fr);align-items:center;gap:4px}
+  .hs-paper-menu{max-height:100%;padding:.55em}
+  .hs-paper-menu button{flex-grow:1;font-size:.92em;padding:.32em .48em}
+  .hs-desk{max-height:100%;padding:6px}
+  .hs-sheet{padding:.74em 1.2em;font-size:.9em}
+  .hs-note{font-size:.88em}
+  .hs-bubble{bottom:8px;max-height:92%;font-size:.92em}
+}
+.hs-talk-still .hs-sheet{transform:none}

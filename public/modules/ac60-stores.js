@@ -1,7 +1,29 @@
-import {fuseModel} from './ac60-tool-models.js';
 import {ratings} from './ac60-q2.js';
+import {stock} from './ac60-contactors.js';
 
 const walls=[[-8.5,-5.42],[-3.58,5.46],[7.54,8.5]];
+const bins=[
+  ['bac','À TESTER',-6.57,.96,6.41,.49,'226789'],
+  ['hs','HS',-7.15,.96,6.41,.49,'aa4530'],
+  ['retour','RETOURS',-6.29,1.08,11.02,.91,'26826e'],
+  ['déchets','DÉCHETS',3.08,.72,4.99,.5,'465658'],
+  ['emballages','EMBALLAGES',7.72,.8,10.38,.88,'b28123'],
+  ['électrique','ÉLECTRIQUE',6.73,.8,10.38,.88,'385989']
+];
+const references=[...ratings,...Object.keys(stock),'holder'];
+const binX=i=>i<2?-3.85-i*1.22:-2.63-(i-2)*1.22;
+
+function floorPoint(p,world,inventory){
+  if(!p||p.pitch>-.67)return;
+  const d=-p.y/Math.tan(p.pitch);
+  if(d<.25||d>1.8)return;
+  const x=p.x+Math.sin(p.yaw)*d,z=p.z-Math.cos(p.yaw)*d;
+  const [l,r,b,f]=world.bounds;
+  if(x<l+.16||x>r-.16||z<b+.16||z>f-.16)return;
+  if(world.solids.some(({box:[a,b,,,c,e]})=>x>a-.17&&x<b+.17&&z>c-.17&&z<e+.17))return;
+  if(inventory.kit.items.some(o=>o.ground&&Math.hypot(x-o.ground.x,z-o.ground.z)<.31))return;
+  return [x,.024,z];
+}
 export function annex(world,signs,mark,inventory){
   world.bounds[3]=11.64;
   const solid=(a,b,c,d,h=3)=>world.solids.push({box:[a,b,0,h,c,d]});
@@ -14,46 +36,109 @@ export function annex(world,signs,mark,inventory){
   caption([-4.5,2.88,6.89],2.08,.44,'MAGASIN','#14435a','PIÈCES DE RECHANGE');
   caption([6.5,2.89,6.89],1.84,.43,'COUR','#385767','PAUSE  /  FUMOIR');
   caption([-4.45,2.39,11.08],2.95,.36,'01    ÉLECTRICITÉ','#14566c','CARTOUCHES    10 × 38');
-  const bins=ratings.map((ref,i)=>{
-    const x=-3.85-i*1.22;
-    caption([x,1.035,10.865],.87,.17,ref,'#17354a');
-    const t=mark('stock/'+i,[x,1.22,10.827],'Prendre · '+ref,null,.23,2.16);
-    t.bin=ref;return t;
+  const racks=references.map((ref,i)=>{
+    const x=binX(i),y=i<2?1.22:.43;
+    caption([x,y-.185,10.865],.87,.17,ref==='holder'?'SUPPORT Q2':ref,'#17354a');
+    const t=mark('stock/'+i,[x,y,10.827],'Prendre · '+ref,null,.14,2.36);
+    t.bin=ref;
+    const returns=['1','pile'].map((n,j)=>{
+      const r=mark('return/'+i+'/'+n,[x+(j?.35:-.35),y,10.827],'Rendre',null,.11,2.36);
+      r.bin=ref;r.all=!!j;r.returning=true;r.caption=j?'↑↑':'↑';return r;
+    });
+    return {t,returns};
   });
   const drops=Array.from({length:12},(_,i)=>{
     const target=mark('ground/'+i,[0,0,0],'Ramasser',null,.12,2.28);
     target.ground='sol/'+i;return target;
   });
-  function update(){
+  const surfaces=[];
+  function surface(place,p,label,bin=false){
+    const t=mark('surface/'+place,p,label,null,.104,2.5);
+    t.ground=place;t.name=label;t.container=bin;surfaces.push(t);
+  }
+  solid(-7.48,-5.47,6.11,6.78,.93);
+  caption([-6.45,1.54,6.8],1.85,.29,'ÉTABLI','#254857');
+  caption([-2.63,1.02,10.862],.96,.14,'DÉPÔT OUTILS','#224b62');
+  for(let i=0;i<3;i++){
+    surface('établi/'+i,[-6.13+i*.258,.98,6.39],'Établi');
+    surface('étagère/'+i,[-2.96+i*.332,1.12,10.86],'Étagère');
+  }
+  for(const [key,title,x,y,z,w,color] of bins){
+    const binHeight=y<.9?.19:.125;
+    caption([x,y+binHeight*.32,z-.235],w*.98,.109,title,'#'+color);
+    if(y<.9)solid(x-w/2,x+w/2,z-.21,z+.21,y);
+    surface(key,[x,y+binHeight,z-.069],title,true);
+  }
+  const floor=mark('surface/floor',[0,0,0],'Poser ici',null,.09,2.48);
+  floor.ground='sol';floor.caption='+';
+  world.cargo=[...drops,...surfaces];
+  let preview=null;
+  function update(p,aim){
+    const held=inventory.at('main');
+    const point=held&&floorPoint(p,world,inventory);
+    floor.disabled=!point;
+    if(point){floor.p=point;floor.angle=p.yaw;floor.label='Poser · '+held.ref;}
+    for(const {t,returns} of racks){
+      const n=inventory.stockCount(t.bin);
+      t.label=(n?'Prendre · ':'Casier vide · ')+t.bin+' × '+n;
+      t.caption=n?String(n):'0';
+      for(const r of returns){
+        r.disabled=held?.ref!==r.bin||r.all&&inventory.stack(held.id).length<2;
+        r.label=(r.all?'Rendre la pile · ':'Rendre une unité · ')+r.bin;
+      }
+    }
+    for(const t of surfaces){
+      const members=inventory.kit.items.filter(o=>o.place===t.ground);
+      const item=members.at(-1),taking=item&&(!t.container||!held);
+      t.item=item?.id;t.disabled=!item&&!held;
+      t.caption=taking?'↗':'+';
+      t.label=(taking?'Prendre · '+item.ref:'Poser · '+(held?.ref||''))+' · '+t.name+(t.container?' ('+members.length+')':'');
+    }
     for(const t of drops){
       const o=inventory.at(t.ground);
+      t.item=o?.id;
       t.disabled=!o?.ground;
       if(t.disabled)continue;
-      t.p=[o.ground.x,.038,o.ground.z];t.label=o.id+' · '+o.ref;
+      t.p=[o.ground.x,.038,o.ground.z];t.label=o.id+' · '+o.ref;t.angle=o.angle;t.caption='↗';
     }
+    preview=held&&aim&&!aim.hidden&&!aim.disabled&&!aim.item&&(aim.place||aim.ground)?aim:null;
   }
   function draw(groups,time){
-    for(const [i,t] of drops.entries()){
-      const mesh=groups['hall:fuse'+i],part=inventory.at(t.ground);
-      mesh.visible=!!part?.ground;
-      if(!mesh.visible)continue;
-      const {x,z,at}=part.ground,c=Math.cos(part.angle),s=Math.sin(part.angle);
-      const age=Math.max(0,time-(at??time-1));
-      const y=age<.41?.02+.82-4.878*age*age:.02+Math.max(0,.086-4.8*(age-.54)**2);
-      mesh.matrix=[c,0,s,0,-s,0,c,0,0,-1,0,0,x,y,z,1];
+    const ghost=groups['hall:pose'];
+    ghost.visible=!!preview;
+    if(preview){
+      const a=preview.cart?inventory.kit.cart.yaw:preview.angle||0,c=Math.cos(a),s=Math.sin(a);
+      ghost.matrix=[c,0,-s,0,0,1,0,0,s,0,c,0,...preview.p,1];
     }
-    for(const [i,t] of bins.entries()){
-      const count=inventory.kit.items.filter(o=>o.place==='réserve'&&o.ref===t.bin).length;
-      for(let n=0;n<3;n++)groups['hall:box'+i+'-'+n].visible=n<count;
+    for(const t of drops)if(t.item){
+      const part=inventory.object(t.item);
+      if(!part?.ground)continue;
+      const {x,z,at}=part.ground,age=time-at;
+      const y=age>=0&&age<.41?.038+.82-4.878*age*age:.038;
+      t.drawAt=[x,y,z];
+    }
+    for(const [i,{t}] of racks.entries()){
+      const count=inventory.stockCount(t.bin);
+      for(let n=0;n<5;n++)groups['hall:box'+i+'-'+n].visible=n<count;
     }
   }
   return {update,draw,use(t){
+    const held=inventory.at('main');
+    if(t.disabled)return 'Vise un emplacement accessible.';
     if(t.bin){
-      const o=inventory.stockFuse(t.bin);
+      if(t.returning){
+        const n=t.all?inventory.stack(held?.id).length:1;
+        return held&&inventory.deposit(held.id,t.bin,n)?n+' au casier · '+t.bin:'Pièce déjà utilisée ou non vérifiée. Utilise les retours.';
+      }
+      const o=inventory.withdraw(t.bin);
       return o?o.ref+' · '+o.id+' en main. P pour ranger.':'Casier vide.';
     }
-    const o=inventory.at(t.ground);
-    return o&&inventory.transfer(o.id,'main')?o.ref+' retrouvée.':'Aucune pièce ici.';
+    if(t===floor)return inventory.drop(t.p[0],t.p[2],t.angle)?'Objet posé au sol.':'Emplacement occupé.';
+    if(held&&(t.container||!t.item)){
+      return inventory.transfer(held.id,t.ground)?held.ref+' · '+t.name:'Ce bac ne reçoit pas cet objet.';
+    }
+    const o=inventory.object(t.item);
+    return o&&o.place===t.ground&&inventory.transfer(o.id,'main')?o.ref+' en main.':'Aucun objet ici.';
   }};
 }
 
@@ -82,11 +167,11 @@ export function storeGeometry(g){
     g.box(-4.46,y,11.29,4.96,.075,.73,rack);g.box(-4.46,y,10.917,4.96,.095,.028,beam);
     for(let i=0;i<4;i++){
       const x=-6.29+1.22*i;
-      if(y===1.03&&(i===1||i===2)){
-        g.box(x,1.106,11.22,1.0,.068,.62,'216b97');
-        for(const d of [-1,1])g.box(x+d*.504,1.24,11.24,.043,.31,.60,'3389b0');
-        g.box(x,1.156,10.918,1.05,.098,.035,'3281a7');
-      }else if(y!==2.56){
+      if(y===.23||y===1.03&&(i===1||i===2)){
+        g.box(x,y+.076,11.22,1.0,.068,.62,'216b97');
+        for(const d of [-1,1])g.box(x+d*.504,y+.21,11.24,.043,.31,.60,'3389b0');
+        g.box(x,y+.126,10.918,1.05,.098,.035,'3281a7');
+      }else if(y===1.76){
         for(const side of [-1,1]){
           const xx=x+side*.26,top=.25+((i+(side>0?1:0))%3)*.07;
           g.box(xx,y+top,11.29,.49,top*1.68,.56,'be8958');
@@ -127,13 +212,36 @@ export function storeGeometry(g){
     g.cyl([x,.46,14.95],[x,.46,15.08],.287,'abb7b5',16);
     g.cyl([x,.46,14.9],[x,.46,15.03],.169,'506063',12);
   }
-  for(const [i,x] of [-3.85,-5.07].entries()){
-    for(let n=0;n<3;n++){
-      g.group('hall:box'+i+'-'+n);
-      const xx=x+(n-1)*.142;
-      g.cyl([xx,1.15,11.04],[xx,1.364,11.04],.045,'f5f2e3',12);
-      g.cyl([xx,1.32,11.04],[xx,1.369,11.04],.046,'919da0',12);
+  g.group('hall:sorting');
+  for(const x of [-7.36,-5.57])for(const z of [6.16,6.68])g.box(x,.46,z,.084,.92,.084,rack);
+  g.box(-6.48,.897,6.42,2.02,.086,.693,'bf8f63');
+  g.box(-2.63,1.047,10.888,1.1,.048,.4,rack);
+  for(const [, ,x,y,z,w,color] of bins){
+    const h=y<.9?.19:.125;
+    if(y<.9)g.box(x,y/2,z,w,y,.42,color);
+    g.box(x,y,z,w,.03,.44,'25364a');
+    for(const d of [-1,1]){
+      g.box(x+d*(w-.027)/2,y+h/2,z,.028,h,.44,color);
+      g.box(x,y+h/2,z+d*.209,w,.65*h,.024,color);
     }
   }
-  for(let i=0;i<12;i++){g.group('hall:fuse'+i);fuseModel(g);}
+  g.group('hall:pose').castsShadow=false;
+  for(const d of [-1,1]){
+    g.box(d*.064,0,0,.009,.006,.234,'89ffe0');
+    g.box(0,0,d*.117,.136,.006,.009,'89ffe0');
+  }
+  for(const [i] of references.entries()){
+    const x=binX(i);
+    for(let n=0;n<5;n++){
+      g.group('hall:box'+i+'-'+n);
+      const xx=x+(n-2)*.164;
+      if(i<2){
+        g.cyl([xx,1.15,11.04],[xx,1.364,11.04],.045,'f5f2e3',12);
+        g.cyl([xx,1.32,11.04],[xx,1.369,11.04],.046,'919da0',12);
+      }else{
+        g.box(xx,.436,11.06,.124,.193,.156,'324457');
+        g.box(xx,.476,10.978,.093,.076,.014,'f2edd9');
+      }
+    }
+  }
 }

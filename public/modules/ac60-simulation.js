@@ -25,7 +25,7 @@ function initialState() {
     conveyor: null, lift: null, dogs: null, extended: true, dogExtension: 1,
     height: 0, position: 0, stack: 2, carried: false, stockLift: 0,
     underSensor: false, exitSensor: false, cycleType: "unstack", stepMode: false,
-    stepIndex: 0, stepTotal: 6, stepLabel: "", waitingForStep: false, cycleComplete: false,
+    stepIndex: 0, stepTotal: 6, stepLabel: "", waitingForStep: false, cycleComplete: false, cycles: 0,
     phaseLabel: "Prêt", faultIds: [], faultId: null, blockedCommand: null,
     commandedLift: null, commandedConveyor: null, commandedDogs: null,
     controlPowered: true, safetyHealthy: true, drivePowered: true, wirePatches:[],
@@ -239,13 +239,14 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     state.auto = false;
     state.waitingForStep = false;
     state.cycleComplete = type === state.cycleType;
+    if (state.cycleComplete) state.cycles++;
     state.phaseLabel = type === "unstack" ? "Dépilage terminé" : "Empilage terminé";
     const stock = state.stack === 1 ? "1 palette retenue." : state.stack + " palettes retenues.";
     log(state.phaseLabel, type === "unstack" ? "La palette a quitté le convoyeur. " + stock : stock, "success");
   }
 
   function initialize(ids) {
-    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2,reverser:state.reverser});
+    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2,reverser:state.reverser,cycles:state.cycles});
     heldBy.clear();
     unloading = false;
     needsReturn = false;
@@ -566,6 +567,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     const choices = {conveyor:[null,"feed","eject"], lift:[null,"up","down"], dogs:[null,"extend","retract"],
       blockedCommand:[null,"feed","eject","up","down","extend","retract"], cycleType:["stack","unstack"]};
     const between = (n,low,high) => Number.isFinite(n) && n >= low && n <= high;
+    if (restored.cycles != null && (!Number.isSafeInteger(restored.cycles) || restored.cycles<0)) return false;
     if (!flags.every(key => typeof restored[key] === "boolean") ||
         !Object.entries(choices).every(([key,allowed]) => allowed.includes(restored[key])) ||
         !between(restored.height,0,1) || !between(restored.position,0,OUTLET) || !between(restored.dogExtension,0,1) ||

@@ -1,3 +1,4 @@
+import {stepWithTools} from './site-tools.mjs';
 import {prepareLocks} from '../scripts/test-equipment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +7,7 @@ import {newPair,kmLeads,fitContactor,liftResponse,contacts,actualTerminal,kmIssu
 import {AC60DiagnosticModel as circuit} from '../public/modules/ac60-electrical.js';
 const isolation='begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' ');
 const restore='clear air-return release-load unlock return'.split(' ');
-const secure=(f,m)=>{prepareLocks(f);isolation.forEach(k=>assert.ok(f.stage(m,k).ok,k));};
+const secure=(f,m)=>{prepareLocks(f);isolation.forEach(k=>assert.ok(stepWithTools(f,m,k).ok,k));};
 const save=f=>JSON.parse(JSON.stringify(f.snapshot()));
 test('Q2 laisse KM3 inachevé et préserve le deuxième poste, y compris dans une ancienne sauvegarde incohérente',()=>{
  const f=createFactory({rng:()=>0});f.configure(2,{scenario:'q2',goal:2,limit:2});f.advance(45);
@@ -29,7 +30,7 @@ test('Mention en autonomie conditionnée par la sécurité spontanée, les aides
     if(op==='fuse'&&!m.sim.state.q2.fuses[a])f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref==='1 A aM').id);
     f.physical(m,op,a,'hand','1 A aM');
   }
-  f.finishWork(m);restore.forEach(k=>assert.ok(f.stage(m,k).ok));m.sim.dispatch('reset');f.test(m);
+  f.finishWork(m);restore.forEach(k=>assert.ok(stepWithTools(f,m,k).ok));m.sim.dispatch('reset');f.test(m);
   for(let i=0;i<400;i++)f.advance(.1);const r=f.shift.reports[0];assert.equal(r.autonomous,route==='autonome');assert.equal(r.assisted,route!=='autonome');assert.equal(r.marks['prise de notes'],0);f.destroy();
  }
  const f=createFactory();f.configure(1);f.finish();assert.ok(!f.shift.reports[0].autonomous);f.destroy();
@@ -62,7 +63,7 @@ test('Bobine détériorée à la commande et conservée après recâblage et rep
  const other=structuredClone(neighbor.sim.snapshot());
  secure(f,m);
  pair.KM3.ref='12 DC';pair.KM3.damaged=false;
- f.finishWork(m);restore.forEach(k=>assert.ok(f.stage(m,k).ok));m.sim.dispatch('reset');
+ f.finishWork(m);restore.forEach(k=>assert.ok(stepWithTools(f,m,k).ok));m.sim.dispatch('reset');
  assert.equal(pair.KM3.damaged,false);assert.ok(m.sim.dispatch('up'));assert.equal(pair.KM3.damaged,true);
  assert.match(pair.events.at(-1),/12 V/);assert.deepEqual(neighbor.sim.snapshot(),other);
  m.sim.dispatch('stop');const saved=save(f);f.destroy();const again=createFactory({saved}),target=again.machines[0].sim.state.reverser;
@@ -75,7 +76,7 @@ test('Q6 ouvre le retour 13–14 : reprise, refus de S5 et réarmement du disjon
  secure(f,m);
  // Two different phases are connected to the normally closed rest contact.
  Object.assign(p.KM3.positions,{'216':'21','217':'22','1005':'1','1006':'3'});
- f.finishWork(m);restore.forEach(k=>assert.ok(f.stage(m,k).ok));m.sim.dispatch('reset');assert.ok(p.tripped);
+ f.finishWork(m);restore.forEach(k=>assert.ok(stepWithTools(f,m,k).ok));m.sim.dispatch('reset');assert.ok(p.tripped);
  m.sim.dispatch('power');m.sim.dispatch('power');
  assert.equal(m.sim.dispatch('reset'),false);assert.equal(m.sim.state.armed,false);assert.match(f.test(m),/déclenché/);
  const saved=save(f);f.destroy();const again=createFactory({saved}),post=again.machines[0];assert.ok(post.sim.state.reverser.tripped);
@@ -93,7 +94,7 @@ test('Q2 laisse fonctionner le cycle au calibre 2 A et réserve la clôture au m
      if(op==='fuse'&&!m.sim.state.q2.fuses[arg])f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref===ref).id);
      f.physical(m,op,arg,'hand',ref);
    }
-   f.finishWork(m);restore.forEach(k=>assert.ok(f.stage(m,k).ok));assert.ok(m.sim.dispatch('reset'));f.test(m);
+   f.finishWork(m);restore.forEach(k=>assert.ok(stepWithTools(f,m,k).ok));assert.ok(m.sim.dispatch('reset'));f.test(m);
    for(let i=0;i<400;i++)f.advance(.1);
    if(ref==='2 A aM'){assert.ok(m.sim.state.cycleComplete);assert.ok(m.order.retry);assert.equal(f.shift.closed,0);assert.ok(m.order.history.some(e=>e.kind==='écart'&&e.text.includes('2 A')));}
  }

@@ -24,6 +24,10 @@ async function visit(post,person=false){
   await act('directions');await hit('[data-'+(person?'meet':'guide')+'="'+post+'"]');await travel();
 }
 async function guided(key){
+  if(key==='prover'){
+    if(await page.locator('.ac-quick [data-kind=vat][aria-pressed=true]').count()===0)await page.keyboard.press('5');
+    await page.keyboard.press('f');await engageObject(page,key);return;
+  }
   await act('workpoint');await travel();await at(2,key);await engageObject(page,key);
 }
 const pause=()=>page.waitForTimeout(record?1050:120);
@@ -46,7 +50,10 @@ try{
   await visit(1);
   assert.match(await page.locator('[data-carried]').innerText(),/C01/);
   assert.match(await page.locator('[data-carried]').innerText(),/C02/);
-  assert.equal(await page.locator('[data-object=rack]').count(),0);
+  // The new external rack holds one mechanical restraint per station, never locks.
+  const racks=await page.locator('[data-object=rack]').evaluateAll(nodes=>nodes.map(el=>el.title));
+  assert.equal(racks.length,2);
+  for(const name of racks){assert.match(name,/retenue/);assert.doesNotMatch(name,/cadenas/i);}
   await act('orders');await hit('[data-guide="2"]');await travel();
   await visit(2,true);await at(2,'operator');
   assert.match(await page.locator('.fps-jo-bubble:visible').innerText(),/Jo.*appuyé/is);
@@ -60,12 +67,16 @@ try{
     await page.getByRole('button',{name:'Pointe '+color,exact:true}).click();
     await hit('[data-port="'+pin+'"]');
   }
+  await page.locator('[data-hardware][data-measured=true]').waitFor();
   assert.match(await page.locator('.hw-reading').innerText(),/400 V/);await pause();
   await act('orders');await hit('[data-tablet-app=carnet]');
   await page.locator('textarea').fill('400 V entre les bornes 3 et 4. Vérifier la continuité hors énergie.');
   await act('close');await at(2,'door');
-  for(const key of ['plate','stop','load','q1','q1','valve','valve','vent','gauge','plate','prover','door','vat','prover','cabinet'])await guided(key);
-  await hit('[data-device=Q2]');await page.getByLabel('Calibre du multimètre').selectOption('Ω');
+  for(const key of ['plate','stop','rack','load','q1','q1','valve','valve','vent','gauge','plate','prover','door','vat','prover','cabinet'])await guided(key);
+  await hit('[data-device=Q2]');await hit('[data-tool=""]');
+  await page.getByLabel('Calibre du multimètre').selectOption('Ω');
+  await hit('[data-port="3"]');await hit('[data-port="4"]');
+  await page.locator('[data-hardware][data-measured=true]').waitFor();
   assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
   await hit('[data-tool=hand]');
   for(const [key,direction] of [['handle',1],['fuse-1',1],['fuse-1',-1],['handle',-1]]){
@@ -79,7 +90,7 @@ try{
   assert.equal(await page.locator('[data-operation="handle"]').getAttribute('aria-label'),'Tiroir fermé');
   console.log('Mesures enregistrées et cartouche remplacée.');
   await hit('[data-release-q2]');await pause();await act('close');
-  for(const key of ['door','valve','load','q1','q1'])await guided(key);
+  for(const key of ['door','valve','load','rack','q1','q1'])await guided(key);
   await at(2,'reset');
   await visit(2,true);await at(2,'operator');await page.getByRole('button',{name:'Montre-moi'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-goal-line]').textContent.includes('Mission accomplie'),{},{timeout:65000});

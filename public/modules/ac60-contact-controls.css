@@ -1,0 +1,56 @@
+/* The CSS transform comes from the same three camera rays as the glass. */
+:is(.v2,.hs,.fp-game) .ac-glass.ac-glass {
+  position:absolute; margin:0; left:0; top:0; width:600px; height:302px; transform-origin:0 0;
+  display:grid; grid-template:52px 49px 70px 98px 20px / 1fr;
+  box-sizing:border-box; gap:0; padding:4px 10px 9px;
+  background:linear-gradient(153deg,#0b2533,#153946 74%,#0d2934);
+  border-radius:4px; color:#e7f7f5; font:600 19px/1.1 Arial,sans-serif;
+  overflow:hidden; pointer-events:auto; text-align:left; container-type:normal;
+}
+.ac-glass.ac-glass.in-hall{z-index:1;cursor:zoom-in}
+.ac-glass.ac-glass[hidden],.ac-glass.ac-glass [hidden]{display:none!important}
+.ac-glass.ac-glass[data-power=false]{background:linear-gradient(145deg,#172425,#101d20 52%,#182c31)}
+.ac-glass.ac-glass[data-power=false]>:not(.ac-dark-test),.ac-glass.ac-glass[data-power=true]>.ac-dark-test{display:none!important}
+.v2 .v2-workspace .ac-glass.ac-glass>.ac-dark-test[data-do=trial]{position:absolute;inset:0;border:0;background:transparent;color:transparent;cursor:pointer}
+:is(.v2,.hs,.fp-game) .ac-glass.ac-glass header,.ac-glass.ac-glass section {
+  display:flex; align-items:center; justify-content:space-between; white-space:nowrap; padding:2px 6px;
+  gap:9px; color:#c0e0e5; font:600 20px/1 Arial,sans-serif;
+}
+.ac-glass.ac-glass header strong{font:700 23px/1 Arial,sans-serif;color:white}
+.ac-glass.ac-glass header i{font:700 19px/1 monospace;color:#93edd7}
+.ac-glass.ac-glass nav,.ac-glass.ac-glass .ac-surface{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.ac-glass.ac-glass .ac-surface{grid-template-columns:repeat(2,1fr)}
+.ac-glass.ac-glass.training-console[data-glass-page="0"] .ac-surface{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr}
+.fp-game .ac-glass.ac-glass.training-console .ac-surface [data-hmi=start]{grid-column:1/-1}
+.ac-glass.ac-glass[data-glass-page="1"] .ac-surface{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr}
+.ac-glass.ac-glass .ac-surface>div{grid-column:1/-1;align-self:stretch;background:#183c49;padding:12px 14px;white-space:pre-line;font:600 21px/1.42 Arial,sans-serif}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass :is(nav,.ac-surface) button {
+  position:static; display:flex; flex-direction:column;justify-content:center;align-items:center;
+  gap:2px;box-sizing:border-box; border:2px solid #5d8a98; border-radius:4px; color:#f8ffff;
+  grid-column:auto; width:auto; aspect-ratio:auto; height:auto; min-width:0; min-height:0;
+  padding:0; margin:0; touch-action:none; cursor:pointer; font:700 22px/1 Arial,sans-serif; background:#265364;
+}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass nav button[aria-pressed=true]{color:#102d38;background:#b2e9db;border-color:#e9fff0}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass .ac-surface [data-hmi=start]{background:#08775e;border-color:#5cd9ab;font-size:25px}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass .ac-surface button[data-blocked=true]{background:#213843;border-color:#46606c;color:#aec6ce}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass :is(nav,.ac-surface) button:is(:hover,:focus-visible){border-color:#ffe8a4;filter:brightness(1.13)}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass :is(nav,.ac-surface) button:is([data-held],:active){background:#ffc665;color:#112937}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass .ac-surface button span{position:static;background:none;color:inherit;font:inherit;translate:none;padding:0}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass small{max-width:100%;overflow:hidden;text-overflow:ellipsis;opacity:1;font:600 17px/1 Arial,sans-serif;color:#c6dfdf;margin:0;white-space:nowrap}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass b{opacity:1;font:700 22px/1 Arial,sans-serif;color:#72f3c9;overflow:hidden;text-overflow:ellipsis;padding:0}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass[data-tone=alarm] b{color:#ffaf96}
+:is(.hs,.v2,.fp-game) .ac-glass.ac-glass[data-tone=wait] b{color:#ffce71}
+.hs-stage.has-grips .ac-glass.hs-glass :is(small,b){opacity:1}
+.hs-stage.has-grips .ac-glass.hs-glass[data-power=true]{background:linear-gradient(153deg,#0b2533,#153946 74%,#0d2934)}
+.ac-glass.ac-glass footer{display:block;color:#9ebec6;font:600 15px/1.6 Arial,sans-serif;letter-spacing:1px;text-align:right}
+.v2 .v2-picks .ac-hall-pin {
+  position:absolute;z-index:2;pointer-events:auto;touch-action:manipulation;translate:-50% -50%;
+  border-radius:50%;border:1px solid #ffe6aa91;min-height:0;margin:0;padding:0;background:#091c2460;cursor:crosshair;
+}
+.v2 .v2-picks .ac-hall-pin:is(:hover,:focus-visible){outline:2px solid #ffce71;background:#ffeead}
+.v2 .v2-picks .ac-hall-pin[hidden]{display:none}
+.v2 .v2-picks .ac-hall-pin:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;bottom:115%;left:50%;translate:-50% 0;background:#152733;color:white;white-space:nowrap;padding:4px;border-radius:4px;font:700 12px Arial}
+
+.v2 .v2-picks [data-object=test].glass-zoom{z-index:2;width:12px;height:12px;min-height:0;min-width:0;padding:0;cursor:zoom-in}
+.v2 .v2-picks [data-object=cycle]{z-index:0}
+.v2 .v2-world:is([data-look=free],[data-look=locked]) .ac-glass.in-hall{cursor:none}

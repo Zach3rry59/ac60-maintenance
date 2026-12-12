@@ -3,6 +3,8 @@
 | Contenu | Source et conditions |
 |---|---|
 | Code du jeu, géométrie procédurale, dialogues, CSS | Historique du dépôt. Aucune licence globale trouvée à la révision 97360aa. Les conditions des futures contributions restent à valider par le titulaire. |
+| Les Ateliers, personnages, accessoires et interfaces | Géométrie, textures et dessins produits en code dans les modules du jeu. Les enseignes, fiches de quartier et la feuille fictive QUA-1 sont des éléments de la fiction. |
+| Bruitages, pluie, moteur et cinq timbres | Synthèse Web Audio locale dans `hs-ambience.js` et `hs-actors-voices.js`. Timbres stylisés par oscillateurs, bruit et filtres. Aucun fichier vocal, enregistrement tiers ou service distant de synthèse. |
 | Lecteur PDF.js | Paquet pdfjs-dist verrouillé dans package-lock.json. Le build inclut sa licence Apache-2.0 et les notices des polices Foxit et Liberation dans vendor. |
 | Tests de navigateur | Playwright, dépendance de développement, licence Apache-2.0. |
 | Dossier SCAC6000001G | Référence technique distante liée depuis le classeur. La redistribution d’une copie du PDF demande une autorisation spécifique. |

@@ -2,7 +2,28 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Première palette** ouvre le jeu sur une machine avec Jo. Appuie sur E pour le rejoindre et lui parler. Tourne S8 en faisant glisser le trait blanc vers le haut, réarme avec S5 et lance le cycle. Au clavier, la flèche ↑ amène S8 au centre. Au toucher, utilise le stick ou le trajet proposé.
+**Les Ateliers · Prologue en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence dans la rue. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+
+## Essayer la carrière
+
+Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée. Dans le dossier d’essai déjà construit, lance directement `Lancer-Hors-Service.cmd` sous Windows ou `node scripts/serve.mjs` depuis le dossier extrait. Garde le même navigateur et la même adresse pour retrouver la partie.
+
+| Action | Commande initiale |
+| --- | --- |
+| Marcher, regarder, courir | ZQSD ou WASD, souris, Maj |
+| Interagir avec la cible | E ou clic, bouton jaune au toucher |
+| Rejoindre une cible et choisir un trajet | G pour le prochain objectif, V pour les lieux, bouton Aide au toucher |
+| Consulter le téléphone, organiser ses huit cases | T, I |
+| Lire le dossier, utiliser l’objet, le poser ou le lancer | C, U, X, F |
+| Revenir d’un niveau ou ouvrir la pause | Clic droit, Échap |
+
+Le son démarre après un geste. Les voix stylisées et les sous-titres se règlent dans Options. Au poste A, si Jo attend devant le pupitre, recule un peu et garde le bouton rouge en vue. Le trajet d’aide te laisse effectuer le geste. Pour interrompre le service, rejoins la pointeuse et retrouve ton enveloppe à l’accueil. Le bilan s’ouvre au coucher.
+
+**Jeu libre** conserve l’entrée vers les anciens parcours et leurs sauvegardes. Une nouvelle carrière demande confirmation si elle va remplacer une carrière existante. Les liens directs vers les exercices restent disponibles.
+
+## Tutoriel de jeu libre
+
+**Première palette** commence sur une machine avec Jo. Appuie sur E pour le rejoindre et lui parler. Tourne S8 en faisant glisser le trait blanc vers le haut, réarme avec S5 et lance le cycle. Au clavier, la flèche ↑ amène S8 au centre. Au toucher, utilise le stick ou le trajet proposé.
 
 Après la première palette, l’écran s’éteint. Sur le même poste, suis les repères pour la mise en sécurité simulée, la mesure, la réparation, le remontage et l’essai. Rentre par la sortie pour retrouver le bilan de ton premier dépannage. La reprise reste disponible dans le même navigateur.
 
@@ -17,7 +38,7 @@ Les flèches du titre donnent accès aux missions. **Mission bonus** ouvre La pa
 
 [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md) · [Jalons et résultats](docs/feuille-de-route.md) · [Guide des appareils](public/guide-appareils.md)
 
-### Commandes du quart
+### Commandes des quarts de dépannage
 
 | Geste | Effet |
 | --- | --- |
@@ -99,6 +120,10 @@ Avec Node.js 24 et npm, exécute `npm ci`, puis `npm start`. Ouvre l’adresse l
 - [Vidéos et hypothèses des modèles](https://zach3rry59.github.io/ac60-maintenance/demonstration.html)
 - [Mesures et protocole sur téléphone ou PC](https://zach3rry59.github.io/ac60-maintenance/essais.html)
 - [Ajouter un appareil et vérifier sa reprise](public/guide-appareils.md)
+
+### Vérifier le prologue
+
+Après le build, lance `node scripts/verify-prologue.mjs --night` pour terminer une commande sur deux jours ou `node scripts/verify-prologue.mjs --touch` pour le service continu en émulation tactile. L’option `--record` conserve le parcours sous `artifacts/hs-recordings`. Lance `npm test` pour les comportements, Q2, KM3 et le quart à deux postes. Les parcours du prologue sont complémentaires.
 
 ## Repères dans le code
 

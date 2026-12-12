@@ -55,3 +55,39 @@ export function voltageTester(machine,sample,save,complete,beep){
     missing:()=>expected.find(ref=>![pins.red?.ref,pins.black?.ref].includes(ref)),
     get message(){return message;},get closing(){return closing;}};
 }
+
+// Physical reference and circuit node are distinct. Several terminals can be
+// wired to one node, but a probe can touch only one screw at a time.
+export function probePair(){
+  const tips={red:null,black:null};
+  let active='red',reported=false;
+  const arm=color=>{active=color;};
+  function remove(color){
+    tips[color]=null;reported=false;arm(color);
+  }
+  function place(ref,node){
+    if(!node)return false;
+    const color=tips.red?.ref===ref?'red':tips.black?.ref===ref?'black':null;
+    if(color){remove(color);return true;}
+    tips[active]={ref,node};
+    reported=false;
+    arm(active==='red'?'black':'red');
+    return true;
+  }
+  return {
+    arm,place,remove,
+    clear(){remove('black');remove('red');},
+    color:ref=>tips.red?.ref===ref?'red':tips.black?.ref===ref?'black':'',
+    get active(){return active;},
+    get complete(){return !!(tips.red&&tips.black);},
+    get any(){return !!(tips.red||tips.black);},
+    get reported(){return reported;},
+    suspend(){reported=false;},
+    seat(visible,commit){
+      if(!visible||reported||!tips.red||!tips.black)return false;
+      reported=true;
+      commit(tips.red.node,tips.black.node);
+      return true;
+    }
+  };
+}

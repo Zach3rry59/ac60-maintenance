@@ -86,7 +86,7 @@ export function walkFps(pose,dx,dz,world){
 
 /** Mount on the viewing surface; panels call suspend()/resume() to keep
  * their own mouse, keyboard and scroll. Caller owns the render loop. */
-export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,onLookMode=()=>{},getAimCamera,getTool,toolCount=4,canCycle=()=>true,getSensitivity=()=>1,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
+export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,onLookMode=()=>{},getAimCamera,getTool,toolCount=4,canCycle=()=>true,getSensitivity=()=>1,onDirect=()=>false,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
   const doc=surface.ownerDocument,win=doc.defaultView;
   const pose={...world.spawn},keys=new Map();
   const cleanup=[];
@@ -109,6 +109,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
   }
   function interact(){
     if(heldUse)return heldUse;
+    if(active&&onDirect()){heldUse={};return heldUse;}
     const target=reticle();
     if(active&&target){heldUse=target;onUse(target);}
     return target;
@@ -193,7 +194,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     const key=e.key.toLowerCase(),move=physicalKeys[e.code]||letterKeys[key];
     if(e.code==='ShiftLeft'||e.code==='ShiftRight'){keys.set(e.code,'fast');return;}
     if(move){e.preventDefault();keys.set(e.code||key,move);return;}
-    if(key==='escape'||key==='e'||e.code==='KeyE'||/^Digit[1-6]$/.test(e.code)||/^[1-6]$/.test(key)){
+    if(key==='escape'||key==='e'||e.code==='KeyE'||/^Digit[1-8]$/.test(e.code)||/^[1-8]$/.test(key)){
       e.preventDefault();if(e.repeat)return;
       if(key==='escape')pause();
       else if(key==='e'||e.code==='KeyE')interact();

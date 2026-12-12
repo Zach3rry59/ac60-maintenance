@@ -1,10 +1,18 @@
 # Direction du jeu · Hors Service
 
-**Révision 5 · 12 décembre 2026**
+**Révision 7 · 12 décembre 2026**
+
+## Le prologue des Ateliers
+
+Le joueur se réveille dans la rue, repère une offre à deux pas de chez lui, rencontre l’équipe et prend son premier poste. Le quartier doit rester assez petit pour se repérer à vue. Chaque dialogue, commande et geste laisse une conséquence vérifiable à l’écran, au comptoir ou au quart suivant. La caméra reste dans le lieu de l’action.
+
+Le premier service enseigne le lien entre un symptôme, un geste et une reprise volontaire. La commande traverse deux postes et un quai. Le joueur peut finir sa journée avant l’expédition, garder son avance, rentrer et revenir demain. Le téléphone, les échanges d’objets et la paie s’appuient sur les mêmes faits. Un détour en ville reste facultatif.
+
+La première étape de carrière se termine au bilan du soir avec une reprise jouable. Le tutoriel de dépannage et les autres quarts restent accessibles depuis Jeu libre. [Décisions de simulation](docs/decisions.md) · [Avancement et essais ouverts](docs/feuille-de-route.md)
 
 Une petite usine tourne avec des machines capricieuses et des collègues qui ont toujours une théorie. Le joueur entre dans l’atelier, comprend ce qui s’est produit, met son hypothèse à l’épreuve et voit son travail relancer la production. Le métier fournit les situations de jeu. Le désir de prendre le quart suivant guide les choix de conception.
 
-## Ce que doit vivre un nouveau joueur
+## Ce que doit vivre un joueur en apprentissage du dépannage
 
 1. **Entrer.** Une seule décision évidente pour jouer. Une machine, un visage, une tâche visible. Aucun formulaire de configuration à franchir avant le premier geste.
 2. **Rencontrer.** Un collègue raconte brièvement un symptôme. Son avis peut être faux. Un doute se vérifie en regardant le poste.
