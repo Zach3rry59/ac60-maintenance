@@ -2,7 +2,57 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Première palette** ouvre le jeu sur une machine avec Jo. Appuie sur E pour le rejoindre et lui parler. Tourne S8 en faisant glisser le trait blanc vers le haut, réarme avec S5 et lance le cycle. Au clavier, la flèche ↑ amène S8 au centre. Au toucher, utilise le stick ou le trajet proposé.
+**Les Ateliers · Prologue R13 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+
+## Essayer la carrière
+
+Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée. Dans le dossier d’essai déjà construit, lance directement `Lancer-Hors-Service.cmd` sous Windows ou `node scripts/serve.mjs` depuis le dossier extrait. Garde le même navigateur et la même adresse pour retrouver la partie.
+
+| Action | Commande initiale |
+| --- | --- |
+| Marcher, regarder, courir | ZQSD ou WASD, souris, Maj |
+| Interagir avec la cible | E ou clic, bouton jaune au toucher |
+| Rejoindre une cible et choisir un trajet | G pour le prochain objectif, V pour les lieux, V · Lieux et G · Suivre au toucher |
+| Basculer entre le curseur et la vue libre | Tab |
+| Consulter le téléphone, organiser les poches | T, I. Le téléphone et le badge restent sur la tenue. |
+| Porter une ou deux petites palettes | E, puis E ou maintien. X pose la pile, Maj + X en pose une. |
+| Ouvrir la trousse ou le carton tenu | O ou bouton dédié. Clic droit pour ranger l’outil. |
+| Ouvrir et fermer une armoire de la ligne à l’arrêt | Vise la poignée et appuie sur E, ou entraîne-la vers la droite puis vers la gauche. |
+| Autotest du VAT tenu en main | Clic gauche dans le vide, F ou bouton TEST. Sur un appareil, le clic sélectionne ses bornes. |
+| Lire le dossier, utiliser l’objet, le poser ou le lancer | C, U, X, F |
+| Revenir d’un niveau ou ouvrir la pause | Clic droit, Échap |
+
+**Premier service.** Au quai d’entrée, aide Jo à amener les quatre petites au stock. Rejoins-le pour le coffret A‑004. G te conduit jusqu’au prochain objet. Vise le sol de chaque côté, puis la chaîne qui vient de se tendre. La pancarte de chantier et l’étiquette des cadenas ont deux rôles distincts. Rends la trousse au support orange du casier 004 avant de partir.
+
+**Dans la trousse.** Appuie sur O pour prendre un outil. Ouvre la porte de A ou B et clique directement sur un appareil. La caméra reste dans l’atelier. Laisse les pointes se poser sur les deux bornes choisies. Dans la mission de la prise, le jeu utilise la paire 1 et 3 de Q2. Pour l’autotest avant et après le relevé, appuie sur F avec le VAT en main. Si la souris est capturée, Tab libère le curseur. Une paire sans mesure simulée reste indéterminée.
+
+**Sur le panneau à gauche de A.** Fais tourner le sectionneur et la vanne. Maintiens la purge pour voir l’aiguille descendre. La retenue coulisse. Tire une anse vers le bas et clique dessus avec le cadenas correspondant en main. Le trousseau au milieu se récupère à la ceinture. La clé libère le cadenas sans tourner la poignée. Remonte l’anse pour dégager la poignée. Chacun de ces gestes reste indépendant.
+
+**Dans l’armoire.** Avec le tournevis, glisse latéralement sur la vis. Avec la pince, glisse vers le bas pour couper ou vers le haut pour réparer. Sur Q2, déplace latéralement un fil desserré pour le garer. Clique sur Q2 avec le multimètre et choisis Ω pour comparer les deux cartouches du jeu. Seule la cartouche identifiée comme coupée peut être échangée. À main vide, tire le tiroir vers le bas, extrais la cartouche, glisse la neuve dans le logement puis remonte la poignée. Le clic droit remonte d’un geste. La trousse reste disponible au casier 004 pendant le service.
+
+**Si ça tourne mal.** Le pupitre noir ne renseigne pas sur le cordon qui arrive au poste. Un accident déclenche l’alerte et une reprise pédagogique. Si une pièce s’abîme, regarde-la avant de valider le remontage. Après un incident, le défaut reste présent en reprenant la partie. Le bilan explique la note du jour. Ce scénario fictif ne donne aucune habilitation.
+
+**Faire ses courses.** Au comptoir, ajuste les quantités, vérifie le total et paie. Ouvre le carton numéroté avec O ou depuis l’inventaire. Prends un article en main ou range-le dans le sac. Le reste attend dans le même carton. Tu peux récupérer le carton vide pour le toit.
+
+**Ceinture.** Appuie sur I. Glisse un objet sur une case ou sélectionne-le puis tape le chiffre de 1 à 8. Un outil emprunté garde sa place dans la trousse ou à son point de pose. Une case grisée indique qu’il faut le récupérer.
+
+**Production.** Pour essayer directement, choisis Jeu libre → Explorer la ligne en état de marche. V → Poste A, puis E ouvre les commandes. Marche auto entraîne A et B. La commande Poste A ou Poste B lance seulement ce poste et laisse l’autre dans son état. Pause, Fin de palette et Fin de lot permettent de s’arrêter à différents moments. Les menus suspendent le temps. Jo amène les petites à ENT-1 et une grande sur B. Quand B est occupé, A constitue une pile de quatre maximum. Les grandes complètes attendent sur neuf niveaux de sortie. Pendant la pause de Jo, utilise la réserve de grandes palettes à droite de B. Le bouton Livrer 4 petites du pupitre A permet de rappeler le fournisseur en jeu libre.
+
+**Incidents.** Le bouton Exercice du pupitre programme un blocage au passage de la prochaine charge. A concerne l’entrée et B le quai. Vise le galet bloqué, tire la languette orange et demande la reprise. Dans le scénario, une coupure de A sans retenue peut faire tomber une pile levée. Vise les palettes tombées pour les reprendre et les rapporter au stock. Cette règle de jeu dépend de l’état du poste.
+
+**Expédition.** Appelle Sylvie dans T → Contacts. Valide le bon, observe QUA-1 et utilise Charger le camion sur B. Le transporteur accepte un à neuf supports complets, du fond vers le hayon.
+
+**Paie et logement.** Le salaire d’un nouveau contrat est de 5 € par jour travaillé, plus 1 € par petite effectivement partie. Le premier envoi de quatre petites rapporte 9 € avec le salaire. Les sommes en attente restent disponibles à l’accueil. Récupère le carton du quai, maintiens la commande de la pointeuse pour sortir, puis choisis Bricoler au 0 bis avant de dormir.
+
+Le son démarre après un geste. Les voix stylisées et les sous-titres se règlent dans Options. Au poste A, si Jo attend devant le pupitre, recule un peu et garde le bouton rouge en vue. Le trajet d’aide te laisse effectuer le geste. Pour interrompre le service, rejoins la pointeuse et retrouve ton enveloppe à l’accueil. Le bilan s’ouvre au coucher.
+
+**Jeu libre** ouvre les mêmes postes et la même trousse. Choisis la panne du raccord ou la ligne en état de marche. Les sauvegardes sont indépendantes. Les anciens parcours restent dans **Entraînements**. Une nouvelle carrière demande confirmation si elle va remplacer une carrière existante. Les liens directs vers les exercices restent disponibles.
+
+**Dernier matin.** Termine la première intervention, rends la trousse et cumule trois services rémunérés. Au bilan, choisis Dernier matin. Rejoins Sylvie à l’accueil avec G, puis E pour lui parler. Après le départ de Bernard, sors, rejoins la ligne 4 et monte par la porte ouverte.
+
+## Entraînements techniques
+
+**Première palette** commence sur une machine avec Jo. Appuie sur E pour le rejoindre et lui parler. Tourne S8 en faisant glisser le trait blanc vers le haut, réarme avec S5 et lance le cycle. Au clavier, la flèche ↑ amène S8 au centre. Au toucher, utilise le stick ou le trajet proposé.
 
 Après la première palette, l’écran s’éteint. Sur le même poste, suis les repères pour la mise en sécurité simulée, la mesure, la réparation, le remontage et l’essai. Rentre par la sortie pour retrouver le bilan de ton premier dépannage. La reprise reste disponible dans le même navigateur.
 
@@ -17,7 +67,7 @@ Les flèches du titre donnent accès aux missions. **Mission bonus** ouvre La pa
 
 [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md) · [Jalons et résultats](docs/feuille-de-route.md) · [Guide des appareils](public/guide-appareils.md)
 
-### Commandes du quart
+### Commandes des quarts de dépannage
 
 | Geste | Effet |
 | --- | --- |
@@ -99,6 +149,10 @@ Avec Node.js 24 et npm, exécute `npm ci`, puis `npm start`. Ouvre l’adresse l
 - [Vidéos et hypothèses des modèles](https://zach3rry59.github.io/ac60-maintenance/demonstration.html)
 - [Mesures et protocole sur téléphone ou PC](https://zach3rry59.github.io/ac60-maintenance/essais.html)
 - [Ajouter un appareil et vérifier sa reprise](public/guide-appareils.md)
+
+### Vérifier le prologue
+
+Après le build, lance `node scripts/verify-prologue.mjs --night` pour terminer une commande sur deux jours ou `node scripts/verify-prologue.mjs --touch` pour le service continu en émulation tactile. L’option `--record` conserve le parcours sous `artifacts/hs-recordings`. Lance `npm test` pour les comportements, Q2, KM3 et le quart à deux postes. Les parcours du prologue sont complémentaires.
 
 ## Repères dans le code
 

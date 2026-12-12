@@ -1,17 +1,27 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 5 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 13 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
-Le parcours d’entrée va de la rencontre avec Jo au premier dépannage réussi. Après le premier cycle, le joueur reste sur son poste pour constater le symptôme, préparer la zone, mesurer, intervenir, observer le nouvel essai et consulter le résultat. Le quart à deux postes sert ensuite à réutiliser ces gestes librement.
+Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) est en brouillon pour les essais avant publication. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
 
-| État | Périmètre et preuves attendues |
+| État | Périmètre et preuves |
 | --- | --- |
-| Acquis à préserver | Les livraisons A et B ont apporté le quart à deux postes, la servante, les gestes, la reprise, les deux parcours industriels et le guidage à la demande. Les limites techniques de chaque version sont consignées dans l’historique. |
-| Itération en cours | Rendu, tutoriel, caméra, interaction physique, conséquences persistantes et instances des équipements. Vérifier la première partie complète, la reprise après une erreur et le passage au quart suivant. |
-| Validation humaine ouverte | Observer un débutant sur PC et téléphone, sans manuel. Relever le premier blocage, sa compréhension du diagnostic et sa décision de reprendre un quart. Un parcours scripté ne répond pas à ces questions. |
-| Extension envisagée | Compléter les appareils et leurs liaisons au fil des interventions. Distinguer une référence consultable d’une simulation électromécanique détaillée. Les jalons ultérieurs ne sont pas un ordre de générer une usine entière. |
+| Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
+| R13 · PC | Clic sur les pièces des deux armoires, gestes en vue normale au VAT, multimètre, tournevis et à la pince. Sectionneur, vanne, purge, retenue, anses, cadenas, clés et étiquette indépendants. Les fils et les vis gardent leur état à la reprise. Jo avertit puis va au café à la récidive en carrière. |
+| Essais R13 | 238 tests de comportement. Sur PC, reprise au prêt et restitution à 100/100. Décharge, fiche forcée, retour de puissance, diagnostic au multimètre, échange de la cartouche puis restitution à 45/100. En libre, coupe du fil 106 sous tension, alerte et réparation à la souris. Les paires sans modèle ne donnent aucune valeur exploitable. Les 26 appareils de chaque armoire partagent les gestes sur le câblage. Seul Q2 a un tiroir de cartouches jouable. |
+| R12 · PC | Introduction au 0 bis, inventaire et huit raccourcis configurables. VAT dans l’armoire, cartouche, vis et fils de Q2, retenue et chute des palettes. Pupitres A et B indépendants, flux continu, réserve de quatre petites, chargement de neuf grandes. |
+| Essais R12 | Dans Chromium, reprise au prêt, chantier à 100/100, deux paires sur un seul départ puis reprise au quai, expédition et paiement de 9 €. Le test de flux suit dix-huit petites sur neuf supports, bloque un galet en route et contrôle les positions jusqu’au départ. Le camion à neuf places reste le seul modèle. |
+| R11 · PC | Histoire et jeu libre partagent le même atelier, la trousse, les gros plans et les commandes. Le dernier matin mène à l’accueil, au départ de Bernard et à la ligne 4. La ville suivante reste hors du prologue. |
+| Carrière R10 | Trousse 004 et sélection en main, portes mobiles des deux postes, mesures sur les bornes modélisées, purge et manomètre, geste de pose des cadenas, clés conservées et échange de cartouche sur A. Commerces avec panier, paiement et déballage article par article. |
+| Essais R10 | Reprise d’une partie de la révision 9, ouverture de A, mesure sur Q2 et reprise avec le multimètre. Glissement de la porte B au toucher émulé. Décharge puis raccord forcé, retour à la platine, cartouche remplacée et bilan de 45/100. |
+| Parcours R9 dans Chromium | Contrat signé, déchargement partagé, plots, chaîne, contrôles et restitution. Les quatre petites sont parties en deux paires. L’enveloppe de 9 € et le bilan de 100/100 ont été vérifiés sur la reprise du même jour. Le dossier B, la pancarte et la servante ont également été rejoués. |
+| Reproduire | Après construction, `node scripts/verify-prologue.mjs` joue le premier service dans un profil neuf. Puis `node scripts/verify-prologue.mjs --from=trousse --accident --repair-only` explore les deux erreurs. Ajouter `--record` pour enregistrer image et son. `node scripts/verify-r9-controls.mjs --all` compare le clavier et l’émulation tactile. |
+| Limites | Les folios 18 à 20 décrivent l’installation fictive du quai. Les folios constructeur communs ne représentent pas une deuxième machine relevée sur site. L’intervention spécialisée sur B regroupe les gestes de remplacement. Les achats et les réparations du toit utilisent des vues rapprochées. |
+| Essais ouverts | Téléphone réel, retour d’un nouveau joueur, performances à 30 images/s et relecture pédagogique. Le dossier distant dépend de la disponibilité de son hébergeur. |
+
+## Repères antérieurs · jeu libre
 
 ## Avancement du cahier des charges · 12 décembre 2026
 

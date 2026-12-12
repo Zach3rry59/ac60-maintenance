@@ -21,11 +21,11 @@ const phases = {
 
 function initialState() {
   return {
-    productionRequested:true, reverser:null,q2:null, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
+    productionRequested:true, reverser:null,q2:null,service:{}, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
     conveyor: null, lift: null, dogs: null, extended: true, dogExtension: 1,
     height: 0, position: 0, stack: 2, carried: false, stockLift: 0,
     underSensor: false, exitSensor: false, cycleType: "unstack", stepMode: false,
-    stepIndex: 0, stepTotal: 6, stepLabel: "", waitingForStep: false, cycleComplete: false,
+    stepIndex: 0, stepTotal: 6, stepLabel: "", waitingForStep: false, cycleComplete: false, cycles: 0,
     phaseLabel: "Prêt", faultIds: [], faultId: null, blockedCommand: null,
     commandedLift: null, commandedConveyor: null, commandedDogs: null,
     controlPowered: true, safetyHealthy: true, drivePowered: true, wirePatches:[],
@@ -95,7 +95,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
   // Keep an issued output active until Stop, Q1 or S4. Only a responding
   // actuator may change the pallet position, lift height or dog extension.
   function noResponse(direction, label, detail) {
-    if (!state.faultIds.length || electrical.responds(state,direction)) return false;
+    if ((!state.faultIds.length && !Object.keys(state.service).length) || electrical.responds(state,direction)) return false;
     state.blockedCommand = direction;
     state.phaseLabel = label;
     log(label, detail);
@@ -239,13 +239,14 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     state.auto = false;
     state.waitingForStep = false;
     state.cycleComplete = type === state.cycleType;
+    if (state.cycleComplete) state.cycles++;
     state.phaseLabel = type === "unstack" ? "Dépilage terminé" : "Empilage terminé";
     const stock = state.stack === 1 ? "1 palette retenue." : state.stack + " palettes retenues.";
     log(state.phaseLabel, type === "unstack" ? "La palette a quitté le convoyeur. " + stock : stock, "success");
   }
 
   function initialize(ids) {
-    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2,reverser:state.reverser});
+    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2,reverser:state.reverser,service:state.service,cycles:state.cycles});
     heldBy.clear();
     unloading = false;
     needsReturn = false;
@@ -534,10 +535,23 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     onChange(state);
   }
 
+  // A damaged lead belongs to the machine. Keep its effects separate from
+  // scenario faults, even if both interrupt the very same circuit.
+  function refreshService() {
+    if(state.running || state.waitingForStep){
+      halt();
+      state.phaseLabel = 'Intervention en cours';
+    }
+    state.productionRequested=false;
+    applyWiringFaults(wiring?.ids || []);
+    onChange(state);
+  }
+
   function applyWiringFaults(ids) {
-    state.faultIds = [...new Set([...ids,...hidden])];
+    state.faultIds = [...new Set([...ids,...hidden,...electrical.serviceFaults(state)])];
     state.wirePatches=(wiring?.patches||[]).map(pair=>[...pair]);
     state.faultId = state.faultIds[0] ?? null;
+    if(!electrical.controlPowered(state)||!electrical.safetyHealthy(state))state.armed=false;
     settle();
   }
 
@@ -555,7 +569,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
   }
 
   function snapshot() {
-    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state,reverser:state.reverser?structuredClone(state.reverser):null,q2:state.q2?structuredClone(state.q2):null, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
+    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state,service:structuredClone(state.service),reverser:state.reverser?structuredClone(state.reverser):null,q2:state.q2?structuredClone(state.q2):null, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
       unloading, needsReturn, exercise, wiring:wiring && {...wiring, ids:wiring.ids.slice()}};
   }
 
@@ -566,6 +580,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     const choices = {conveyor:[null,"feed","eject"], lift:[null,"up","down"], dogs:[null,"extend","retract"],
       blockedCommand:[null,"feed","eject","up","down","extend","retract"], cycleType:["stack","unstack"]};
     const between = (n,low,high) => Number.isFinite(n) && n >= low && n <= high;
+    if (restored.cycles != null && (!Number.isSafeInteger(restored.cycles) || restored.cycles<0)) return false;
     if (!flags.every(key => typeof restored[key] === "boolean") ||
         !Object.entries(choices).every(([key,allowed]) => allowed.includes(restored[key])) ||
         !between(restored.height,0,1) || !between(restored.position,0,OUTLET) || !between(restored.dogExtension,0,1) ||
@@ -573,6 +588,8 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
         !Number.isInteger(restored.stack) || !between(restored.stack,0,MAX_STACK) ||
         !Number.isInteger(restored.stepIndex) || !between(restored.stepIndex,0,6) ||
         typeof restored.phaseLabel !== "string" || typeof restored.stepLabel !== "string" ||
+        (restored.service!=null && (typeof restored.service!=='object' || Array.isArray(restored.service) ||
+          Object.values(restored.service).some(x=>!x || !(x.cut===true||x.loose===true)))) ||
         !Array.isArray(restored.faultIds) || !restored.faultIds.every(id => electrical.fault(id)) ||
         (saved.hiddenFaultIds!==undefined && (!Array.isArray(saved.hiddenFaultIds)||!saved.hiddenFaultIds.every(id=>electrical.fault(id)))) ||
         (restored.openGuards!==undefined && (!Array.isArray(restored.openGuards)||!restored.openGuards.every(id=>['S2','S3','S6','S7'].includes(id)))) ||
@@ -582,6 +599,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     state.productionRequested=restored.productionRequested ?? (restored.power && restored.armed && !restored.estop && !restored.openGuards?.length && restored.phaseLabel!=='En pause' && (restored.running || restored.cycleComplete));
     if(state.reverser)state.reverser=structuredClone(state.reverser);
     if(state.q2)state.q2=structuredClone(state.q2);
+    state.service=structuredClone(state.service);
     if (!['air','electric','hydraulic'].includes(state.driveSelector)) state.driveSelector='electric';
     state.faultIds = restored.faultIds.slice();
     state.faultId = state.faultIds[0] ?? null;
@@ -605,5 +623,5 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     commandGuards.add(check);
     return ()=>commandGuards.delete(check);
   }
-  return {state, dispatch, setControl, tick, presentPallet, setFault, setFaults, setHiddenFaults, hiddenFaults:()=>hidden.slice(), repairFault, configureWiring, guardCommands, snapshot, restore};
+  return {state, dispatch, setControl, tick, presentPallet, setFault, setFaults, setHiddenFaults, hiddenFaults:()=>hidden.slice(), repairFault, configureWiring, refreshService, guardCommands, snapshot, restore};
 }

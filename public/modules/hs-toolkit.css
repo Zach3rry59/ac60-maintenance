@@ -1,0 +1,115 @@
+.tk-case{
+  --thumb:clamp(50px,13dvh,122px);
+  --light:#ffd765;
+  --foam:#27363b;
+  --rim:clamp(8px,1vw,13px);
+  position:relative;box-sizing:border-box;isolation:isolate;
+  width:min(94vw,870px);margin:24px auto 10px;
+  padding:0 var(--rim);border:2px solid #1c2322;border-radius:20px;
+  font:700 15px/1.2 'Segoe UI',system-ui,sans-serif;
+  color:#fff6da;background:
+    linear-gradient(90deg,transparent 1%,#50270b30 1.1%,transparent 1.35% 98.65%,#50270b30 98.9%,transparent 99%),
+    linear-gradient(165deg,#ffc042,#e8891a 56%,#d36510);
+  box-shadow:inset 0 3px #ffe796,inset 0 -4px #a35010,0 6px #69320e,0 11px #1c2221,0 20px 36px #000b;
+  animation:tk-unpack .23s ease-out;
+}
+.v2 .v2-world>.v2-panel.tk-panel{
+  inset:0;width:100%;height:100%;max-height:100%;border:0;background:#091322a3;
+  padding:0;transform:none;box-shadow:none
+}
+.v2 .tk-panel>header{display:none}
+.v2 .tk-panel>.v2-panelbody{display:grid;place-items:center;overflow:auto;min-height:0;flex:1;padding:4px}
+.v2 .tk-panel .tk-case button{cursor:pointer}
+.v2 .tk-panel .tk-case [hidden]{display:none}
+.v2 .tk-panel .tk-case h2{color:#1d2525;margin:0}
+@keyframes tk-unpack{from{transform:translateY(12px) perspective(1000px) rotateX(-6deg);opacity:.2}}
+.tk-case *{box-sizing:border-box}
+.tk-case:before{
+  content:"";position:absolute;top:-23px;left:34%;width:32%;height:21px;
+  border:9px solid #222b30;border-bottom:0;border-radius:16px 16px 0 0;
+  background:transparent;box-shadow:0 -3px #606c6b,inset 0 2px #090e0d;z-index:-1
+}
+.tk-case :is(header,footer){
+  display:flex;align-items:center;gap:14px;color:#242b28;min-height:60px;
+  padding:7px clamp(2px,1vw,14px);
+}
+.tk-case header{
+  position:relative;
+  background:repeating-linear-gradient(-56deg,transparent 0 9px,#3c2b1d 9.5px 16px) right 130px center/73px 24px no-repeat
+}
+.tk-case h2{color:#1d2525;text-shadow:0 1px #ffdc72;font:900 clamp(19px,2.4vw,27px)/1 'Arial Narrow',system-ui,sans-serif;letter-spacing:-.7px;margin:0}
+.tk-case .tk-stamp{
+  flex:none;transform:rotate(-2deg);padding:5px 11px;border:1px solid #17282a;color:#ffdd85;
+  background:#26312f;box-shadow:inset 0 0 0 2px #5d6860,0 1px #ffda7c;font:800 19px/1.2 'Consolas',monospace
+}
+.tk-case :is(header,footer) button{
+  margin-left:auto;border:1px solid #102026;border-radius:5px;padding:8px 17px;
+  font:inherit;min-height:39px;background:#24353d;color:#fff4d7;box-shadow:0 3px #0e2224,inset 0 1px #687475
+}
+.tk-case :is(header,footer) button:hover{background:#405259}
+.tk-case footer{min-height:53px;padding-bottom:10px;font-size:14px}
+.tk-case footer output{color:#292017;font-weight:800}
+.tk-case .tk-foam{
+  padding:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border:3px solid #142124;
+  border-radius:12px;background:
+    radial-gradient(#60707659 .6px,transparent 1px) 2px 3px/4px 5px,
+    radial-gradient(#0e171c .55px,transparent .95px) 0 1px/5px 4px,
+    linear-gradient(130deg,#4c6066,#243239 69%);
+  box-shadow:inset 2px 3px 6px #000c,0 2px #ffcf69
+}
+.tk-case button.tk-slot{
+  position:relative;min-width:0;padding:4px 3px 6px;
+  display:grid;place-items:center;grid-template-rows:var(--thumb) auto auto;
+  background:radial-gradient(closest-side at 50% 40%,#31454b 5%,#1d292f 100%);
+  border:1px solid #121d21;border-radius:9px;
+  box-shadow:inset 1px 3px 4px #0b1115cc,0 1px #597073;
+  color:#fff5da;font:inherit;letter-spacing:0;text-align:center;line-height:1.24;
+  transition:background-color .15s,box-shadow .15s
+}
+.tk-slot canvas{
+  height:var(--thumb);width:100%;object-fit:contain;display:block;pointer-events:none;
+  filter:drop-shadow(0 3px 0 #0b161b) drop-shadow(0 4px 4px #000c);
+  transition:transform .15s ease-out
+}
+.tk-case .tk-slot strong{font:800 15px/1.23 'Segoe UI',system-ui,sans-serif}
+.tk-slot span{color:#d6e5d7;font-size:12px;font-weight:600;min-height:1.3em}
+.tk-case .tk-slot:is(:hover,:focus-visible):not([aria-disabled=true]){
+  outline:2px solid var(--light);outline-offset:0;
+  background:radial-gradient(closest-side,#525443,#283533);box-shadow:0 3px 7px #050d13ae
+}
+.tk-case .tk-slot:is(:hover,:focus-visible):not([aria-disabled=true]) canvas{transform:translateY(-3px) rotate(-3deg) scale(1.05)}
+.tk-case .tk-slot:is(:hover,:focus-visible) span{color:var(--light)}
+.tk-case .tk-slot[aria-pressed=true]{border:2px solid #90e2bf;padding:3px 2px 5px;background:#173d3c}
+.tk-slot[aria-pressed=true] canvas{opacity:.55}
+.tk-slot[aria-pressed=true] span{font-weight:900;color:#9ff4ce}
+.tk-slot[aria-pressed=true]:before{
+  content:"EN MAIN";position:absolute;top:24%;z-index:1;transform:rotate(-5deg);
+  padding:4px 6px;background:#94e4be;color:#0f3233;letter-spacing:.5px;font-weight:900;font-size:12px;box-shadow:0 2px 7px #0008
+}
+.tk-case .tk-slot[aria-disabled=true]{cursor:default;border:1px dashed #7b8b8b;background:#152125;color:#dbddcf}
+.tk-slot[aria-disabled=true] canvas{opacity:.21;filter:grayscale(1) brightness(.8)}
+.tk-slot[aria-disabled=true] span{color:#ffc86b}
+@media(max-width:620px){
+  .tk-case{width:96vw;--thumb:clamp(39px,min(21vw,11dvh),82px);--rim:6px;border-radius:12px}
+  .tk-case .tk-foam{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px}
+  .tk-case .tk-slot strong{font-size:12px}
+  .tk-case .tk-slot span{font-size:11px}
+  .tk-case :is(header,footer){gap:7px;font-size:12px;min-height:49px}
+  .tk-case header{background:none}
+  .tk-case .tk-stamp{font-size:14px;padding:5px 7px}
+  .tk-case :is(header,footer) button{padding:7px 10px}
+  .tk-case h2{font-size:17px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .tk-case{--thumb:clamp(32px,12dvh,57px);width:96vw;--rim:7px;margin:9px auto 8px}
+  .tk-case .tk-foam{grid-template-columns:repeat(6,minmax(0,1fr));padding:5px;gap:5px}
+  .tk-case .tk-slot strong{font-size:12px}
+  .tk-case .tk-slot span{font-size:11px}
+  .tk-case header{background:none}
+  .tk-case:before{display:none}
+  .tk-case :is(header,footer){min-height:41px;font-size:12px;padding:4px}
+  .tk-case :is(header,footer) button{min-height:32px;padding:5px 11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tk-case,.tk-case .tk-slot,.tk-case .tk-slot canvas{animation:none;transition:none}
+}

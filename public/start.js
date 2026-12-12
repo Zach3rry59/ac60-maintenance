@@ -8,9 +8,18 @@ const storeOrder=fields=>{
   localStorage.setItem(orderKey,JSON.stringify(order));
   return order;
 };
-mountAc60Mission(document.querySelector('#mission'),{
-  profile:'formation',startTitle:!direct,returnToTitle:true,getWorkOrder:readOrder,saveWorkOrder:storeOrder,onWorkOrder:storeOrder
+const host=document.querySelector('#mission');
+function enterWorkshop(id){
+  const classic=id==='factory'||id==='play';
+  if(id)history.replaceState(null,'','?parcours=entrainements');
+  mountAc60Mission(host,{
+  profile:'formation',startTitle:!direct&&!classic,returnToTitle:true,getWorkOrder:readOrder,saveWorkOrder:storeOrder,onWorkOrder:storeOrder
 });
+  if(direct||classic)host.querySelector('[data-fps-'+(id||'factory')+']')?.click();
+}
+const route=new URLSearchParams(location.search);
+if(direct||['initiation','entrainements'].includes(route.get('parcours'))||route.has('mesure'))enterWorkshop();
+else import('./modules/hs-title.js').then(({title})=>title(host,enterWorkshop,route.get('parcours')==='libre'));
 // Resource links on the standalone tablet lead to the wider training workshop.
 document.addEventListener('click',event=>{
   const link=event.target.closest('a');
@@ -19,5 +28,3 @@ document.addEventListener('click',event=>{
     window.open('https://jeu-ac60.atelier-tsmi.pages.dev/'+link.hash,'_blank','noopener');
   }
 });
-
-if(direct)document.querySelector('[data-fps-factory]')?.click();

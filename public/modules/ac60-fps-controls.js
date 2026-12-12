@@ -86,7 +86,7 @@ export function walkFps(pose,dx,dz,world){
 
 /** Mount on the viewing surface; panels call suspend()/resume() to keep
  * their own mouse, keyboard and scroll. Caller owns the render loop. */
-export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,onLookMode=()=>{},getAimCamera,getTool,toolCount=4,canCycle=()=>true,getSensitivity=()=>1,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
+export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,captureOnClick=true,handleInteractKey=true,onLookMode=()=>{},getAimCamera,getTool,toolCount=4,canCycle=()=>true,getSensitivity=()=>1,onDirect=()=>false,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
   const doc=surface.ownerDocument,win=doc.defaultView;
   const pose={...world.spawn},keys=new Map();
   const cleanup=[];
@@ -109,8 +109,9 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
   }
   function interact(){
     if(heldUse)return heldUse;
+    if(active&&onDirect()){heldUse={};return heldUse;}
     const target=reticle();
-    if(active&&target){heldUse=target;onUse(target);}
+    if(active&&(target||!captureOnClick)){heldUse=target||{};onUse(target);}
     return target;
   }
   function releaseUse(){
@@ -147,14 +148,15 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     if(!allowPointerLock||!active||lockPending||doc.pointerLockElement===surface)return;
     if(win.matchMedia?.('(pointer:coarse)').matches)return;
     freeLook=true;onLookMode('free');
-    if(!surface.requestPointerLock)return;
+    const refused=()=>{if(!disposed&&active&&freeLook)onLookMode('fallback');};
+    if(!surface.requestPointerLock){refused();return;}
     const token=++lockGeneration;
     lockPending=true;
     try{
       // Older browsers return void and signal completion via pointerlockchange.
       const promise=surface.requestPointerLock();
-      promise?.catch(()=>{}).finally(()=>{if(token===lockGeneration)lockPending=false;});
-    }catch{lockPending=false;}
+      promise?.catch(()=>{if(token===lockGeneration)refused();}).finally(()=>{if(token===lockGeneration)lockPending=false;});
+    }catch{lockPending=false;refused();}
   }
   function resume({lock:shouldLock=true}={}){
     if(disposed)return;
@@ -176,7 +178,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
       heldLock=true;lockTime=win.performance.now();drag=null;onLookMode('locked');
     }else if(heldLock){heldLock=false;pause();}
   });
-  listen(doc,'pointerlockerror',()=>{lockPending=false;});
+  listen(doc,'pointerlockerror',()=>{lockPending=false;if(active&&freeLook)onLookMode('fallback');});
   listen(doc,'mousemove',e=>{
     if(!active||!freeLook)return;
     const locked=doc.pointerLockElement===surface;
@@ -193,7 +195,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     const key=e.key.toLowerCase(),move=physicalKeys[e.code]||letterKeys[key];
     if(e.code==='ShiftLeft'||e.code==='ShiftRight'){keys.set(e.code,'fast');return;}
     if(move){e.preventDefault();keys.set(e.code||key,move);return;}
-    if(key==='escape'||key==='e'||e.code==='KeyE'||/^Digit[1-6]$/.test(e.code)||/^[1-6]$/.test(key)){
+    if(key==='escape'||handleInteractKey&&(key==='e'||e.code==='KeyE')||/^Digit[1-8]$/.test(e.code)||/^[1-8]$/.test(key)){
       e.preventDefault();if(e.repeat)return;
       if(key==='escape')pause();
       else if(key==='e'||e.code==='KeyE')interact();
@@ -202,7 +204,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
   });
   listen(win,'keyup',e=>{
     keys.delete(e.code||e.key.toLowerCase());
-    if(e.code==='KeyE'||e.key.toLowerCase()==='e')releaseUse();
+    if(handleInteractKey&&(e.code==='KeyE'||e.key.toLowerCase()==='e'))releaseUse();
   });
   listen(win,'blur',pause);
   listen(doc,'visibilitychange',()=>{if(doc.hidden)pause();});
@@ -244,9 +246,9 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
       const rect=surface.getBoundingClientRect();
       if(e.clientX<rect.left+rect.width*.46){startThumb(e,surface);return;}
     }else if(e.pointerType==='mouse'&&allowPointerLock){
-      if(freeLook){mouseUse=true;interact();}
-      else lock();
-      return;
+      if(freeLook){mouseUse=true;interact();return;}
+      if(captureOnClick){lock();return;}
+      // In explicit cursor mode a left drag aims without capturing the pointer.
     }
     if(!drag){drag={id:e.pointerId,x:e.clientX,y:e.clientY,el:surface};capture(surface,e.pointerId);}
 

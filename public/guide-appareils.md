@@ -27,7 +27,13 @@ Dans l’usine, le hall et les gros plans utilisent le même canevas. Les coordo
 
 Après le build, `node scripts/verify-focus.mjs --record` vérifie le passage rail → KM3 → Q2, le retour au hall et l’identité du canevas. La vidéo est produite dans `dist/media/focus-armoire.webm`.
 
-## Montrer un outil portable
+## Carrière des Ateliers
+
+Les portes de `hs-cabinet.js` exposent les cibles de la platine de chaque poste. `hs-workbench.js` associe la cible à l’instance tenue dans `hs-toolkit.js`. Les emplacements du prêt A004 sont distincts des articles personnels. La tige d’un cadenas posé et sa clé peuvent se trouver à deux endroits différents. Vérifier le retour au casier, la reprise et la levée de condamnation dans cet ordre sur une intervention interrompue.
+
+Pour ajouter une mesure, vérifier le repère et les nœuds de ses bornes dans `hs-meter-model.js`. Une borne absente du réseau reste indisponible. Le sélecteur en main ne doit jamais provoquer de lecture à distance. L’autotest dans `hs-meter-motion.js` ne devient valide qu’en fin de geste. Le contrôle sur X-A et la décision d’accepter la séquence appartiennent à `hs-intervention.js`. La cartouche remplacée par `hs-plant-line.js` est celle du modèle Q2 du poste A.
+
+## Montrer un outil portable en jeu libre
 
 `ac60-inventory.js` attribue un emplacement unique à chaque objet. Utiliser `transfer` pour une prise et `lockOperation` pour un changement sur la machine. Une copie de sauvegarde avec quatre raccourcis conserve ses quatre choix et reçoit les deux emplacements permanents du VAT et des cadenas.
 

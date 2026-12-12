@@ -1,0 +1,350 @@
+import {serviceAction,serviceFault} from './hs-wiring.js';
+import {manipulateQ2,ratings,leads} from './ac60-q2.js';
+import {createSimulation} from './ac60-simulation.js';
+import {installKE50} from './ac60-installation.js';
+import {createMissionSafety} from './ac60-mission-safety.js';
+import {fpsDirection,behindSolid} from './ac60-fps-controls.js';
+
+import {prepareLine,inletSignal,restock,handCount,inletFree,packet,openPacket,takeLoad,takeGround,storeLoad} from './hs-delivery.js';
+import {stepIssues,inspectIssue,currentIssue} from './hs-line-issues.js';
+import {heldTool} from './hs-toolkit.js';
+import {stream,ready} from './hs-stream.js';
+import {porterPose,porterStep,stageBase} from './hs-porter.js';
+import {joAway} from './hs-actors-availability.js';
+import {dockSignal,useMount} from './hs-quai.js';
+
+export const panels={A:-4.6,B:-.48},stations={A:-3.35,B:.77};
+export const beltZ=-3.48,stockX=2.63,stockZ=-1.82,feedZ=-1.85,dockX=3.35,beamX=4.57;
+export const clamp=v=>Math.min(1,Math.max(0,v));
+export const mix=(a,b,t)=>a+(b-a)*clamp(t);
+const ease=v=>clamp(v)**2*(3-2*clamp(v));
+const interpolate=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
+export const cap=(x,pressed)=>[x+.215,1.18,pressed?-2.024:-1.986];
+export const screen=x=>[x,1.452,-2.085];
+export const coupler=(x,p)=>[x-.64-.14*(1-p),.71+.53*p,-1.993+.13*Math.sin(p*Math.PI)];
+const standby=[-2.85,0,-.87],press=[-3.98,0,-1.65];
+export const joContact=3.55;
+
+function joGesture(l){
+  const t=l.jo,spot=interpolate(standby,press,ease(t/1.48)-ease((t-4.8)/1.32));
+  const actor={id:'jo',x:spot[0],y:0,z:spot[2],yaw:-2.06*ease(t/.86)*(1-ease((t-4.22)/1.65)),walk:+(t>0&&t<1.46||t>4.8&&t<6.12)};
+  if(t>1.3&&t<3.19){
+    actor.gesture='point';actor.progress=clamp((t-1.3)/.95)-.45*ease((t-2.83)/.36);
+    actor.handTarget=[panels.A,1.452,-1.992];
+  }else if(t>=3.19&&t<4.2){
+    actor.gesture='press';actor.progress=clamp((t-3.19)/.36)-clamp((t-3.79)/.41);
+    actor.handTarget=cap(panels.A,l.incident);
+  }else if(t>=4.2&&t<5.15){
+    actor.gesture='inspect';actor.lookTarget=cap(panels.A,true);
+  }
+  return actor;
+}
+
+export function joActor(s){
+  const l=s.line;
+  return porterPose(l)||{...joGesture(l),busy:l.jo>0&&l.jo<6.12};
+}
+
+export {cargoPose,cargoX} from './hs-flow-view.js';
+export function dockOccupied(l,inv){return dockSignal(l,inv).input;}
+
+function station(id,s,dirty){
+  const sim=createSimulation(dirty);
+  const saved=s.machines?.[id];
+  if(!sim.restore(saved)){
+    sim.state.stack=0;
+    if(id==='A'&&(!s.line.connected||s.line.isolatedA))sim.dispatch('power');
+    if(id==='B')sim.dispatch('stack');
+  }
+  installKE50(id,sim);
+  createMissionSafety({simulation:sim,stationId:id,scope:'factory'});
+  return sim;
+}
+
+export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=>true},world){
+  let l,A,B,changed,line;
+  function snapshot(){
+    if(changed){
+      s.machines={A:A.snapshot(),B:B.snapshot()};
+      changed=false;
+    }
+  }
+  function ensure(){
+    if(l===s.line)return;
+    l=prepareLine(s);
+    const touch=()=>{changed=true;};
+    A=station('A',s,touch);B=station('B',s,touch);
+    if(l.isolatedB&&B.state.power)B.dispatch('power');
+    if(l.isolatedA&&A.state.power)A.dispatch('power');
+    line=stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count});
+    changed=true;snapshot();
+  }
+  function pulse(sim,action){
+    const ok=sim.setControl(action,true,'plant');
+    sim.setControl(action,false,'plant');
+    return ok;
+  }
+  function checkpoint(){snapshot();save();}
+  const active=()=>s.shift==='active'&&s.minute<1020&&s.contract&&s.facts.dressed;
+  const jo=text=>speak('jo',text);
+  const count=()=>String(l.order).padStart(6,'0');
+  const fact=name=>work('order/'+l.order+'/'+s.day+'/'+name);
+  const sight=pose=>{
+    if(!pose||s.zone!=='plant')return false;
+    const eye=[pose.x,pose.y,pose.z],dir=fpsDirection(pose),p=cap(panels.A,false);
+    const v=p.map((n,i)=>n-eye[i]),d=Math.hypot(...v);
+    return d<4.8&&v.reduce((sum,n,i)=>sum+n*dir[i],0)>d*.83&&!behindSolid(eye,{p,r:.1,solid:'deskA'},d,world);
+  };
+  function emergency(id,byJo=false){
+    const sim=id==='A'?A:B;
+    if(byJo&&sim.state.estop)return;
+    if(sim.state.estop&&(!active()||id==='A'&&l.jo>=joContact&&l.jo<4.18))return notify('S4 verrouillé. Attends que la commande soit libre.');
+    if(!pulse(sim,'estop'))return;
+    line.hold(id);
+    if(!byJo)notify(sim.state.estop?'Arrêt d’urgence '+id+' enclenché.':'S4 libéré. Réarmement S5 requis.');
+  }
+  function incident(dt,pose){
+    if(l.porter||joAway(s)||l.joLoad.length)return;
+    if(!l.connected||!l.incident&&!ready(A.state)&&!A.state.estop)return;
+    if(!l.incident&&!sight(pose))return;
+    if(!l.incident&&A.state.estop){
+      l.incident=true;l.jo=l.jo?4.8:0;
+      jo('Ah, tu l’as déjà enclenché. Je ne touche à rien.');
+      checkpoint();return;
+    }
+    if(!l.jo&&!l.incident)jo('Bon, maintenant, laisse faire. Le départ cycle, je sais où c’est.');
+    if(l.incident&&(!l.jo||l.jo>=6.12))return;
+    const prev=l.jo;
+    l.jo=Math.min(6.12,l.jo+dt);
+    if(!l.incident&&l.jo>=joContact){
+      emergency('A',true);
+      l.incident=A.state.estop;l.jo=joContact;
+      sound('stop');checkpoint();
+    }
+    if(prev<4.27&&l.jo>=4.27)jo('D’accord. Celui-là, je le connaissais dans l’autre sens.');
+  }
+  function inspect(id){
+    const text=inspectIssue(s,inv,B,id,work);
+    if(!text)return false;
+    notify(text);checkpoint();return true;
+  }
+  function isolateA(on){
+    ensure();
+    if(on){
+      if(A.state.power&&!A.dispatch('power'))return false;
+      l.isolatedA=true;
+      line.hold('A');line.drop();changed=true;
+    }else{
+      if(!l.isolatedA)return false;
+      if(l.connected&&!A.state.power&&!A.dispatch('power'))return false;
+      l.isolatedA=false;
+    }
+    checkpoint();return true;
+  }
+  function isolateB(on){
+    ensure();
+    if(B.state.power===on&&!B.dispatch('power'))return false;
+    l.isolatedB=on;
+    if(on)line.hold('B');
+    changed=true;checkpoint();return true;
+  }
+  function access(station){
+    const c=s.cabinets?.[station];
+    return !!(['A','B'].includes(station)&&s.safety?.loan&&!s.safety.alert&&c?.open&&c.progress===1&&!l.hands?.length);
+  }
+  function service(station,component,pin,op){
+    ensure();
+    const sim=station==='A'?A:B;
+    if(!access(station)||heldTool(s.safety)?.kind!==(op==='turn'?'driver':'pliers'))
+      return {ok:false,text:'Vérifie la porte et ton outil.'};
+    const result=serviceAction(sim,station,component,pin,op);
+    if(result.ok){
+      // A, premier raccord débranché. Les entrées représentent encore
+      // l'amont dans cet exercice, comme pour le relevé du VAT.
+      if(station==='A'&&!l.connected&&!l.isolatedA&&component==='Q2'&&['1','3'].includes(String(pin)))result.live=true;
+      line.hold(station);
+      if(component==='Q2')delete s.safety.checkedFuse?.[station];
+      changed=true;checkpoint();
+    }
+    return result;
+  }
+  function terminal(op,arg,tool,station='A'){
+    ensure();
+    const m=(station==='A'?A:B).state;
+    if(!['terminal','lead'].includes(op)||!access(station)||m.power||heldTool(s.safety)?.kind!==tool)
+      return {ok:false,text:'Vérifie le poste et l’outil en main.'};
+    const result=manipulateQ2(m.q2,op,arg,tool);
+    if(result.ok){delete s.safety.checkedFuse?.[station];line.hold(station);changed=true;checkpoint();}
+    return result;
+  }
+  function cartridge(op,index=1,station='A'){
+    ensure();
+    const h=s.safety,m=(station==='A'?A:B).state,q=m.q2;
+    if(!access(station)||m.power||heldTool(h))return false;
+    if(op==='pull'||op==='shut'){
+      if(q.closed!==(op==='pull'))return false;
+      if(op==='shut'&&leads.some(w=>!q.positions[w.id]||!q.tight[q.positions[w.id]]))return false;
+    }else{
+      if(q.closed||![0,1].includes(index))return false;
+      if(op==='remove'){
+        if(!q.fuses[index]||!q.blown[index]||h.checkedFuse?.[station]?.[index]!==true)return false;
+      }else if(op!=='insert'||q.fuses[index])return false;
+    }
+    const result=manipulateQ2(q,['pull','shut'].includes(op)?'handle':'fuse',String(index),'hand',ratings[0]);
+    if(!result.ok)return false;
+    if(op==='remove')delete h.checkedFuse[station][index];
+    line.hold(station);changed=true;checkpoint();return true;
+  }
+  function damageA(on){
+    ensure();
+    const blown=A.state.q2.blown;
+    if(on){
+      if(blown[1])return false;
+      if(s.safety?.checkedFuse)delete s.safety.checkedFuse.A;
+      blown[1]=true;
+      A.setHiddenFaults([...A.hiddenFaults(),'q2-fuse']);
+      line.hold('A');
+    }else{
+      if(!l.isolatedA||A.state.power||!A.state.q2.closed||!A.state.q2.fuses[1]||blown[1])return false;
+      blown[1]=false;
+      A.repairFault('q2-fuse');
+    }
+    changed=true;
+    checkpoint();return true;
+  }
+  function use(id){
+    ensure();
+    if(id==='autoB'&&!canUse('startA'))return;
+    if(!canUse(/^(solo|auto|send)[AB]$/.test(id)?'start'+id.at(-1):id))return;
+    const key=id.at(-1),sim=key==='A'?A:B;
+    if(id==='estopA'||id==='estopB')emergency(key);
+    else if(id.startsWith('floorLoad/')){
+      notify(inv.at('main')?'Range ton objet avant de reprendre la pile.':takeGround(s,id.slice(10)));
+    }
+    else if(!active())notify('Service pointé et tenue de travail requis.');
+    else if(!handCount(s)&&currentIssue(l)&&inspect(id))return true;
+    else if(id==='readA')notify('ENT-1 · Présence = '+Number(inletSignal(l)));
+    else if(id==='restock')notify(restock(s));
+    else if(id==='fallenA'){
+      if(!l.fallen.length||l.fallTime<1||l.runA||handCount(s)>=2||inv.at('main'))return notify('Libère tes mains et attends l’arrêt de la pile.');
+      notify(takeLoad(s,l.fallen));
+    }else if(id==='inlet'||id==='loading'){
+      if(id===l.jam){
+        if(l[id==='inlet'?'runA':'runB'])return notify('Attends l’arrêt du convoyeur.');
+        l.jam=null;work('galet/'+id+'/'+s.day);sound('click');
+        notify('Cale retirée · Galet libre. Redonne le départ au pupitre '+(id==='inlet'?'A.':'B.'));
+      }else notify(id==='inlet'?'ENT-1 · Présence = '+Number(inletSignal(l)):'Convoyeur de chargement · Galet libre.');
+    }else if(id==='baseRack'){
+      notify(handCount(s)||inv.at('main')?'Libère tes deux mains.':stageBase(s));
+    }else if(id==='inbound'||id==='palletStock'||id==='inletA'){
+      const d=packet(l);
+      if(inv.at('main'))notify('Range d’abord ton objet. Les palettes se portent à deux mains.');
+      else if(id==='inbound'){
+        if(!d)notify('Quai d’entrée · Attends le paquet du matin.');
+        else if(openPacket(s,d,true)){sound('paper');work('open/'+d.id);notify('Paquet ouvert · Prends une petite palette.');}
+        else notify(takeLoad(s,d.ids));
+      }else if(id==='palletStock'&&l.skew&&!handCount(s))notify('Une palette dépasse. Examine la pile de plus près.');
+      else if(id==='palletStock')notify(storeLoad(s,work));
+      else if(!handCount(s))notify('Convoyeur d’entrée de A · Présente une petite palette.');
+      else if(!inletFree(l)){
+        if(l.runA&&l.inlet&&!l.jam&&inletSignal(l)){
+          line.hold('A');l.jam='inlet';sound('stop');
+          notify('Deux charges sur la même entrée ! Galet bloqué · Pose ta charge avant de dégager ENT-1.');
+        }else notify('Convoyeur occupé. Dépose la charge au stock.');
+      }
+      else{
+        l.inlet=l.hands.shift();l.trip=0;work('feed/'+l.inlet);
+        notify('Une palette sur le convoyeur. '+(l.running?'Écarte-toi.':'Départ sur le pupitre A.'));
+      }
+    }else if(handCount(s))notify('Pose les palettes au stock ou avec X pour libérer tes mains.');
+    else if(id==='plugA'||id==='socketA'){
+      if(l.connected)notify('Raccord électrique A en place.');
+      else if(s.version===2&&!l.isolatedA)notify('Accès refusé · Poste non isolé.');
+      else if(!l.plug&&id==='socketA')notify('Embase électrique A vide. Suis le câble.');
+      else if(!l.plug){
+        l.plug=.01;notify('Raccord de jeu saisi. Vise l’embase électrique de A.');
+      }else if(id==='socketA')l.connecting=true;
+      else notify('Présente le raccord à l’embase de A.');
+    }else if(id==='plugB'){
+      if(s.safety?.loan&&isolateB(!l.isolatedB))notify(l.isolatedB?'Raccord B retiré.':'Raccord B en place.');
+      else notify('Raccord B · demande la trousse 004.');
+    }
+    else if(id==='airA'||id==='airB')notify('Air comprimé · Arrivée '+key+(key==='A'&&s.safety?.valveClosed?' isolée · '+Number(s.safety.pressure).toFixed(1)+' bar.':' en service.'));
+    else if(id==='rackA'||id==='rackB'){
+      const book=inv.at(id),held=inv.at('main');
+      if(book){inv.hold(book);notify('Dossier '+book.ref+' en main.');}
+      else if(held?.kind==='book'){inv.move(held,id);notify('Dossier posé au poste '+key+'.');}
+      else notify('Support vide. Présente un dossier ou demande un duplicata à Sylvie.');
+    }else if(id==='sign'||id==='hanger'){
+      const before=inv.at('beam');
+      notify(useMount(s,inv,id));
+      if(before&&!inv.at('beam'))fact('sign');
+    }else if(id==='inputsB'||id==='sensor'){
+      if(id==='inputsB')l.inputs=!l.inputs;
+      const signal=dockSignal(l,inv);
+      notify(id==='sensor'?'Voyant QUA-1 · Détection = '+Number(signal.detected):'Entrée QUA-1 · Présence = '+Number(signal.input));
+    }else if(id==='ticket'){
+      if(!l.output.length)notify('Commande n° '+count()+' · '+l.units+' / 2. Attends le lot complet.');
+      else if(!l.ticket){l.ticket=true;fact('ticket');notify('Bon n° '+count()+' validé.');}
+      else notify('Bon n° '+count()+' déjà validé.');
+    }else if(key==='A'&&l.isolatedA)notify('A isolée. Déconsignation requise.');
+    else if(/^(start|reset|auto|solo|send)[AB]$/.test(id)&&serviceFault(sim.state))notify(key+' · '+serviceFault(sim.state));
+    else if(!sim.state.controlPowered)notify('Pupitre '+key+' éteint.');
+    else if(id==='resetA'||id==='resetB'){
+      if(pulse(sim,'reset')){
+        l['push'+key]=.21;
+        if(key==='A'&&l.incident)fact('reset');
+        notify('Poste '+key+' réarmé. Aucun mouvement.');
+      }else notify(sim.state.estop?'S4 verrouillé. Réarmement impossible.':sim.state.armed?'Déjà réarmé.':'Vérifie les sécurités du poste.');
+    }else if(/^(start|auto|solo|hold|last|finish|send)[AB]$/.test(id))line.command(id,key);
+    else if(id==='faultA'||id==='faultB'){
+      if(l.jam)return notify('Une panne est déjà en cours.');
+      l.nextJam=l.nextJam?null:key==='A'?'inlet':'loading';
+      notify(l.nextJam?'Exercice · Un galet se bloquera au prochain passage.':'Exercice annulé.');
+    }else return false;
+    checkpoint();return true;
+  }
+
+
+  function tick(dt,pose=s.pose){
+    ensure();
+    if(s.shift!=='active'||s.minute>=1020||!s.contract||s.scene!=='walk'||!Number.isFinite(dt)||dt<=0||dt>.5)return;
+    if(l.catchUp>0){
+      const seconds=l.catchUp;l.catchUp=0;
+      const silence=()=>{};
+      for(let t=0;t<seconds;t+=.1)porterStep(s,Math.min(.1,seconds-t),{sound:silence,say:silence,notify:silence,checkpoint:silence});
+      checkpoint();
+    }
+    porterStep(s,dt,{sound,notify,say:jo,checkpoint});
+    stepIssues(s,inv,B,dt,{notify,checkpoint});
+    if(!active())return;
+    for(const id of ['pushA','pushB'])if(l[id])l[id]=Math.max(0,l[id]-dt);
+    if(l.plug&&!l.connected){
+      if(s.version===2&&!l.isolatedA)l.connecting=false;
+      l.plug=Math.min(l.connecting?1:.48,l.plug+dt*1.24);
+      if(l.plug===1&&l.connecting&&(l.isolatedA||pulse(A,'power'))){
+        l.connected=true;l.connecting=false;fact('power');
+        notify(l.isolatedA?'A · Raccord en place. Poste encore isolé.':'A · Alimentation rétablie. Consulte son pupitre.');checkpoint();
+      }
+    }
+    incident(dt,pose);
+
+    if(l.pickup&&l.dock<1){
+      if(!l.dock)sound('truck');
+      l.dock=Math.min(1,l.dock+dt/5.25);
+      if(l.dock===1){
+        l.blocked=dockOccupied(l,inv);
+        if(l.blocked){
+          const text='Le camion est là. Lui aussi trouve que c’est vide.';
+          s.messages.push({day:s.day,minute:Math.floor(s.minute),from:'Sylvie',text});
+          notify('Sylvie · '+text);
+        }else jo('Bien vu, t’as dégagé le quai avant que le camion arrive.');
+        checkpoint();
+      }
+    }
+    line.tick(dt);
+    snapshot();
+  }
+  ensure();
+  return {use,tick,service,isolateA,isolateB,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
+}

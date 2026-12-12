@@ -1,0 +1,76 @@
+/* Inspection à hauteur des deux mains. Les repères suivent les vis projetées
+   par la caméra et les prises du multimètre restent dans le même cadre. */
+.les-layer:has(>.hs-meter){display:grid;place-items:center;padding:clamp(4px,2vmin,22px);background:#061a24b0;overflow:hidden}
+.hs-meter{--edge:#50616d;--light:#ffeccd;--hot:#ffbe50;--paper:#e4e6d9;--side:clamp(210px,32vh,282px);box-sizing:border-box;position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;width:min(96vw,1100px);height:min(95dvh,740px);background:#172a34;border:1px solid #72818b;border-radius:8px;box-shadow:0 12px 45px #06141c84;font:600 clamp(13px,1.9vh,17px)/1.2 system-ui,sans-serif;color:var(--light);isolation:isolate;touch-action:none;user-select:none}
+.hs-meter *{box-sizing:border-box}
+.hs-meter :is(header,footer){grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 14px;background:#1a303a;z-index:4}
+.hs-meter header{border-bottom:1px solid var(--edge);border-left:6px solid var(--hot)}
+.hs-meter header b{font-size:1.26em;font-weight:840;color:var(--hot)}
+.hs-meter header span{padding-left:12px;border-left:1px solid #60707c}
+.hs-meter footer{border-top:1px solid var(--edge)}
+.hs-meter :is(header,footer) button{margin-left:auto;white-space:nowrap}
+.hs-meter button{border:1px solid #8e9da5;background:#2c4453;box-shadow:0 2px 3px #041e2a99;border-radius:5px;color:var(--light);min-height:40px;padding:.4em .78em;font:750 .94em/1.1 system-ui,sans-serif;cursor:pointer;touch-action:none}
+.hs-meter button:disabled{opacity:.48;cursor:default}
+.hs-meter button:focus-visible,.hs-meter button:hover:not(:disabled){outline:2px solid #fff9e6;outline-offset:2px}
+.hs-meter .hs-mstage{position:relative;isolation:isolate;overflow:hidden;background:#5e7479}
+.hs-meter canvas{width:100%;height:100%;display:block}
+.hs-meter [data-port]{position:absolute;transform:translate(-50%,-50%);width:clamp(34px,6.4vh,48px);height:auto;min-height:0;aspect-ratio:1;padding:0;border-radius:100%;border:2px dashed #ffe19a;background:#efb7471a;box-shadow:0 0 0 2px #0f14177d,0 1px 5px #0e222743;z-index:1}
+.hs-meter [data-port] span{pointer-events:none;position:absolute;top:-.35em;left:50%;transform:translate(-50%,-100%);display:block;text-align:center;border-radius:4px;padding:.16em .4em;min-width:1.65em;white-space:nowrap;color:#fff4dc;background:#142d37f2;font:800 clamp(12px,1.8vh,16px)/1.15 system-ui}
+.hs-meter [data-port][data-contact=red]{border:3px solid #ff5745;box-shadow:0 0 0 1px #772017}
+.hs-meter [data-port][data-contact=black]{border:3px solid #142432;box-shadow:0 0 0 2px #e9ead9}
+.hs-meter [data-port][data-contact=red] span{background:#bd321f}
+.hs-meter [data-port][data-contact=black] span{background:#141c25;outline:1px solid white}
+.hs-meter [data-port][data-contact]:not([data-contact='']){cursor:grab}
+.hs-meter[data-component=X2] [data-port]{width:clamp(25px,5.7vh,36px)}
+.hs-meter :is(.next,.prev){position:absolute;top:88%;transform:translateY(-50%);z-index:2}
+.hs-meter .prev{left:6px}.hs-meter .next{right:6px}
+.hs-meter aside{position:relative;display:flex;justify-content:center;align-items:center;gap:10px;flex-direction:column;background:#233b46;border-left:1px solid var(--edge)}
+.hs-meter .hs-dmm{position:relative;container-type:inline-size;width:min(91%,calc((95dvh - 196px)*.58));max-width:245px;aspect-ratio:432/740}
+:is(.hs-meter,.hs-probes) .hs-dmm output{position:absolute;inset:15% 13% auto;height:17%;display:flex;justify-content:center;align-items:center;color:#142a27;font:800 13cqw/1 ui-monospace,Consolas,monospace;letter-spacing:-.05em;white-space:nowrap}
+:is(.hs-meter,.hs-probes) .hs-dmm [data-range]{position:absolute;transform:translate(-50%,-50%);padding:0;min-height:0;width:19%;height:10%;color:#e8e7d8;background:#243440;border:0;box-shadow:none;font-size:7.1cqw;font-weight:800}
+:is(.hs-meter,.hs-probes) [data-range=VAC]{left:31%;top:38%}:is(.hs-meter,.hs-probes) [data-range="\3A9"]{left:69%;top:38%}
+:is(.hs-meter,.hs-probes) [data-range=VDC]{left:19%;top:63%}:is(.hs-meter,.hs-probes) [data-range=CONT]{left:81%;top:63%}
+:is(.hs-meter,.hs-probes) [data-range][aria-pressed=true]{color:#102431;background:var(--hot)}
+:is(.hs-meter,.hs-probes) .hs-dmm [data-dial]{position:absolute;left:50%;top:57%;width:40%;min-height:0;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:100%;background:radial-gradient(circle at 42% 34%,#586776,#1a2934 70%);border:2px solid #0d1b28;box-shadow:1px 2px 3px #030e1780;cursor:grab}
+:is(.hs-meter,.hs-probes) [data-dial]::after{content:'';position:absolute;inset:4% 39%;border-radius:4px;background:linear-gradient(180deg,var(--hot) 0 23%,#1d303c 23%);box-shadow:2px 2px 3px #0a1622;transform:rotate(var(--dial));border:1px solid #182a3a}
+.hs-meter .hs-mgrips{position:relative;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:94%;z-index:3}
+.hs-meter .hs-mgrips{pointer-events:none}
+.hs-meter .hs-mgrips :is(button,i){min-height:46px}
+.hs-meter .hs-mgrips button,.hs-meter .hs-dmm [data-probe-key] span{padding:.32em;color:white;font-weight:800;cursor:grab;pointer-events:auto}
+.hs-meter .hs-dmm [data-probe-key]{display:block;position:absolute;top:86.2%;width:19%;aspect-ratio:1;min-height:0;padding:0;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:100%;cursor:grab;box-shadow:none}
+.hs-meter .hs-dmm [data-probe-key=red]{left:28.7%}
+.hs-meter .hs-dmm [data-probe-key=black]{left:71.3%}
+.hs-meter .hs-dmm [data-probe-key] span{display:grid;place-items:center;position:absolute;border-radius:5px;border:1px solid #90a4ae;box-shadow:0 2px 3px #041e2a99}
+.hs-meter .hs-dmm [data-probe-key]:is(:hover,:focus-visible) span{filter:brightness(1.13)}
+.hs-meter [data-probe-key=red],.hs-meter .hs-dmm [data-probe-key=red] span{background:#aa3225}.hs-meter [data-probe-key=black],.hs-meter .hs-dmm [data-probe-key=black] span{background:#0b141f}
+.hs-meter [data-probe-key][aria-pressed=true],.hs-meter .hs-dmm [data-probe-key][aria-pressed=true] span{outline:3px solid var(--hot);outline-offset:1px}
+:is(.hs-meter,.hs-probes) .probe-leads{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:2;fill:none}
+:is(.hs-meter,.hs-probes) .probe-leads path{fill:none;stroke-width:3px;stroke-linecap:round}
+:is(.hs-meter,.hs-probes) .probe-leads .sheath{stroke-width:6px;stroke:#0c1a21}
+:is(.hs-meter,.hs-probes) .probe-leads .red{stroke:#d44432}:is(.hs-meter,.hs-probes) .probe-leads .black{stroke:#334453}
+:is(.hs-meter,.hs-probes) .probe-leads circle{fill:#151f25}
+.hs-meter[data-tool=tester] .probe-leads{display:none}
+.hs-meter[data-tool=tester] .hs-dmm{width:90%;aspect-ratio:auto;background:#111f26;border-radius:5px;border:1px solid #6f888f;padding:11px}
+.hs-meter[data-tool=tester] output{display:block;position:static;color:#cee2dc;font:750 1.06em/1.2 system-ui;letter-spacing:normal;text-align:center}
+.hs-meter[data-tool=tester] .hs-dmm::before{display:block;content:'';height:13px;width:98%;background:radial-gradient(circle,currentColor 0 4px,transparent 4.5px) 0 center / 16.6667% 100% repeat-x;color:#557176;margin:0 auto 10px}
+.hs-meter[data-live=true] .hs-dmm::before,.hs-meter[data-tool=tester][data-live=true] output{color:#ffb360}
+.hs-meter[data-tool=meter][data-live=true] output{color:#871d18}
+@media(max-height:500px){
+  .hs-meter{height:97dvh;--side:180px}
+  .hs-meter :is(header,footer){gap:7px;min-height:43px;padding:4px 8px}
+  .hs-meter :is(header,footer) button{min-height:34px}
+  .hs-meter .hs-mgrips :is(button,i){min-height:32px}
+  .hs-meter .hs-dmm{width:min(90%,calc((97dvh - 136px)*.58))}
+  .hs-meter [data-port]{width:30px}
+}
+@media(max-width:620px) and (orientation:portrait){
+  .hs-meter{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto}
+  .hs-meter :is(header,footer){min-height:48px;gap:7px;padding:5px 8px;font-size:12px}
+  .hs-meter header b{font-size:1.14em}
+  .hs-meter aside{display:grid;grid-template-columns:1fr 1fr;padding:6px 12px;gap:12px;border-left:none}
+  .hs-meter .hs-dmm{width:min(100%,16dvh);justify-self:center}
+  .hs-meter .hs-dmm [data-range]{font-size:max(11px,7.1cqw)}
+  .hs-meter[data-tool=tester] .hs-dmm{width:100%}
+  .hs-meter .hs-mgrips{grid-template-columns:1fr;gap:12px}
+  .hs-meter [data-port]{width:34px}
+}

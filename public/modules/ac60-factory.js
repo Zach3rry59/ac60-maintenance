@@ -1,3 +1,4 @@
+import {ensureSite} from './ac60-site-assets.js';
 import {createInventory} from './ac60-inventory.js';
 import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
 import {equipmentForFault} from './ac60-condition.js';
@@ -81,7 +82,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   function retry(m){
     if(m.safety.state.stage!=='returned'||(m.order&&!m.order.retry))return;
     if(m.order)m.order.previousUnsafe=(m.order.previousUnsafe||0)+m.safety.state.unsafeAttempts;
-    m.safety.destroy();m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
+    m.safety.destroy();m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',inventory,stationId:m.id,onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
     if(m.order)m.order.retry=false;record(m,'intervention','Nouvelle consignation après essai.');
   }
   function assessment(m){
@@ -122,8 +123,8 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(shift.scenario==='induction'){
       m.operator='Jo';m.meetingPoint=[sim.state.running||sim.state.cycleComplete?-6.86:-3.55,0,1.90];
     }
-    m.safety=createMissionSafety({simulation:sim,saved:data?.safety,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
-    m.safety.state.inHand='';inventory.ensure(m);
+    m.safety=createMissionSafety({simulation:sim,saved:data?.safety,operator:m.operator,scope:'factory',inventory,stationId:m.id,onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
+    m.safety.state.inHand='';inventory.ensure(m);ensureSite(inventory,m,shift);
     return m;
   }
   let internalCommand=false;
@@ -154,7 +155,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     }
     m.safety.destroy();
     m.sim.dispatch('reset');
-    m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
+    m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',inventory,stationId:m.id,onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
     const symptom=codes.get(chosen[0]).symptom;
     m.order={id:'OT-'+String(serial+1).padStart(4,'0'),age:0,symptom,physical:failed==='up-coil'?'KM3':failed==='down-coil'?'KM4':null,damageCount:m.sim.state.reverser?.events.length||0,tripCount:m.sim.state.q2?.trips.length||0,defects:chosen,progress:{},testing:false,remarks:0,measurements:[]};
     log(m,'ot',m.operator+' · '+symptom);

@@ -1,0 +1,116 @@
+.hs-errand {
+  --ink:#132728; --paper:#fff1ce; --accent:#ffcf61; --mint:#9ae6be;
+  box-sizing:border-box; width:min(30rem,100%,94vw); max-height:88dvh; overflow:auto;
+  margin:auto; color:var(--paper); background:#142a2bf7; border-radius:.75rem;
+  font:500 1rem/1.35 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere; text-align:left; box-shadow:0 .6em 2em #08131880;
+  scroll-padding-top:4rem; overscroll-behavior:contain; scrollbar-color:#96b9a3 var(--ink);
+}
+.hs-errand.he-momo {--ink:#372821;--accent:#ffcb86;background:#342821f7}
+.hs-errand.he-dede {--ink:#30251e;--accent:#ffb866;background:#252b2ff7}
+.hs-errand * {box-sizing:border-box}
+.hs-errand .he-top {
+  position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:.6em;
+  background:var(--ink); padding:.5em .9em; border-bottom:3px solid var(--accent);
+}
+.hs-errand .he-top strong {font-size:1.13em;letter-spacing:-.02em;flex:1}
+.hs-errand .he-price,.hs-errand .he-item span {
+  color:var(--mint); font-weight:800; white-space:nowrap; display:block;
+}
+.hs-errand .he-body {padding:1em; display:grid; grid-template-columns:minmax(0,1fr); gap:.55em}
+.hs-errand p {margin:0; font:inherit; color:inherit}
+.hs-errand .he-say {padding:.1em 0 .35em .8em;border-left:3px solid var(--accent)}
+.hs-errand .he-say b {display:block; color:var(--accent)}
+.hs-errand .he-notice {font-weight:600; color:var(--mint)}
+.hs-errand .he-notice:empty {display:none}
+.hs-errand .he-body>button,.hs-errand .he-top button,.hs-errand .he-body div button,.hs-errand .he-input {
+  margin:0; display:block; min-width:0; min-height:46px; padding:.6em .75em; border-radius:.45em;
+  font:650 1em/1.25 system-ui,sans-serif; text-align:left; overflow-wrap:anywhere;
+  border:1px solid #fff6cf69; background:#fffbe00d; color:inherit;
+  cursor:pointer; touch-action:manipulation; white-space:normal;
+}
+.hs-errand .he-top button {min-height:44px;font-size:.95em}
+.hs-errand .he-body button.he-primary {background:var(--accent); color:var(--ink); border-color:transparent}
+.hs-errand .he-body button:hover,.hs-errand .he-top button:hover {box-shadow:inset 0 0 0 2px var(--mint)}
+.hs-errand :focus-visible {outline:3px solid #96ffd5; outline-offset:2px}
+.hs-errand .he-body .he-input {color:var(--ink);background:#fffaf0;cursor:text;user-select:text}
+.hs-errand .he-grid,.hs-errand .he-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55em}
+.hs-errand .he-grid button.he-item {min-height:5.7em; display:flex; flex-direction:column; gap:.45em; justify-content:space-between}
+.hs-errand .he-item span {font:700 1.15em/1.1 ui-monospace,monospace}
+.hs-errand .he-receipt,.hs-errand .he-card {
+  background:var(--paper); color:var(--ink); border-block:1px dashed #756143;
+  padding:.9em; font:700 1em/1.4 ui-monospace,monospace; transform:rotate(-.6deg);
+}
+.hs-errand .he-body .he-receipt button {width:100%;border:0;border-bottom:1px dashed #856e4c;border-radius:0}
+.hs-errand .he-card {font:700 1.1em/1.35 system-ui; display:flex; gap:.8em; align-items:center;
+  justify-content:space-between; border:0; border-left:.5em solid var(--accent); box-shadow:0 .3em #8b744d}
+.hs-errand .he-card strong {white-space:nowrap}
+.hs-errand .he-flipped {background:repeating-linear-gradient(90deg,#172525 0 2px,#fff 2px 3px,#222 3px 4px,#fff 4px 8px) left .8em bottom .5em/4em .8em no-repeat,var(--paper); padding-bottom:1.65em}
+.hs-errand .he-screen {background:#0b1417;color:var(--mint);padding:.7em;border-radius:.3em; display:grid;
+  grid-template-columns:auto auto; font:700 1.2em/1.4 ui-monospace,monospace}
+.hs-errand .he-screen strong {text-align:right}
+.hs-errand .he-chute {height:2.6em; background:linear-gradient(#647175,#8fa4a0 15%,#162222 36%,#050e0d 64%,#8fa4a0 86%,#647175);border:4px solid #081011;overflow:hidden}
+.hs-errand .he-chute span {display:block;margin:auto;width:4em;height:2em;border-inline:5px solid #c1ccbf;border-radius:.3em;
+  background:linear-gradient(#a75d21,#ffd479,#7b3512);transform:scaleY(0)}
+.hs-errand .he-box {background:#8c602f;padding:1em;color:var(--paper);font-weight:bold;text-align:center;border:6px solid #bd8f54}
+.hs-errand .he-rule {padding:.5em; background:repeating-linear-gradient(90deg,#402c1a 0 1px,transparent 1px 5%) left bottom/100% .4em no-repeat,var(--accent);
+  font:bold .9em/1.5 monospace;white-space:pre-wrap;color:var(--ink)}
+@keyframes he-crush {from{transform:translateY(-40%) rotate(-12deg)} 55%{transform:scaleY(.9)} to{transform:scaleY(0)}}
+@keyframes he-flip {from{transform:rotateY(80deg)} to{transform:rotateY(0deg)}}
+@media (prefers-reduced-motion:no-preference) {
+  .hs-errand .he-chute span {animation:he-crush .65s ease-in both}
+  .hs-errand .he-flipped,.hs-errand .he-box span {animation:he-flip .32s ease-out both}
+}
+@media (max-height:460px) {
+  .hs-errand {max-height:94dvh}
+  .hs-errand .he-body {padding:.65em;gap:.45em}
+  .hs-errand .he-top {padding-block:.25em}
+}
+.hs-errand {touch-action:pan-y}
+.hs-errand .he-art {width:3.3em;height:2.45em;flex:none;stroke:#201c1a;stroke-width:1.55;
+  stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 3px 1px #0005)}
+.hs-errand .he-card .he-art {width:clamp(2.2em,12vw,4em);height:auto}
+.hs-errand .he-grid .he-item:hover .he-art {filter:drop-shadow(1px 3px 2px #0009)}
+.hs-errand .he-body button.he-bill {display:flex;align-items:center;gap:.7em}
+.hs-errand .he-card {flex-wrap:wrap}
+.les.large .hs-errand {font-size:1.2rem}
+.les.large .hs-errand .he-top {flex-wrap:wrap}
+@media (max-height:460px){
+  .hs-errand .he-grid button.he-item {position:relative;min-height:4.7em;padding-left:4.25em}
+  .hs-errand .he-item .he-art {position:absolute;left:.45em;top:50%;transform:translateY(-50%)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .les:not(.reduced) .hs-errand .he-card .he-art {animation:he-flip .23s ease-out both}
+}
+.les.reduced .hs-errand * {animation:none!important}
+
+/* Garder le personnage dans le champ pendant la conversation. */
+.les .les-layer:has(> .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard)) {
+  background:linear-gradient(90deg,#09132244,transparent 58%,#091322aa);
+  justify-items:end;
+}
+.les .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard) {margin:0 1vw 0 0;width:min(30rem,43vw)}
+/* Depuis l’étiquette, Dédé est à droite du carton. */
+@media(min-width:781px) {
+  .les .les-layer:has(> .hs-errand.he-relay) {
+    background:linear-gradient(90deg,#091322aa,transparent 58%,#09132244);
+    justify-items:start;
+  }
+  .les .hs-errand.he-relay {margin:0 0 0 1vw}
+}
+@media(max-width:780px) {
+  .les .les-layer:has(> .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard)) {
+    background:linear-gradient(transparent 25%,#091322bb);place-items:end center;
+  }
+  .les .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard) {margin:0;width:min(30rem,96vw);max-height:57dvh}
+}
+@media(max-width:780px) and (orientation:portrait) {
+  .les .hs-errand:is(.he-jo,.he-bernard) {max-height:min(57dvh,max(17rem,45dvh))}
+}
+@media(min-width:781px) and (max-width:980px) {
+  .les .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard) {width:45vw;font-size:.92rem}
+  .les .hs-errand .he-grid button.he-item {min-height:5.7em;padding-left:.75em}
+  .les .hs-errand .he-item .he-art {position:static;transform:none}
+}
+.hs-errand .he-art.ui-item {stroke:none;width:2.7em;height:2.7em}
+.hs-errand .he-bill .he-art {fill:#abc4cf}

@@ -1,0 +1,28 @@
+.hs-handwork{position:absolute;inset:0;pointer-events:none;color:#fff4dc;font:600 14px/1.28 "Segoe UI",system-ui,sans-serif;user-select:none}
+.hs-handwork>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 1px #000b)}
+.hs-handwork>svg path{stroke:#ffe09f;stroke-width:1.55;fill:none;stroke-linecap:round}
+.hs-handwork>svg path+path{stroke:#8affda;stroke-width:2.5}
+.hs-handwork>output{position:absolute;transform:translate(-50%,-50%);pointer-events:none;background:#10232fee;color:#fff1cf;padding:7px 12px;width:max-content;max-width:min(420px,86vw);text-align:center;box-shadow:0 3px 10px #121c234d;border:1px solid #acdbcf70;border-radius:4px}
+.les .hs-handwork button,.hs-handwork button{--spin:0deg;position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;height:36px;padding:0;min-width:0;min-height:0;border:1.5px solid #9db8bd;border-radius:50%;box-shadow:0 2px 6px #0007,inset 0 0 0 2px #122532;background:#243941;color:#fff4de;font:700 12px/1 Consolas,monospace;text-align:center;pointer-events:auto;touch-action:none;cursor:grab}
+.hs-handwork button svg{width:100%;height:100%;flex-shrink:0;pointer-events:none;transform:rotate(var(--spin));transition:transform .1s}
+.hs-handwork button>span{position:absolute;pointer-events:none;background:#10232f;border:1px solid #648994;border-radius:4px;padding:2px 4px;left:54%;top:74%;font:inherit;white-space:nowrap}
+.hs-handwork button>span:empty{display:none}
+.les .hs-handwork button:is([data-handwork=pull],[data-handwork=shut]){width:51px;height:29px;border-radius:5px;border-color:#94bed5;background:repeating-linear-gradient(#3c6a85 0 3px,#305471 3px 5px)}
+.les .hs-handwork button:is([data-handwork=insert],[data-handwork=remove],[data-handwork=slot]){height:44px;width:31px;border-radius:8px}
+.les .hs-handwork button:is([data-handwork=slot],[data-handwork=empty]){background:#122631ce;border-color:#ffe8b5;border-style:dashed;cursor:default}
+.les .hs-handwork button.hw-loose{border-color:#ffbf40;background:#71452d}
+.les .hs-handwork button.hw-loose svg{transform:rotate(calc(var(--spin) + 60deg))}
+.les .hs-handwork button[data-handwork=repair]{border-color:#ff7c5c}
+.les .hs-handwork button:is([data-handwork=insert],[data-handwork=move]){border-color:#6bf1c4;background:#216858}
+.les .hs-handwork.hw-dense button{width:28px;height:28px;font-size:10px}
+.les .hs-handwork.hw-dense button>span{left:32%;top:59%}
+.les .hs-handwork.hw-strip button{width:25px;height:25px}
+.les .hs-handwork.hw-strip button>span{inset:0;border:none;display:grid;place-items:center;padding:0;background:none;color:#ffefb5;text-shadow:0 1px 3px #000}
+.les .hs-handwork.hw-strip button svg{opacity:.23}
+.les .hs-handwork.hw-strip button[data-handwork=repair]{background:#962e1e}
+.les .hs-handwork button:hover,.les .hs-handwork button.hw-grab{outline:2px solid #a2edcf;outline-offset:1px;z-index:2}
+.les .hs-handwork button.hw-grab{cursor:grabbing;z-index:3;box-shadow:0 3px 8px #0008}
+.les .hs-handwork button.hw-grab svg{transition:none}
+.les .hs-handwork button.hw-ready{outline-color:#80ffd4;background:#14806b}
+.les .hs-handwork button.hw-ready[data-handwork=cut]{outline-color:#ffc6a5;background:#9c4523}
+@media (prefers-reduced-motion:reduce){.hs-handwork button svg{transition:none}}

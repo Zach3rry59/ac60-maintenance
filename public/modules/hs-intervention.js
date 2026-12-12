@@ -1,0 +1,398 @@
+// Poste pédagogique A. Les manœuvres représentent une intervention encadrée.
+// Les repères de la platine sont propres aux Ateliers. Voir docs/fiche-risques.md.
+import {prepareKit,placeTool as place,stowTool,heldTool} from './hs-toolkit.js';
+import {serviceFault} from './hs-wiring.js';
+import {absent,advise} from './hs-mentor.js';
+import {fitted} from './hs-lock-state.js';
+import {isolation} from './hs-isolation.js';
+import {lineGoal} from './hs-delivery.js';
+
+const manifest=[
+  ['case','case','Coffret A-004'],['left','marker','Plot 1'],['right','marker','Plot 2'],
+  ['chain','chain','Chaîne'],['notice','warning','Pancarte Intervention'],
+  ['power','lock','Cadenas électrique'],['air','lock','Cadenas air'],['keys','key','Clés de condamnation'],
+  ['tag','tag','Étiquette Condamné'],['tester','vat','VAT bipolaire']
+];
+const point=(id,p,label,r=.16,solid)=>({id,p,label,r,range:2.55,solid,hidden:true});
+export function createIntervention(s){
+  // A legacy career with a connected plug keeps the completed repair.
+  if(!s.safety){
+    s.safety={complete:!!s.line.connected,loan:false,posts:[false,false],notice:null,proof:0,
+      errors:[],kit:manifest.map(([id,kind,ref])=>({id:'A004/'+id,kind,ref,owner:'company',place:'casier 004'}))};
+    if(!s.line.connected){s.line.connecting=false;s.line.plug=0;}
+  }
+  const h=s.safety;
+  h.kit??=manifest.map(([id,kind,ref])=>({id:'A004/'+id,kind,ref,owner:'company',place:h.loan?'coffret':'casier 004'}));
+  h.posts??=[false,false];h.errors??=[];h.proof??=0;
+  if(h.kit.some(k=>k.id==='A004/proof')){
+    h.kit=h.kit.filter(k=>k.id!=='A004/proof');
+    if(h.loan&&h.proof===1)h.held='tester';
+    if(h.locked&&h.loan)place(h,'keys','ceinture');
+  }
+  prepareKit(h);
+  h.bows??={power:fitted(h,'power'),air:fitted(h,'air')};
+  h.separated=!!s.line.isolatedA;
+  h.checkedFuse??={};
+  h.pressure??=h.air?0:6;
+  h.valveClosed??=!!h.air;
+  h.restraint??=!!h.air;
+  return h;
+}
+export function safetyGoal(s,inv){
+  const h=s.safety;
+  if(!h||s.zone!=='plant')return null;
+  const goal=(id,text,title='Dépannage · A')=>({id,text,title});
+  if(h.loan&&((h.complete&&!h.inspection)||s.shift!=='active'||h.returning===true))
+    return goal('case004','Vise le support orange du casier 004.','Rendre les outils');
+  if(h.complete||s.shift!=='active'||!s.facts.dressed)return null;
+  if(!h.loan){
+    const l=lineGoal(s,inv);
+    if(!h.started&&['inbound','palletStock'].includes(l?.id))return null;
+    return goal('jo',h.started?'Reprends la trousse auprès de Jo.':'Retrouve Jo pour le raccord A.','Ligne à l’arrêt');
+  }
+  const door=s.cabinets?.A?.open;
+  if(h.cleared){
+    if(door)return goal('doorA','Referme la porte de A.','Armoire A');
+    if(h.tagged)return goal('lockA','Reprends l’étiquette au centre.','Remise à disposition');
+    if(fitted(h,'power')||fitted(h,'air')){
+      if(!fitted(h,'keys'))return goal('lockA','Prends les clés au milieu des deux poignées.');
+      return goal(fitted(h,'power')?'bowPowerA':'bowAirA','Clique sur le cadenas pour le reprendre avec ta clé.');
+    }
+    if(h.bows.air||h.bows.power)return goal(h.bows.air?'bowAirA':'bowPowerA','Repousse l’anse vers le haut.');
+    if(h.valveClosed)return goal('airCutA','Tourne la vanne vers la droite.');
+    if(h.separated)return goal('cutA','Tourne le sectionneur vers I.');
+    if(h.restraint)return goal('restraintA','Fais glisser la retenue à gauche.');
+    return goal(h.notice==='chain'?'chainA':h.notice?'noticeA':'plateA','Reprends la signalisation et les plots.');
+  }
+  const damaged=Object.entries(s.machines?.A?.state?.service||{}).find(([,v])=>v.cut||v.loose);
+  if(damaged&&h.separated){
+    const [key,defect]=damaged,ref=key.split(':')[0];
+    return goal(door?'cab/A/'+ref:'doorA',key+(defect.cut?' · fil coupé, reprends la pince.':' · vis desserrée, reprends le tournevis.'),'Défaut de câblage A');
+  }
+  if(!h.notice){
+    if(!h.posts[0])return goal('markerLeft','Vise le repère au sol à gauche de A.','Baliser la zone · 0/2');
+    if(!h.posts[1])return goal('markerRight','Pose le second plot. La chaîne se tendra.','Baliser la zone · 1/2');
+    return goal('chainA','Vise la chaîne pour accrocher « Intervention ».','Signaler le chantier');
+  }
+  if(!h.restraint)return goal('restraintA','Fais glisser la retenue jaune vers la droite.','Retenir la pile');
+  if(!h.separated)return goal('cutA','Tourne le sectionneur général vers 0.','Séparer les énergies');
+  if(!h.valveClosed)return goal('airCutA','Tourne la vanne bleue vers la gauche.','Séparer les énergies');
+  if(!h.air)return goal('purgeA','Maintiens la purge à gauche du manomètre.','Pression résiduelle');
+  for(const key of ['power','air']){
+    const bow=key==='power'?'bowPowerA':'bowAirA',name=key==='power'?'électrique':'air';
+    if(fitted(h,key))continue;
+    if(!h.bows[key])return goal(bow,'Tire l’anse '+name+' vers le bas.','Condamner');
+    if(h.held!==key)return goal('toolCase','O · Prends le cadenas '+name+'.','Condamner');
+    return goal(bow,'Clique sur l’anse avec ton cadenas '+name+'.','Condamner');
+  }
+  if(!h.locked)return goal('lockA','Prends les clés entre les deux cadenas.','Condamner');
+  if(!h.tagged)return h.held==='tag'?goal('lockA','Clique au milieu des cadenas pour poser l’étiquette.','Condamner'):
+    goal('toolCase','O · Prends l’étiquette Condamné.','Condamner');
+  if(!h.identified)return goal('plateA','Vérifie le repère d’installation A.','Identifier sur place');
+  if(h.proof!==2){
+    if(h.held!=='tester')return goal('toolCase','O · Prends le VAT dans la trousse.','Contrôle du raccord');
+    if(!h.proof||h.tested)return goal('vatSelf','VAT en main · F ou clic dans le vide.',h.tested?'Autotest après VAT':'Autotest avant VAT');
+    return door?goal('cab/A/Q2','Clique sur Q2 puis sur les bornes 1 et 3.','VAT · armoire A'):
+      goal('doorA','VAT en main, clique sur la poignée de A.','VAT · armoire A');
+  }
+  const housing=s.machines?.A?.state?.q2;
+  if(!h.blown&&housing&&(!housing.closed||housing.blown.some(Boolean)||housing.fuses.some(f=>!f)))
+    return goal(door?'cab/A/Q2':'doorA',!housing.closed?'Main vide · vérifie le tiroir de Q2.':'Vérifie le câblage et mesure les cartouches de Q2.','Circuit interrompu');
+  if(door&&(!h.blown||h.bent))return goal('doorA','Referme la porte de A.','Armoire A');
+  if(h.bent&&s.line.connected&&!h.accepted)return goal('plugA','La fiche est tordue. Fais remplacer le cordon.','Contrôle du raccord');
+  if(h.blown&&!h.bent){
+    const q=s.machines?.A?.state?.q2;
+    if(!door)return goal('doorA','Ouvre la porte et examine Q2.','Commande hors service');
+    if(q?.closed&&q.blown[1]&&!h.checkedFuse.A?.[1])return goal('cab/A/Q2','Multimètre en Ω · compare les deux cartouches de Q2.','Diagnostic');
+    return goal('cab/A/Q2','Main vide · clique sur Q2 et manipule le tiroir.','Commande hors service');
+  }
+  if(!s.line.connected)return goal(s.line.plug?'socketA':'plugA',s.line.plug?'Présente le raccord à l’embase.':'Prends le raccord de jeu en bas du pupitre.');
+  return goal('plateA','Fais contrôler le remontage et libérer la zone.');
+}
+export function installSafety(world,s){
+  if(s.zone!=='plant')return;
+  const targets=[
+    point('markerLeft',[-5.90,.095,-.14],'Poser le plot gauche',.26),
+    point('markerRight',[-3.88,.095,-.14],'Poser le plot droit',.26),
+    point('chainA',[-4.89,.59,-.08],'Accrocher la pancarte',.21),
+    point('noticeA',[-4.65,2.095,-2.015],'Pancarte seule · −15 pts',.21,'deskA'),
+    point('cutA',[-6.43,1.41,-2],'Séparer la puissance A',.137,'energyA'),
+    point('airCutA',[-6,1.41,-2],'Isoler l’air A',.137,'energyA'),
+    point('bowPowerA',[-6.43,1.175,-1.93],'Anse électrique',.092,'energyA'),
+    point('bowAirA',[-6,1.175,-1.93],'Anse air',.092,'energyA'),
+    point('purgeA',[-6.536,.755,-1.89],'Purger le circuit A',.105,'energyA'),
+    point('lockA',[-6.22,1.102,-1.94],'Condamner les coupures',.105,'energyA'),
+    point('plateA',[-6.22,1.81,-2],'Identifier · A',.165,'energyA'),
+    point('toolCase',[-6.219,.4,-1.757],'Ouvrir la trousse · 004',.204,'energyA'),
+    point('borrow004',[-6.04,.94,2.2],'Emprunter la trousse · 004',.22,'locker'),
+    point('manometer',[-6.22,.74,-1.96],'Lire le manomètre · A',.142,'energyA'),
+    point('restraintA',[-5.895,.755,-1.93],'Engager la retenue A',.116,'energyA'),
+    point('case004',[-6.04,.94,2.2],'Rendre la trousse · 004',.22,'locker')
+  ];
+  world.targets=world.targets.filter(t=>!targets.some(u=>u.id===t.id));
+  world.targets.push(...targets);
+  if(!world.solids.some(v=>v.id==='energyA'))world.solids.push({id:'energyA',box:[-6.72,-5.72,0,1.965,-2.64,-2.085]});
+  const h=s.safety;
+  const map=Object.fromEntries(targets.map(t=>[t.id,t]));
+  function sync(){
+    for(const t of targets)t.hidden=!h.loan||s.shift!=='active'||!s.facts.dressed;
+    map.borrow004.hidden=!h.complete||h.loan||s.shift!=='active'||!s.facts.dressed;
+    map.manometer.hidden=false;
+    map.manometer.label='Manomètre A · '+Number(h.pressure??6).toFixed(1).replace('.',',')+' bar';
+    if(h.loan){
+      map.case004.hidden=map.toolCase.hidden=false;
+      if(s.shift!=='active'||!s.facts.dressed)return;
+      map.borrow004.hidden=true;
+      map.markerLeft.hidden=h.posts[0]||!!h.notice;
+      map.markerRight.hidden=h.posts[1]||!!h.notice;
+      map.chainA.hidden=!h.posts.every(Boolean)||h.notice==='machine';
+      map.noticeA.hidden=h.notice==='chain';
+      const releasing=h.cleared&&!h.complete;
+      map.noticeA.label=releasing?'Reprendre le balisage':'Pancarte seule · −15 pts';
+      map.chainA.label=releasing?'Reprendre le balisage':'Accrocher la pancarte';
+      for(const [id,key] of [['bowPowerA','power'],['bowAirA','air']]){
+        const t=map[id],lock=fitted(h,key);
+        t.p[1]=lock?1.054:1.175;
+        t.label=(lock?'Retirer le cadenas':!h.bows[key]?'Tirer l’anse':h.held===key?'Accrocher le cadenas':'Repousser l’anse')+(key==='power'?' électrique':' air');
+      }
+      map.restraintA.label=h.restraint?'Retirer la retenue A':'Engager la retenue A';
+      map.cutA.label=h.separated?'Rétablir la puissance A':'Séparer la puissance A';
+      map.airCutA.label=h.valveClosed?'Ouvrir la vanne A':'Isoler l’air A';
+      map.lockA.label=releasing?'Lever la condamnation':h.locked?'Étiqueter · Condamné':'Poser les cadenas';
+      map.plateA.label=h.complete||!h.identified?'Identifier · A':h.bent&&!h.blown?'Valider le remontage en l’état':s.line.connected?'Vérifier la zone':'Identifier · A';
+    }
+  }
+  sync();return sync;
+}
+
+function diagnosis(s,done=false){
+  const h=s.safety;
+  const penalties=[
+    [(s.line.drops||0)*20,'chute de palettes'],
+    [h.unmarked?25:0,'zone non signalée'],
+    [h.shortcut?15:0,'pancarte seule'],
+    [(h.shocks||0)*30,'décharge'],
+    [(h.forced||0)*10,'fiche forcée'],
+    [(h.trips||0)*15,'court-circuit, cartouche fondue'],
+    [h.unverified?10:0,'contrôles incomplets'],
+    [h.errors.length*5,h.errors.length+' geste(s) bloqué(s)']
+  ].filter(([amount])=>amount);
+  const score=Math.max(0,(done?100:60)-penalties.reduce((sum,[amount])=>sum+amount,0));
+  const note=[done?h.trips?'Cordon et cartouche remplacés':'Raccord A vérifié':'Intervention à poursuivre',
+    ...penalties.map(([points,why])=>why+' −'+points)].join(' · ');
+  s.today.diagnosis={score,note};
+}
+
+export function intervention({s,inv,plant,save,speak,sound,notify,work}){
+  const h=createIntervention(s);
+  function say(text,id='jo'){
+    if(id!=='jo'||!absent(s))speak(id,text);
+    notify(text);save();
+  }
+  function block(id,explanation){
+    if(h.loan&&!h.complete&&!h.errors.includes(id)){h.errors.push(id);diagnosis(s);}
+    say(explanation||safetyGoal(s,inv)?.text||'À la prise de poste, passe me voir.');
+    return false;
+  }
+  function alert(kind,station='A'){
+    h.alert={kind,station,step:0};
+    (h.history??=[]).push({kind,station,day:s.day,minute:Math.floor(s.minute)});
+    diagnosis(s);save();
+  }
+  function begin(){
+    h.returning=false;
+    if(!h.complete)return;
+    h.complete=h.inspection=h.cleared=h.identified=h.authorized=h.tested=false;
+    h.proof=h.proof===1?1:0;h.started=true;
+    diagnosis(s);
+  }
+  function updateAuthorization(){
+    h.authorized=!!(h.proof===2&&h.identified&&h.separated&&h.locked&&h.tagged&&h.air&&h.restraint&&
+      s.line.isolatedA&&!s.machines?.A?.state?.power&&!h.cleared);
+  }
+  function finishSite(){
+    h.notice=null;h.posts=[false,false];h.complete=true;
+    h.cleared=h.identified=h.tested=h.authorized=false;h.proof=0;
+    for(const k of ['chain','notice','left','right'])place(h,k,'coffret');
+    diagnosis(s,true);say('Poste libéré. Rends la trousse au casier 004. Ensuite, réarme A.');
+  }
+  function warn(kind){
+    if(kind==='fall')diagnosis(s);
+    advise(s,kind,speak);save();
+  }
+  const energy=isolation({s,h,plant,save,notify,sound,begin,alert,update:updateAuthorization,warn,finish:finishSite});
+  function shock(station,kind){
+    h.shocks=(h.shocks||0)+1;
+    if(station==='A'){
+      begin();h.cleared=h.authorized=h.tested=h.identified=false;h.proof=0;
+      plant().isolateA(true);h.separated=true;
+    }else plant().isolateB(true);
+    alert('shock',station);warn(kind);
+  }
+  function canUse(id){
+    if(h.alert)return false;
+    if(/^(start|reset)[AB]$/.test(id)){
+      const station=id.at(-1),door=s.cabinets?.[station];
+      if(door?.open||door?.progress>0){notify('Ferme l’armoire '+station+' avant de relancer ce poste.');return false;}
+    }
+    const l=s.line;
+    if(!h.complete&&['plugA','socketA'].includes(id)&&s.shift==='active'&&s.facts.dressed){
+      if(l.hands.length)return block(id,'Pose les palettes avant de travailler.');
+      if(id==='socketA'&&!l.plug){notify('L’embase de A est vide.');return false;}
+      if(!l.isolatedA){
+        // The unplugged machine is dark. Its damaged supply lead is live
+        // upstream until separated. The cabinet itself is not a live lead.
+        if(id!=='plugA'||l.connected||h.cleared)return false;
+        l.connecting=false;l.plug=0;shock('A','live');return false;
+      }
+      if(!h.loan)return block(id,'Le responsable garde le poste. Retrouve Jo pour la trousse.');
+      if(l.connected){
+        if(id==='plugA'&&h.bent&&!h.cleared){
+          if(!h.authorized)h.unverified=true;
+          h.bent=false;h.accepted=false;
+          l.plug=0;l.connected=false;l.connecting=false;
+          work('diagnostic/cordon');say('Cordon détérioré écarté. Le neuf est prêt.');
+        }else say(h.bent?'La fiche est déformée. Reprends les contrôles.':'Raccord en place.');
+        return false;
+      }
+      if(!h.authorized&&!h.unverified){h.unverified=true;diagnosis(s);}
+      if(id==='plugA'&&l.plug&&!l.connecting){
+        if(!h.bent){h.bent=true;h.forced=(h.forced||0)+1;diagnosis(s);}
+        l.connecting=true;sound('stamp');
+        say('Crac… La fiche vient de rentrer de travers. Regarde le cordon avant de rendre le poste.');warn('plug');return false;
+      }
+    }
+    if(!h.complete&&(h.loan||h.started)&&['startA','resetA'].includes(id)){
+      const m=plant().machines.A;
+      if(!l.connected||l.isolatedA||h.valveClosed||h.restraint||h.tagged||h.notice||h.posts.some(Boolean))
+        return block(id,'Vérifie les énergies, la retenue et le balisage de A.');
+      if(!m.controlPowered||serviceFault(m))return true; // le pupitre indique la panne physique
+      if(!h.cleared)h.unverified=true;
+      h.unmarked=true;finishSite();
+    }
+    return true;
+  }
+  function borrow(){
+    h.loan=true;h.returning=false;h.inspection=!!h.complete;
+    for(const o of h.kit)if(o.place==='casier 004')o.place='coffret';
+    place(h,'case','poste A');
+    if(h.kit.find(k=>k.kind==='key')?.place==='responsable de consignation')place(h,'keys','ceinture');
+  }
+  function measurement(result){
+    if(!h.loan||h.alert)return false;
+    if(h.held==='meter'&&heldTool(h)?.kind==='meter'&&result.tool==='meter'){
+      const {station,component,mode,range,fuseIndex:i,fuseOpen,red,black}=result;
+      const m=plant().machines[station],q=m?.q2;
+      if(!result.ok||mode!=='probe'||!s.cabinets?.[station]?.open||component!=='Q2'||!['Ω','CONT'].includes(range)||
+         ![0,1].includes(i)||!q?.closed||!q.fuses[i]||m.power||q.blown[i]!==fuseOpen||
+         [red,black].sort().join()!==(i?'Q2:3,Q2:4':'Q2:1,Q2:2'))return false;
+      (h.checkedFuse[station]??={})[i]=fuseOpen;
+      notify(fuseOpen?'Circuit ouvert · cartouche '+(i+1)+' défectueuse.':'Cartouche '+(i+1)+' passante.');
+      save();return false;
+    }
+    if(result.mode==='probe'&&h.held==='tester'&&result.tool==='tester'&&result.station==='A'&&
+       s.cabinets?.A?.open&&(!h.proof||!result.expected||!result.zero))warn('probe');
+    if(h.held!=='tester'||heldTool(h)?.kind!=='vat'||result.tool!=='tester'||!result.ok||result.station!=='A')return false;
+    if(h.complete){
+      if(result.mode==='self'){h.proof=1;h.tested=false;save();}
+      return false;
+    }
+    if(h.cleared||h.proof===2)return false;
+    if(result.mode==='self'){
+      if(h.tested&&h.proof===1&&s.line.isolatedA&&!s.machines?.A?.state?.power){
+        h.proof=2;updateAuthorization();
+        work('diagnostic/raccordA');
+        say(h.authorized?'VAT recontrôlé. Range-le et reprends le dépannage.':'VAT recontrôlé. Il reste des vérifications sur le poste.');
+      }else{
+        h.proof=1;h.tested=false;say('Le VAT répond. Dans notre simulation, Q2 représente le raccord dans l’armoire A.');
+      }
+      return true;
+    }
+    if(result.mode!=='probe'||result.component!=='Q2'||!result.expected||!result.zero||h.proof!==1||h.tested||
+       !s.cabinets?.A?.open||!s.line.isolatedA||s.machines?.A?.state?.power)return false;
+    h.tested=true;say('Aucun signal sur cette paire. Recontrôle le VAT au clic gauche.');
+    return true;
+  }
+  function use(id){
+    if(h.alert)return true;
+    if(h.loan&&['clock','exit'].includes(id)&&!(id==='clock'&&s.shift==='off')){
+      h.returning=true;
+      say('La trousse 004 ! Tu me la rends au casier avant de filer.',id==='clock'?'bernard':'sylvie');return true;
+    }
+    if(id==='borrow004'&&h.complete&&!h.loan&&s.shift==='active'&&s.facts.dressed){
+      if(s.line.hands.length){notify('Pose les palettes avant de prendre la trousse.');return true;}
+      borrow();say('Trousse 004. Tu me la rends ici avant de sortir.','sylvie');return true;
+    }
+    if(id==='case004'&&h.loan){
+      stowTool(h);
+      if(!h.complete){
+        // Custody of the site transfers to the simulated supervisor. A lock
+        // never vanishes from the actual switch when tools are checked in.
+        h.authorized=false;h.proof=0;h.tested=false;h.identified=false;
+        place(h,'tester','coffret');diagnosis(s);
+        if(!s.line.connected){s.line.connecting=false;s.line.plug=0;}
+      }
+      h.returning=false;h.loan=h.inspection=false;h.proof=0;
+      for(const o of h.kit)if(['coffret','main','poste A','trousse'].includes(o.place))o.place='casier 004';
+      if(h.kit.find(k=>k.kind==='key')?.place!=='serrure A')place(h,'keys',h.locked?'responsable de consignation':'casier 004');
+      sound('stamp');say(h.complete?'Tout est là. Même la clé !':'Je reprends la garde. Le chantier reste arrêté. Reprends la trousse avec Jo.','sylvie');
+      return true;
+    }
+    if(s.shift!=='active'||!s.facts.dressed)return false;
+    if(id==='jo'&&!h.loan&&!h.complete){
+      if(s.line.hands.length){say('Pose tes palettes avant de prendre le coffret.');return true;}
+      if(s.line.joLoad?.length||s.life?.jo){say('Laisse-moi finir ce trajet. On se retrouve devant A.');return true;}
+      h.started=true;borrow();diagnosis(s);
+      say(h.notice?'L’arrêt est maintenu. On reprend les vérifications.':'Trousse 004, touche O. Deux plots, une chaîne, puis la pancarte. Sur la machine seule, tu perds 15 points.');
+      return true;
+    }
+    const handle={cutA:'power',airCutA:'valve',restraintA:'retain',purgeA:'vent'};
+    if(h.loan&&Object.hasOwn(handle,id)){energy(handle[id],2);return true;}
+    if(!h.loan||!['markerLeft','markerRight','chainA','noticeA','plateA','cab/A/Q2'].includes(id))return false;
+    if(id==='cab/A/Q2'&&!h.blown)return false;
+    if(id==='chainA'&&!h.posts.every(Boolean))return false;
+    if(!h.cleared||h.locked||h.complete||!['chainA','noticeA'].includes(id))begin();
+    switch(id){
+      case 'markerLeft':case 'markerRight':{
+        const i=Number(id==='markerRight');h.posts[i]=true;place(h,i?'right':'left','balisage');
+        if(h.posts.every(Boolean)){place(h,'chain','balisage');say('La chaîne est tendue. Accroche la pancarte au milieu.');}
+        else say('Pose le deuxième plot de l’autre côté.');
+        break;
+      }
+      case 'chainA':case 'noticeA':
+        if(h.cleared){
+          if(h.locked||h.tagged||h.separated||h.valveClosed||h.restraint||s.cabinets.A.open){notify(safetyGoal(s,inv).text);break;}
+          finishSite();break;
+        }
+        h.notice=id==='noticeA'?'machine':'chain';
+        if(h.notice==='machine'){
+          h.shortcut=true;
+          h.posts=[false,false];for(const k of ['chain','left','right'])place(h,k,'coffret');
+        }
+        place(h,'notice',h.notice);diagnosis(s);
+        say(h.notice==='machine'?'Zone fermée par le responsable. La pancarte seule ne protège personne.':'L’équipe est prévenue. Pas de courant au pupitre ne veut pas dire absence de tension.');
+        break;
+      case 'plateA':
+        if(!h.identified){
+          h.identified=true;
+          say(h.proof===2?'Poste A confirmé.':'A confirmé. O ouvre la trousse. Teste le VAT en main au clic gauche.');
+        }else if(!s.line.connected||h.blown||h.cleared){
+          say(safetyGoal(s,inv)?.text||'Poste A confirmé.');
+        }else{
+          if(!h.authorized)h.unverified=true;
+          if(h.bent)h.accepted=true;
+          h.authorized=false;h.cleared=true;h.proof=0;h.tested=false;
+          if(h.held==='tester')stowTool(h);
+          if(!h.notice&&!h.restraint&&!h.valveClosed&&!h.separated&&!h.tagged){h.unmarked=true;finishSite();}
+          else say('Remontage présenté. '+safetyGoal(s,inv).text);
+        }
+        break;
+      case 'cab/A/Q2':
+        if(!h.blown||!plant().damageA(false)){block(id);break;}
+        h.blown=false;work('diagnostic/cartouche');
+        say('Q2 a sa nouvelle cartouche. La cause a été traitée, on peut remonter.');break;
+    }
+    updateAuthorization();sound('click');save();return true;
+  }
+  return {canUse,use,measurement,begin,energy,shock,warn};
+}

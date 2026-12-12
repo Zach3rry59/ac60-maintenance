@@ -3,6 +3,8 @@
 | Contenu | Source et conditions |
 |---|---|
 | Code du jeu, géométrie procédurale, dialogues, CSS | Historique du dépôt. Aucune licence globale trouvée à la révision 97360aa. Les conditions des futures contributions restent à valider par le titulaire. |
+| Les Ateliers, personnages, accessoires et interfaces | Géométrie, textures et dessins produits en code dans les modules du jeu. Les enseignes, fiches de quartier et la feuille fictive QUA-1 sont des éléments de la fiction. |
+| Bruitages, pluie, moteur et cinq timbres | Synthèse Web Audio locale dans `hs-ambience.js` et `hs-actors-voices.js`. Timbres stylisés par oscillateurs, bruit et filtres. Aucun fichier vocal, enregistrement tiers ou service distant de synthèse. |
 | Lecteur PDF.js | Paquet pdfjs-dist verrouillé dans package-lock.json. Le build inclut sa licence Apache-2.0 et les notices des polices Foxit et Liberation dans vendor. |
 | Tests de navigateur | Playwright, dépendance de développement, licence Apache-2.0. |
 | Dossier SCAC6000001G | Référence technique distante liée depuis le classeur. La redistribution d’une copie du PDF demande une autorisation spécifique. |
@@ -12,6 +14,10 @@
 Le responsable du projet doit choisir les usages permis du code et les conditions des contributions. Les options comprennent une licence permissive, une licence avec réciprocité ou des autorisations au cas par cas. L’appel aux contributions et les fusions externes sont suspendus jusqu’à cette décision. L’attribution et les notices des dépendances restent applicables.
 
 [Licences de dépôt GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) · [Catalogue Schneider Electric](https://iportal.se.com/Contents/docs/0100CT1501_SEC-18.PDF) · [Brochure ERM](https://www.erm-automatismes.com/d0007E2-multitec.pdf)
+
+## Prologue R9
+
+Les ajouts graphiques, les bulles de dialogue et les signaux sonores sont produits par le jeu. Les trois extensions d’installation de B, QUA-1, la platine d’intervention de A, la chaîne, les plots et le quartier sont des créations pour ce scénario. Les dossiers de base conservent leurs références d’origine. Les épisodes de la carrière et les montants sont fictifs. [Périmètre et limites de l’exercice](fiche-risques.md).
 
 ## Familles de la servante et des gestes · 12 décembre 2026
 

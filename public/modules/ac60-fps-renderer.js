@@ -371,8 +371,15 @@ export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animat
   const reuse=geometryKey&&cachedGeometry?.key===geometryKey;
   const parts=reuse?cachedGeometry.parts.map(p=>({...p})):assembly?makeModel(assembly).parts:makeModel(undefined,buildWorld);
   const byName=Object.fromEntries(parts.map(p=>[p.name,p]));
+  // The two cabinets share their immutable meshes. Keep the references
+  // identical so syncGeometry uploads the common vertices only once.
+  const streams=new WeakMap();
   for(const p of parts){
-    if(!reuse)p.vertices=new Float32Array(p.vertices);
+    if(!reuse){
+      const key=p.vertices;
+      if(!streams.has(key))streams.set(key,new Float32Array(key));
+      p.vertices=streams.get(key);
+    }
     p.caster=p.castsShadow!==false&&!/ceiling|walls|roof|floor|architecture/i.test(p.name);
   }
   if(geometryKey&&!reuse)cachedGeometry={key:geometryKey,parts:parts.map(p=>({...p}))};

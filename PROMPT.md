@@ -1,10 +1,26 @@
 # Direction du jeu · Hors Service
 
-**Révision 5 · 12 décembre 2026**
+**Révision 13 · 13 décembre 2026**
+
+## Le prologue des Ateliers
+
+Le joueur se réveille dans la rue, repère une offre à deux pas de chez lui, rencontre l’équipe et prend son premier poste. Le quartier doit rester assez petit pour se repérer à vue. Chaque dialogue, commande et geste laisse une conséquence vérifiable à l’écran, au comptoir ou au quart suivant. La caméra reste dans le lieu de l’action.
+
+Le premier service enseigne le lien entre un symptôme, un geste et une reprise volontaire. La commande traverse deux postes et un quai. Le joueur peut finir sa journée avant l’expédition, garder son avance, rentrer et revenir demain. Le téléphone, les échanges d’objets et la paie s’appuient sur les mêmes faits. Un détour en ville reste facultatif.
+
+Le prologue met les erreurs en scène. L’état réel de la machine décide de la conséquence. Sur A, la présence de tension en amont d’un raccord détérioré peut déclencher une décharge fictive. L’équipe interrompt l’intervention. La reprise pédagogique garde la coupure de secours et la trace de l’incident. Quand une fiche est forcée, sa déformation est visible avant le retour de l’énergie. Le joueur peut la faire remplacer ou manquer le défaut. Dans ce dernier cas la protection de la commande de A réagit à l’essai. La protection de B reste intacte. Les exercices spécialisés gardent leurs propres sécurités. La consignation du prologue accepte les gestes dans un ordre libre lorsque le matériel le permet. L’aide conseille une suite de gestes. Une pile levée qui perd sa retenue lors de la coupure de A tombe dans l’atelier. L’incident persiste et compte au bilan.
+
+Dès la première panne, Jo prête la trousse 004. Le joueur ouvre le coffret, choisit son outil et le voit dans ses mains. L’autotest appartient au VAT. La mesure appartient au couple de bornes visé. Les portes des armoires, le sélecteur, les deux pointes, les cadenas et leur trousseau rendent les décisions visibles. La platine et les commandes d’énergie restent dans le champ du joueur. Un clic sur la pièce avec l’outil en main engage le geste correspondant. L’autotest reste disponible au clic dans le vide. Sur Q2, le joueur distingue les deux cartouches au multimètre avant de remplacer celle qui est défectueuse. Une phase coupée sous tension dans le modèle déclenche une décharge fictive et le conducteur reste sectionné. Jo avertit le joueur en carrière puis va boire son café si le même geste se répète. Il reprend la manutention après sa pause et laisse le joueur conduire le dépannage jusqu’au lendemain. La trousse reste la propriété de l’usine et revient au casier en fin de service.
+
+Chez le commerçant, le panier montre les quantités et le coût avant paiement. Le joueur ouvre son carton, retrouve les articles achetés et choisit quoi prendre. Un article sorti conserve son identité et disparaît du contenu du carton.
+
+Quatre petites palettes arrivent chaque matin. La livraison, les mains du joueur, Jo, le stock, A, B et le camion se partagent les mêmes identifiants. Le poste A peut accumuler jusqu’à quatre petites pendant que B traite sa charge. Le convoyeur intermédiaire garde une place. Une grande reçoit deux petites sur B. Une commande de marche continue suffit jusqu’à épuisement ou saturation. Le camion offre trois rangées de trois, du fond vers le hayon. L’entrée et le chargement ont chacun un galet susceptible de se bloquer. Le quartier, le bulletin et la toiture gardent la trace de ce qui a vraiment été gagné, transporté ou posé.
+
+L’histoire et le jeu libre partagent le quartier, les machines, les gestes et les règles de maintenance. Seuls le départ, les contraintes du quart et le fil narratif diffèrent. Les exercices spécialisés restent accessibles depuis Entraînements. Le premier dépannage terminé et la trousse rendue, le matin qui suit le troisième service rémunéré mène à la scène de l’accueil. Bernard part en prison. La pluie s’arrête. Le joueur rejoint le bus de la ligne 4 et monte avant le carton « La suite prochainement ». [Décisions de simulation](docs/decisions.md) · [Avancement et essais ouverts](docs/feuille-de-route.md)
 
 Une petite usine tourne avec des machines capricieuses et des collègues qui ont toujours une théorie. Le joueur entre dans l’atelier, comprend ce qui s’est produit, met son hypothèse à l’épreuve et voit son travail relancer la production. Le métier fournit les situations de jeu. Le désir de prendre le quart suivant guide les choix de conception.
 
-## Ce que doit vivre un nouveau joueur
+## Ce que doit vivre un joueur en apprentissage du dépannage
 
 1. **Entrer.** Une seule décision évidente pour jouer. Une machine, un visage, une tâche visible. Aucun formulaire de configuration à franchir avant le premier geste.
 2. **Rencontrer.** Un collègue raconte brièvement un symptôme. Son avis peut être faux. Un doute se vérifie en regardant le poste.
@@ -57,4 +73,4 @@ Une erreur physiquement possible reste inscrite après un changement de vue, un 
 
 Observer une personne découvrant le jeu sans explication orale. À quel instant doit-elle demander quoi faire, où regarder ou comment tenir l’objet ? Après une erreur, peut-elle en expliquer la cause et reprendre ? Après la remise en route, choisit-elle de continuer ? Noter les faits, le premier point de friction et une seule amélioration prioritaire. En l’absence d’un essai humain, le signaler.
 
-La [feuille de route](docs/feuille-de-route.md) décrit les extensions possibles. La construction de lignes inspirée de *Satisfactory*, l’économie, la carrière et la coopération restent des perspectives. Le premier investissement est une intervention satisfaisante à refaire.
+La [feuille de route](docs/feuille-de-route.md) décrit les extensions possibles. La construction de lignes inspirée de *Satisfactory*, une économie étendue et la coopération restent des perspectives. Le premier investissement est une intervention satisfaisante à refaire.

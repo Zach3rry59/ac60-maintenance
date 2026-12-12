@@ -1,3 +1,5 @@
+import {prepareLocks} from '../scripts/test-equipment.mjs';
+import {stepWithTools} from './site-tools.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {kmLeads} from '../public/modules/ac60-contactors.js';
@@ -24,7 +26,8 @@ for(const [i,p] of equipment.entries())test('Diagnostic et remise en service · 
   f.configure(1);const m=f.machines[0];assert.deepEqual(m.sim.hiddenFaults(),[p.id]);
   assert.match(f.work(m,p.id),/verrouillée/);
   assert.equal(f.measure(m,'Ω',p.a,p.b).status,'unsafe');
-  for(const id of isolate)assert.equal(m.safety.act(id).ok,true,id);
+  prepareLocks(f);
+  for(const id of isolate)assert.equal(stepWithTools(f,m,id).ok,true,id);
   assert.equal(f.measure(m,'Ω',p.a,p.b).status,'open');
   if(p.id==='q2-fuse'){
     for(const [op,arg] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']]){
@@ -46,13 +49,14 @@ for(const [i,p] of equipment.entries())test('Diagnostic et remise en service · 
     f.finishWork(m);
   }else for(let n=0;n<(p.type==='fuse'?6:12);n++)f.work(m,p.id);
   assert.equal(m.safety.state.repaired,true);assert.deepEqual(m.sim.hiddenFaults(),[]);
-  for(const id of restore)assert.equal(m.safety.act(id).ok,true,id);
+  for(const id of restore)assert.equal(stepWithTools(f,m,id).ok,true,id);
   m.sim.dispatch('reset');assert.match(f.test(m),/Essai en cours/);
   advance(f,22);assert.equal(m.total,1);assert.equal(m.order,null);f.destroy();
 });
 test('Plusieurs pièces doivent être remontées avant de libérer le même poste',()=>{
   const f=createFactory({rng:seeded(0,.99,0,0,0)});f.configure(2,{goal:1,limit:3});advance(f,84);const m=f.machines[0];
-  const other=f.machines[1].sim;for(const id of isolate)m.safety.act(id);
+  const other=f.machines[1].sim;prepareLocks(f);
+  for(const id of isolate)stepWithTools(f,m,id);
   const ids=m.sim.hiddenFaults();assert.equal(ids.length,3);
   for(const [idx,id] of ids.entries()){
     for(let n=0;n<12;n++)f.work(m,id);

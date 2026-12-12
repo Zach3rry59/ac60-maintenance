@@ -1,0 +1,78 @@
+.les-layer[data-panel=inventory] { box-sizing:border-box; background:#0a1016b3; padding:10px }
+.cargo.pockets {
+  --gold:#ffd065; --chalk:#fff7e2; --ink:#101d21;
+  --type:"Bahnschrift Condensed","Arial Narrow","Liberation Sans Narrow",system-ui,sans-serif;
+  --size:clamp(72px,11.4dvh,102px);
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  box-sizing:border-box; width:min(1090px,100%); max-height:96dvh;
+  gap:9px 16px; padding:18px 22px; border:2px solid #536361; border-radius:12px;
+  color:var(--chalk); scrollbar-color:#597270 var(--ink);
+  background:repeating-linear-gradient(15deg,#fff1ce04 0 1px,transparent 1px 5px),#1a2a2e;
+  box-shadow:0 0 0 3px #0e191d,0 16px 70px #0009;
+}
+.cargo.pockets * { box-sizing:border-box }
+.cargo.pockets>:not(aside,footer) { grid-column:1/-1 }
+.cargo.pockets header { justify-content:flex-start; gap:10px; padding-bottom:10px; border-bottom:1px solid #516062 }
+.cargo.pockets header b { text-transform:uppercase; font:900 29px/1 var(--type); letter-spacing:.03em }
+.cargo.pockets header b::before { content:""; display:inline-block; margin-right:12px; vertical-align:1px;
+  background:repeating-linear-gradient(-55deg,#ffbf43 0 7px,#101d20 7px 14px); width:43px; height:.76em }
+.cargo.pockets .pocket-outfit { margin-right:auto; display:flex; gap:12px; padding-left:8px }
+.cargo.pockets .pocket-outfit span { display:flex; align-items:center; gap:5px; font-size:13px; color:#d5e0dc }
+.cargo.pockets h3,.cargo.pockets summary { color:var(--gold); font:800 15px var(--type); text-transform:uppercase; letter-spacing:.09em }
+.cargo.pockets summary { cursor:pointer }
+.cargo.pockets p { min-height:1.35em; color:#d5e0dc; font-weight:550 }
+.cargo.pockets .pocket-storage { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+.cargo.pockets .pocket-storage:has(details) { grid-template-columns:2fr 3fr }
+.cargo.pockets .pocket-storage :is(details,div) { min-width:0; background:#0f1b1f; border-radius:8px; padding:12px }
+.cargo.pockets .pocket-storage section { margin-top:9px; max-height:calc(var(--size)*2 + 6px);
+  overflow:auto; overscroll-behavior:contain; grid-template-columns:repeat(8,minmax(0,1fr)) }
+.cargo.pockets .pocket-storage:has(details) div section { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.cargo.pockets .pocket-storage details section { grid-template-columns:repeat(6,minmax(0,1fr)) }
+.cargo.pockets section { gap:6px; min-width:0 }
+.cargo.pockets button.cargo-cell { color:var(--chalk); background:radial-gradient(ellipse at 50% 70%,#445558,#213134);
+  border:2px solid #576969; box-shadow:inset 0 1px #bcd4cd26; align-content:center; gap:0;
+  touch-action:none; padding:4px; height:var(--size); min-height:0; font:700 13px/1.26 var(--type); cursor:grab }
+.cargo.pockets button.cargo-cell[data-cargo=""] { background:#152327; border:1px dashed #476060; color:#b6c7bd; cursor:pointer; touch-action:pan-y }
+.cargo.pockets button.cargo-cell[data-away=true]:not([data-cargo=""]) { opacity:.76; border-style:dashed }
+.cargo.pockets button.cargo-cell[data-worn=true] { border-color:#9ae6bd; box-shadow:inset 0 -3px #9ae6bd }
+.cargo.pockets button.cargo-cell[aria-pressed=true] { color:#fff9de; background:radial-gradient(ellipse at 50% 95%,#a36d21,#412f1b); border-color:var(--gold); box-shadow:inset 0 -3px var(--gold) }
+.cargo.pockets button.cargo-cell:is(.over,:hover,:focus-visible) { border-color:var(--gold); outline-offset:-3px }
+.cargo.pockets button.cargo-cell.over { background:#775022 }
+.cargo.pockets .cargo-cell :is(span,small) { width:100%; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.cargo.pockets .cargo-cell :is(svg,canvas),.pockets .pocket-ghost :is(canvas,svg) { width:95%; height:calc(var(--size) - 36px);
+  filter:drop-shadow(0 3px 1px #0e1618b8); display:block; object-fit:contain; pointer-events:none }
+.cargo.pockets .cargo-cell:has(small) :is(svg,canvas) { height:calc(var(--size) - 44px) }
+.cargo.pockets .cargo-cell[data-cargo=""] svg { display:none }
+.cargo.pockets .cargo-cell[data-cargo=""]::before { content:"+"; color:#bcd1ca90; font-size:20px }
+.cargo.pockets .cargo-cell :is(kbd,em) { top:0; left:0; z-index:1; position:absolute; color:#fff4c9; font:800 13px/1 system-ui;
+  background:#0f1b1edb; padding:3px 6px; border-radius:3px 0 5px 0 }
+.cargo.pockets .cargo-cell em { left:auto; right:0; color:#b8e4d3; font-size:11px; border-radius:0 3px 0 5px }
+.cargo.pockets .cargo-cell[data-worn=true] kbd { background:#9ae6bd; color:var(--ink) }
+.cargo.pockets .cargo-cell[aria-pressed=true] kbd { background:var(--gold); color:var(--ink) }
+.cargo.pockets aside { flex-wrap:nowrap; gap:12px; color:#cdd9d7; min-width:0 }
+.cargo.pockets aside :is(svg,canvas) { flex:none; width:68px; height:49px; object-fit:contain }
+.cargo.pockets aside strong,.cargo.pockets aside small { display:block; white-space:normal; overflow-wrap:anywhere }
+.cargo.pockets aside strong { font:800 19px var(--type); color:var(--gold) }
+.cargo.pockets small { color:#b8e4d3; font-weight:700 }
+.cargo.pockets footer { border:0; padding:0; justify-content:flex-end }
+.cargo.pockets footer b:empty { display:none }
+.cargo.pockets header button,.cargo.pockets footer button { background:var(--ink); border:1px solid #6c8179; font-size:14px; padding:7px 12px; min-height:40px; cursor:pointer }
+.cargo.pockets header [data-open-kit] { color:var(--gold); border-color:#b99752 }
+.cargo.pockets footer button.take { background:var(--gold); color:#172024; box-shadow:0 3px #8b5a26 }
+.cargo.pockets .pocket-ghost { position:fixed; z-index:2; pointer-events:none; transform:translate(-50%,-95%); padding:3px; width:75px; border:2px solid var(--gold); border-radius:6px; background:#182528e0 }
+@media(max-width:900px),(max-height:620px){
+  .cargo.pockets { --size:68px; padding:9px; gap:5px; grid-template-columns:minmax(0,1fr) }
+  .cargo.pockets p { font-size:12px }
+  .cargo.pockets header b { font-size:20px }
+  .cargo.pockets .pocket-outfit { display:none }
+  .cargo.pockets h3,.cargo.pockets summary { font-size:12px }
+  .cargo.pockets section { gap:4px }
+  .cargo.pockets button.cargo-cell { font-size:11px; padding:2px }
+  .cargo.pockets aside strong { font-size:14px }
+  .cargo.pockets header button,.cargo.pockets footer button { font-size:12px; padding:6px 8px; min-height:39px }
+  .cargo.pockets footer { gap:4px; flex-wrap:wrap }
+}
+@media(max-width:670px) {
+  .cargo.pockets .pocket-storage:has(details) { grid-template-columns:minmax(0,1fr) }
+  .cargo.pockets .pocket-storage section,.cargo.pockets .pocket-storage details section { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}

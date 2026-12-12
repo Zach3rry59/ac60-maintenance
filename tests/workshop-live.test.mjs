@@ -1,3 +1,4 @@
+import {stepWithTools} from './site-tools.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFactory,equipment} from '../public/modules/ac60-factory.js';
@@ -14,7 +15,7 @@ function workbench(){
   f.configure(1,{scenario:'q2',goal:1,limit:1});
   prepareLocks(f);
   for(const key of 'begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' '))
-    assert.equal(f.stage(f.machines[0],key).ok,true,key);
+    assert.equal(stepWithTools(f,f.machines[0],key).ok,true,key);
   return f;
 }
 const reload=f=>{const saved=structuredClone(f.snapshot());f.destroy();return createFactory({saved});};

@@ -142,6 +142,7 @@ export function firstPerson(host,inventory){
     }):[];
     const center=measuring?canvas.getBoundingClientRect().left+cam.w*.5:0;
     const swapped=(contacts[0]?.[0]??center)<(contacts[1]?.[0]??center);
+    if(hardware)hardware.probeSeated=[false,false];
     if(hardware)hardware.probeSockets=measuring?[]:null;
     for(const side of [-1,1]){
       const other=side<0,blackTip=swapped?!other:other;
@@ -209,6 +210,7 @@ export function firstPerson(host,inventory){
         }
         const blend=drag||reduced?0:(1-clamp((now-wrist.start)/150,0,1))**2;
         wrist.last=[x,y,scale,roll].map((v,i)=>v+(wrist.origin[i]-v)*blend);
+        if(hardware&&target&&!blend&&!drag)hardware.probeSeated[Number(blackTip)]=true;
         [x,y,scale,roll]=wrist.last;
       }else contactPose[Number(other)]={};
       const c=Math.cos(roll)*scale,s=Math.sin(roll)*scale;

@@ -33,7 +33,7 @@ test('S8 commute deux contacts indépendants, y compris hors tension et après r
 test('Inspection tactile du pupitre, des rails et des circuits d’air sur un poste',async()=>{
   const server=await serve('dist');
   const f=createFactory({rng:()=>.1});f.configure(1,{limit:1,goal:1});
-  const save={...f.snapshot(),player:{pose:{x:-6.28,z:2.25,yaw:0,pitch:-.17}}};f.destroy();
+  const save={...f.snapshot(),player:{pose:{x:-6.02,z:2.83,yaw:0,pitch:-.12}}};f.destroy();
   let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
@@ -43,6 +43,8 @@ test('Inspection tactile du pupitre, des rails et des circuits d’air sur un po
     await p.evaluate(s=>localStorage.setItem('ac60:usine:v1:formation',JSON.stringify(s)),save);
     await p.locator('[data-fps-factory]').tap();await p.locator('.v2-primary').tap();
     const tap=async selector=>{if(selector.startsWith('[data-zone=')){await p.locator('.v2-bar [data-do=orders]').tap();await p.locator('[data-tablet-app=post]').tap();}const target=p.locator(selector).filter({visible:true}).first();if(selector.startsWith('[data-object='))await target.tap();await target.tap();};
+    // Custom shifts start with the actual paper in the outside pocket.
+    await tap('[data-object=pocket]');
     await tap('[data-object=s8]');await tap('[data-detent=air]');
     assert.match(await p.locator('.hw-state').innerText(),/pneumatique/);
     await p.getByRole('button',{name:'Bloc de contacts'}).tap();
@@ -65,7 +67,10 @@ test('Inspection tactile du pupitre, des rails et des circuits d’air sur un po
     await tap('[data-port="sortie"]');assert.match(await p.locator('.hw-route').innerText(),/0Z10.*sortie/);
     await tap('[data-zone=cabinet]');await tap('[data-device=U1]');
     await p.getByRole('button',{name:'Pointe noire'}).tap();await tap('[data-port="−"]');
-    assert.match(await p.locator('.hw-reading').innerText(),/0 V/);
+    assert.match(await p.locator('.hw-reading').innerText(),/—/);
+    await p.getByRole('button',{name:'Pointe rouge'}).tap();await tap('[data-port="+"]');
+    await p.locator('[data-hardware][data-measured=true]').waitFor();
+    assert.match(await p.locator('.hw-reading').innerText(),/24 V/);
     await tap('[data-zone=cabinet]');await tap('[data-device=MOD1]');
     await p.getByLabel('Borne ou orifice').selectOption('I0.1.16');assert.match(await p.locator('.hw-route').innerText(),/701/);
     await tap('[data-do=close]');await tap('[data-do=orders]');await tap('[data-tablet-app=carnet]');

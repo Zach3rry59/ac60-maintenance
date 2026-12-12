@@ -4,12 +4,12 @@ import {discrepancies,q2Nodes} from './ac60-q2.js';
 // Instructions are derived from observable operations. They never write the
 // safety state, move a lead, synthesize a measurement or close the work order.
 const points={
-  exit:'Sortie',cabinet:'Platine',cart:'Servante','cart-vat':'VAT sur le plateau',plate:'Plaque',stop:'Arrêt',load:'Retenue',
+  exit:'Sortie',cabinet:'Platine',cart:'Servante','cart-vat':'VAT sur le plateau',plate:'Plaque',stop:'Arrêt',rack:'Râtelier',load:'Retenue',
   q1:'Q1',valve:'Vanne',vent:'Purge',gauge:'Manomètre',prover:'Test VAT',
   door:'Poignée',vat:'VAT',reset:'S5',test:'Pupitre'
 };
 const tasks=[
-  'Lis la plaque du poste','Confirme l’arrêt','Fais retenir la charge','Ouvre Q1',
+  'Lis la plaque du poste','Confirme l’arrêt','Pose la retenue sur le support jaune','Ouvre Q1',
   'Pose le cadenas sur Q1','Isole l’air','Condamne la vanne','Purge le circuit',
   'Contrôle le manomètre','Vérifie la plaque','Teste le VAT','Vérifie la zone avec le VAT',
   'Teste à nouveau le VAT','Ferme la porte','Rétablis l’air','Libère la retenue',
@@ -19,14 +19,14 @@ export function fieldTask(m,key,label){
   const st=m.safety.state;
   if(m.order?.testing)return 'Observe le cycle';
   if(m.order?.retry)return 'Reprends la consignation';
-  if(key==='cart'||key==='cart-vat')return label;
+  if(key==='cart'||key==='cart-vat'||key==='rack')return label;
   if(key==='door'&&!m.door)return 'Ouvre la porte';
   if(key==='cabinet')return 'Examine la platine';
   if(key==='reset')return 'Réarme avec S5';
   if(key==='test')return 'Rejoins le pupitre';
   return tasks[st.next]||label;
 }
-function diagnose(root,m,{range,red,black}){
+function diagnose(root,m,{range}){
   const state=m.safety.state,q=m.sim.state.q2;
   const vat=root.querySelector('[data-vat-probes]');
   if(vat){
@@ -61,9 +61,11 @@ function diagnose(root,m,{range,red,black}){
     if(range!=='Ω')return ['Sélectionne Ω sur le multimètre','.dial-knob'];
     const pin=(color,n,name)=>held===color?['Pose la pointe sur '+n,'[data-port="'+n+'"]']:
       ['Prends la pointe '+name,'[data-probe-key="'+color+'"]'];
-    if(red!==q2Nodes[3])return pin('red',3,'rouge');
-    if(black!==q2Nodes[4])return pin('black',4,'noire');
-    return ['Refais la mesure sur 3 et 4','[data-probe-key="red"]'];
+    // The circuit is sampled only after both wrists reach their targets.
+    // Guide the second probe as soon as the first one has a physical seat.
+    if(!root.querySelector('[data-port="3"][data-contact=red]'))return pin('red',3,'rouge');
+    if(!root.querySelector('[data-port="4"][data-contact=black]'))return pin('black',4,'noire');
+    return ['Lis la mesure sur le multimètre','.hw-instrument .hw-reading'];
   }
   if(held!=='hand')return [hasOpen&&q.blown[1]?'OL sur 3–4. Prends la main.':'Sélectionne la main',tool('hand')];
   if(!q.mounted||!q.latched)return ['Repose et fixe Q2 au rail','[data-operation="'+(q.mounted?'latch':'holder')+'"]'];

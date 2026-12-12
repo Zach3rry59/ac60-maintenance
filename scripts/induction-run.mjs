@@ -15,6 +15,7 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
     await next();
   };
   await page.goto(url);
+  if(!new URL(page.url()).searchParams.has('parcours'))await tap('[data-free]');
   await page.locator('.hs-stage canvas[data-renderer]').waitFor();
   await rest(1450);await tap('[data-play]');await step('meet');await rest(1200);
   await approach();await step('talk');await rest(3100);await next();await step('walk');await rest(1100);
@@ -102,7 +103,7 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
     }
     await page.waitForTimeout(230);
   }
-  for(const key of ['plate','stop','load','q1','cart'])await act(key);
+  for(const key of ['plate','stop','rack','load','q1','cart'])await act(key);
   await world.locator('[data-item=C01]').waitFor();
   await rest(600);
   await page.screenshot({path:'artifacts/cart-'+(touch?'phone':'pc')+'.jpg',quality:90});
@@ -126,6 +127,9 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
   for(const key of ['prover','door','vat','prover','cabinet'])await act(key);
   console.log('Consignation et vérification terminées.');
   await tap('[data-device=Q2]');
+  // The VAT has been stowed. Follow the actual equipment prompt before
+  // attempting to turn the meter's selector.
+  if(!await world.locator('.hw-instrument').count())await tap('[data-tool=""].hs-next');
   const dial=world.locator('.dial-knob.hs-next');
   await dial.waitFor();
   const box=await dial.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
@@ -145,6 +149,7 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
   assert.equal(await page.getByLabel('Calibre du multimètre').inputValue(),'Ω');
   await tap('[data-probe-key=red]');await tap('[data-port="3"]');
   await tap('[data-probe-key=black]');await tap('[data-port="4"]');
+  await page.locator('[data-hardware][data-measured=true]').waitFor();
   assert.match(await page.locator('.hw-instrument .hw-reading').innerText(),/^OL$/);
   await rest(1200);await tap('[data-tool=hand]');
   for(const [item,dy] of [['handle',62],['fuse-1',56],['fuse-1',-56],['handle',-62]]){
@@ -158,7 +163,7 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
     }
   }
   await tap('[data-release-q2].hs-next');await tap('.work-exit [data-do=close]');
-  for(const key of ['door','valve','load','q1','q1','reset','test'])await act(key);
+  for(const key of ['door','valve','load','rack','q1','q1','reset','test'])await act(key);
   await tap('[data-do=trial]');console.log('Cycle de validation demandé.');
   await page.locator('.hs-guide[data-target=exit]').waitFor({timeout:90000});await act('exit');
   await page.locator('.hs-diploma').waitFor();
