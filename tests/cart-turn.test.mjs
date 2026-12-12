@@ -68,7 +68,7 @@ test('Jeu libre · poignée, roulement, virage, stationnement et reprise dans le
   t.after(()=>server.close());
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'}),errors=[];
+  const page=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true,reducedMotion:'reduce'}),errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   page.setDefaultTimeout(process.env.CI?45000:14000);
   const key='ac60:usine:v1:formation',f=createFactory();
@@ -88,15 +88,26 @@ test('Jeu libre · poignée, roulement, virage, stationnement et reprise dans le
   const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).shift.equipment.kit.cart,key);
   const capture=async name=>{if(process.env.HS_DOSSIER_CAPTURES)await page.screenshot({path:'artifacts/cart-'+name+'.png'});};
   await enter();await handle.click();await capture('handle');
-  await page.keyboard.down('w');await page.waitForTimeout(280);await page.keyboard.up('w');
+  // Use rendered frames for movement and a real swipe on the view for each
+  // quarter turn. Relative mouse deltas during pointer recapture vary by host.
+  const frames=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  const input=await page.context().newCDPSession(page);
+  await page.keyboard.down('w');await frames();await page.keyboard.up('w');await frames();
   async function turnAndPark(name){
-    await page.mouse.move(160,400);
-    await page.keyboard.press('Tab');
-    await page.waitForTimeout(220);
-    await page.mouse.move(815,400,{steps:18});
-    await page.waitForTimeout(180);await capture(name);
+    const start=await page.evaluate(()=>{
+      for(const y of [250,310,370,430])for(const x of [740,790,840]){
+        if(document.elementFromPoint(x,y)?.matches('.v2-world canvas'))return {x,y};
+      }
+    });
+    assert.ok(start,'Une zone libre de la vue est nécessaire pour pivoter.');
+    const touch=(type,dx)=>input.send('Input.dispatchTouchEvent',{type,
+      touchPoints:dx==null?[]:[{x:start.x+dx,y:start.y,id:1}]});
+    await touch('touchStart',0);
+    for(let i=1;i<=8;i++)await touch('touchMove',Math.round(i*349/8));
+    await touch('touchEnd');
+    await frames();await capture(name);
     await page.mouse.down({button:'right'});await page.mouse.up({button:'right'});
-    return saved();
+    await frames();return saved();
   }
   const parked=await turnAndPark('turn');
   assert.ok(Math.abs(parked.yaw+Math.PI/2)<.1,JSON.stringify(parked));
