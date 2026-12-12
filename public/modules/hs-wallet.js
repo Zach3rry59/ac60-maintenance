@@ -32,7 +32,7 @@ const movements = new Map([
   ['refund',     [ 1,  0,  0, 'purchases',-1]],
 ]);
 
-const uniqueErrands = new Set(['advance', 'parcel', 'bonus']);
+const uniqueErrands = new Set(['advance', 'parcel']);
 const balance = value => Number.isSafeInteger(value) && value >= 0;
 
 export function dueJo(state) {
@@ -52,6 +52,7 @@ export function post(state, operation) {
       !balance(wallet.cash) || !balance(wallet.bank)) return false;
   if (wallet.entries.some(e => e.id === id || (uniqueErrands.has(kind) && e.kind === kind))) return false;
 
+  if (kind === 'bonus' && wallet.entries.some(e => e.kind === kind && e.day === day)) return false;
   const [pocket, account, debt] = movement;
   const cash = wallet.cash + pocket * amount;
   const bank = wallet.bank + account * amount;

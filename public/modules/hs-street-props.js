@@ -5,6 +5,7 @@ export function streetProps({group,box,cyl,line,patch}){
   group('hsPhone');
   box(0,0,0,.131,.028,.218,ink);
   box(0,.014,0,.111,.007,.183,'5da1aa');
+  for(const z of [-.036,-.025])box(0,.02,z,.003,.002,.003,'e4f8e6');
   box(0,.019,.053,.108,.002,.071,'75905d');
   box(.003,.021,.029,.079,.003,.047,'ffddb2');
   box(-.017,.023,.024,.021,.003,.017,iron);

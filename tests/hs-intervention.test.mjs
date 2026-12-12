@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newGame,equipment,signContract,clockIn,work,finish} from '../public/modules/hs-state.js';
+import {attachBadge} from '../public/modules/hs-personal.js';
+import {createPlant} from '../public/modules/hs-plant.js';
+import {intervention,installSafety,safetyGoal} from '../public/modules/hs-intervention.js';
+import {approach} from '../public/modules/hs-walk.js';
+import {fpsAim} from '../public/modules/ac60-fps-controls.js';
+
+function setup(s=newGame()){
+  const inv=equipment(s);
+  s.zone='plant';s.scene='walk';
+  if(!s.contract){
+    signContract(s,inv,'Essai');attachBadge(s,inv);clockIn(s,inv);s.facts.dressed=true;
+  }
+  let plant;
+  const opts={s,inv,notify(){},sound(){},speak(){},save(){},work:id=>work(s,id)};
+  const safety=intervention({...opts,plant:()=>plant});
+  plant=createPlant({...opts,canUse:safety.canUse});
+  const sync=installSafety(plant.world,s);
+  const pose={...plant.world.spawn};
+  const use=id=>{
+    sync();
+    const target=plant.world.targets.find(t=>t.id===id&&!t.hidden);
+    assert.ok(target,'cible absente '+id);
+    const route=approach(plant.world,pose,target);
+    assert.ok(route,'trajet '+id);
+    for(let i=0;i<750&&route(.05);i++);
+    assert.equal(fpsAim(pose,plant.world)?.id,id);
+    if(!safety.use(id))plant.use(id);
+  };
+  return {s,inv,safety,plant,use};
+}
+for(const shortcut of [false,true])test('Jo · '+(shortcut?'pancarte sur A':'plots et chaîne')+' · raccord hors énergie, reprise et restitution',()=>{
+  let t=setup();
+  t.use('jo');
+  assert.ok(t.s.safety.loan);
+  if(shortcut)t.use('noticeA');
+  else {t.use('markerLeft');t.use('markerRight');t.use('chainA');}
+  for(const id of ['cutA','airCutA','lockA','lockA','plateA','proveA','testA']){
+    assert.equal(safetyGoal(t.s,t.inv)?.id,id);t.use(id);
+  }
+  assert.equal(!!t.s.safety.authorized,false);
+  t=setup(JSON.parse(JSON.stringify(t.s)));
+  assert.equal(safetyGoal(t.s,t.inv)?.id,'proveA');
+  t.use('proveA');
+  assert.ok(t.s.safety.authorized);
+  t.use('plugA');
+  for(let i=0;i<12;i++)t.plant.tick(.05,null);
+  t.use('socketA');
+  for(let i=0;i<24;i++)t.plant.tick(.05,null);
+  assert.ok(t.s.line.connected);
+  assert.ok(!t.plant.machines.A.power);
+  for(const id of ['plateA','lockA',shortcut?'noticeA':'chainA']){
+    assert.equal(safetyGoal(t.s,t.inv)?.id,id);t.use(id);
+  }
+  assert.equal(t.s.today.diagnosis.score,shortcut?85:100);
+  assert.equal(t.s.line.running,false);
+  assert.ok(t.plant.machines.A.power);
+  assert.ok(t.safety.use('exit'));
+  assert.ok(t.safety.use('clock'));
+  assert.ok(t.s.safety.loan);
+  t.use('case004');assert.ok(!t.s.safety.loan);
+  assert.ok(t.s.safety.kit.every(o=>o.place==='casier 004'));
+  assert.ok(!t.safety.use('exit'));
+  finish(t.s);assert.equal(t.s.envelopes[0].amount,500);
+});
+test('Absence de contrôle ou sortie interrompue · prêt et coupure restent attachés à A',()=>{
+  let t=setup();
+  t.use('jo');t.use('noticeA');t.use('cutA');t.use('airCutA');t.use('lockA');
+  t.plant.use('plugA');assert.ok(t.s.line.plug);assert.ok(t.s.safety.unverified);
+  t.use('testA');assert.ok(!t.s.safety.authorized);
+  t.use('case004');
+  t=setup(structuredClone(t.s));
+  assert.ok(t.s.safety.locked&&t.s.line.isolatedA&&!t.s.safety.loan);
+  t.use('jo');assert.equal(safetyGoal(t.s,t.inv).id,'lockA');
+  t.plant.use('resetA');assert.equal(t.plant.machines.A.power,false);
+  assert.equal(new Set(t.s.safety.kit.map(k=>k.id)).size,t.s.safety.kit.length);
+});
+test('Une source présente entraîne une décharge et le secours coupe. Le pupitre était déjà noir.',()=>{
+  let t=setup();t.use('jo');
+  assert.equal(t.plant.machines.A.power,false);
+  t.use('plugA');
+  assert.equal(t.s.safety.alert.kind,'shock');assert.equal(t.s.line.isolatedA,true);assert.equal(t.s.line.plug,0);
+  assert.equal(t.s.safety.shocks,1);
+  t=setup(structuredClone(t.s));assert.equal(t.s.safety.alert.kind,'shock');
+  t.use('plugA');assert.equal(t.s.safety.shocks,1);t.s.safety.alert=null;
+  t.use('plugA');assert.ok(t.s.line.plug);
+  assert.ok(t.s.safety.unverified);assert.equal(t.s.safety.shocks,1);
+  assert.deepEqual(t.plant.machines.A.q2.blown,[false,false]);
+});
+test('Fiche forcée · protection de A seulement à la remise en énergie, reprise après rechargement',()=>{
+  let t=setup();t.use('jo');for(const id of ['markerLeft','markerRight','chainA'])t.use(id);
+  const secure=()=>{for(const id of ['cutA','airCutA','lockA','lockA','plateA','proveA','testA','proveA']){
+    assert.equal(safetyGoal(t.s,t.inv)?.id,id);t.use(id);
+  }};
+  const wait=()=>{for(let i=0;i<24;i++)t.plant.tick(.05,null);};
+  secure();t.use('plugA');wait();t.use('plugA');wait();
+  assert.ok(t.s.safety.bent&&t.s.line.connected);
+  assert.deepEqual(t.plant.machines.A.q2.blown,[false,false]);
+  assert.equal(safetyGoal(t.s,t.inv).id,'plugA');t.use('plateA');t.use('lockA');
+  assert.equal(t.s.safety.alert.kind,'fuse');assert.ok(t.plant.machines.A.q2.blown.some(Boolean));
+  assert.equal(t.plant.machines.A.controlPowered,false);assert.equal(t.s.safety.shocks,undefined);
+  assert.deepEqual(t.plant.machines.B.q2.blown,[false,false]);
+  t=setup(structuredClone(t.s));assert.ok(t.plant.machines.A.q2.blown.some(Boolean));t.s.safety.alert=null;
+  secure();t.use('plugA');assert.equal(t.s.safety.bent,false);
+  assert.equal(safetyGoal(t.s,t.inv).id,'fuseA');t.use('fuseA');
+  assert.deepEqual(t.plant.machines.A.q2.blown,[false,false]);assert.equal(t.plant.machines.A.power,false);
+  t.use('plugA');wait();t.use('socketA');wait();t.use('plateA');t.use('lockA');t.use('chainA');
+  assert.equal(t.s.today.diagnosis.score,75);assert.equal(t.s.line.running,false);
+  assert.ok(t.s.safety.complete&&t.plant.machines.A.power);assert.equal(t.s.safety.history.length,1);
+});

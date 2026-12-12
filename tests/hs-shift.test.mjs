@@ -4,6 +4,9 @@ import {
   newGame, equipment, key, settingsKey, loadGame, saveGame, signContract, clockIn,
   advanceTime, inService, work, workGoal, finish, collect, sleep, morning, numberOf
 } from '../public/modules/hs-state.js';
+import {attachBadge} from '../public/modules/hs-personal.js';
+import {requestTruck} from '../public/modules/hs-delivery.js';
+import {intervention} from '../public/modules/hs-intervention.js';
 import {createPlant} from '../public/modules/hs-plant.js';
 import {nextTarget} from '../public/modules/hs-encounters.js';
 import {summary} from '../public/modules/hs-wallet.js';
@@ -33,13 +36,15 @@ function resume(s) {
 function start() {
   const s = newGame(), inv = equipment(s);
   s.scene = 'walk';
+  s.seed = 41;
   assert.ok(signContract(s, inv, 'Alex'));
-  inv.hold(inv.object('badge'));
+  assert.equal(clockIn(s, inv), false);
+  assert.ok(attachBadge(s, inv));
   assert.ok(clockIn(s, inv));
   return [s, inv];
 }
 
-test('Embauche · différer, signer après 17 h, garder le contrat et retrouver le badge', t => {
+test('Embauche · différer, signer après 17 h, garder le contrat et le badge attaché', t => {
   storage(t);
   let s = newGame(), inv = equipment(s);
   assert.equal(s.minute, 400);
@@ -52,19 +57,19 @@ test('Embauche · différer, signer après 17 h, garder le contrat et retrouver 
   assert.equal(s.contract, null);
   s.minute = 1021;
   assert.ok(signContract(s, inv, 'Camille'));
-  inv.hold(inv.object('badge'));
+  assert.ok(attachBadge(s, inv));
   assert.equal(clockIn(s, inv), false);
-  inv.move(inv.object('badge'), 'sol/0');
+  assert.equal(inv.move(inv.object('badge'), 'sol/0'), false);
   assert.ok(sleep(s));
   [s, inv] = resume(s);
   assert.ok(morning(s));
   assert.equal(signContract(s, inv, 'Autre'), false);
-  assert.deepEqual([s.contract.day, s.contract.rate, s.contract.name], [2, 3000, 'Camille']);
+  assert.deepEqual([s.contract.day, s.contract.rate, s.contract.name], [2, 500, 'Camille']);
   assert.equal(s.messages.length, 1);
   assert.equal(inv.kit.items.filter(o => o.kind === 'badge').length, 1);
-  assert.equal(inv.object('badge').place, 'sol/0');
-  assert.equal(clockIn(s, inv), false);
-  inv.hold(inv.object('badge'));
+  assert.equal(inv.object('badge').place, 'tenue');
+  assert.equal(attachBadge(s, inv), false);
+  assert.equal(inv.hold(inv.object('badge')), false);
   assert.ok(clockIn(s, inv));
   assert.equal(s.minute, 420);
   assert.equal(clockIn(s, inv), false);
@@ -138,13 +143,14 @@ test('Fin de service · annonce unique à 16 h 30 et arrêt sans déplacement à
 test('Nuit · même palette, même bon, même arrêt et un seul réveil après reprise du bilan', t => {
   storage(t);
   let [s, inv] = start();
-  assert.ok(work(s, 'order/1/place/1'));
+  const first = s.line.deliveries[0].ids[0];
+  assert.ok(work(s, 'store/'+first));
   s.facts.dressed = true;
   s.today.units = 1;
   const line = s.line;
   line.connected = line.incident = true;
   line.stage = 'production';
-  line.load.push(line.stock.shift());
+  line.load.push(line.deliveries[0].ids.shift());
   line.units = 1;
   s.machines = {A: {state: {estop: true}}};
   assert.ok(sleep(s));
@@ -162,10 +168,17 @@ test('Nuit · même palette, même bon, même arrêt et un seul réveil après r
   assert.deepEqual(s.today, {units: 0, shipped: 0});
   assert.ok(clockIn(s, inv));
   assert.equal(numberOf(s), '000001');
-  assert.deepEqual(s.line, line);
+  const {arrived, deliveries, plan, ...preserved} = line;
+  const {arrived:now, deliveries:today, plan:next, ...reloaded} = s.line;
+  assert.deepEqual(reloaded, preserved);
+  assert.equal(now, arrived+1);
+  assert.equal(next.day, plan.day+1);
+  assert.deepEqual(today[0], deliveries[0]);
+  assert.equal(today[1].ids.length, 4);
+  assert.equal(s.line.load[0], first);
   assert.equal(s.machines.A.state.estop, true);
   assert.equal(s.line.running, false);
-  assert.equal(work(s, 'order/1/place/1'), false);
+  assert.equal(work(s, 'store/'+first), false);
   assert.equal(s.earned, false);
 });
 
@@ -203,21 +216,28 @@ test('Paie · tarif signé, plusieurs gestes, enveloppe oubliée puis double ret
   assert.equal(s.wallet.entries.length, 2);
 });
 
-test('Nouvelle commande · attendre le pointage suivant après expédition', t => {
+test('Nouvelle commande · le départ libère la suite sans recréer de stock au pointage', t => {
   storage(t);
-  let [s, inv] = start();
-  assert.ok(work(s, 'order/1/loaded'));
-  s.line.load = s.line.stock.splice(0);
-  s.line.units = s.today.units = 2;
-  s.line.stage = 'gone';
-  s.line.shipped = 1;
-  s.today.shipped = 1;
+  const first = readyLot();
+  let {s, inv} = first;
+  requestTruck(s);
+  first.tick(6);
+  first.use('ticket', 'sign', 'hanger', 'startB');
+  first.tick(13);
+  assert.equal(s.line.stage, 'gone');
+  assert.equal(numberOf(s), '000002');
+  assert.equal(s.today.shipped, 1);
+  const stored = s.line.stock.slice();
+  assert.equal(stored.length, 2);
+  s.zone = 'street';
   assert.ok(sleep(s));
   [s, inv] = resume(s);
   assert.ok(morning(s));
-  assert.equal(numberOf(s), '000001');
-  assert.ok(clockIn(s, inv));
   assert.equal(numberOf(s), '000002');
+  assert.ok(clockIn(s, inv));
+  assert.deepEqual(s.line.stock, stored);
+  assert.equal(s.line.deliveries.length, 1);
+  assert.equal(s.line.deliveries[0].ids.length, 4);
   assert.equal(s.line.shipped, 1);
   assert.equal(s.line.units, 0);
   assert.equal(s.line.running, false);
@@ -228,7 +248,7 @@ test('Nouvelle commande · attendre le pointage suivant après expédition', t =
   assert.ok(finish(s));
   assert.ok(collect(s, 1));
   assert.ok(collect(s, 2));
-  assert.equal(s.wallet.cash, 6000);
+  assert.equal(s.wallet.cash, 1200);
 });
 
 test('Sauvegarde · isoler la carrière et signaler un refus de stockage', t => {
@@ -248,8 +268,10 @@ test('Sauvegarde · isoler la carrière et signaler un refus de stockage', t => 
 });
 
 function production(s, inv) {
-  const plant = createPlant({s, inv, work: id => work(s, id), save() {}, notify() {}, speak() {}});
-  const use = (...ids) => ids.forEach(id => plant.use(id));
+  const options = {s, inv, work: id => work(s, id), save() {}, notify() {}, speak() {}, sound() {}};
+  const safety = intervention({...options, plant: () => plant});
+  const plant = createPlant({...options, canUse:safety.canUse});
+  const use = (...ids) => ids.forEach(id => { if (!safety.use(id)) plant.use(id); });
   const pose = {x: -4.61, y: 1.62, z: -.46, yaw: .13, pitch: -.23};
   function tick(seconds) {
     for (let frame = 0; frame < seconds * 20; frame++) plant.tick(.05, pose);
@@ -262,8 +284,15 @@ function readyLot() {
   s.zone = 'plant';
   s.facts.dressed = true;
   const {use, tick} = production(s, inv);
-  use('plugA', 'socketA');
+  tick(55);
+  assert.equal(s.line.stock.length, 4);
+  assert.equal(s.earned, false);
+  use('jo', 'markerLeft', 'markerRight', 'chainA', 'cutA', 'airCutA', 'lockA', 'lockA',
+      'plateA', 'proveA', 'testA', 'proveA', 'plugA', 'socketA');
   tick(1);
+  assert.ok(s.line.connected && !s.machines.A.state.power);
+  use('plateA', 'lockA', 'chainA', 'case004');
+  assert.ok(s.safety.complete && !s.safety.loan);
   use('resetA');
   tick(6.5);
   use('estopA', 'resetA', 'startA');
@@ -273,10 +302,13 @@ function readyLot() {
 }
 
 test('Après un arrêt du quai, le guidage suit le bon puis la pancarte avant la reprise B', () => {
-  const {s, inv, use} = readyLot();
+  const {s, inv, use, tick} = readyLot();
+  assert.equal(nextTarget(s, inv), 'sylvie');
+  requestTruck(s);
+  tick(6);
   use('estopB', 'estopB', 'resetB');
   assert.equal(s.line.pausedB, true);
-  for (const id of ['ticket', 'sign', 'startB']) {
+  for (const id of ['ticket', 'sign', 'hanger', 'startB']) {
     assert.equal(nextTarget(s, inv), id);
     assert.equal(s.line.running, false);
     use(id);
@@ -288,7 +320,9 @@ test('Après un arrêt du quai, le guidage suit le bon puis la pancarte avant la
 test('Le pointage de la commande suivante conserve les deux S4 et la demande de reprise B', t => {
   storage(t);
   const first = readyLot();
-  first.use('ticket', 'sign', 'startB');
+  requestTruck(first.s);
+  first.tick(6);
+  first.use('ticket', 'sign', 'hanger', 'startB');
   first.tick(13);
   assert.equal(first.s.line.stage, 'gone');
   first.use('estopA', 'estopB');
@@ -308,13 +342,18 @@ test('Le pointage de la commande suivante conserve les deux S4 et la demande de 
   use('resetA', 'resetB', 'startA', 'startB');
   assert.equal(s.line.running, false);
   use('estopA', 'resetA', 'estopB', 'resetB');
-  tick(3);
+  tick(55);
   assert.equal(s.line.running, false);
+  assert.equal(s.line.stock.length, 6);
+  assert.ok(s.line.skew);
+  assert.equal(nextTarget(s, inv), 'skew');
+  use('skew');
   assert.equal(s.line.pausedB, true);
   assert.equal(nextTarget(s, inv), 'startB');
   use('startB', 'startA');
   tick(85);
-  assert.deepEqual(s.line.load, ['2-1', '2-2']);
+  assert.deepEqual(s.line.output, [['in/1/3', 'in/1/4']]);
+  assert.deepEqual(s.line.stock, ['in/2/1', 'in/2/2', 'in/2/3', 'in/2/4']);
   assert.equal(s.line.stage, 'ready');
   assert.equal(s.line.shipped, 1);
 });

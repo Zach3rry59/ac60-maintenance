@@ -1,8 +1,8 @@
 // The same roof footprints exclude rain geometry and determine player exposure.
 export function isSheltered(x,z){
-  return x>=-16&&x<=-4&&z<=-4.73||
+  return x>=-16&&x<=-4&&z<=-4.64||
     x>=1.6&&x<=5.7&&z>=6.24&&z<=7.78||
-    x>=-3.03&&x<=-.59&&z>=6.45&&z<=8.37;
+    x>=-3.15&&x<=-.39&&z>=6.19&&z<=8.55;
 }
 
 export function weather(k){
@@ -22,10 +22,11 @@ export function weather(k){
   for(let band=0;band<4;band++){
     const rain=group('hsRain'+band);
     rain.castsShadow=false;
-    for(let i=0;i<490;i++){
+    for(let i=0;i<780;i++){
       const x=-17.5+rng()*27,z=-5.821+rng()*15.29,y=rng()*7;
-      if(isSheltered(x,z)||isSheltered(x-.2,z)||isSheltered(x+.2,z))continue;
-      const d=.105+rng()*.148,w=.004+rng()*.005,c=pick(['849ca8','709097','8aabbd']);
+      // Include the entire swept triangle, including its small positive Z width.
+      if(isSheltered(x-.2,z)||isSheltered(x+.2,z)||isSheltered(x-.2,z+.012)||isSheltered(x+.2,z+.012))continue;
+      const d=.133+rng()*.166,w=.005+rng()*.006,c=pick(['95b7c4','7796a1','9fbccb']);
       const a=[x,y,z],b=[x+w,y,z+w],u=[x+.026*d,y+d,z];
       face([a,b,u],c,null,0);
     }
@@ -60,17 +61,20 @@ export function animateWeather(p,frame,pose){
   p.hsDrainLeak.visible=p.hsBasinLeak.visible;
   p.hsDrainLeak.shift=[0,.572+.114-(time*1.942)%.114,0];
   p.hsBasinLeak.shift=[-9.36,.282+.63-(time*2.79)%.63,-5.302];
-  p.hsNightLight.glow=night?.49:.08;
-  p.hsStreetLight.glow=night?.41:.06;
-  p.hsLitDoor.glow=night?.53:.29;
+  const minute=frame.minute??(night?1250:720);
+  const dark=Math.min(1,Math.max(0,(minute-980)/198,(450-minute)/165));
+  p.hsNightLight.glow=.08+.46*dark;
+  p.hsStreetLight.glow=.06+.44*dark;
+  p.hsLitDoor.glow=.29+.24*dark;
   p.hsEpi.visible=time%8.36<8.23;
   p.hsSputter.visible=time%6.29<6.12;
   p.hsReturnLamp.glow=.29+.21*Math.cos(time*3.46);
-  p.hsMomoLights.glow=p.hsDedeLights.glow=night?.38:.13;
+  p.hsMomoLights.glow=p.hsDedeLights.glow=.13+.29*dark;
   // Cool ambient light leaves the shop interiors, neon and doorway warm.
-  const tint=night?[.393,.492,.663]:[.91,.956,1];
+  const tint=[.91-.517*dark,.956-.464*dark,1-.337*dark];
   for(const name of ['fpsFloor','hsRoad','hsArchitecture','hsVan','hsWorks','hsDoorTrim','hsYard','hsBox',
-    'hsBicycle','hsBus','hsClouds','hsMomoFront','hsDedeFront','hsBasin','hsRecycle','hsBin','hsBinLid','hsRoof']){
+    'hsBicycle','hsBus','hsClouds','hsMomoFront','hsDedeFront','hsBasin','hsRecycle','hsBin','hsBinLid','hsRoof',
+    'hsWear','hsNewRoof','hsWall','hsCeiling','hsLining','hsZinc','hsPhonePool']){
     p[name].tint=tint;
   }
 }

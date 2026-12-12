@@ -13,7 +13,7 @@ export function sheet(host,title,text='',choices=[]){
 }
 
 export function preferences(host,opt,back,changed=()=>{}){
-  const card=sheet(host,'Options','ZQSD ou WASD pour marcher, Maj pour courir. Vise et clique pour agir. Le clic droit remonte d’un niveau. G indique le chemin, X pose un objet et F le lance.');
+  const card=sheet(host,'Options','ZQSD ou WASD pour marcher, Maj pour courir. Tab alterne entre la vue libre et le curseur. Vise et utilise la touche choisie. G suit l’objectif, V choisit un lieu. Clic droit pour ranger, X pour poser, Maj + X pour une palette.');
   const add=(key,label,type,list)=>{
     const row=document.createElement('label'),field=document.createElement(list?'select':'input');
     row.append(label,field);card.append(row);

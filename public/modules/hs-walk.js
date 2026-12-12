@@ -1,3 +1,4 @@
+import {falling} from './hs-quai.js';
 import {behindSolid,walkFps,fpsAim} from './ac60-fps-controls.js';
 
 const clamp=(a,b,c)=>Math.max(b,Math.min(c,a));
@@ -12,6 +13,8 @@ export function approach(world,pose,target){
   const stride=.30,open=[],seen=new Set(),goal=target.p;
   const targetDistance=node=>Math.hypot(goal[0]-node.x,goal[2]-node.z);
   const from={...pose},path=[];
+  const front=/^(?:rack[AB]|inputsB|sensor|sign|hanger|start[AB]|chainA|markerLeft|markerRight|lockA|testA|cutA|airCutA|plateA|proveA|fuseA|noticeA|socketA|plugA)$/.test(target.id);
+  let stop=null,limit=Infinity;
   function push(i,j,parent){
     const key=i+','+j;
     if(seen.has(key))return;
@@ -31,13 +34,15 @@ export function approach(world,pose,target){
     let best=0;
     for(let i=1;i<open.length;i++)if(open[i].cost<open[best].cost)best=i;
     const cur=open[best];open[best]=open.at(-1);open.pop();
+    if(cur.cost>limit)break;
     if(cur.d<Math.min(1.65,target.range)&&cur.d>.38&&fpsAim({...cur,...face(cur,goal)},world)===target){
-      for(let node=cur;node?.parent;node=node.parent)path.unshift(node);
-      break;
+      if(!front||cur.z>goal[2]+.7&&Math.abs(cur.x-goal[0])<.7){stop=cur;break;}
+      // Preserve a reachable side view when the front is occupied.
+      if(!stop){stop=cur;limit=cur.cost+3.4;}
     }
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(i||j)push(cur.i+i,cur.j+j,cur);
-    if(!open.length)return null;
   }
+  for(let node=stop;node?.parent;node=node.parent)path.unshift(node);
   if(!path.length&&fpsAim({...from,...face(from,goal)},world)!==target)return null;
   let age=0;
   return dt=>{
@@ -50,7 +55,7 @@ export function approach(world,pose,target){
       if(k===1)path.shift();
       budget-=distance;
     }
-    const look=path.length>3?[path[3].x,1.52,path[3].z]:goal;
+    const look=path.length>3?[path[3].x,1.52,path[3].z]:target.p;
     const {yaw,pitch}=face(pose,look);
     const turn=diff(yaw-pose.yaw),tilt=pitch-pose.pitch;
     pose.yaw+=clamp(turn,-dt*5.2,dt*5.2);
@@ -93,7 +98,8 @@ export function looseObjects(inv,zone,world){
       const {x,z}=t.item.ground;
       t.p=[f.x+(x-f.x)*k,.1+1.12*(1-k*k)+4*f.lift*k*(1-k),f.z+(z-f.z)*k];
       t.hidden=k<1;
-      if(k>=1)flight.delete(t.item.id);
+      if(k<1)falling.set(t.item,t.p);
+      else {falling.delete(t.item);flight.delete(t.item.id);}
     }
   }
   sync();

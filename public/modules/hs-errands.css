@@ -4,7 +4,7 @@
   margin:auto; color:var(--paper); background:#142a2bf7; border-radius:.75rem;
   font:500 1rem/1.35 system-ui,sans-serif; font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere; text-align:left; box-shadow:0 .6em 2em #08131880;
-  overscroll-behavior:contain; scrollbar-color:#96b9a3 var(--ink);
+  scroll-padding-top:4rem; overscroll-behavior:contain; scrollbar-color:#96b9a3 var(--ink);
 }
 .hs-errand.he-momo {--ink:#372821;--accent:#ffcb86;background:#342821f7}
 .hs-errand.he-dede {--ink:#30251e;--accent:#ffb866;background:#252b2ff7}
@@ -83,3 +83,34 @@
   .les:not(.reduced) .hs-errand .he-card .he-art {animation:he-flip .23s ease-out both}
 }
 .les.reduced .hs-errand * {animation:none!important}
+
+/* Garder le personnage dans le champ pendant la conversation. */
+.les .les-layer:has(> .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard)) {
+  background:linear-gradient(90deg,#09132244,transparent 58%,#091322aa);
+  justify-items:end;
+}
+.les .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard) {margin:0 1vw 0 0;width:min(30rem,43vw)}
+/* Depuis l’étiquette, Dédé est à droite du carton. */
+@media(min-width:781px) {
+  .les .les-layer:has(> .hs-errand.he-relay) {
+    background:linear-gradient(90deg,#091322aa,transparent 58%,#09132244);
+    justify-items:start;
+  }
+  .les .hs-errand.he-relay {margin:0 0 0 1vw}
+}
+@media(max-width:780px) {
+  .les .les-layer:has(> .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard)) {
+    background:linear-gradient(transparent 25%,#091322bb);place-items:end center;
+  }
+  .les .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard) {margin:0;width:min(30rem,96vw);max-height:57dvh}
+}
+@media(max-width:780px) and (orientation:portrait) {
+  .les .hs-errand:is(.he-jo,.he-bernard) {max-height:min(57dvh,max(17rem,45dvh))}
+}
+@media(min-width:781px) and (max-width:980px) {
+  .les .hs-errand:is(.he-dede,.he-momo,.he-jo,.he-bernard) {width:45vw;font-size:.92rem}
+  .les .hs-errand .he-grid button.he-item {min-height:5.7em;padding-left:.75em}
+  .les .hs-errand .he-item .he-art {position:static;transform:none}
+}
+.hs-errand .he-art.ui-item {stroke:none;width:2.7em;height:2.7em}
+.hs-errand .he-bill .he-art {fill:#abc4cf}

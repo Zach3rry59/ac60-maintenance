@@ -1,3 +1,5 @@
+import {lay, adjust} from '../public/modules/hs-shelter-state.js';
+import {attachBadge} from '../public/modules/hs-personal.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newGame, equipment, sleep, morning, signContract, clockIn, work, collect} from '../public/modules/hs-state.js';
@@ -13,7 +15,7 @@ function start() {
   const [s, inv] = resume(newGame());
   s.scene = 'walk';
   signContract(s, inv);
-  inv.hold(inv.object('badge'));
+  assert.ok(attachBadge(s, inv));
   assert.ok(clockIn(s, inv));
   work(s, 'depart');
   s.jobs.jo = 'offered';
@@ -24,7 +26,7 @@ function start() {
   return [s, inv];
 }
 
-test('Jo · 20 − 5 − 12 − 3 · récit, preuve vue, puis remboursement le lendemain', () => {
+test('Jo · 20 − 1,50 − 12 − 6,50 · récit, preuve vue, puis remboursement le lendemain', () => {
   let [s, inv] = start();
   const snack = e.selectItem(inv, 'momo', 'sandwich');
   assert.ok(e.checkout(s, inv, 'momo'));
@@ -39,17 +41,17 @@ test('Jo · 20 − 5 − 12 − 3 · récit, preuve vue, puis remboursement le l
   assert.equal(e.handParcel(s, inv), false);
   inv.hold(inv.object('parcel'));
   assert.ok(e.handParcel(s, inv));
-  assert.ok(e.returnMoney(s, 300));
+  assert.ok(e.returnMoney(s, 650));
   assert.equal(s.wallet.cash, 0);
-  assert.equal(dueJo(s), 500);
-  assert.match(e.tellJo(s, 'fees'), /17,00/);
+  assert.equal(dueJo(s), 150);
+  assert.match(e.tellJo(s, 'fees'), /13,50/);
   assert.equal(s.facts.joProof, undefined);
   assert.equal(e.tellJo(s, 'insist'), false);
   inv.move(inv.object('receipt'), 'bin');
   assert.equal(e.showReceipt(s, inv), false);
   inv.hold(inv.object('receipt'));
   assert.ok(e.showReceipt(s, inv));
-  assert.match(e.contradiction(s), /5,00/);
+  assert.match(e.contradiction(s), /1,50/);
   assert.ok(e.tellJo(s, 'insist'));
   assert.ok(e.reveal(s, inv));
   assert.equal(inv.object('parcel').kind, 'board');
@@ -60,10 +62,10 @@ test('Jo · 20 − 5 − 12 − 3 · récit, preuve vue, puis remboursement le l
   assert.equal(s.facts.joProof, 1);
   assert.equal(e.reveal(s, inv), false);
   assert.ok(collect(s, 1));
-  assert.equal(e.returnMoney(s, 500), false);
+  assert.equal(e.returnMoney(s, 150), false);
   clockIn(s, inv);
-  assert.ok(e.returnMoney(s, 500));
-  assert.equal(s.wallet.cash, 2500);
+  assert.ok(e.returnMoney(s, 150));
+  assert.equal(s.wallet.cash, 350);
   assert.equal(dueJo(s), 0);
 });
 
@@ -112,7 +114,7 @@ test('Bernard · sac oublié, bonus indépendant du reliquat réel sans achat', 
   inv.hold(inv.object('bottle'));
   assert.ok(e.handBottle(s, inv));
   assert.equal(e.handBottle(s, inv), false);
-  assert.equal(s.wallet.cash, 800);
+  assert.equal(s.wallet.cash, 700);
   assert.equal(dueJo(s), 500);
 });
 
@@ -146,6 +148,7 @@ test('Recyc’Thune · seau, deux reprises, trappe ouverte, refus et gain unique
 
 test('Comptoir · aucun débit en reposant, remboursement unique sur ticket et nouvel achat', () => {
   let [s, inv] = start();
+  assert.ok(post(s, {id:'mise-de-côté', kind:'deposit', amount:700}));
   const a = e.selectItem(inv, 'dede', 'tarp');
   assert.equal(e.checkout(s, inv, 'dede'), false);
   inv.move(a, 'shelf/dede');
@@ -160,18 +163,19 @@ test('Comptoir · aucun débit en reposant, remboursement unique sur ticket et n
   assert.equal(e.selectItem(inv, 'dede', 'staple8'), box);
   assert.ok(e.checkout(s, inv, 'dede'));
   [s, inv] = resume(s);
-  assert.equal(s.wallet.cash, 1900);
+  assert.equal(s.wallet.cash, 1200);
   assert.equal(e.fasten(s, inv, inv.object(box.id)), false);
   assert.ok(e.refund(s, inv, 'dede', inv.object(box.id)));
-  assert.equal(s.wallet.cash, 2000);
+  assert.equal(s.wallet.cash, 1300);
 });
 
-test('Bilan · 7,50 € en poche, pluie, bâche fixée en deux temps', () => {
+test('Bilan · épargner trois jours, se laver et fixer une bâche', () => {
   let [s, inv] = start();
   e.collectParcel(s, inv);
   e.handParcel(s, inv);
   assert.ok(e.returnMoney(s, 800));
-  s.jobs.bernard = 'accepted';
+  assert.ok(e.offerBernard(s, inv));
+  assert.ok(e.acceptBernard(s));
   e.takeBottle(s, inv);
   e.handBottle(s, inv);
   for (const id of ['can2','can3','plastic']) {
@@ -188,16 +192,24 @@ test('Bilan · 7,50 € en poche, pluie, bâche fixée en deux temps', () => {
   assert.equal(e.consume(s, inv, soap, false), false);
   assert.ok(e.consume(s, inv, soap, true));
   assert.equal(s.home.hygiene, 100);
-  e.selectItem(inv, 'dede', 'tarp');
-  e.checkout(s, inv, 'dede');
-  assert.ok(e.improve(s, inv, 'tarp'));
-  assert.ok(e.improve(s, inv, 'tarp'));
+  const tarp = e.selectItem(inv, 'dede', 'tarp');
+  assert.equal(e.checkout(s, inv, 'dede'),false);
+  for (let d=2;d<=3;d++) {
+    assert.ok(clockIn(s, inv));
+    assert.ok(work(s,'unload/' + d));
+    assert.ok(sleep(s));
+    assert.ok(morning(s));
+    assert.ok(collect(s, d));
+  }
+  assert.ok(e.checkout(s, inv, 'dede'));
+  assert.ok(lay(s, inv, tarp.id, 'roof'));
+  assert.ok(adjust(s, inv, tarp.id, 'first'));
   [s, inv] = resume(s);
   assert.equal(s.home.tarp, false);
-  assert.ok(e.improve(s, inv, 'tarp'));
+  assert.ok(adjust(s, inv, tarp.id, 'second'));
   assert.equal(s.home.tarp, true);
-  assert.equal(e.improve(s, inv, 'tarp'), false);
-  assert.deepEqual([summary(s).cash, dueJo(s)], [750,0]);
+  assert.equal(lay(s, inv, tarp.id, 'roof'), false);
+  assert.deepEqual([summary(s).cash, dueJo(s)], [250,0]);
 });
 
 test('Consigne · la boisson intacte est refusée, le contenant reste le même', () => {
@@ -217,7 +229,7 @@ test('Consigne · la boisson intacte est refusée, le contenant reste le même',
   assert.equal(e.refund(s, inv, 'momo', inv.object(can.id)), false);
   assert.ok(e.eject(s));
   assert.ok(e.pocket(s));
-  assert.equal(s.wallet.cash, 1870);
+  assert.equal(s.wallet.cash, 1970);
 });
 
 test('Carton et panneau · chaque boîte conserve son format et le compte exact', () => {
@@ -232,9 +244,12 @@ test('Carton et panneau · chaque boîte conserve son format et le compte exact'
   assert.equal(e.fasten(s, inv, long), false);
   assert.ok(e.fasten(s, inv, short));
   assert.equal(e.fasten(s, inv, short), false);
-  assert.ok(e.improve(s, inv, 'wall'));
-  assert.ok(e.fasten(s, inv, long));
-  assert.equal(e.improve(s, inv, 'floor'), false);
+  assert.ok(lay(s, inv, box.id, 'wall'));
+  assert.equal(adjust(s, inv, box.id, 'staple'), false);
+  assert.ok(adjust(s, inv, box.id, 'first'));
+  assert.ok(adjust(s, inv, box.id, 'second'));
+  assert.ok(adjust(s, inv, box.id, 'staple'));
+  assert.equal(lay(s, inv, box.id, 'floor'), false);
   [s, inv] = resume(s);
   assert.equal(inv.object('poster').place, 'board');
   assert.equal(inv.object(box.id).place, 'wall');
@@ -247,7 +262,8 @@ test('Carton et panneau · chaque boîte conserve son format et le compte exact'
 test('À 16 h 59 · le panier et le bonus attendent le joueur sans achat ou remise automatique', () => {
   let [s, inv] = start();
   s.minute = 1019;
-  s.jobs.bernard = 'accepted';
+  assert.ok(e.offerBernard(s, inv));
+  assert.ok(e.acceptBernard(s));
   assert.ok(e.takeBottle(s, inv));
   const pending = e.selectItem(inv, 'momo', 'sandwich');
   s.minute = 1020;
@@ -261,7 +277,7 @@ test('À 16 h 59 · le panier et le bonus attendent le joueur sans achat ou remi
   assert.equal(inv.at('main').id, pending.id);
   assert.ok(clockIn(s, inv));
   assert.ok(e.handBottle(s, inv));
-  assert.equal(s.wallet.cash, 1800);
+  assert.equal(s.wallet.cash, 2050);
 });
 
 test('Dossiers · réservation gratuite et duplicata payé sans déplacer ni copier les notes de l’original', () => {

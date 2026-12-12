@@ -1,3 +1,9 @@
+import {selectBook} from './hs-quai.js';
+import {requestTruck,lineGoal} from './hs-delivery.js';
+import {safetyGoal} from './hs-intervention.js';
+import {errandStep,inspectCabinet,takeWrap,giveBeer,pickupMomo,hasWine} from './hs-errands-state.js';
+import {attachBadge,hasPhone,hasBadge} from './hs-personal.js';
+import {paySummary} from './hs-pay.js';
 import {printBook} from './hs-errands-state.js';
 import {sheet} from './hs-title.js';
 import {signContract,rate,message,clockIn,finish,collect,sleep,numberOf} from './hs-state.js';
@@ -6,7 +12,7 @@ import {openErrand,offerBernard} from './hs-errands.js';
 import {openPhone} from './hs-hud.js';
 import {euro} from './hs-wallet.js';
 
-export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,close,changeZone,plant,rain,recap}){
+export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,close,changeZone,plant,rain,recap,aim,help,present}){
   const f=s.facts,contact=id=>{if(!s.contacts.includes(id))s.contacts.push(id);};
   const held=()=>inv.at('main');
   function choose(title,text,choices){
@@ -14,13 +20,13 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
   }
   function errand(id){
     if(id.startsWith('momo'))contact('momo');
-    if(id.startsWith('dede'))contact('dede');
+    if(id==='parcel' || id.startsWith('dede'))contact('dede');
     modal(id,host=>openErrand(host,{s,inv,id,save,speak,sound,rain:rain(),done:msg=>close(msg)}));
   }
   function talk(id){
     if(['bernard','sylvie','jo'].includes(id))contact(id);
-    modal('talk',host=>openTalk(host,{s,inv,id,options,rate,voices,sound,
-      wine:s.jobs.bernard==='done'&&inv.object('bottle')?.place==='bernard',
+    modal('talk',host=>openTalk(host,{s,inv,id,options,rate,voices,sound,save,
+      wine:hasWine(s,inv),
       onAnswer(answer){f.answer=answer;save();},
       done(result){
         if(result.answer)f.answer=result.answer;
@@ -33,7 +39,7 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
           return close('Contrat signé · Prends ton badge sur le bureau.');
         }
         if(id==='invitation'){
-          f.invited=s.day;close();changeZone('street');return;
+          if(result.action==='finish')f.invited=s.day;close();return;
         }
         close(result.action==='defer'?'Le contrat reste au bureau.':null);
       }}));
@@ -63,13 +69,11 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
     if(!f.welcome)return talk('sylvie');
     const choices=[...unpaid(),[f.loanRequest?'Retirer ma réservation':'Emprunter un dossier',()=>duplicate(),'duplicate']];
     if(s.contract){
+      if(s.shift==='active')choices.unshift(['J’ai fini · Appeler le camion',()=>{
+        const reply=requestTruck(s);s.facts.recallSylvie=true;
+        close(reply);speak('sylvie',reply);
+      },'truck']);
       choices.push(['Voir mon contrat',()=>talk('copy'),'contract']);
-      if(!inv.carried(inv.object('badge'))&&inv.object('badge').place!=='desk'){
-        choices.push(['Signaler le badge égaré',()=>{
-          const lost=inv.object('badge');lost.id='cancelled/'+(++inv.kit.serial);lost.ref+=' · désactivé';
-          inv.add('badge','badge','main','004 · Badge de secours');close('Ancien badge désactivé.');
-        },'badge']);
-      }
     }
     choose('Accueil · Sylvie',s.contract?'Je peux vous renseigner ?':'Bernard vous attend au bureau.',choices);
   }
@@ -77,33 +81,23 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
     if(!s.contract)return notify('Il faut un contrat signé. Parle à Sylvie.');
     if(s.shift==='closed'||s.minute>=1020)return reception();
     if(s.shift==='off'){
-      if(!inv.available('badge'))return notify('Présente ton badge. En cas de perte, va voir Sylvie.');
-      return choose('Prise de poste','Service de 7 h à 17 h · '+euro(s.contract.rate)+' pour une journée travaillée.',[
-        [s.minute<420?'Passer à 7 h et pointer':'Pointer mon entrée',()=>{
-          const next=s.line.stage==='gone';
-          if(!clockIn(s,inv))return close('Pointage impossible.');
-          if(next)changeZone('plant',true);
-          close('Entrée enregistrée · Commande '+numberOf(s));
-          speak('jo',joGreeting(s));
-        },'in']]);
+      if(!hasBadge(s))return notify('Le badge 004 est sur le bureau.');
+      if(!clockIn(s,inv))return notify('Pointage impossible.');
+      if(held()?.id==='poster')inv.stow();
+      present('Entrée · 5 € + 1 € par petite expédiée');
+      sound('stamp');speak('jo',joGreeting(s));return;
     }
-    const l=s.line;
-    choose('Finir mon service',l.units+' / 2 petites palettes · Commande '+numberOf(s)+'\n'+
-      (l.stage==='gone'?'Commande expédiée.':'Demain, le travail reprend au même point.')+'\n'+
-      (s.earned?euro(s.contract.rate)+' à retirer.':'Aucune étape de travail validée. Pas de salaire pour ce jour.'),[
-      ['Finir mon service',()=>{
-        if(!finish(s))return close();
-        if(!f.departed){f.departed=s.day;if(inv.carried(inv.object('poster')))inv.object('poster').ref='Affiche · Demain, 7 h';}
-        save();sound('stamp');
-        if(!s.earned)return close('Service terminé.');
-        speak('bernard','On est une petite structure, ici tout le monde touche aux bénéfices.');
-        choose('La paie de Bernard','Prends ton enveloppe ou laisse-la à l’accueil.',unpaid());
-      },'finish']]);
+    const due=paySummary(s);
+    if(!finish(s))return;
+    if(!f.departed){f.departed=s.day;if(inv.carried(inv.object('poster')))inv.object('poster').ref='Affiche · Demain, 7 h';}
+    save();sound('stamp');present('Sortie · '+euro(due.total));
+    if(!due.total)return notify('Fin du service. Aucun travail enregistré.');
+    speak('bernard','Notre force, c’est votre implication. Sylvie, comptez les palettes.');
+    choose('La paie de Bernard','Travail · '+euro(due.base)+'   /   Expédition · '+due.count+' petites · '+euro(due.bonus)+
+      '\n'+euro(due.total)+' de salaire. Les courses restent à part. Tu peux laisser ton enveloppe à l’accueil.',unpaid());
   }
   function phone(){
-    if(!inv.available('phone')){
-      const obj=inv.object('phone');return notify(obj.place==='home'?'Le téléphone vibre près de ta couverture.':'Téléphone absent · Vérifie l’endroit où tu l’as posé.');
-    }
+    if(!hasPhone(s))return notify('Récupère ton téléphone au 0 bis.');
     modal('phone',host=>openPhone(host,{s,inv,options,save,sound,call(id,text){sound('phone');speak(id,text);},
       done(action){
         if(action==='contract')return talk('copy');
@@ -113,14 +107,14 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
       }}));
   }
   function reader(){
-    const book=held()?.kind==='book'?held():inv.kit.items.find(o=>o.kind==='book'&&inv.carried(o));
+    const book=selectBook(inv,aim()?.id);
     if(!book)return notify('Dossiers dans les pochettes extérieures de A et B. Sylvie peut prêter une copie.');
     book.station??=book.id==='document/2'?2:1;
     book.lastRead={day:s.day,minute:Math.floor(s.minute),zone:s.zone};
     modal('book',host=>{
       const reader={};
       import('./hs-reader.js').then(({openReader})=>{
-        if(host.isConnected)Object.assign(reader,openReader(host,{s,inv,book,save,done:()=>close()}));
+        if(host.isConnected)Object.assign(reader,openReader(host,{s,inv,book,save,done:id=>{close();if(id)help(id);}}));
       }).catch(e=>{console.error(e);if(host.isConnected)close('Impossible d’ouvrir ce dossier.');});
       return reader;
     });
@@ -136,16 +130,20 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
     errand('use');
   }
   function interact(id){
+    if(id.startsWith('floorLoad/'))return plant().use(id);
+    if(id==='cupboard'){
+      const clue=inspectCabinet(s);
+      if(clue){sound('click');notify(clue);speak('jo',clue);return;}
+      return errand('cupboard');
+    }
+    if(id==='wrap')return notify(takeWrap(s,inv)?'Carton récupéré · Rapporte-le au 0 bis.':'Libère tes mains avant de récupérer le carton.');
+    if(id==='momoYard')return notify(pickupMomo(s,inv));
     if(id==='door')return changeZone('plant');
     if(id==='exit'){
-      if(s.line.passed&&s.jobs.bernard==='off')offerBernard(s);
-      if(s.line.shipped&&!f.invited&&s.shift==='closed')return talk('invitation');
+      if(s.line.passed&&s.jobs.bernard==='off')offerBernard(s,inv);
       return changeZone('street');
     }
-    if(id==='phone'){
-      const obj=inv.object('phone');
-      if(obj.place==='home'){inv.hold(obj);inv.assign(2,obj.id);sound('phone');notify('Téléphone récupéré · I pour changer sa case.');}
-    }else if(id==='sylvie')reception();
+    if(id==='sylvie')reception();
     else if(id==='bernard'){
       if(!f.welcome)return notify('La sonnette de Sylvie est à l’accueil.');
       if(!s.contract)talk('bernard');
@@ -154,51 +152,48 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
       else speak('bernard','Le badge est sur le bureau. La pointeuse marche même sans le patron.');
     }else if(id==='jo'){
       contact('jo');
+      const gift=giveBeer(s,inv);
+      if(gift)return notify(gift);
       if(s.zone==='street')talk('jo');
       else if(s.line.passed||s.jobs.jo!=='off')errand('jo');
       else speak('jo',s.line.connected?'Regarde le pupitre de A.':'La ligne ne démarre pas. Hier elle marchait.');
     }else if(id==='badge'){
       const b=inv.object('badge');if(!s.contract||b.place!=='desk')return notify('Demande ton badge à Bernard.');
-      inv.hold(b);inv.assign(3,b.id);notify('Badge 004 · Rejoins la pointeuse.');
+      if(attachBadge(s,inv)){sound('click');present('Badge attaché à la tenue');notify('Badge 004 · Rejoins la pointeuse.');}
     }else if(id==='clock')clock();
     else if(id==='locker'){
       if(!s.contract||s.shift!=='active')return notify('Pointe d’abord ton entrée.');
       f.dressed=true;sound('paper');notify('Tenue enfilée. Les deux postes sont dans le hall.');
     }else if(id==='bed'){
-      choose('0 bis · Chez moi',s.shift==='active'?'Dormir termine le service. Ta paie éventuelle reste à l’accueil.':'Tu peux encore sortir ce soir.',[
-        ['Dormir jusqu’à demain',()=>{
-          if(!sleep(s))return close();
-          sound(s.home.tarp?'paper':'drip');save();recap();
-        },'sleep'],['Aménager mon carton',()=>errand('home'),'improve']]);
+      if(sleep(s)){save();recap();}
+    }else if(id==='roof'){
+      modal('roof',host=>{
+        let bench;
+        import('./hs-shelter.js').then(({openShelter})=>{
+          if(host.isConnected)bench=openShelter(host,{s,inv,save,speak,sound,close});
+        }).catch(e=>{console.error(e);if(host.isConnected)close('Impossible d’ouvrir le chantier.');});
+        return {key:e=>bench?.key?.(e),tick:dt=>bench?.tick?.(dt),destroy:()=>bench?.destroy?.(),back:()=>bench?.back?bench.back():close()};
+      });
     }else if(id==='bus')choose('Ligne 4 · Les Ateliers','Vers Le Canal et Ville voisine\n06 h 42     12 h 12     17 h 06     18 h 42\n\nUne partie du tableau manque.',[]);
     else if(id==='poster')errand('board');
-    else if(s.zone==='street'||['coffee','parcel'].includes(id))errand(id);
+    else if(s.zone==='street'||id==='coffee')errand(id);
     else plant().use(id);
   }
-  return {interact,phone,reader,useItem};
+  return {interact,phone,reader,useItem,talk};
 }
 
 export function nextTarget(s,inv){
-  const f=s.facts,l=s.line,a=s.machines?.A?.state,b=s.machines?.B?.state;
+  const f=s.facts,guide=safetyGoal(s,inv);
+  if(s.safety?.loan&&guide)return guide.id;
+  const mission=errandStep(s,inv);
+  if(mission)return mission.target;
   const closed=s.shift==='closed'||s.minute>=1020,unpaid=s.envelopes.some(e=>!e.collected);
-  if(s.zone==='street'){
-    if(closed)return unpaid?'door':'bed';
-    if(!s.contract&&!f.skippedPhone&&inv.object('phone').place==='home')return 'phone';
-    return 'door';
-  }
+  if(s.zone==='street')return closed&&!unpaid?'bed':'door';
   if(closed)return unpaid?'sylvie':'exit';
   if(!f.welcome)return 'sylvie';
   if(!s.contract)return 'bernard';
-  if(!inv.available('badge'))return inv.object('badge').place==='desk'?'badge':'sylvie';
+  if(!hasBadge(s))return 'badge';
   if(s.shift==='off')return 'clock';
   if(!f.dressed)return 'locker';
-  if(!l.connected)return l.plug?'socketA':'plugA';
-  if(a?.estop||!l.incident&&a?.armed)return 'estopA';
-  if(!a?.armed)return 'resetA';
-  if(b?.estop)return 'estopB';
-  if(!b?.armed)return 'resetB';
-  if(l.stage==='gone')return 'clock';
-  if(l.units===2)return !l.ticket?'ticket':inv.at('beam')?'sign':'startB';
-  if(l.pausedB)return 'startB';
-  return 'startA';
+  return guide?.id||lineGoal(s,inv)?.id||'startA';
 }

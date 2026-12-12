@@ -1,31 +1,60 @@
+import {recordGame} from './record-game.mjs';
 import {chromium} from 'playwright';
-import {serve} from '../scripts/serve.mjs';
-import {writeFile} from 'node:fs/promises';
+import {serve} from './serve.mjs';
+import {writeFile,readFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const srv=await serve(process.env.CAREER_BUILD||'dist'),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
+await mkdir('artifacts',{recursive:true});
+const srv=await serve(process.env.CAREER_BUILD||'dist'),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
 const errors=[],touch=process.argv.includes('--touch'),record=process.argv.includes('--record');
 const viewport=touch?{width:390,height:844}:{width:1280,height:720};
-const ctx=await b.newContext({viewport,locale:'fr-FR',hasTouch:touch,isMobile:touch,...(record?{recordVideo:{dir:'artifacts/hs-recordings',size:viewport}}:{})});
-const page=await ctx.newPage();page.setDefaultTimeout(45000);
+const ctx=await b.newContext({viewport,locale:'fr-FR',hasTouch:touch,isMobile:touch});
+const page=await ctx.newPage();page.setDefaultTimeout(18000);
 const started=Date.now();const log=(...args)=>console.log(((Date.now()-started)/1000).toFixed(1),...args);
 page.on('pageerror',err=>{errors.push(err.message);if(errors.length<4)log('ERREUR',err.stack);});
 page.on('response',r=>{if(r.status()>=400)log('HTTP',r.status(),r.url());});
 const hit=async t=>{const el=typeof t==='string'?page.locator(t):t;if(touch)await el.tap();else await el.click();};
 const label=t=>hit(page.getByRole('button',{name:t,exact:true}));
 const wait=ms=>page.waitForTimeout(ms);
-const snap=id=>page.screenshot({path:'artifacts/r7-'+(touch?'phone-':'')+id+'.jpg',quality:85});
+const snap=id=>page.screenshot({path:'artifacts/r9-'+(touch?'phone-':'')+id+'.jpg',quality:85});
 const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ac60:usine:v1:formation:les-ateliers')));
+const until=(expression,timeout=60000)=>page.waitForFunction(expression,undefined,{timeout});
+const shot=async n=>writeFile('artifacts/r9-'+(touch?'m-':'')+n+'.json',JSON.stringify(await saved()));
+const verb=()=>page.locator('.hh-use span').textContent();
+const use=async()=>{if(touch)await hit('.hh-use');else await page.keyboard.press('e');await wait(285);};
 const aim=async(target='goal')=>{
-  await hit('[data-help]');await hit('[data-choice="'+target+'"]');
-  await wait(480);
-  await page.waitForFunction(()=>{const t=document.querySelector('.hh-use span');return t?.innerText&&!t.textContent.includes('Interrompre')},null,{timeout:50000});
-  log('Cible',await page.locator('.hh-use span').textContent());
+  if(target==='goal'&&!touch)await page.keyboard.press('g');
+  else {await hit('[data-help]');await hit('[data-choice="'+target+'"]');}
+  await wait(490);
+  await until(()=>{const t=document.querySelector('.hh-use span');return t?.innerText&&!t.textContent.includes('Interrompre')},36000);
+  const title=await verb();log('Cible',title);return title;
 };
-const act=async target=>{await aim(target);await hit('.hh-use');await wait(250);};
-try{
- await page.goto(srv.url);await hit('[data-new-career]');
- await page.waitForSelector('.les-skip');await wait(600);if(touch)await hit('.les-skip');else await page.keyboard.press('Escape');await wait(700);await snap('rue');
- await act();await act();await wait(550);await snap('accueil');assert.equal((await saved()).zone,'plant');
+const act=async target=>{await aim(target);await use();};
+const accident=process.argv.includes('--accident');
+const resume=process.argv.find(a=>a.startsWith('--from='))?.split('=')[1];
+if(resume&&!/^[a-z0-9-]+$/.test(resume))throw Error('Étape inconnue');
+let stop;
+async function enter(){
+  await page.goto(srv.url);
+  if(record)stop=await recordGame(page, 'artifacts/jeu-'+(accident?'accident':resume||'debut')+(touch?'-mobile':'')+'.webm');
+}
+const start=async()=>{
+  if(resume){
+    const data=await readFile('artifacts/r9-'+(touch?'m-':'')+resume+'.json','utf8');
+    await page.addInitScript(raw=>{
+      const key='ac60:usine:v1:formation:les-ateliers';
+      if(!localStorage.getItem(key))localStorage.setItem(key,raw);
+    },data);
+    await enter();await hit('[data-resume-career]');await page.locator('[data-help]').waitFor();await wait(400);
+    return;
+  }
+  await enter();await hit('[data-new-career]');
+  if(process.argv.includes('--dawn')){
+    await hit('[data-aim=phone]');await hit('[data-aim=poster]');
+  }else await hit('.les-skip');
+  await page.locator('[data-help]').waitFor();await wait(500);await snap('rue');
+  assert.equal((await saved()).facts.phone,true);
+  await act();await wait(550);await snap('accueil');assert.equal((await saved()).zone,'plant');
+
  await act();await label('Continuer');await label('Présenter l’annonce');await label('Prendre la préinscription');
  await act();await wait(470);await snap('entretien');
  for(let i=0;i<3;i++)await label('Continuer');
@@ -34,38 +63,143 @@ try{
  await label('Retourner');await page.getByLabel('Pseudo fictif').fill('Alex');await label('Signer');
  await page.locator('[data-panel=talk]').waitFor({state:'detached'});
  assert.equal((await saved()).contract.name,'Alex');log('Contrat signé.');
- await act();await act();await hit('[data-choice=in]');await act();await act();await act();
- const until=(expression,timeout=60000)=>page.waitForFunction(expression,undefined,{timeout});
- await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.connected);
- log('A raccordée');await act();
- await aim();await snap('jo');await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.jo>=6.1);
- log('Arrêt de Jo');await act();await act();await act();
- const line=(await saved()).line;assert.equal(line.running,true);
- await snap('cycle');log('Cycle démarré');
- await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.units>=1,180000);
- log('Première palette');await snap('palette');
- if(process.argv.includes('--checkpoint'))await writeFile('artifacts/first-shift.json',JSON.stringify(await saved()));
- const exitShift=async()=>{
-   await act('clock');await hit('[data-choice=finish]');await hit('[data-choice=pay]');
-   await act('exit');
-   if(await page.locator('[data-panel=talk]').count()){await wait(record?2600:100);await snap('invitation');await label('Passer');}
-   await act('bed');await hit('[data-choice=sleep]');await wait(1250);await snap('bilan');
- };
- if(process.argv.includes('--night')){
-   await exitShift();
-   const savedDay=await saved();assert.equal(savedDay.contract.name,'Alex');assert.equal(savedDay.wallet.cash,3000);assert.equal(savedDay.line.units,1);
-   await page.reload();await hit('[data-resume-career]');await label('Jour suivant');
-   await act('door');await act('clock');await hit('[data-choice=in]');
-   const resumed=await saved();assert.equal(resumed.day,2);assert.equal(resumed.wallet.cash,3000);assert.equal(resumed.line.units,1);assert.equal(resumed.contract.name,'Alex');assert.equal(resumed.line.order,line.order);assert.equal(resumed.line.running,false);
-   await act();log('Reprise jour 2');
- }
- await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.stage==='ready',180000);
- log('Lot formé');await act();await act();await act();
- await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.stage==='gone',90000);
- log('Livré');await snap('quai');await exitShift();
- const settled=await saved();assert.equal(settled.line.shipped,1);
- assert.equal(settled.wallet.cash,settled.day*3000);assert.ok(settled.facts.invited);
- log('Bilan',settled.day,settled.wallet.cash);
- assert.deepEqual(errors,[]);
-} catch(e){await snap('error');console.log((await page.locator('body').innerText()).slice(-800),errors.slice(0,4));throw e;}
-finally{await ctx.close();await b.close();await srv.close();}
+
+  await shot('contrat');
+};
+async function unload(){
+  if((await saved()).shift==='off'){
+    await act();assert.ok((await saved()).facts.badge);await act();await shot('entree');
+  }
+  await act();assert.ok((await saved()).facts.dressed);
+  await aim('inbound');
+  log('Camion du matin');
+  await until(()=>document.querySelector('.hh-use span')?.innerText.includes('Prendre une palette'),65000);
+  await snap('quai');
+  if(touch){await use();await use();}else{await page.keyboard.down('e');try{await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.hands.length===2,5000);}finally{await page.keyboard.up('e');}}
+  await wait(470);
+  assert.equal((await saved()).line.hands.length,2);
+  if(record)await wait(1200);
+  await snap('portage');await page.keyboard.press('t');await page.locator('.hh-device').waitFor();
+  await page.keyboard.press('t');await wait(260);
+  assert.equal((await saved()).line.hands.length,2);
+  await act('palletStock');
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.stock.length===4,60000);
+  await shot('stock');if(record)await wait(2200);await snap('stock');log('Quatre au stock');
+}
+async function alertScene(kind){
+  await page.locator('.les-incident').waitFor();
+  assert.equal((await saved()).safety.alert.kind,kind);
+  for(let i=0;i<3;i++){
+    await wait(record?3600:500);
+    log(kind,await page.locator('.les-incident p').innerText());
+    await snap(kind+i);
+    await hit('.les-incident [data-continue]');
+  }
+  await wait(350);assert.equal((await saved()).safety.alert,null);
+}
+async function inspect(){
+  for(const id of ['separated','air','locked','tagged','identified','proof','tested','authorized']){
+    const title=await aim();
+    if(id==='tagged'||id==='tested')await snap(id);
+    await use();assert.ok((await saved()).safety[id],title+' → '+id);
+    if(record)await wait(1050);
+  }
+}
+async function repair(){
+  if(!(await saved()).safety.loan)await act('jo');
+  for(let i=0;i<8&&!(await saved()).safety.loan;i++){await wait(1300);await act('jo');}
+  assert.ok((await saved()).safety.loan);
+  if(resume!=='trousse')await shot('trousse');
+  if(accident){
+    await act('plugA');await alertScene('shock');
+  }
+  if(process.argv.includes('--short'))await act('noticeA');
+  else{
+    await act();await act();await aim();await snap('chaine');await use();
+  }
+  await inspect();
+  if(accident){
+    await act();await wait(850);await act('plugA');await wait(1500);
+    assert.ok((await saved()).safety.bent);
+    await act('plateA');await act();
+    await alertScene('fuse');
+    await shot('defaut');await snap('defaut');
+    assert.ok((await saved()).safety.blown);
+    await inspect();await act();await act();
+  }
+  await act();await wait(630);await act();
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.connected,14000);
+  await act();await act();await act();
+  assert.ok((await saved()).safety.complete);
+  await act();assert.ok(!(await saved()).safety.loan);
+  assert.equal((await saved()).today.diagnosis.score,(process.argv.includes('--short')?85:100)-(accident?55:0));
+  await shot(accident?'depanne':'retour');log('Trousse rendue',(await saved()).today.diagnosis);
+}
+async function produce(){
+  await act();await aim();await snap('jo');
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.jo>=6.1,40000);
+  log('Arrêt de Jo');await act();await act();await act();
+  assert.equal((await saved()).line.running,true);
+  await snap('cycle');log('Cycle démarré');
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.passed>=1,180000);
+  await shot('premiere');await snap('palette');log('Première palette');
+}
+async function deliver(){
+  const waitPairs=async n=>page.waitForFunction(count=>{
+    const {line:l}=JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']);
+    return l.output.length===count&&!l.running;
+  },n,{timeout:280000});
+  if(!(await saved()).line.output.length){
+    await aim('startB');await waitPairs(1);
+    log('Première paire');await shot('paire');
+  }
+  if((await saved()).line.output.length===1){
+    await act('startA');assert.ok((await saved()).line.running);
+    await aim('startB');await waitPairs(2);
+    log('Deux paires');await shot('quai');
+  }
+  await page.keyboard.press('t');await label('Contacts');await label('Appeler Sylvie');
+  await snap('camion');await page.keyboard.press('t');
+  await act();await act('sign');await act('hanger');
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.dock===1);
+  await act('startB');await aim('sensor');
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.shipped===2,120000);
+  await shot('depart');log('Deux paires expédiées');
+}
+async function leave(){
+  if(resume!=='carton'){
+    await act('wrap');await shot('carton');
+  }
+  await aim('clock');
+  if(touch){
+    const p=await page.locator('.hh-use').boundingBox();
+    await page.mouse.move(p.x+p.width/2,p.y+p.height/2);await page.mouse.down();
+  }else await page.keyboard.down('e');
+  try{await page.locator('[data-choice=pay]').first().waitFor();}
+  finally{if(touch)await page.mouse.up();else await page.keyboard.up('e');}
+  const before=await saved(),pay=before.envelopes.find(e=>e.day===1);
+  await snap('paie');assert.equal(pay.amount,900);assert.equal(new Set(pay.ids).size,4);
+  await hit(page.locator('[data-choice=pay]').first());
+  assert.equal((await saved()).envelopes[0].collected,true);log('Paie retirée',pay.amount);
+  await act('exit');await act('bed');await page.locator('.hh-next').waitFor();
+  await wait(1400);await snap('bilan');
+  const end=await saved();assert.equal(end.scene,'recap');
+  await shot('bilan');log('Fin',end.today.diagnosis);
+}
+try{
+  await start();
+  if(!resume||['contrat','entree'].includes(resume))await unload();
+  if(!process.argv.includes('--unload-only')&&!(await saved()).safety.complete)await repair();
+  if(!process.argv.includes('--unload-only')&&!process.argv.includes('--repair-only')&&!(await saved()).line.passed)await produce();
+  if(!process.argv.includes('--unload-only')&&!process.argv.includes('--checkpoint')&&!process.argv.includes('--repair-only')){
+    if((await saved()).line.shipped<2)await deliver();
+    await leave();
+  }
+  assert.deepEqual(errors,[]);
+} catch(e){
+  await snap('error').catch(()=>{});
+  const state=await saved().catch(()=>null);
+  if(state){const {zone,shift,pose,line,safety}=state;
+    log(JSON.stringify({zone,shift,pose,stage:line.stage,stock:line.stock,porter:line.porter,jo:state.life?.jo?.task,hands:line.hands,step:safety?.errors}));}
+  console.log((await page.locator('body').innerText()).slice(-700),errors.slice(0,4));throw e;
+}finally{if(stop)log('Extrait',await stop());await ctx.close();await b.close();await srv.close();}

@@ -136,3 +136,20 @@
   .hs-bubble{bottom:8px;max-height:92%;font-size:.92em}
 }
 .hs-talk-still .hs-sheet{transform:none}
+/* Voix dans l’atelier. L’attache suit la projection du visage jusque sur les bords. */
+.les .les-bubble{
+  border:2px solid #29363a;border-radius:15px 15px 13px 10px;
+  max-width:min(23em,84vw);padding:.53em .81em .65em;line-height:1.23;
+  background:#fff1cf;box-shadow:0 3px 0 #172a359c;
+}
+.les .les-bubble b{font-size:.77em;margin-bottom:.13em;color:#913619}
+.les .les-bubble[data-side=left] b::before{content:"←  "}
+.les .les-bubble[data-side=right] b::after{content:"  →"}
+.les .les-bubble.hs-anchored::after{
+  position:absolute;bottom:-9px;left:var(--tail);width:15px;height:15px;
+  content:"";transform:translateX(-50%) rotate(45deg);
+  background:#fff1cf;border-right:2px solid #29363a;border-bottom:2px solid #29363a;
+}
+@media (max-height:520px) and (orientation:landscape){
+  .les .les-bubble{max-width:50vw;font-size:13px;padding:.32em .62em}
+}

@@ -1,12 +1,16 @@
 # Direction du jeu · Hors Service
 
-**Révision 7 · 12 décembre 2026**
+**Révision 9 · 12 décembre 2026**
 
 ## Le prologue des Ateliers
 
 Le joueur se réveille dans la rue, repère une offre à deux pas de chez lui, rencontre l’équipe et prend son premier poste. Le quartier doit rester assez petit pour se repérer à vue. Chaque dialogue, commande et geste laisse une conséquence vérifiable à l’écran, au comptoir ou au quart suivant. La caméra reste dans le lieu de l’action.
 
 Le premier service enseigne le lien entre un symptôme, un geste et une reprise volontaire. La commande traverse deux postes et un quai. Le joueur peut finir sa journée avant l’expédition, garder son avance, rentrer et revenir demain. Le téléphone, les échanges d’objets et la paie s’appuient sur les mêmes faits. Un détour en ville reste facultatif.
+
+Le prologue met les erreurs en scène. L’état réel de la machine décide de la conséquence. Sur A, la présence de tension en amont d’un raccord détérioré peut déclencher une décharge fictive. L’équipe interrompt l’intervention. La reprise pédagogique garde la coupure de secours et la trace de l’incident. Quand une fiche est forcée, sa déformation est visible avant le retour de l’énergie. Le joueur peut la faire remplacer ou manquer le défaut. Dans ce dernier cas la protection de la commande de A réagit à l’essai. La protection de B reste intacte. Les exercices de jeu libre gardent leurs propres sécurités.
+
+Quatre petites palettes arrivent chaque matin. La livraison, les mains du joueur, Jo, le stock, A, B et le camion se partagent les mêmes identifiants. Le quartier, le bulletin et la toiture gardent la trace de ce qui a vraiment été gagné, transporté ou posé.
 
 La première étape de carrière se termine au bilan du soir avec une reprise jouable. Le tutoriel de dépannage et les autres quarts restent accessibles depuis Jeu libre. [Décisions de simulation](docs/decisions.md) · [Avancement et essais ouverts](docs/feuille-de-route.md)
 
@@ -65,4 +69,4 @@ Une erreur physiquement possible reste inscrite après un changement de vue, un 
 
 Observer une personne découvrant le jeu sans explication orale. À quel instant doit-elle demander quoi faire, où regarder ou comment tenir l’objet ? Après une erreur, peut-elle en expliquer la cause et reprendre ? Après la remise en route, choisit-elle de continuer ? Noter les faits, le premier point de friction et une seule amélioration prioritaire. En l’absence d’un essai humain, le signaler.
 
-La [feuille de route](docs/feuille-de-route.md) décrit les extensions possibles. La construction de lignes inspirée de *Satisfactory*, l’économie, la carrière et la coopération restent des perspectives. Le premier investissement est une intervention satisfaisante à refaire.
+La [feuille de route](docs/feuille-de-route.md) décrit les extensions possibles. La construction de lignes inspirée de *Satisfactory*, une économie étendue et la coopération restent des perspectives. Le premier investissement est une intervention satisfaisante à refaire.

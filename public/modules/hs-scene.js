@@ -1,3 +1,8 @@
+import {buildLoad,animateLoad} from './hs-load-view.js';
+import {installSafety} from './hs-intervention.js';
+import {barrierInventory,buildBarriers,barrierSigns,animateBarriers} from './hs-barriers.js';
+import {syncShops,shopFrame} from './hs-errands-state.js';
+import {streetView,joIntro} from './hs-street.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
 import {buildHands,firstPerson} from './ac60-hands.js';
 import {buildActors,animateActors} from './hs-actors.js';
@@ -6,7 +11,6 @@ import {face,looseObjects} from './hs-walk.js';
 
 const clamp=x=>Math.min(1,Math.max(0,x));
 const ease=x=>clamp(x)**2*(3-2*clamp(x));
-const mix=(a,b,k)=>a+(b-a)*ease(k);
 const looking=(x,y,z,p)=>({x,y,z,...face({x,y,z},p)});
 const people=[{id:'momo',x:-7,y:0,z:-10.28,yaw:.07},{id:'dede',x:-13,y:0,z:-10.28,yaw:-.16}];
 
@@ -33,8 +37,8 @@ export function cover(canvas,opt){
 }
 
 function prop(g,kind){
-  if(kind==='can'||kind==='soda'||kind==='plastic'||kind==='bottle'){
-    g.cyl([0,-.045,0],[0,.087,0],.04,kind==='can'?'ae5833':kind==='soda'?'ed9939':'357864',12);
+  if(kind==='beer'||kind==='can'||kind==='soda'||kind==='plastic'||kind==='bottle'){
+    g.cyl([0,-.045,0],[0,.087,0],.04,kind==='beer'?'d5a522':kind==='can'?'ae5833':kind==='soda'?'ed9939':'357864',12);
     g.cyl([0,.086,0],[0,.094,0],.038,'e6ddc9',12);
     if(kind==='plastic'||kind==='bottle')g.cyl([0,.09,0],[0,.153,0],.02,'5e9575',12);
   }else if(kind==='phone'||kind==='badge'||kind==='paper'||kind==='book'){
@@ -50,86 +54,81 @@ function prop(g,kind){
     g.box(-.038,.045,.045,.014,.15,.003,'904d2a');
   }
 }
-const kinds=['phone','badge','paper','book','can','bottle','plastic','parcel','sandwich','soap','soda','tarp','board','staple6','staple8','measure','sign','bucket','broom'];
+const kinds=['phone','badge','paper','book','can','beer','bread','smokes','bottle','plastic','parcel','sandwich','soap','soda','tarp','board','staple6','staple8','measure','sign','bucket','broom'];
 function objects(g){
   buildHands(g);
   for(const kind of kinds){
     Object.assign(g.group('view:'+kind),{viewModel:true,castsShadow:false,visible:false});prop(g,kind);
   }
   for(let i=0;i<12;i++){
-    for(const k of ['book','can','parcel','badge']){
-      g.group('dropped'+i+k);prop(g,k);
+    for(const k of ['book','can','parcel','badge','sign']){
+      g.group('dropped'+i+k);
+      if(k==='sign'){
+        g.box(0,0,0,.77,.082,.319,'efc969');
+        for(const z of [-.088,-.03,.026,.087])g.box(0,.044,z,.52,.008,.021,'48332a');
+      }else prop(g,k);
     }
   }
 }
 
-export function introCamera(t,f,skipMotion){
-  if(skipMotion)return streetWorld.spawn;
-  if(t<5){
-    const shift=ease((t-2.6)/1.07)*.39;
-    f.tinShift=[shift,0,0];
-    const dt=t<1.6?t-.49:t<3.6?t-1.86:t-3.78;
-    f.drop=dt>=0&&dt<.76?[-.87+(t<1.6?0:t<3.6?.36:.18),1.37-2.14*dt*dt,6.52]:null;
-    return looking(-1.11,.42,5.79,[-.84+shift*.5,.37,6.55]);
-  }
-  if(t<8)return looking(mix(.86,.28,(t-5)/3),1.01, mix(5.52,3.55,(t-5)/3),[-1.75,.79,7.15]);
-  if(t<11.5)return looking(-1.63,1.43,-2.16,[-.99,1.58,-5.22]);
-  return looking(mix(-1.63,0,(t-11.5)/3),1.62,mix(-2.16,7.15,(t-11.5)/3),[-.92,1.54,-5.22]);
-}
-
-export function mountScene(host,{s,inv,opt,plant,voices}){
+export function mountScene(host,{s,inv,opt,plant,voices,life}){
   const outside=s.zone==='street';
   const world=outside?structuredClone(streetWorld):plant.world;
   world.targets=world.targets.filter(t=>!t.item);
+  const syncSafety=installSafety(world,s);
+  life.install(world);
   const canvas=document.createElement('canvas');canvas.tabIndex=0;
   canvas.ariaLabel=outside?'Rue des Ateliers':'Atelier de Bernard';host.replaceChildren(canvas);
-  const hands=firstPerson(host,inv),items=looseObjects(inv,s.zone,world);
+  const hands=firstPerson(host,barrierInventory(s,inv)),items=looseObjects(inv,s.zone,world);
   const renderer=createFpsRenderer(canvas,{
     assembly(g){
       if(outside)buildStreet(g);else plant.assembly(g);
-      buildActors(g,outside?['jo','momo','dede']:['jo','bernard','sylvie']);objects(g);
+      life.build(g);objects(g);buildLoad(g);
+      if(!outside)buildBarriers(g);
     },
-    signs:outside?streetSigns:plant.signs,populate:parts=>hands.register(parts),quality:()=>opt.quality,
+    signs:[...(outside?streetSigns:plant.signs),...life.signs(),...(outside?[]:barrierSigns())],populate:parts=>hands.register(parts),quality:()=>opt.quality,
     animate(p,f,pose,_,cam){
       if(outside)animateStreet(p,f,pose);else plant.animate(p,f,pose);
-      animateActors(p,f,f.actors);
+      life.animate(p,f);animateActors(p,f,f.actors,cam);
+      animateLoad(p,s,f,pose,world,cam);
+      if(!outside)animateBarriers(p,s,pose,f);
       for(let i=0;i<12;i++){
         const target=items.ground[i],kind=target?.item.kind;
         const show=outside&&['phone','can'].includes(kind)&&['can','phone'].includes(target?.item.id)?'':kind==='book'?'book':
-          ['can','soda','plastic','bottle'].includes(kind)?'can':['badge','phone','paper'].includes(kind)?'badge':'parcel';
-        for(const k of ['book','can','parcel','badge']){
+          kind==='sign'?'sign':['beer','can','soda','plastic','bottle'].includes(kind)?'can':['badge','phone','paper'].includes(kind)?'badge':'parcel';
+        for(const k of ['book','can','parcel','badge','sign']){
           const part=p['dropped'+i+k];part.visible=!!target&&show===k;
-          if(part.visible)part.shift=target.p;
+          if(part.visible&&k==='sign'){
+            const angle=target.item.angle||0,c=Math.cos(angle),v=Math.sin(angle);
+            part.matrix=[c,0,-v,0,0,1,0,0,v,0,c,0,target.p[0],target.p[1]-.052,target.p[2],1];
+          }else if(part.visible)part.shift=target.p;
         }
       }
-      hands.draw(cam,f,pose,!f.invitation&&(s.scene==='walk'||s.scene==='intro'&&f.intro>2.42&&f.intro<3.78),false);
+      hands.draw(cam,f,pose,!f.invitation&&!s.line.hands.length&&s.scene==='walk'&&!f.dawn?.busy&&!f.workbench,false);
     }
   });
   const targets=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   function setTargets(){
-    if(!outside)return;
-    targets.phone.hidden=inv.object('phone').place!=='home';
+    if(!outside)return syncSafety();
+    syncShops(s,inv,targets);
+    if(targets.phone)targets.phone.hidden=inv.object('phone').place!=='home';
     targets.can.hidden=inv.object('can').place!=='street';
     targets.coins.hidden=!(s.recycler.coins>0);
-    targets.jo.hidden=!!s.contract;
     targets.bed.label=s.shift==='active'?'Finir le service et dormir':'Se coucher';
   }
   setTargets();
   const physical=(id,place)=>inv.object(id)?.place===place||items.ground.find(t=>t.item.id===id)?.p||false;
-  function draw(pose,{t,dt,talk,intro,dialog}){
+  function draw(pose,{t,dt,talk,dawn,dialog}){
     setTargets();items.step(dt);
-    const actors=outside?[...people]:plant.actors();
-    if(outside&&!s.contract){
-      actors.push({id:'jo',x:-.68,y:0,z:-4.88,yaw:intro>7&&intro<11.8?Math.PI:0,
-        gesture:intro>8&&intro<11.8?'staple':intro>0?'check':'idle',progress:ease((intro-9)/1.5),coffee:intro<9});
-    }
-    const f={t,dt,intro,actors,low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:true,
-      ...s.home,phone:physical('phone','home'),can:physical('can','street'),coins:s.recycler.coins>0,
+    const actors=life.actors(plant.actors(),{pose,dialog,introJo:s.scene==='intro'?joIntro(dawn):null})
+      .filter(actor=>dialog!=='roof'||actor.id!=='jo');
+    const f={t,dt,dawn,actors,workbench:dialog==='roof',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:true,
+      ...s.home,...shopFrame(s,inv),phone:physical('phone','home'),can:physical('can','street'),coins:s.recycler.coins>0,
       cents:s.recycler.pending,binOpen:dialog==='bin',liftRoof:dialog==='roof'?1:0};
     // The pair have left their desks. The player's stored pose stays at the door.
     f.invitation=!outside&&talk?.scene==='invitation';
     const portrait=canvas.clientWidth<canvas.clientHeight;
-    const camera=s.scene==='intro'?introCamera(intro,f,opt.reduced):f.invitation?
+    const camera=outside?streetView(f,s,pose):f.invitation?
       looking(-2,1.52,portrait?10.28:9.78,[-2,1.19,7.94]):pose;
     for(let i=0;i<actors.length;i++){
       const actor=actors[i];

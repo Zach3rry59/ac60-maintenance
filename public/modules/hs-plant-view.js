@@ -1,11 +1,17 @@
 import {mushroom} from './ac60-mechanisms.js';
-import {panels,stations,beltZ,beamX,dockX,stockX,stockZ,feedZ,coupler,clamp,cargoPose} from './hs-plant-line.js';
+import {currentIssue} from './hs-line-issues.js';
+import {mountSigns,buildMount,animateMount} from './hs-quai-view.js';
+import {buildReceiving,moveReceiving,receivingSigns} from './hs-receiving-view.js';
+import {capacity,readyCount,packet} from './hs-delivery.js';
+import {pallet} from './hs-load-view.js';
+import {entrance} from './hs-porter.js';
+import {panels,stations,beltZ,stockX,stockZ,feedZ,coupler,clamp,cargoPose} from './hs-plant-line.js';
 
 const dark='203235',iron='465557',alum='a5ada6',white='eee6ce',yellow='f2b533',teal='21645e',rust='994634',blue='387fa8',wood='ae754a';
 const text={emergency:'ARRÊT D’URGENCE\nS4 verrouillé',reset:'À L’ARRÊT\nRéarmement S5',standby:'PRÊT',jo:'PRÊT · Jo au pupitre',feed:'Attente chargement',running:'Dépilage en cours',full:'Tampon occupé',
-  wait:'Attente palette A',transfer:'Regroupement',blocked:'Expédition en attente\nZone de réception occupée',dock:'Attente camion',send:'Quai libre',ticket:'Valider le bon',loaded:'Chargement',gone:'Commande expédiée',
+  call:'Lot prêt · Appeler Sylvie',queue:'Sortie pleine · Appeler Sylvie',wait:'Attente palette A',transfer:'Regroupement',blocked:'Expédition en attente\nZone de réception occupée',dock:'Attente camion',send:'Quai libre',ticket:'Valider le bon',loaded:'Chargement',gone:'Commande expédiée',
   input1:'ENTRÉES · QUA-1\nPrésence = 1',input0:'ENTRÉES · QUA-1\nPrésence = 0',paused:'À L’ARRÊT'};
-const states={A:['emergency','reset','standby','jo','feed','running','full'],B:['emergency','reset','wait','transfer','blocked','dock','send','ticket','loaded','gone','input1','input0','paused']};
+const states={A:['emergency','reset','standby','jo','feed','running','full'],B:['emergency','reset','wait','transfer','blocked','dock','send','ticket','loaded','gone','input1','input0','paused','call','queue']};
 const label=(t,x,y,z,width,height,bg=dark,fg=white,yaw=0,visibleGroup)=>({text:t,p:[x,y,z],width,height,bg:'#'+bg,fg:'#'+fg,yaw,visibleGroup});
 function flow(c,w,h){
   c.fillStyle='#efe5c8';c.fillRect(0,0,w,h);
@@ -33,11 +39,13 @@ export function plantSigns(s){
     label('QUAI   01',4.72,2.71,-2.38,2.08,.44,rust),
     label('ADAPTATION MAISON',2.24,2.1,-2.75,1.67,.2,yellow,dark),
     label('STOCK',stockX,.58,-1.38,.72,.21),
-    label('MERCI DE LAISSER\nLA ZONE LIBRE',beamX,1.19,-2.062,.74,.29,'e1bc7f',dark,0,'carton'),
-    label('QUA-1',beamX+.52,.94,-2.08,.29,.097),
-    label('SUPPORT',5.9,.95,-2.083,.69,.14),
-    label('MERCI DE LAISSER\nLA ZONE LIBRE',5.9,1.28,-2.062,.74,.29,'e1bc7f',dark,0,'parked'),
-    label('BON N°\n'+String(s.line.order).padStart(6,'0'),panels.B-.205,.78,-2.006,.25,.159,white,dark),
+    ...mountSigns(label),
+    label('MAINTENANCE',.41,1.523,-2.119,.56,.108,teal),
+    label('SIGNALÉ',.41,1.221,-2.096,.295,.073,'a05120',white,0,'repairTag'),
+    label('BON ERRONÉ',panels.B-.205,.67,-2.001,.264,.063,rust,white,0,'wrongOrder'),
+    label('DOUBLE',5.906,1.125,1.82,.234,.089,white,dark,-Math.PI/2,'driverSlip'),
+    ...receivingSigns(label),
+    label('BON DE\nSORTIE',panels.B-.205,.78,-2.006,.25,.159,white,dark),
     label('VALIDÉ',panels.B-.205,.67,-2.002,.225,.063,teal,white,0,'validated')
   ];
   for(const [id,x] of Object.entries(panels)){
@@ -75,7 +83,9 @@ function shell({group,box,cyl,face}){
   box(0,2.45,-5.84,14.44,4.95,.23,'bcb8a4');
   box(0,.758,-5.7,14,1.51,.055,'52655f');
   box(-7.14,2.41,2.37,.28,4.85,16.4,'cbbd9e');
-  box(7.14,2.41,4.69,.28,4.85,11.72,'bfbca8');
+  box(7.14,2.41,6.32,.28,4.85,8.48,'bfbca8');
+  box(7.14,2.41,-.89,.28,4.85,.56,'bfbca8');
+  box(7.14,3.8,.74,.28,2.25,2.8,iron);
   box(7.14,4,-3.47,.28,1.72,4.67,iron);
   box(0,2,10.57,14.36,4,.23,'cbbd9e');
   box(1.73,1.94,5.155,10.55,3.88,.15,'d4c6a9');
@@ -152,7 +162,9 @@ function frontDesk({group,box,cyl}){
   }
   box(3.8,1,4.68,1.14,2,.81,'7f372e');box(3.8,1.38,4.226,1,.48,.092,iron);
   box(3.8,.9,4.24,.48,.45,.13,dark);box(3.8,.663,4.157,.54,.067,.267,alum);
+  group('coffeeCup');
   cyl([3.8,.699,4.12],[3.8,.865,4.12],.069,white,9);
+  group('coffeeMachine');
   for(const d of [-1,0,1])cyl([3.8+d*.193,1.38,4.183],[3.8+d*.193,1.38,4.14],.052,d?yellow:'6ddf87',12);
   box(3.83,.56,4.058,1.047,.042,.355,iron);
   for(const [id,x,col] of [['can2',3.47,rust],['can3',3.643,yellow],['plastic',4.17,teal]]){
@@ -262,14 +274,6 @@ function mechanisms({group,box,cyl,rod},id,x){
   for(const d of [-1,1])box(x+d*.193,.589,beltZ,.082,.037,.82,alum);
   box(x,.43,beltZ,.186,.231,.383,iron);
 }
-function pallet({box},large=false){
-  const w=large?1.2:.592,n=large?8:4;
-  for(let i=0;i<n;i++)box((i-(n-1)*.5)*w/n,.056,0,w/n-.013,.028,.797,i%2?'d39755':'d9ab70');
-  for(const d of [-1,0,1]){
-    box(d*(w/2-.055),-.055,0,.105,.03,.792,wood);
-    for(const v of [-1,0,1])box(d*(w/2-.055),0,v*.327,.095,.089,.123,'b47a3e');
-  }
-}
 function dock(g){
   const {group,box,cyl,rod}=g;
   group('conveyor');
@@ -296,21 +300,41 @@ function dock(g){
   for(const x of [3.39,4.52,5.75,6.6])box(x,.534,-2.29,.091,1.067,.091,yellow);
   box(4.97,.846,-2.29,3.264,.073,.064,yellow);
   box(4.97,.328,-2.29,3.264,.078,.073,yellow);
-  box(beamX+.52,1.151,-2.23,.18,.276,.218,dark);
-  box(beamX+.52,1.142,-2.106,.094,.092,.048,'162125');
-  box(5.9,1.186,-2.224,.757,.472,.119,iron);
-  group('sensorOn');box(beamX+.52,1.142,-2.071,.068,.071,.023,'ff9226');
-  group('carton');box(beamX,1.19,-2.113,.77,.319,.082,'aa8048');
-  for(const d of [-1,1])rod([beamX+.291*d,1.321,-2.111],[beamX-.114,2.51,-2.39],.009,wood);
-  group('parked');box(5.9,1.28,-2.111,.77,.319,.083,'aa8048');
+  for(let i=0;i<capacity;i++){
+    const u=3.35+1.23*i;
+    box(u,.656,beltZ-1.23,1.19,.144,.86,iron);
+    for(const d of [-1,1])box(u+.537*d,.349,beltZ-1.23,.063,.688,.796,yellow);
+  }
+  group('intercom');
+  box(.41,.725,-2.327,.082,1.45,.113,iron);
+  box(.41,1.495,-2.208,.588,.173,.162,iron);
+  box(.41,1.276,-2.218,.326,.388,.162,'a9a791');
+  for(let i=0;i<5;i++)box(.41,1.385-i*.022,-2.13,.205,.009,.021,iron);
+  cyl([.41,1.205,-2.16],[.41,1.205,-2.109],.062,teal,10);
+  group('repairTag');
+  box(.41,1.243,-2.105,.298,.117,.012,yellow);
+  group('signalCall');
+  box(.533,1.213,-2.109,.031,.069,.021,yellow);
+  group('wrongOrder');
+  box(panels.B-.205,.668,-2.013,.253,.078,.018,rust);
+  group('driverSlip');
+  box(6.039,.904,1.82,.049,.65,.054,iron);
+  box(5.942,1.127,1.82,.065,.295,.273,white);
+  box(5.902,1.232,1.82,.019,.042,.101,iron);
+  group('labelObstruction');
+  box(4.57,1.188,-2.117,.274,.32,.037,'d7bc82');
+  for(let i=0;i<6;i++)box(4.48+.034*i,1.177,-2.096,i%2?.014:.022,.14,.006,iron);
+  rod([4.571,1.33,-2.13],[4.438,1.486,-2.11],.012,wood);
+  buildMount(g);
   group('fork');
   box(0,.761,0,.281,.123,1.01,teal);
   for(const d of [-1,1]){
     box(0,.37,d*.461,.081,.732,.054,iron);
     box(0,-.071,d*.313,.295,.052,.334,yellow);
   }
-  group('big');pallet(g,true);
-  for(const k of [1,2]){group('unit'+k);pallet(g);}
+  for(let i=0;i<=capacity;i++){group('big'+i);pallet(g,true);}
+  for(let i=1;i<=26;i++){group('unit'+i);pallet(g);}
+  for(let i=0;i<4;i++){group('arrival'+i);pallet(g);}
   group('truck');
   box(8.49,.649,beltZ,4.57,.156,2.19,iron);
   box(8.42,2.571,beltZ,4.13,.134,2.2,'eadfc4');
@@ -333,7 +357,7 @@ function dock(g){
 export function buildHall(g){
   shell(g);frontDesk(g);
   for(const id of ['A','B']){panel(g,id,panels[id]);mechanisms(g,id,stations[id]);}
-  dock(g);
+  dock(g);buildReceiving(g);
 }
 
 
@@ -341,12 +365,12 @@ function panelState(id,m,l,occupied){
   if(!m.controlPowered)return '';
   if(m.estop)return 'emergency';
   if(!m.armed)return 'reset';
-  if(id==='A')return !l.incident?'jo':!l.running||l.units===2?'standby':l.buffer?'full':l.inA?'running':'feed';
+  if(id==='A')return !l.incident?'jo':!l.running||l.stage!=='production'?'standby':l.buffer?'full':l.inA?'running':'feed';
   if(l.inputs)return 'input'+Number(occupied);
   if(l.stage==='gone')return 'gone';
   if(l.pausedB)return 'paused';
   if(l.stage==='loading'||l.stage==='truck')return 'loaded';
-  if(l.stage==='ready')return l.dock<1?'dock':occupied?'blocked':l.ticket?'send':'ticket';
+  if(l.output.length&&!l.running)return !l.pickup?(l.output.length===capacity?'queue':'call'):l.dock<1?'dock':occupied?'blocked':l.ticket?'send':'ticket';
   return l.inB||l.fork?'transfer':'wait';
 }
 const transform=(x,y,z,angle=0,scaleY=1)=>{
@@ -359,14 +383,14 @@ function cable(parts,id,plug){
   let [u,v,w]=[x-.86,.26,-2.002];
   for(let i=0;i<6;i++){
     const t=(i+1)/6;
-    const a=origin[0]-.08+(end[0]-origin[0]+.08)*t-.24*Math.sin(t*Math.PI);
+    const a=origin[0]-.08+(end[0]-origin[0]+.08)*t-(id==='A'?.38:.24)*Math.sin(t*Math.PI);
     const b=.26+(end[1]-.415)*t,c=-2.002+(end[2]+2.063)*t;
     const dx=a-u,dy=b-v,dz=c-w,n=Math.hypot(dx,dy);
     parts['lead'+id+i].matrix=[dy/n,-dx/n,0,0,dx,dy,dz,0,0,0,1,0,u,v,w,1];
     u=a;v=b;w=c;
   }
 }
-export function moveHall(parts,frame,s,inv,m,occupied){
+export function moveHall(parts,frame,s,inv,m,occupied,pose){
   const l=s.line;
   parts.badge.visible=inv.object('badge')?.place==='desk';
   const open=!!s.facts.closet;
@@ -379,11 +403,22 @@ export function moveHall(parts,frame,s,inv,m,occupied){
     parts['storeDoor'+d].matrix=transform(hinge-hinge*c-4.22*sn,0,4.22-4.22*c+hinge*sn,angle);
   }
   parts.bell.visible=!s.facts.bellHidden;
-  parts.carton.visible=!!inv.at('beam');
-  parts.parked.visible=!!inv.at('hanger');
+  animateMount(parts,s,inv,pose);
+  moveReceiving(parts,l);
+  const issue=currentIssue(l);
+  parts.wrongOrder.visible=parts.driverSlip.visible=!!l.orderMismatch;
+  parts.labelObstruction.visible=!!inv.at('beam')?.id.startsWith('loose-slip/');
+  parts.repairTag.visible=issue?.phase==='service';
+  parts.signalCall.visible=!!issue&&['cell','link','q2'].includes(issue.kind);
+  parts.signalCall.glow=.56;
+  const parcel=packet(l);
+  for(let i=0;i<4;i++){
+    const mesh=parts['arrival'+i];
+    mesh.visible=!!parcel?.open&&i<parcel.ids.length;
+    mesh.shift=[entrance[0],.836+.14*i,entrance[1]];
+  }
   parts.validated.visible=!!l.ticket;
-  parts.shipping.visible=l.units===2&&m.B.controlPowered;
-  parts.sensorOn.visible=occupied;parts.sensorOn.glow=.58;
+  parts.shipping.visible=readyCount(l)>0&&(!l.running||l.stage!=='production')&&m.B.controlPowered;
   for(const id of ['A','B']){
     const state=m[id],status=panelState(id,state,l,occupied);
     for(const key of states[id])parts[id+key].visible=status===key;
@@ -396,13 +431,19 @@ export function moveHall(parts,frame,s,inv,m,occupied){
     for(const d of [-1,1])parts['dog'+id+d].shift=[(1-state.dogExtension)*d*.134,0,0];
     cable(parts,id,id==='A'?l.plug:1);
   }
-  const {positions,fork,truckX,baseX}=cargoPose(l,m);
-  for(const i of [1,2]){
-    const p=positions.get(l.order+'-'+i),part=parts['unit'+i];
-    part.visible=!!p&&l.stage!=='gone';
-    if(p)part.matrix=transform(p.x,p.y,p.z,p.yaw);
+  const {positions,fork,truckX,bases}=cargoPose(l,m);
+  let i=0;
+  for(const p of positions.values()){
+    const part=parts['unit'+(++i)];
+    if(!part)break;
+    part.visible=true;part.matrix=transform(p.x,p.y,p.z,p.yaw);
   }
-  parts.big.shift=[baseX,.8,beltZ];parts.big.visible=l.stage!=='gone';
+  while(i<26)parts['unit'+(++i)].visible=false;
+  for(let k=0;k<=capacity;k++){
+    const base=parts['big'+k];
+    base.visible=!!bases[k];
+    if(base.visible)base.shift=bases[k];
+  }
   parts.fork.shift=fork;
   parts.truck.shift=[truckX,0,0];parts.truck.visible=l.dock>0&&l.stage!=='gone';
   const door=l.received?clamp(l.progress/.225):clamp((1-l.dock)/.23);

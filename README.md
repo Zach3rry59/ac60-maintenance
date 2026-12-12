@@ -2,7 +2,7 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers · Prologue en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence dans la rue. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+**Les Ateliers · Prologue R9 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -12,10 +12,18 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 | --- | --- |
 | Marcher, regarder, courir | ZQSD ou WASD, souris, Maj |
 | Interagir avec la cible | E ou clic, bouton jaune au toucher |
-| Rejoindre une cible et choisir un trajet | G pour le prochain objectif, V pour les lieux, bouton Aide au toucher |
-| Consulter le téléphone, organiser ses huit cases | T, I |
+| Rejoindre une cible et choisir un trajet | G pour le prochain objectif, V pour les lieux, V · Lieux et G · Suivre au toucher |
+| Basculer entre le curseur et la vue libre | Tab |
+| Consulter le téléphone, organiser les poches | T, I. Le téléphone et le badge restent sur la tenue. |
+| Porter une ou deux petites palettes | E, puis E ou maintien. X pose la pile, Maj + X en pose une. |
 | Lire le dossier, utiliser l’objet, le poser ou le lancer | C, U, X, F |
 | Revenir d’un niveau ou ouvrir la pause | Clic droit, Échap |
+
+**Premier service.** Au quai d’entrée, aide Jo à amener les quatre petites au stock. Rejoins-le pour le coffret A‑004. G te conduit jusqu’au prochain objet. Vise le sol de chaque côté, puis la chaîne qui vient de se tendre. La pancarte de chantier et l’étiquette des cadenas ont deux rôles distincts. Rends la trousse au support orange du casier 004 avant de partir.
+
+**Si ça tourne mal.** Le pupitre noir ne renseigne pas sur le cordon qui arrive au poste. Un accident déclenche l’alerte et une reprise pédagogique. Si une pièce s’abîme, regarde-la avant de valider le remontage. Après un incident, le défaut reste présent en reprenant la partie. Le bilan explique la note du jour. Ce scénario fictif ne donne aucune habilitation.
+
+**Paie et logement.** Une paire terminée attend sur B. Relance A pour en faire une deuxième ou appelle Sylvie dans T → Contacts. Le salaire d’un nouveau contrat est de 5 € par jour travaillé, plus 1 € par petite effectivement partie. Une livraison complète rapporte 9 €. Les sommes en attente restent disponibles à l’accueil. Récupère le carton du quai, maintiens la commande de la pointeuse pour sortir, puis choisis Bricoler au 0 bis avant de dormir.
 
 Le son démarre après un geste. Les voix stylisées et les sous-titres se règlent dans Options. Au poste A, si Jo attend devant le pupitre, recule un peu et garde le bouton rouge en vue. Le trajet d’aide te laisse effectuer le geste. Pour interrompre le service, rejoins la pointeuse et retrouve ton enveloppe à l’accueil. Le bilan s’ouvre au coucher.
 

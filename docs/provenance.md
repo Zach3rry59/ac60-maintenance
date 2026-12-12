@@ -15,6 +15,10 @@ Le responsable du projet doit choisir les usages permis du code et les condition
 
 [Licences de dépôt GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) · [Catalogue Schneider Electric](https://iportal.se.com/Contents/docs/0100CT1501_SEC-18.PDF) · [Brochure ERM](https://www.erm-automatismes.com/d0007E2-multitec.pdf)
 
+## Prologue R9
+
+Les ajouts graphiques, les bulles de dialogue et les signaux sonores sont produits par le jeu. Les trois extensions d’installation de B, QUA-1, la platine d’intervention de A, la chaîne, les plots et le quartier sont des créations pour ce scénario. Les dossiers de base conservent leurs références d’origine. Les épisodes de la carrière et les montants sont fictifs. [Périmètre et limites de l’exercice](fiche-risques.md).
+
 ## Familles de la servante et des gestes · 12 décembre 2026
 
 Les formes MécaTélé, les pièces mobiles et les sons sont générés par le jeu. Les documents suivants sont des références visuelles ou fonctionnelles. Les repères et le schéma du poste proviennent du dossier SCAC6000001G. Une ressemblance avec un appareil de catalogue ne prouve aucune équivalence de référence, de dimensions, de contacts ou de calibre. Aucun fichier de modèle, photo, extrait de plan ou symbole propriétaire de ces catalogues n’est distribué.

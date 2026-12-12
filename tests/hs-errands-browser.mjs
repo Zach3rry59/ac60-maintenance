@@ -29,7 +29,7 @@ for (const [width, height] of [[390,844],[844,390],[1366,768]]) {
     page.setDefaultTimeout(12000);
     async function resume() {
       await page.goto(server.url + 'modules/hs-wallet.js');
-      await page.setContent('<!doctype html><html lang="fr"><link rel="stylesheet" href="/modules/hs-errands.css"><body style="margin:0;background:#334844"><main></main></body></html>');
+      await page.setContent('<!doctype html><html lang="fr"><link rel="stylesheet" href="/modules/hs-errands.css"><body class="les" style="margin:0;background:#334844"><main class="les-layer" style="display:grid;place-content:stretch;align-items:center;height:100dvh"></main></body></html>');
       await page.evaluate(async () => {
         const {newGame, equipment, signContract, clockIn} = await import('/modules/hs-state.js');
         const {openErrand, stockErrands} = await import('/modules/hs-errands.js');
@@ -40,8 +40,10 @@ for (const [width, height] of [[390,844],[844,390],[1366,768]]) {
         if (!saved) {
           s.scene = 'walk';
           signContract(s, inv);
-          inv.hold(inv.object('badge'));
+          const {attachBadge} = await import('/modules/hs-personal.js');
+          attachBadge(s, inv);
           if (!clockIn(s, inv)) throw Error('Pointage impossible.');
+          s.line.passed = 1;
         }
         const save = () => localStorage.setItem('partie',JSON.stringify(s));
         window.visit = id => openErrand(document.querySelector('main'), {s, inv, id, save, done:save});
@@ -61,9 +63,18 @@ for (const [width, height] of [[390,844],[844,390],[1366,768]]) {
     const screen = tag => page.screenshot({path:'artifacts/errands-' + width + '-' + tag + '.png'});
     await resume();
     await visit('jo');
+    const jo = await page.locator('.hs-errand').boundingBox();
+    if (width > 780) assert.ok(jo.x > width/2, 'Jo visible au centre');
+    else assert.ok(jo.y > height*.4, 'Portrait au-dessus du dialogue');
     await tap('Fermer');
     await visit('parcel');
-    await tap('Tirer la poignée','Fermer');
+    const relay = await page.locator('.hs-errand').boundingBox();
+    if (width > 780) assert.ok(relay.x + relay.width < width/2, 'Dédé visible à droite du paquet');
+    assert.match(await page.locator('main').innerText(),/accord à Jo/);
+    await tap('Fermer');
+    await visit('cupboard');
+    assert.equal(await page.evaluate(() => s.facts.closet),true);
+    await tap('Fermer');
     await visit('jo');
     await tap('Prendre le billet','Fermer');
     await visit('bernard');
@@ -79,12 +90,12 @@ for (const [width, height] of [[390,844],[844,390],[1366,768]]) {
     await resume();
     await visit('jo');
     await tap('Remettre le colis','Choisir la somme','Rendre en espèces','Mentir');
-    assert.equal(await page.evaluate(() => s.facts.joPrice), 1700);
+    assert.equal(await page.evaluate(() => s.facts.joPrice), 1350);
     await screen('mensonge');
     await tap('Montrer le vrai ticket','Maintenir ma version','Regarder Jo','Continuer','Prendre · Carton','Fermer');
     await visit('bernard');
     await tap('Donner le sac');
-    assert.deepEqual(await page.evaluate(() => [s.wallet.cash,s.facts.joStory,s.jobs.bernard]), [300,'insist','done']);
+    assert.deepEqual(await page.evaluate(() => [s.wallet.cash,s.facts.joStory,s.jobs.bernard]), [200,'insist','done']);
   });
 }
 
@@ -103,7 +114,8 @@ test('Espèces · téléphone absent, appoint, double clic sur un remboursement 
     stockErrands(s, inv);
     s.scene = 'walk';
     signContract(s, inv);
-    inv.hold(inv.object('badge'));
+    const {attachBadge} = await import('/modules/hs-personal.js');
+    attachBadge(s, inv);
     if (!clockIn(s, inv)) throw Error('Pointage impossible.');
     s.facts.closet = true;
     s.jobs.jo = 'offered';
@@ -119,7 +131,10 @@ test('Espèces · téléphone absent, appoint, double clic sur un remboursement 
   await click('Je viens de la part');
   assert.equal(await button('Faire l’appoint').count(),0);
   await click('Retour');
-  await page.evaluate(() => inv.hold(inv.object('phone')));
+  await page.evaluate(async () => {
+    const {acquirePhone} = await import('/modules/hs-personal.js');
+    acquirePhone(s,inv);
+  });
   await click('Je viens de la part','Faire l’appoint','Retirer les 12,00 € manquants','Retour','Payer 12 €');
   assert.deepEqual(await page.evaluate(() => [s.wallet.cash,s.wallet.bank]),[0,800]);
   await page.evaluate(() => visit('jo'));

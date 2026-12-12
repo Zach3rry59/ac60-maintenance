@@ -1,3 +1,4 @@
+import {paySummary, rate, premium} from './hs-pay.js';
 import {dueJo, euro, parseCents, post} from './hs-wallet.js';
 
 const styles = `
@@ -48,14 +49,19 @@ function joRecord(state) {
     `Monnaie prévue ${euro(advance.amount - price)}`;
 }
 
-function contractRecord({contract, day, earned, envelopes = []}) {
+function contractRecord(state) {
+  const {contract, day, envelopes = []} = state;
   if (!contract) return '';
-  const lines = [`Signé J${contract.day} · ${euro(contract.rate)} par journée travaillée`];
-  if (earned && !envelopes.some(e => e.day === day)) {
-    lines.push(`Journée acquise · ${euro(contract.rate)} à retirer à la sortie`);
+  const tariff = contract.rate === rate ? euro(rate) + ' par journée travaillée + ' +
+    euro(premium) + ' par petite palette expédiée' : euro(contract.rate) + ' par journée travaillée';
+  const lines = ['Signé J' + contract.day + ' · ' + tariff];
+  const pay = paySummary({...state, envelopes});
+  if (pay.total && !envelopes.some(e => e.day === day)) {
+    lines.push('Journée acquise · ' + euro(pay.total) + ' à retirer à la sortie');
+    if (pay.bonus) lines.push('Dont ' + euro(pay.bonus) + ' pour ' + pay.count + ' petites expédiées');
   }
   for (const e of envelopes) {
-    lines.push(`J${e.day} · ${euro(e.amount)} ${e.collected ? 'retirés J' + e.paidOn : 'à retirer'}`);
+    lines.push('J' + e.day + ' · ' + euro(e.amount) + (e.collected ? ' retirés J' + e.paidOn : ' à retirer'));
   }
   return lines.join('\n');
 }

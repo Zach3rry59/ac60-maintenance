@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {requestTruck} from '../public/modules/hs-delivery.js';
 import {createPlant} from '../public/modules/hs-plant.js';
 import {cargoPose,dockOccupied} from '../public/modules/hs-plant-line.js';
 import {createInventory} from '../public/modules/ac60-inventory.js';
@@ -24,10 +25,10 @@ function start(s=game()){
     for(let i=0;i<Math.round(seconds*20);i++){
       plant.tick(.05,view);
       const l=s.line;
-      const holders=[...l.stock,l.carrier,l.inlet,l.inA,l.buffer,l.inB,...l.load].filter(Boolean);
-      assert.deepEqual(holders.sort(),[l.order+'-1',l.order+'-2']);
+      const holders=[...l.stock,...l.joLoad,l.inlet,l.inA,l.buffer,l.inB,...l.load,...l.output.flat(),...l.manifest.flat()].filter(Boolean);
+      assert.deepEqual(holders.sort(),l.stage==='gone'?[]:[l.order+'-1',l.order+'-2']);
       const {positions}=cargoPose(l,{A:s.machines.A.state,B:s.machines.B.state});
-      assert.equal(positions.size,2);
+      assert.deepEqual([...positions.keys()].sort(),holders);
       for(const p of positions.values())assert.ok([p.x,p.y,p.z,p.yaw].every(Number.isFinite));
     }
   }
@@ -88,7 +89,9 @@ test('B indisponible garde la première palette au tampon. La reprise franchit d
   const stopped=JSON.stringify(t.s.line);
   t=t.reload();t.run(4);t.s.shift='active';t.run(4);assert.equal(JSON.stringify(t.s.line),stopped);
   t.use('startA');t.run(50);
-  assert.deepEqual(t.s.line.load,['1-1','1-2']);
+  assert.deepEqual(t.s.line.output,[['1-1','1-2']]);
+  assert.equal(t.s.line.dock,0);
+  requestTruck(t.s);t.run(6);
   assert.ok(t.s.line.blocked&&dockOccupied(t.s.line,t.inv));
   t.use('ticket','startB');assert.equal(t.s.line.stage,'ready');
   t.use('sign','hanger');t.run(4);assert.equal(t.s.line.stage,'ready');
@@ -101,9 +104,10 @@ test('B indisponible garde la première palette au tampon. La reprise franchit d
   assert.equal(t.s.today.shipped,1);
   assert.equal(t.inv.at('hanger')?.id,'sign');
   t.s.line=fresh(2);t.s.machines=null;t.run(1);t.use('startA');t.run(82);
+  requestTruck(t.s);t.run(6);
   assert.equal(t.s.line.blocked,false);
   assert.equal(t.inv.at('hanger').id,'sign');
-  assert.deepEqual(t.s.line.load,['2-1','2-2']);
+  assert.deepEqual(t.s.line.output,[['2-1','2-2']]);
 });
 
 test('La géométrie des commandes et des deux palettes reste pilotée par les machines',()=>{
@@ -114,8 +118,8 @@ test('La géométrie des commandes et des deux palettes reste pilotée par les m
   produce();run(7);plant.animate(parts,{},pose);
   assert.ok(parts.onA.visible);
   const jo=plant.actors().find(a=>a.id==='jo');
-  assert.deepEqual(parts.unit1.matrix.slice(12,15),jo.handTarget);
-  run(80);plant.animate(parts,{},pose);
+  assert.deepEqual(parts.unit2.matrix.slice(12,15),jo.handTarget);
+  run(80);requestTruck(s);run(6);plant.animate(parts,{},pose);
   assert.equal(s.line.stage,'ready');assert.equal(parts.Bblocked.visible,true);
   assert.ok(Math.abs(parts.unit1.matrix[12]-parts.unit2.matrix[12])>=.59);
   assert.equal(parts.unit1.matrix[14],parts.unit2.matrix[14]);
@@ -131,7 +135,7 @@ test('Le dernier retour de fourche, interrompu au changement de service, attend 
   const fork=t.s.line.fork;
   t.run(2);assert.equal(t.s.line.fork,fork);
   t.use('startA');t.run(10);assert.equal(t.s.line.stage,'ready');
-  assert.deepEqual(t.s.line.load,['1-1','1-2']);
+  assert.deepEqual(t.s.line.output,[['1-1','1-2']]);
 });
 
 test('Le seau et les emballages ne restent pas visibles dans deux lieux',()=>{

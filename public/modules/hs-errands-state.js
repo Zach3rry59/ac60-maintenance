@@ -1,23 +1,64 @@
 import {post, dueJo, euro} from './hs-wallet.js';
-import {message} from './hs-state.js';
+import {equipment, message} from './hs-state.js';
+import {buyPallet, takeMomo} from './hs-delivery.js';
+import {satisfy} from './hs-needs.js';
 
 export const products = {
-  sandwich: ['momo', 'Sandwich', 500, 'M01 · Poulet, frites, sauce maison'],
-  soap:     ['momo', 'Savon', 200, 'M02 · À faire mousser sous la pluie'],
-  soda:     ['momo', 'Limonade', 150, 'M03 · 33 cl · Consigne à vide 0,20 €'],
-  board:    ['momo', 'Carton double cannelure', 300, 'M04 · Pour le sol ou le mur du 0 bis'],
-  measure:  ['dede', 'Mètre de poche', 300, 'D12 · Deux mètres, dix branches'],
+  sandwich: ['momo', 'Sandwich', 150, 'M01 · Poulet, frites, sauce maison'],
+  soap:     ['momo', 'Savon', 100, 'M02 · À faire mousser sous la pluie'],
+  soda:     ['momo', 'Limonade', 50, 'M03 · 33 cl · Consigne à vide 0,20 €'],
+  board:    ['momo', 'Carton double cannelure', 100, 'M04 · Pour le sol, le mur ou le lit du 0 bis'],
+  beer:     ['momo', 'Bière pour Jo', 125, 'M05 · À offrir à Jo, une par jour'],
+  measure:  ['dede', 'Mètre de poche', 200, 'D12 · Deux mètres, dix branches'],
   staple6:  ['dede', 'Agrafes 6 mm', 100, 'D16 · 50 pièces · Panneau de rue'],
   staple8:  ['dede', 'Agrafes 8 mm', 100, 'D18 · 50 pièces · Carton double'],
-  tarp:     ['dede', 'Bâche et attaches', 2400, 'D20 · 2 m × 3 m · Deux sangles'],
+  tarp:     ['dede', 'Bâche et attaches', 1400, 'D20 · 2 m × 3 m · Deux sangles'],
 };
 
-export const joText = 'Dédé, au fond à droite. Tu dis que tu viens de ma part. 12 € de reste à payer. Ramène la monnaie.';
-export const bernardText = 'Tu passes chez Momo ? Ma bouteille de vin est déjà payée. Trois euros si tu la rapportes. Et tu restes discret.';
-export const tips = 'Sandwich maintenant ou ce soir. Savon sous la pluie. Carton double pour le sol ou la paroi du 0 bis.';
+// Les anciens achats intacts gardent le montant payé sur leur ticket.
+const oldPrices = {sandwich:500, soap:200, soda:150, board:300, measure:300, tarp:2400};
+export const refundPrice = item => item.paid ?? oldPrices[item.kind] ?? products[item.kind][2];
+export const joText = 'Au Brico de Dédé, à gauche de Momo. À la caisse, vise le carton « JO ». Reste 12 € à payer. Ramène la monnaie.';
+export const tips = 'Sandwich maintenant ou ce soir. Savon sous la pluie. Du carton pour réparer le 0 bis au sec.';
 export const working = s => s.shift === 'active' && s.minute < 1020;
-export const stockErrands = (s, inv) => {
-  if (s.facts.shops) return;
+
+const orders = {
+  bottle:{kind:'bottle', name:'Bouteille de vin', tip:200, minute:431,
+    text:'Chez Momo, j’ai laissé une bouteille de vin. Livraison discrète. Évite de passer par le standard.',
+    reply:'Du jus de raisin. Regardez, ça fait déjà plusieurs années que je le fais vieillir.'},
+  bread:{kind:'bread', name:'Pain', tip:100, minute:445,
+    text:'J’ai commandé le pain chez Momo. Si vous croisez Jo, tenez-le bien haut.',
+    reply:'Une baguette pour la réunion. Les autres ont dit qu’ils avaient déjà mangé.'},
+  smokes:{kind:'smokes', name:'Paquet de clopes', tip:100, minute:459,
+    text:'Un paquet de clopes chez Momo, pour moi. La dernière fois il a mis les timbres dans le même sac.',
+    reply:'Merci. La prochaine commission, ce sera les allumettes.'}
+};
+const rotation = Object.keys(orders);
+const orderToday = s => orders[rotation[(s.day - 1) % rotation.length]];
+export function bernardOrder(s) {
+  const b = s.bernardOrder;
+  return b ? {...orders[b.kind], ...b} : {...orders.bottle,id:'bottle'};
+}
+export function bernardText(s) {
+  const {text,tip} = bernardOrder(s);
+  return text + ' Déjà payé. ' + euro(tip) + ' pour vous.';
+}
+export function hasWine(s, inv) {
+  return inv.kit.items.some(o => o.kind === 'bottle' && o.place === 'bernard');
+}
+
+export function stockErrands(s, inv) {
+  for (const id of ['document/1','document/2','sign','bucket','broom']) {
+    const o = inv.object(id);
+    if (o) o.owner = 'company';
+  }
+  if (s.facts.shops) {
+    // Une bouteille déjà promise dans une ancienne partie garde ses 3 €.
+    if (!s.bernardOrder && s.jobs.bernard !== 'off') {
+      s.bernardOrder = {kind:'bottle',id:'bottle',day:s.day,tip:300};
+    }
+    return;
+  }
   for (const [id, kind, place, ref] of [
     ['can', 'can', 'street', 'Canette vide'],
     ['can2', 'can', 'coffee', 'Canette cabossée'],
@@ -25,34 +66,185 @@ export const stockErrands = (s, inv) => {
     ['plastic', 'plastic', 'coffee', 'Bouteille PET vide'],
     ['broom', 'broom', 'closet', 'Vieux balai'],
     ['bucket', 'bucket', 'closet', 'Seau en zinc'],
-    ['bottle', 'bottle', 'momo', 'Sac en papier · Bernard'],
+    ['bottle', 'bottle', 'momo', 'Bouteille de vin · Bernard'],
     ['parcel', 'parcel', 'dede', 'Colis de Jo'],
-  ]) inv.add(id, kind, place, ref);
+  ]) {
+    const o = inv.add(id, kind, place, ref);
+    if (place === 'closet') o.owner = 'company';
+  }
   s.facts.shops = true;
-};
+}
 
-export function offerBernard(s) {
-  if (s.jobs.bernard !== 'off') return false;
+export function offerBernard(s, inv) {
+  if (!working(s) || s.bernardOrder?.day === s.day || s.bernardOrder?.delivered === s.day ||
+      ['accepted','carried','later'].includes(s.jobs.bernard)) return false;
+  const {kind,name,tip} = orderToday(s), id = s.day === 1 ? 'bottle' : 'bernard/' + s.day;
+  const bag = inv || equipment(s);
+  bag.add(id,kind,'momo',name + ' · Bernard');
+  s.bernardOrder = {kind,id,tip,day:s.day};
   s.jobs.bernard = 'offered';
-  message(s, 'Bernard', bernardText);
+  message(s, 'Bernard', bernardText(s));
+  return true;
+}
+export function acceptBernard(s) {
+  if (!['offered','later'].includes(s.jobs.bernard)) return false;
+  s.jobs.bernard = 'accepted';
+  s.pinned = 'bernard';
+  if (!s.contacts.includes('momo')) s.contacts.push('momo');
   return true;
 }
 
+export function giveBeer(s, inv) {
+  const o = inv.at('main');
+  if (o?.kind !== 'beer' || !o.ticket || o.used) return false;
+  if (!working(s)) return 'Jo revient à la prise de poste.';
+  if (s.facts.beerId || s.facts.beerDay === s.day) return 'Jo en a déjà une. Garde celle-ci pour demain.';
+  inv.move(o,'jo');
+  o.used = true;
+  s.facts.beerId = o.id;
+  s.facts.beerDay = s.day;
+  return s.line.joLoad?.length ? 'Jo finit de poser sa pile avant la pause.' : 'Jo file sous l’abri. Tu peux le suivre.';
+}
+
+export const palletPrice = 50;
+export function leftAtMomo(s) {
+  const bought = s.wallet.entries.reduce((n, e) => n + (e.day === s.day ? e.pallets?.length || 0 : 0), 0);
+  return Math.max(0, 4 - bought);
+}
+export function reserveMomo(s, count = 1) {
+  if (!Number.isInteger(count) || count < 1 || count > leftAtMomo(s)) return false;
+  const id = 'momo/receipt/' + s.day + '/' + leftAtMomo(s);
+  const label = 'Momo · ' + count + (count > 1 ? ' petites palettes' : ' petite palette') + ' · Retrait dans la cour';
+  if (!post(s, {id,kind:'purchase',amount:palletPrice * count,label})) return false;
+  // Les références du ticket dématérialisé suivent les exemplaires jusqu’au stock.
+  const ticket = s.wallet.entries.at(-1);
+  ticket.pallets = Array.from({length:count}, () => buyPallet(s));
+  return ticket;
+}
+export function pickupMomo(s, inv) {
+  if (inv.at('main')) return 'Range ton objet avant de retirer tes palettes.';
+  if (!s.line.momo?.length) return leftAtMomo(s) ? 'Achète tes palettes en caisse chez Momo.' :
+    'Les quatre du jour sont parties. Momo en reçoit demain.';
+  const ids = s.line.momo.slice(0,2 - s.line.hands.length);
+  if (!ids.every(id => s.wallet.entries.some(e => e.pallets?.includes(id)))) return 'Momo ne retrouve pas la réservation.';
+  return takeMomo(s);
+}
+
+export function inspectCabinet(s) {
+  if (s.facts.closet) return false;
+  s.facts.closet = true;
+  return 'Un balai, un seau… et une toile d’araignée. Aucune pièce ici.' +
+    (s.jobs.jo === 'offered' ? ' Retourne voir Jo.' : '');
+}
+
+export function tickErrands(s, inv, speak) {
+  if (!working(s)) return;
+  if (s.minute >= orderToday(s).minute) offerBernard(s, inv);
+  if (s.jobs.jo === 'off' && (s.line.passed || s.today?.units)) {
+    s.jobs.jo = 'offered';
+    const text = s.facts.closet ? 'J’ai une course pour toi. Viens voir.' :
+      'Une course pour moi ? Regarde d’abord dans le magasin central, au fond à droite.';
+    if (!s.facts.closet) s.facts.joLookUntil = s.minute + 3;
+    message(s, 'Jo', text);
+    speak?.('jo', text);
+  }
+}
+
+// L’étape est calculée sans effet de bord, même pour un appel avant le premier service.
+// Le passage entre les deux zones est toujours une porte à franchir à la main.
+function mission(s, inv, key) {
+  const status = s.jobs[key], jo = key === 'jo';
+  const order = jo ? null : bernardOrder(s);
+  const o = inv.object(jo ? 'parcel' : order.id);
+  const title = jo ? 'Le colis de Jo' : order.name + ' · +' + euro(order.tip);
+  const subject = jo ? 'le colis de Jo' : 'le sac de Bernard';
+  const shop = jo ? 'Dédé' : 'Momo', counter = jo ? 'dedeCounter' : 'momoCounter';
+  const result = {title, status, target:null, hint:'', available:false,
+    phone:jo ? 'Demande d’abord son accord à Jo, dans l’atelier.' : 'Demande d’abord son accord à Bernard.',
+    label:jo ? 'Colis de Jo · Demander à Dédé' : 'Parler à Momo'};
+  function step(zone, target, hint) {
+    result.target = zone === s.zone ? target : zone === 'plant' ? 'door' : 'exit';
+    result.hint = zone === s.zone ? hint : (zone === 'plant' ? 'Entre à l’usine. ' : 'Sors dans la rue. ') + hint;
+    return result;
+  }
+  if (['off','declined'].includes(status)) return result;
+  if (status === 'accepted') {
+    if (jo) {
+      const enough = s.wallet.cash >= 1200, loaded = !!s.line.hands?.length;
+      result.available = enough && !loaded && o?.place === 'dede';
+      result.label = loaded ? 'Pose tes palettes avant le retrait' : enough ?
+        'Retirer le colis de Jo · 12 €' : 'Colis de Jo · Il manque ' + euro(1200 - s.wallet.cash);
+      result.phone = loaded ? 'Pose tes palettes. Le colis de Jo reste ici.' : enough ?
+        'C’est bon pour Jo. Viens au relais, étiquette JO, avec 12 €.' :
+        'Je garde le colis de Jo. Reviens avec 12 € en espèces, même demain.';
+      return step('street', 'parcel', enough && !loaded ?
+        'Chez Dédé, vise le carton « JO » · 12 €.' : 'Dédé · ' + result.label + '.');
+    }
+    result.available = o?.place === 'momo' && !s.line.hands?.length;
+    result.phone = result.available ? 'Bernard a déjà payé. Son sac t’attend à la caisse.' : 'Pose tes palettes avant de prendre le sac.';
+    return step('street', counter, 'Demande le sac prépayé à Momo.');
+  }
+  if (['paid','carried','delivered','done'].includes(status)) {
+    result.phone = jo ? 'Tu as déjà retiré le colis de Jo. Garde ton ticket.' : 'Le sac de Bernard ? Tu l’as déjà pris.';
+    if (status === 'done') return result;
+    if (status !== 'delivered' && !inv.carried(o)) {
+      result.recover = true;
+      if (o?.place === 'bin') return step('street','bin','Repêche ' + subject + ' dans la poubelle du parking.');
+      if (o?.place.startsWith('sol/') && ['street','plant'].includes(o.ground?.zone)) {
+        const where = o.ground.zone === 'plant' ? 'dans l’usine' : 'dans la rue';
+        result.phone += ' Au sol, ' + where + '. Si tu es coincé, signale-le au comptoir.';
+        return step(o.ground.zone, 'lost/' + o.id, 'Reprends ' + subject + ' au sol ' + where + ' · G.');
+      }
+      return step('street', counter, 'Signale ' + subject + ' égaré chez ' + shop + '.');
+    }
+  }
+  if (!jo && ['offered','later'].includes(status))
+    return step('plant', 'bernard', 'Réponds au SMS ou parle à Bernard.');
+  if (!working(s)) {
+    if (s.shift === 'closed' || s.minute >= 1020) return step('street', 'bed', 'Reprends la course demain à 7 h.');
+    return step('plant', 'clock', 'Pointe pour reprendre la course.');
+  }
+  if (!jo) return step('plant', 'bernard', 'Rapporte le sac à Bernard.');
+  if (status === 'delivered') return step('plant','jo','Revois Jo · ' + euro(dueJo(s)) + ' à rendre.');
+  if (status === 'paid') return step('plant','jo','Remets le colis à Jo.');
+  return s.facts.closet ? step('plant','jo','Parle du magasin à Jo.') :
+    step('plant','cupboard','Ouvre le magasin central, au fond à droite.');
+}
+
+export function errandStep(s, inv, key = s.pinned) {
+  if (key !== 'jo' && key !== 'bernard') return null;
+  const step = mission(s, inv, key);
+  return step.target ? step : null;
+}
 export function errandGoal(s, inv, key) {
-  const status = s.jobs[key];
-  if (!status || ['off','declined','done'].includes(status)) return null;
-  const jo = key === 'jo', title = jo ? 'Fournitures diverses' : 'La bouteille de Bernard · +3 €';
-  const carried = inv.carried(inv.object(jo ? 'parcel' : 'bottle'));
-  let hint;
-  if (status === 'accepted') hint = jo ? 'Récupère le colis de Jo chez Dédé · 12 €.' : 'Demande le sac prépayé à Momo.';
-  else if (['carried','paid'].includes(status) && !carried) hint = jo ? 'Reprends le colis là où tu l’as posé.' : 'Retrouve le sac en papier de Bernard.';
-  else if (!jo && ['offered','later'].includes(status)) hint = 'Réponds au message de Bernard.';
-  else if (!working(s)) hint = 'Reprends au prochain service, dès 7 h.';
-  else if (status === 'delivered') hint = 'Retourne voir Jo · ' + euro(dueJo(s)) + ' à rendre.';
-  else if (status === 'paid') hint = 'Remets le colis à Jo.';
-  else if (status === 'carried') hint = 'Rapporte le sac au bureau de Bernard.';
-  else hint = s.facts.closet ? 'Parle du magasin à Jo.' : 'Ouvre le magasin central.';
-  return [title, hint];
+  const step = errandStep(s, inv, key);
+  return step && [step.title, step.hint];
+}
+export function errandReply(s, inv, id) {
+  if (id === 'dede' || id === 'momo') return mission(s, inv, id === 'dede' ? 'jo' : 'bernard').phone;
+  return errandStep(s, inv, id)?.hint || '';
+}
+export function recoverErrand(s, inv, key) {
+  const o = inv.object(key === 'jo' ? 'parcel' : bernardOrder(s).id);
+  if (!o || !errandStep(s, inv, key)?.recover || s.line.hands?.length) return false;
+  inv.hold(o);
+  return true;
+}
+export function syncShops(s, inv, targets) {
+  const parcel = targets.parcel;
+  const reserved = s.line.momo?.length || 0;
+  targets.momoYard.label = reserved ? 'Retirer les palettes · ' + reserved + ' réservée(s)' : 'Palettes de Momo · 0,50 € en caisse';
+  parcel.hidden = inv.object('parcel')?.place !== 'dede';
+  if (!parcel.hidden) parcel.label = mission(s, inv, 'jo').label;
+}
+export function shopFrame(s, inv) {
+  return {joParcel:inv.object('parcel')?.place === 'dede', momoStock:leftAtMomo(s), momoReserved:s.line.momo?.length || 0};
+}
+export function takeWrap(s, inv) {
+  if (!(s.line.wraps > 0) || inv.at('main') || s.line.hands?.length) return false;
+  const item = inv.add('wrap/' + ++inv.kit.serial, 'board', 'main', 'Emballage du quai · Carton aplati');
+  s.line.wraps--;
+  return item;
 }
 
 // Chaque article du panier est au comptoir, jamais à la fois sur soi et en rayon.
@@ -69,6 +261,7 @@ export function selectItem(inv, store, kind) {
   return inv.move(o, 'counter/' + store);
 }
 export function checkout(s, inv, store) {
+  if (s.line.hands?.length) return false;
   const items = cart(inv, store), amount = total(items);
   const id = 'ticket/' + s.wallet.entries.length;
   const label = (store === 'momo' ? 'Momo' : 'Dédé') + ' · ' + items.map(o => o.ref).join(', ');
@@ -77,6 +270,7 @@ export function checkout(s, inv, store) {
   ticket.lines = items.map(o => o.id);
   for (const o of items) {
     o.ticket = ticket.id;
+    o.paid = products[o.kind][2];
     inv.move(o, 'ceinture');
   }
   inv.hold(items.at(-1));
@@ -84,15 +278,19 @@ export function checkout(s, inv, store) {
   return true;
 }
 
+function protectedItem(o) {
+  return o?.owner === 'company' || o?.loan || ['book','sign','badge','phone','broom','bucket'].includes(o?.kind);
+}
 export function returnable(inv, store) {
-  return inv.kit.items.filter(o => inv.carried(o) && products[o.kind]?.[0] === store &&
+  return inv.kit.items.filter(o => !protectedItem(o) && inv.carried(o) && products[o.kind]?.[0] === store &&
     !o.used && o.ticket && inv.carried(inv.object(o.ticket)) && inv.object(o.ticket).lines?.includes(o.id));
 }
 export function refund(s, inv, store, item) {
   if (!returnable(inv, store).includes(item)) return false;
   const id = item.ticket + '/return/' + item.id;
-  if (!post(s, {id, kind:'refund', amount:products[item.kind][2], label:'Retour · ' + item.ref})) return false;
+  if (!post(s, {id, kind:'refund', amount:refundPrice(item), label:'Retour · ' + item.ref})) return false;
   delete item.ticket;
+  delete item.paid;
   inv.move(item, 'shelf/' + store);
   s.facts[store + 'Last'] = 'retour de ' + item.ref;
   return true;
@@ -102,12 +300,14 @@ export function acceptJo(s) {
   if (!working(s) || !s.facts.closet || !['offered','later','declined'].includes(s.jobs.jo) ||
       !post(s, {id:'jo/bill', kind:'advance', amount:2000, label:'Avance de Jo'})) return false;
   s.jobs.jo = 'accepted';
+  s.pinned = 'jo';
+  if (!s.contacts.includes('dede')) s.contacts.push('dede');
   message(s, 'Jo', joText);
   return true;
 }
 export function collectParcel(s, inv) {
   const o = inv.object('parcel');
-  if (s.jobs.jo !== 'accepted' || o?.place !== 'dede' ||
+  if (!errandStep(s, inv, 'jo')?.available ||
       !post(s, {id:'jo/store', kind:'parcel', amount:1200, label:'Retrait colis'})) return false;
   inv.add('receipt', 'paper', 'ceinture', 'Retrait colis · 12,00 €');
   inv.hold(o);
@@ -155,18 +355,19 @@ export function reveal(s, inv) {
   return true;
 }
 export function takeBottle(s, inv) {
-  const o = inv.object('bottle');
-  if (s.jobs.bernard !== 'accepted' || o?.place !== 'momo') return false;
+  const o = inv.object(bernardOrder(s).id);
+  if (!errandStep(s, inv, 'bernard')?.available) return false;
   inv.hold(o);
   s.jobs.bernard = 'carried';
   return true;
 }
 export function handBottle(s, inv) {
-  const o = inv.object('bottle');
-  if (!working(s) || s.jobs.bernard !== 'carried' || !inv.carried(o) ||
-      !post(s, {id:'bernard/tip', kind:'bonus', amount:300, label:'Prime de Bernard'})) return false;
+  const {id,tip,name} = bernardOrder(s), o = inv.object(id);
+  if (!working(s) || !s.bernardOrder || s.jobs.bernard !== 'carried' || !inv.carried(o) ||
+      !post(s, {id:'bernard/tip/' + id, kind:'bonus', amount:tip, label:'Pourboire de Bernard · ' + name})) return false;
   inv.move(o, 'bernard');
   s.jobs.bernard = 'done';
+  s.bernardOrder.delivered = s.day;
   return true;
 }
 
@@ -175,7 +376,7 @@ export function canReach(inv, o) {
 }
 export function insert(s, inv, o) {
   const amount = o?.kind === 'can' ? 20 : o?.kind === 'plastic' ? 10 : 0;
-  if (!amount || !canReach(inv, o)) return false;
+  if (!amount || protectedItem(o) || !canReach(inv, o)) return false;
   inv.move(o, 'crushed');
   s.recycler.pending += amount;
   s.recycler.count = (s.recycler.count || 0) + 1;
@@ -199,8 +400,6 @@ export function consume(s, inv, o, rain) {
   if (!inv.carried(o) || !o.ticket || o.used) return false;
   if (o.kind === 'soap') {
     if (!rain || s.home.hygiene >= 100) return false;
-    s.home.hygiene = 100;
-    s.home.sauce = false;
     o.ref = 'Emballage du savon';
   } else if (o.kind === 'sandwich') {
     s.home.ate = s.day;
@@ -210,35 +409,17 @@ export function consume(s, inv, o, rain) {
     s.home.drank = s.day;
     o.ref = 'Canette vide';
   } else return false;
+  satisfy(s, o.kind);
   o.kind = o.kind === 'soda' ? 'can' : 'packaging';
   o.used = true;
   inv.hold(o);
   return true;
 }
-export function improve(s, inv, spot) {
-  const h = s.home;
-  if (!['floor','wall','tarp'].includes(spot) || h[spot]) return false;
-  if (spot === 'tarp' && inv.at('roof')) {
-    if (++h.corners === 2) h.tarp = true;
-    return true;
-  }
-  const kind = spot === 'tarp' ? 'tarp' : 'board';
-  const o = inv.kit.items.find(o => inv.carried(o) && o.kind === kind);
-  if (!o) return false;
-  o.used = true;
-  inv.move(o, spot === 'tarp' ? 'roof' : spot);
-  if (spot === 'tarp') h.corners = 0;
-  else h[spot] = true;
-  return true;
-}
 export function fasten(s, inv, staples) {
-  if (!inv.carried(staples) || !staples.count) return false;
-  if (staples.kind === 'staple6' && inv.carried(inv.object('poster'))) {
-    inv.move(inv.object('poster'), 'board');
-    s.facts.posterFixed = true;
-  } else if (staples.kind === 'staple8' && (s.home.wall || s.home.floor) && !s.home.seam) {
-    s.home.seam = true;
-  } else return false;
+  const poster=inv.object('poster');
+  if (!inv.carried(staples) || !staples.count || staples.kind !== 'staple6' || !inv.carried(poster)) return false;
+  inv.move(poster, 'board');
+  s.facts.posterFixed = true;
   staples.used = true;
   staples.count--;
   return true;

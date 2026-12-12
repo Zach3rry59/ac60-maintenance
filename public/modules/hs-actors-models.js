@@ -2,7 +2,7 @@
 import {buildFpsJo} from './ac60-fps-jo.js';
 
 export const cast={
-  jo:{height:1,skin:'f4aa72',hair:'572e25',lip:'994635',tempo:1},
+  jo:{height:1,skin:'f4aa72',hair:'572e25',lip:'994635',tempo:1,pants:'243857',shoe:'503831'},
   sylvie:{height:.958,skin:'f2ac86',hair:'7a3526',lip:'af294b',tempo:1.26,
     coat:'a33255',trim:'e47a77',shirt:'ffdfad',pants:'442e48',shoe:'652d42'},
   bernard:{height:1.072,skin:'f2b486',hair:'523438',lip:'984e41',tempo:.91,
@@ -17,7 +17,7 @@ const ink='302431',ivory='fff1d2',gold='ffbe42',steel='a5b4b1';
 const sides=[-1,1];
 const key=(id,name)=>'hs:'+id+':'+name;
 
-export function buildActors(g,ids=Object.keys(cast)){
+export function buildActors(g,ids=Object.keys(cast),residents={}){
   const {face,cyl,box}=g;
   const tube=(a,b,r,col)=>cyl(a,b,r,col,7);
   function stroke(col,r,...path){
@@ -45,18 +45,99 @@ export function buildActors(g,ids=Object.keys(cast)){
   const oval=(x,y,z,rx,ry,rz,col,n=10)=>loft(x,z,col,
     [[-.98,.2],[-.65,.77],[0,1],[.65,.77],[.98,.2]].map(([h,r])=>[y+ry*h,rx*r,rz*r]),n);
   for(const id of new Set(ids)){
-    if(!Object.hasOwn(cast,id))continue;
-    const c=cast[id],jo=id==='jo',syl=id==='sylvie',boss=id==='bernard',shop=id==='momo',dede=id==='dede';
-    const group=name=>g.group(key(id,name));
+    const c=residents[id]?.profile??cast[id],jo=id==='jo',syl=id==='sylvie',boss=id==='bernard',shop=id==='momo',dede=id==='dede';
+    if(!c)continue;
+    const group=name=>{
+      const part=g.group(key(id,name));
+      if(/^(Brow|Mouth|Cheeks|Stubble|Pupils|Eyes|Jaw|Patch|Puff|Steam)/.test(name))part.castsShadow=false;
+      return part;
+    };
+    // At the far end of the hall the torso is only a few dozen pixels high.
+    // Keep the same skeleton, silhouette, colours and contact points. Integrate
+    // small details into two simpler meshes instead of shadowing each stitch.
+    const uniform=jo?'156374':c.coat;
+    group('FarBody');
+    loft(0,0,uniform,[[.611,.232,.149],[.79,.255,.169],[1.164,c.width??.26,.158],[1.256,.17,.114]],8);
+    box(0,1.278,0,.146,.11,.142,c.skin);
     if(jo){
-      buildFpsJo({...g,group:name=>group(name.slice(2))},{worker:true});
+      box(0,.82,0,.507,.035,.329,'ffca31');
+      for(const side of sides)box(side*.121,1.108,.156,.036,.189,.019,'ffca31');
+    }else if(shop||dede)box(0,.931,.15,.371,.36,.038,shop?'bc4040':'3c5365');
+    else if(boss)box(0,1.122,.154,.052,.25,.034,'b53240');
+    else box(0,1.197,.141,.373,.082,.026,c.trim);
+    group('FarHead');
+    loft(0,0,c.skin,[[.016,.138,.124],[.124,.214,.18],[.297,.213,.171],[.37,.157,.13]],9);
+    loft(0,-.021,jo?'ffac17':c.hat??(dede?'36505c':boss?c.skin:c.hair),
+      [[.286,.22,.186],[.337,.236,.205],[jo?.487:.428,.109,.123]],9);
+    if(jo)box(0,.314,.175,.369,.03,.146,'ee7917');
+    if(syl)box(.026,.385,-.107,.203,.22,.202,c.hair);
+    for(const side of sides){
+      box(side*.083,.202,.171,.067,.068,.023,ivory);
+      box(side*.083,.202,.187,.041,.045,.009,ink);
+    }
+    box(0,.097,.171,.099,.016,.018,c.lip);
+    for(const s of sides){
+      const suffix=s===1?'R':'L',r=syl?.082:jo?.108:.101;
+      group('FarUpper'+suffix);
+      cyl([0,0,0],[0,1,0],.099,uniform,6);
+      group('FarFore'+suffix);
+      cyl([0,0,0],[0,1,0],.079,shop?c.skin:uniform,6);
+      group('FarHand'+suffix);
+      box(0,0,.039,.127,.126,.159,c.skin);
+      group('FarLeg'+suffix);
+      box(0,.086,.05,.201,.154,.315,c.shoe);
+      group('FarThigh'+suffix);
+      cyl([0,-.078,0],[0,1.07,0],r,c.pants,6);
+      group('FarShin'+suffix);
+      cyl([0,0,0],[0,1.08,0],r,c.pants,6);
+      group('Leg'+suffix);
+      loft(0,.047,'231f25',[[.006,.095,.15],[.043,.108,.166]],10);
+      loft(0,.049,c.shoe,[[.045,.109,.166],[.107,.11,.165],[.142,.092,.146],[.193,.08,.08]],10,boss?.83:.25);
+      if(boss)tube([-.056,.125,.186],[.046,.125,.187],.004,'bea6a1');
+      else for(const y of [.129,.151])tube([-.041,y,.169],[.041,y,.169],.007,syl?'cc6869':'d29b58');
+      group('Shin'+suffix);
+      loft(0,0,c.pants,[[-.025,r,.1],[.12,r+.003,.11],[.88,r,.107],[1.13,r*.9,.097]],9);
+      if(jo)box(0,.43,.105,.147,.38,.023,'446571');
+      group('Thigh'+suffix);
+      loft(0,0,c.pants,[[-.14,r*.89,.094],[.04,r,.108],[.78,r+.007,.119],[1.09,r,.11]],9);
+      if(boss)tube([0,.045,.112],[0,.91,.118],.004,c.trim);
+      if(dede||jo)box(s*.099,.469,0,.051,.45,.141,jo?'13304a':'526270');
+    }
+    if(jo){
+      // Reuse the hall's Jo, replacing only the fixed legs and painted pupils.
+      let replace=false;
+      const adapt=fn=>(...args)=>{if(!replace)fn(...args);};
+      buildFpsJo({face:adapt(face),cyl:adapt(cyl),box:adapt(box),group(name){
+        replace=name.startsWith('joLeg')||name==='joEyes';
+        if(!replace)return group(name.slice(2));
+      }},{worker:true});
       group('Patch');
       // Sewn patch and a seam repaired in contrasting thread.
       oval(-.184,.885,.117,.049,.043,.018,'497981');
       for(const x of [-.208,-.19,-.172,-.154])tube([x,.908,.134],[x+.009,.92,.135],.003,ivory);
       stroke('669396',.006,[.164,.851,.131],[.184,.885,.125],[.169,.905,.13]);
-      cyl([.204,.727,-.149],[.204,1.022,-.149],.059,'b8442d',12);
-      for(const y of [.739,.963,1.008])cyl([.204,y,-.149],[.204,y+.017,-.149],.063,steel,12);
+      for(const [x,y,r] of [[.06,.886,.042],[.045,.932,.021],[-.046,1.18,.029],[.067,1.22,.02],[-.118,.843,.015]])
+        oval(x,y,.158,r,r*.75,.009,'685f39',7);
+      stroke('665e38',.011,[-.11,1.237,.072],[.01,1.207,.14],[.087,1.217,.118]);
+      group('Stubble');
+      for(let j=0;j<37;j++){
+        const x=Math.sin(47*j)*.163,y=.033+(j%4)*.009+.21*Math.abs(x),z=.167*Math.sqrt(1-(x/.206)**2);
+        tube([x,y,z],[x+.003,y+.009+(j%3)*.002,z+.002],.0034,j%3?'784431':'4d3327');
+      }
+      group('Can');
+      loft(0,0,'b3492d',[[-.079,.035,.035],[-.073,.043,.043],[-.032,.043,.043],[-.017,.036,.041],[.03,.044,.044],[.081,.043,.043],[.089,.037,.037]],10);
+      for(const y of [-.079,.084])cyl([0,y,0],[0,y+.008,0],.04,steel,12);
+      for(const y of [-.055,.046])cyl([0,y,0],[0,y+.013,0],.044,'efb648',12);
+      oval(0,0,.043,.028,.034,.006,'f8dfaf',9);
+      oval(0,.093,.017,.012,.002,.014,ink,8);
+      group('Stub');
+      tube([0,0,0],[.021,.013,.049],.008,'b75a26');
+      tube([.021,.013,.049],[.042,.016,.112],.007,ivory);
+      tube([.042,.016,.112],[.046,.009,.124],.008,'5f5551');
+      for(let i=0;i<3;i++){
+        group('Puff'+i).castsShadow=false;
+        oval(0,0,0,1,1,1,i===1?'96b84e':'b7cf72',6);
+      }
       group('Stapler');
       box(0,.026,.065,.064,.043,.212,ink);
       box(0,.055,.065,.054,.016,.203,steel,.6);
@@ -70,18 +151,9 @@ export function buildActors(g,ids=Object.keys(cast)){
         oval(0,0,0,1,1,1,'c8cebf',6);
       }
     }else{
-      const width=boss?.29:syl?.235:shop?.286:.269;
+      const width=c.width??(boss?.29:syl?.235:shop?.286:.269);
       for(const s of sides){
         const suffix=s===1?'R':'L';
-        group('Leg'+suffix);
-        loft(0,.047,'231f25',[[.006,.095,.15],[.043,.108,.166]],12);
-        loft(0,.049,c.shoe,[[.045,.109,.166],[.107,.11,.165],[.142,.092,.146],[.193,.08,.08]],12,boss?.83:.25);
-        if(boss)tube([-.056,.125,.186],[.046,.125,.187],.004,'bea6a1');
-        else for(const y of [.129,.151])tube([-.041,y,.169],[.041,y,.169],.007,syl?'cc6869':'d29b58');
-        const leg=syl?.084:.11;
-        loft(0,0,c.pants,[[.146,leg,.108],[.195,leg+.005,.118],[.53,leg-.003,.115],[.69,leg,.124]]);
-        if(boss)tube([0,.17,.118],[0,.64,.121],.004,c.trim);
-        if(dede)box(s*.099,.469,0,.051,.172,.151,'526270');
         group('Upper'+suffix);
         const r=syl?.085:boss?.111:.096;
         loft(0,0,c.coat,[[0,r*.78,r*.78],[.16,r,r],[.96,r*.81,r*.81],[1,r*.75,r*.75]]);
@@ -90,6 +162,13 @@ export function buildActors(g,ids=Object.keys(cast)){
         loft(0,0,shop?c.skin:c.coat,[[0,.079,.079],[.17,.085,.085],[1,.062,.062]]);
         const y=shop?.14:.82;
         loft(0,0,boss?ivory:c.trim,[[y,.081,.081],[y+.16,.075,.075]]);
+        if(boss&&s===-1){
+          loft(0,0,'562f25',[[.78,.086,.086],[.89,.086,.086]]);
+          cyl([0,.835,.068],[0,.835,.094],.053,gold,10);
+          cyl([0,.835,.094],[0,.835,.098],.044,ivory,10);
+          tube([.026,.807,.099],[0,.835,.099],.005,ink);
+          tube([0,.835,.099],[-.031,.853,.099],.005,ink);
+        }
         group('Hand'+suffix);
         oval(0,0,.036,.066,.069,.079,c.skin);
         oval(-s*.048,.028,.06,.035,.034,.05,c.skin);
@@ -141,6 +220,14 @@ export function buildActors(g,ids=Object.keys(cast)){
         group('Drink');
         loft(0,0,ivory,[[-.064,.044,.044],[.07,.058,.058]],12);
         cyl([0,.066,0],[0,.074,0],.06,'6aa0a8',12);
+      }else if(c.hat){
+        loft(0,0,c.trim,[[1.17,.235,.157],[1.247,.221,.147]]);
+        box(.103,1.048,.173,.07,.29,.035,c.trim);
+        if(c.bag){
+          tube([-.173,1.228,.134],[.253,.804,.131],.027,'703f27');
+          box(.263,.797,.061,.116,.22,.263,'62381d');
+          box(.267,.866,.068,.12,.08,.278,'a5693a');
+        }
       }else{
         // Grocer's red bib with a stitched fruit, hardware merchant's deep tool pockets.
         const apron=shop?'bc4040':'3c5365',edge=shop?'ffe1a3':'7d94a1';
@@ -190,6 +277,12 @@ export function buildActors(g,ids=Object.keys(cast)){
         oval(0,.32,.022,.197,.09,.158,c.skin,16);
         for(let i=-1;i<=1;i++)stroke(c.hair,.009,[.173,.327,.032+i*.017],[.099,.4,.06+i*.018],[-.093,.393,.06+i*.018]);
         for(const s of sides)oval(s*.045,.126,.177,.048,.014,.013,c.hair);
+      }else if(c.hat){
+        loft(0,0,c.hat,[[.276,.226,.194],[.39,.221,.191],[.466,.166,.146],[.49,.082,.077]],12);
+        loft(0,0,c.trim,[[.276,.229,.197],[.314,.228,.2]],12);
+        if(c.longHair)for(const d of sides)oval(d*.182,.097,-.037,.066,.148,.096,c.hair);
+        if(c.bag)oval(.014,.502,-.026,.061,.061,.063,c.hat,8);
+        else box(0,.299,.202,.095,.052,.016,ivory);
       }else{
         loft(0,-.019,'36505c',[[.28,.222,.202],[.334,.228,.2],[.405,.184,.174],[.437,.067,.07]],16);
         oval(0,.305,.154,.222,.022,.156,'27404e',16);
@@ -206,7 +299,36 @@ export function buildActors(g,ids=Object.keys(cast)){
         }
         tube([-.019,.224,.205],[.019,.224,.205],.008,rim);
       }
-      group('Eyes');
+      for(const s of sides){
+        group('Brow'+(s<0?'L':'R'));
+        stroke(c.hair,syl?.008:.012,[s*.038,0,.175],[s*.078,.009,.168],[s*.126,-.002,.143]);
+      }
+      group('Mouth');
+      stroke(c.lip,syl?.008:.006,[-.052,.101,.17],[-.021,.096,.178],[.022,.096,.178],[.054,shop?.114:dede?.093:.103,.17]);
+    }
+    if(c.hat||shop||dede){
+      group('Goods');
+      if(dede){
+        box(0,0,0,.209,.132,.125,'b97b4b');
+        box(0,.006,0,.027,.134,.127,ivory);
+      }else{
+        oval(0,.048,0,.124,.038,.071,'c58038',8);
+        oval(0,0,0,.121,.023,.068,'eea455',8);
+        box(0,.019,0,.212,.013,.142,'8ea234');
+        box(.013,.029,0,.191,.011,.147,'cc503b');
+        box(.041,.032,0,.061,.093,.15,ivory);
+      }
+      group('Coin');
+      cyl([0,-.004,0],[0,.005,0],.027,gold,10);
+    }
+    if(!jo&&(syl||boss)){
+      group('Cup');
+      loft(0,0,ivory,[[-.063,.041,.041],[.062,.056,.056]],9);
+      cyl([0,.062,0],[0,.069,0],.051,'6a3821',9);
+    }
+    group('Cheeks');
+    for(const s of sides)oval(s*.126,.129,.144,.038,.019,.012,c.skin==='ad603a'?'b86845':'e68c66',8);
+    group('Eyes');
       for(const s of sides){
         oval(s*.08,0,.161,.046,.046,.021,ink,12);
         oval(s*.08,-.002,.164,.044,.042,.022,ivory,12);
@@ -217,13 +339,6 @@ export function buildActors(g,ids=Object.keys(cast)){
         oval(s*.076,-.004,.182,.025,.03,.011,ink);
         oval(s*.076-.007,.008,.193,.007,.008,.004,ivory,7);
       }
-      for(const s of sides){
-        group('Brow'+(s<0?'L':'R'));
-        stroke(c.hair,syl?.008:.012,[s*.038,0,.175],[s*.078,.009,.168],[s*.126,-.002,.143]);
-      }
-      group('Mouth');
-      stroke(c.lip,syl?.008:.006,[-.052,.101,.17],[-.021,.096,.178],[.022,.096,.178],[.054,shop?.114:dede?.093:.103,.17]);
-    }
     group('Jaw');
     oval(0,0,0,.047,.022,.01,'55242c',12);
     oval(0,-.012,.009,.029,.008,.004,'dc736c');

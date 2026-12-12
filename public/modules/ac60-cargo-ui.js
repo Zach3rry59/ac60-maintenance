@@ -1,4 +1,4 @@
-import {atelierIcon} from './ac60-icons.js';
+import {atelierIcon,itemIcon} from './ac60-icons.js';
 import {condition} from './ac60-cargo.js';
 
 const styles=`
@@ -15,7 +15,7 @@ const styles=`
 .cargo .cargo-cell,.cargo footer button,.cargo header button,.cargo select{min-width:0;color:inherit;font:650 13px/1.2 system-ui;background:#244154;border:1px solid #547182;border-radius:6px;min-height:40px;padding:7px;touch-action:manipulation}
 .cargo .cargo-cell{display:grid;gap:3px;justify-items:center;align-content:center;min-height:75px;padding:6px 2px;position:relative;font-size:12px;cursor:grab}
 .cargo .cargo-cell span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cargo .cargo-cell[draggable=false]{border-style:dashed;background:#162e40;color:#95afb9;cursor:pointer}
+.cargo:where(:not(.pockets)) .cargo-cell[draggable=false]{border-style:dashed;background:#162e40;color:#95afb9;cursor:pointer}
 .cargo .cargo-cell[aria-pressed=true],.cargo footer .take{background:#ffbf4a;color:#142536;border-color:#ffe6ad}
 .cargo button:hover,.cargo button.over{outline:2px solid #ffd06e}
 .cargo svg{width:24px;height:24px}
@@ -28,7 +28,7 @@ const styles=`
 const icon=kind=>atelierIcon(({notes:'book',tablet:'panels',empty:'plus',part:'circuit',brick:'cube',restraint:'clamp',gear:'cube'})[kind]||kind);
 const labels={ok:'Vérifiée',hs:'HS',neuf:'Neuve',inconnu:'À contrôler'};
 
-export function mountCargo(host,inv,{change=()=>{},close=()=>{}}={}){
+export function mountCargo(host,inv,{change=()=>{},close=()=>{},state}={}){
   const element=(parent,tag,text)=>{
     const el=document.createElement(tag);parent.append(el);
     if(text!==undefined)el.textContent=text;
@@ -36,21 +36,31 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{}}={}){
   };
   host.replaceChildren();
   const panel=element(host,'div');
-  panel.className='cargo';
+  panel.className=state?'cargo pockets':'cargo';
+  if(state&&!document.getElementById('pockets-css')){
+    const link=document.createElement('link');
+    link.rel='stylesheet';link.id='pockets-css';
+    link.href=new URL('./ac60-pockets.css',import.meta.url).href;
+    document.head.append(link);
+  }
+  const load=state?.line.hands?.length||0;
+  const drawing=kind=>state?itemIcon(kind):icon(kind);
   let selected=null,count=Infinity,dragging=null;
   function refresh(msg='Choisis un objet, puis sa destination. Tu peux aussi le faire glisser.'){
     const previous=panel.scrollTop;
+    const focus=document.activeElement?.dataset;
     panel.replaceChildren();
     element(panel,'style',styles);
     if(!host.matches('.v2-panelbody')){
       const header=element(panel,'header');
-      element(header,'b','Inventaire');
+      element(header,'b',state?'Mes poches':'Inventaire');
+      if(load)element(header,'small','En mains · '+load+'/2');
       element(header,'button','Fermer').onclick=close;
     }
     const status=element(panel,'p',msg);
     status.setAttribute('role','status');
     function select(source){
-      selected=source;count=Infinity;refresh(source?'Où le placer ? Choisis une autre case ou utilise les commandes en bas.':undefined);
+      selected=source;count=Infinity;refresh(source?'Choisis une poche ou un raccourci.':undefined);
     }
     function send(source,dest){
       if(!source?.id)return select(dest.id?dest:null);
@@ -59,23 +69,28 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{}}={}){
       if(dest.slot){
         if(!inv.assign(dest.slot,source.id))return;
       }else if(!inv.arrange(source.id,dest.cell,n)){
-        status.textContent='Choisis une case vide ou une pile de même référence et de même état.';
+        status.textContent=source.slot?'Seuls les objets sur toi entrent dans tes poches.':'Choisis une case vide ou une pile de même référence et de même état.';
         return;
       }
       selected=null;count=Infinity;change();refresh('Rangement enregistré.');
     }
     function cell(row,entry,title,kind,detail=''){
       const b=element(row,'button');
-      b.type='button';b.className='cargo-cell';b.draggable=!!entry.id;
+      b.type='button';b.className='cargo-cell';b.draggable=!!entry.id&&!state;
       b.dataset.cargo=entry.id;
       b.setAttribute('aria-pressed',String(!!selected&&selected.slot===entry.slot&&selected.cell===entry.cell));
-      b.innerHTML=icon(kind);
+      b.innerHTML=drawing(kind);
       if(entry.slot){b.dataset.quick=entry.slot;element(b,'kbd',entry.slot);}
       else b.dataset.pouch=entry.cell;
       element(b,'span',title);
       if(detail)element(b,'small',detail);
       b.title=[title,detail].filter(Boolean).join(' · ');
+      if(state)b.setAttribute('aria-label',(entry.slot?'Raccourci '+entry.slot:'Poche '+(entry.cell+1))+' · '+(b.title||'Libre'));
       b.onclick=()=>send(selected,entry);
+      if(state){
+        if(entry.id)bindDrag(b,entry);
+        return b;
+      }
       b.ondragstart=e=>{dragging=entry;e.dataTransfer.setData('text/plain',entry.id);e.dataTransfer.effectAllowed='move';};
       b.ondragover=e=>{if(dragging){e.preventDefault();b.classList.add('over');}};
       b.ondragleave=()=>b.classList.remove('over');
@@ -83,29 +98,78 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{}}={}){
       b.ondrop=e=>{e.preventDefault();b.classList.remove('over');if(dragging)send(dragging,entry);dragging=null;};
       return b;
     }
-    element(panel,'h3','Accès rapide');
+    // Le même mouvement du pointeur fonctionne au doigt et à la souris.
+    // La sélection au clic ou au clavier reste possible sans glisser.
+    function bindDrag(b,entry){
+      b.onpointerdown=e=>{
+        if(e.button!==0||!e.isPrimary)return;
+        const x=e.clientX,y=e.clientY;
+        let ghost,target;
+        b.setPointerCapture(e.pointerId);
+        b.onpointermove=event=>{
+          if(!ghost&&Math.hypot(event.clientX-x,event.clientY-y)<7)return;
+          if(!ghost){
+            ghost=element(panel,'div');
+            ghost.className='pocket-ghost';
+            ghost.append(b.querySelector('svg').cloneNode(true));
+          }
+          ghost.style.left=event.clientX+'px';ghost.style.top=event.clientY+'px';
+          const box=panel.getBoundingClientRect();
+          if(event.clientY<box.top+48)panel.scrollTop-=15;
+          if(event.clientY>box.bottom-64)panel.scrollTop+=15;
+          target?.classList.remove('over');
+          target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.cargo-cell');
+          target?.classList.add('over');
+        };
+        b.onpointerup=b.onpointercancel=b.onlostpointercapture=event=>{
+          b.onpointermove=b.onpointerup=b.onpointercancel=b.onlostpointercapture=null;
+          if(!ghost)return;
+          ghost.remove();
+          target?.classList.remove('over');
+          // Une dépose suivie d'un click synthétique ne resélectionne pas l'objet.
+          const click=b.onclick;
+          b.onclick=null;setTimeout(()=>{b.onclick=click;},0);
+          if(event.type!=='pointerup'||!target||!panel.contains(target)||target===b)return;
+          const {cargo:id,quick,pouch}=target.dataset;
+          send(entry,quick?{id,slot:Number(quick)}:{id,cell:Number(pouch)});
+        };
+      };
+    }
+    element(panel,'h3',state?'Ceinture · 8 raccourcis':'Accès rapide');
     const strip=element(panel,'section');
     for(let i=1;i<=8;i++){
       const q=inv.quick(i);
-      const b=cell(strip,{id:q.id,slot:i},q.label.split(' · ')[0],q.kind,q.id&&!q.available?'Ailleurs':q.detail);
+      const b=cell(strip,{id:q.id,slot:i},state&&!q.id?'':q.label.split(' · ')[0],q.kind,q.id&&!q.available?'Ailleurs':q.detail);
       b.title=q.label;b.dataset.away=!q.available;b.dataset.worn=q.active;
     }
-    element(panel,'h3','Sur toi');
+    element(panel,'h3',state?'Objets sur toi':'Sur toi');
     const grid=element(panel,'section'),carried=inv.kit.items.filter(inv.carried);
     for(const o of carried)if(!Number.isInteger(o.pouch))inv.tidy(o);
     const last=Math.max(-1,...carried.map(o=>o.pouch));
-    for(let i=0;i<Math.max(8,last+2);i++){
+    const cells=Math.max(8,last+1+(state&&inv.freeCell()<=last?0:1));
+    for(let i=0;i<cells;i++){
       const bundle=carried.filter(o=>o.pouch===i),held=bundle.find(o=>o.place==='main');
       const o=bundle.find(p=>p.id===selected?.id)||held||bundle[0];
-      const detail=held?'En main':o?.kind==='part'?labels[condition(o)]:o?.kind==='lock'?o.id:'';
-      const b=cell(grid,{id:o?.id||'',cell:i},o?.ref||'Libre',o?.kind||'empty',detail);
+      const detail=held?'En main':o?.kind==='part'?labels[condition(o)]:o?.kind==='lock'?o.id:
+        state&&o?.used?'Utilisé':'';
+      const b=cell(grid,{id:o?.id||'',cell:i},o?.ref||(state?'':'Libre'),o?.kind||'empty',detail);
       if(bundle.length>1)element(b,'kbd','×'+bundle.length);
+      else if(state&&Number.isInteger(o?.count))element(b,'kbd','×'+o.count);
       b.dataset.worn=!!held;
     }
     const id=selected?.id,o=id&&inv.object(id),stack=o?inv.stack(id):[];
     if(o){
       const meta=element(panel,'aside');
-      element(meta,'span',[o.id,o.from,o.lastCheck].filter(Boolean).join(' · '));
+      if(state){
+        const art=element(meta,'div');
+        art.innerHTML=drawing(o.kind);
+        const copy=element(meta,'div');
+        element(copy,'strong',o.ref);
+        const worn=inv.kit.slots.indexOf(o.id)+1;
+        element(copy,'small',[o.place==='main'?'En main':inv.carried(o)?'En poche':'Ailleurs',
+          worn?'Raccourci '+worn:'',o.kind==='part'?labels[condition(o)]:o.used?'Utilisé':'',
+          Number.isInteger(o.count)?o.count+' restantes':'',o.lastCheck].filter(Boolean).join(' · '));
+      }else element(meta,'span',[o.id,o.from,o.lastCheck].filter(Boolean).join(' · '));
       if(stack.length>1){
         const units=element(meta,'select');units.ariaLabel='Exemplaire';
         for(const p of stack)units.append(new Option(p.id,p.id));
@@ -116,8 +180,19 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{}}={}){
         amount.value=String(count);amount.onchange=()=>{count=Number(amount.value);};
       }
     }
+    if(state?.safety?.loan){
+      const kit=element(panel,'details');
+      element(kit,'summary','Trousse de prêt · Hors des poches');
+      for(const tool of state.safety.kit){
+        const row=element(kit,'div');
+        row.innerHTML=itemIcon(tool.kind);
+        element(row,'span',tool.ref);
+        element(row,'small',tool.place);
+      }
+    }
     const actions=element(panel,'footer');
-    element(actions,'b',selected?.slot?inv.quick(selected.slot).label:o?.ref||'');
+    element(actions,'b',state?(load?'Pose les palettes avant de t’équiper.':selected?.id==='hand'?'Main libre':''):
+      selected?.slot?inv.quick(selected.slot).label:o?.ref||'');
     const action=(label,fn)=>{const b=element(actions,'button',label);b.type='button';b.onclick=fn;return b;};
     if(selected){
       action('Annuler',()=>select(null));
@@ -126,12 +201,17 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{}}={}){
         inv.arrange(id,inv.freeCell(),count===Infinity?Math.floor(stack.length/2):count);
         change();select(null);
       });
-      if(selected.slot?inv.quick(selected.slot).available:inv.carried(o)){
+      if(!load&&(selected.slot?inv.quick(selected.slot).available:inv.carried(o))){
         action('Équiper',()=>{if(selected.slot?inv.equipSlot(selected.slot):inv.equip(id)){change();close();}}).className='take';
       }
     }
-    action('Mains libres',()=>{inv.stow();change();close();});
+    if(!load)action('Mains libres',()=>{inv.stow();change();close();});
     panel.scrollTop=previous;
+    if(state){
+      const selector=focus?.quick?'[data-quick="'+focus.quick+'"]':
+        focus?.pouch?'[data-pouch="'+focus.pouch+'"]':'header button';
+      panel.querySelector(selector)?.focus({preventScroll:true});
+    }
   }
   refresh();
   return ()=>panel.remove();

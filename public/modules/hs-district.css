@@ -1,5 +1,48 @@
 @import "./hs-talk.css";
 @import "./hs-errands.css";
+.les-layer[data-panel=roof]{padding:0;background:linear-gradient(180deg,#0e1723ac,transparent 17% 72%,#0d1620ca);overflow:hidden;touch-action:none;display:block}
+.les-layer[data-panel=roof] :is(header,footer){position:absolute;left:50%;transform:translateX(-50%);z-index:2;max-width:95vw;width:max-content;background:#182934f3;box-shadow:0 4px 10px #0e162a70;border-radius:4px;padding:8px;display:flex;gap:12px;align-items:center;font-size:15px}
+.les-layer[data-panel=roof] header{top:max(env(safe-area-inset-top),12px);border-left:6px solid var(--gold)}
+.les-layer[data-panel=roof] header b{white-space:nowrap;margin-left:.4em;font:bold 22px/1 Impact,system-ui;color:var(--gold)}
+.les-layer[data-panel=roof] output{font-weight:bold;font-size:14px}
+.les-layer[data-panel=roof] footer{bottom:max(env(safe-area-inset-bottom),12px);gap:8px;flex-direction:column;text-align:center}
+.les-layer[data-panel=roof] p{margin:0 6px}
+.les-layer[data-panel=roof] nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.les-layer[data-panel=roof] button{min-height:44px;min-width:44px;padding:.5em .9em;border-radius:5px;border:1px solid #aac3c980;background:#2c4453;color:#ffefcf;box-shadow:0 2px #172638;font:700 14px/1.2 system-ui}
+.les-layer[data-panel=roof] button:hover{border-color:var(--gold);filter:brightness(1.13)}
+.les-layer[data-panel=roof] .hs-grips button{position:absolute;transform:translate(-50%,-50%);touch-action:none;border-width:2px;box-shadow:0 2px 6px #05122196}
+.les-layer[data-panel=roof] .hs-grips .landing{border-style:dashed;background:#152739c9}
+.les-layer[data-panel=roof] .hs-grips .movable,.les-layer[data-panel=roof] [data-gesture=board],.les-layer[data-panel=roof] [data-gesture=finish]{color:#102234;background:var(--gold);border-color:#ffdea2}
+.les-layer[data-panel=roof] .hs-grips .movable{cursor:grab}
+.les-layer[data-panel=roof] .hs-grips :is(.pin,.fastened){font-size:23px;border-radius:50%;height:44px;padding:0}
+.les-layer[data-panel=roof] .hs-grips .fastened{background:#1b715d;border-color:#bcffe6}
+.les-layer[data-panel=roof] .hs-grips .pin{background:#252e34;border:2px dashed var(--gold);color:var(--gold)}
+@media(max-width:600px),(max-height:520px){
+ .les-layer[data-panel=roof] :is(header,footer){font-size:13px;width:95vw;gap:7px;box-sizing:border-box;padding:6px}
+ .les-layer[data-panel=roof] header{justify-content:space-between}
+ .les-layer[data-panel=roof] output{font-size:12px}
+ .les-layer[data-panel=roof] button{font-size:13px;padding:6px 9px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .les-layer[data-panel=roof] :is(header,footer){width:21vw;left:auto;transform:none;flex-direction:column}
+ .les-layer[data-panel=roof] header{left:6px}
+ .les-layer[data-panel=roof] footer{right:6px}
+}
+.les .les-skip {top:max(3%,env(safe-area-inset-top));bottom:auto;z-index:17;background:#142333e0;color:#ffefcf;font-size:13px;border:1px solid #c4b79988;box-shadow:none}
+.les .les-skip:hover{color:#122435}
+.les-eyes{position:absolute;inset:0;pointer-events:none;z-index:14;overflow:hidden}
+@media(min-aspect-ratio:3/2){.les-dawn-use[data-aim=poster]{left:auto;right:3%;transform:none}}
+.les-layer[data-panel=recap]{background:#020305}
+.les-dawn-use,.les-dawn-dot{position:absolute;z-index:15;left:50%;transform:translateX(-50%);white-space:nowrap}
+.les-dawn-dot{pointer-events:none;top:calc(50% - 8px);width:16px;height:16px;border:2px solid #fff9dc;border-radius:100%;box-shadow:0 0 0 1px #18283a}
+.les-dawn-dot.ready{border-color:var(--gold);box-shadow:0 0 0 2px #17263b,0 0 15px var(--gold)}
+.les-dawn-use{bottom:8%;color:var(--dark);padding:.8em 1.2em;min-height:48px;background:var(--gold);border:1px solid #ffe6ad;border-radius:5px;font:800 clamp(14px,2.4vmin,22px) system-ui;box-shadow:0 4px #7f4a17,0 7px 12px #0e132699}
+.les-dawn-use:disabled{background:var(--dark);color:white}
+.les-cover .les-poster{width:min(92vw,69vh);position:relative;transform-origin:center;box-sizing:border-box;padding:min(6vw,6vh);clip-path:polygon(0 0,100% 0,100% calc(100% - var(--fold)),calc(100% - var(--fold)) 100%,0 100%)}
+.les-poster:after{content:'';position:absolute;right:0;bottom:0;width:var(--fold);height:var(--fold);background:linear-gradient(140deg,#eed8a6,#a68e6a);clip-path:polygon(0 0,100% 0,0 100%)}
+.les-cover .les-poster b{font-size:min(7.7vw,6.1vh)}
+.les-cover .les-poster strong{font-size:min(4.5vw,3.2vh)}
+.les-cover .les-poster small{font-size:min(3vw,2.35vh)}
 .les-error{position:absolute;top:7px;left:25%;z-index:90;background:#90331f;color:white;padding:8px}
 .les-layer[data-panel=talk]{background:transparent;padding:0}
 .les-layer[data-panel=guide] .les-card{grid-template-columns:1fr 1fr}.les-layer[data-panel=guide] :is(h2,p,small,button:first-of-type){grid-column:1/-1}
@@ -28,6 +71,15 @@
 .les-card small{letter-spacing:.16em;color:var(--gold);font-weight:800}.les-card label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
 .les-card select{background:#233e51;color:inherit;padding:5px;border:1px solid #607b88;border-radius:5px}
 .les-card input{accent-color:var(--gold);max-width:45%}.les-card input[type=checkbox]{width:21px;height:21px}
+.les-mode,.les-scan{position:absolute;z-index:11;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;pointer-events:none;border-radius:4px;padding:.52em .92em;background:#142628f0;color:#ffe8b1;font:700 14px/1.35 system-ui}
+.les-mode{top:12px}
+.les-scan{top:31%;border:2px solid #ffc968;border-left:7px solid #ffc968;animation:swipe004 .38s ease-out}
+@keyframes swipe004{from{transform:translate(-50%,8vh) rotate(-8deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.les-scan{animation:none}}
+@media(max-width:850px){.les-mode{top:auto;bottom:22%;font-size:12px}}
+.les-layer[data-panel=guide] .les-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;max-height:88dvh;overflow:auto;gap:6px}
+.les-layer[data-panel=guide] .les-card>:not(button),.les-layer[data-panel=guide] button[data-choice=goal]{grid-column:1/-1}
+.les-layer[data-panel=guide] .les-card button{margin:0;padding:7px;font-size:14px}
 .les-view canvas{touch-action:none}.les-hud{pointer-events:none}.les-hud button{pointer-events:auto}
 .les-night{position:absolute;inset:0;background:#112240;mix-blend-mode:multiply;pointer-events:none;transition:opacity 1s}
 .les-control{position:absolute;left:21px;bottom:calc(126px + env(safe-area-inset-bottom));display:none;background:#1d344c6b;border:2px solid #fafaf480;width:88px;height:88px;border-radius:100%;touch-action:none;z-index:8}
@@ -46,3 +98,10 @@
 @media(max-width:600px){.les-front{width:86vw;left:7vw}.les-front h1{width:86%;margin:auto auto 0}.les-front aside{margin-bottom:7vh}.les-tint{background:linear-gradient(0deg,#081724ee 0%,#0b182351 82%)}.les-utility{right:7px;top:34%}.les-utility button{font-size:12px;padding:5px 8px}.les-layer{padding:4px}.les-bubble{font-size:15px}}
 @media(max-height:520px) and (orientation:landscape){.les-front{display:grid;grid-template-columns:34vw 41vw;gap:8px 7vw;align-content:center;justify-content:start;width:90vw}.les-front nav{grid-column:2;grid-row:1/4;align-content:center}.les-front h1 svg{max-height:37vh}.les-front p{font-size:10px}.les-front aside button{min-height:30px;font-size:11px}.les-control{bottom:76px;width:68px;height:68px}.les-utility{top:29%;display:flex;flex-direction:column;gap:3px}.les-utility button{min-height:32px}.les-bubble{max-width:46vw;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.les *{animation:none!important;transition:none!important}}
+.les .les-layer.les-incident{display:flex;align-items:flex-end;justify-content:center;padding:clamp(12px,4vh,44px) 12px;background:linear-gradient(transparent 35%,#0d141dde);backdrop-filter:none}
+.les-incident section{width:min(580px,100%);box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:7px 16px;background:#172534f7;color:#fff4d8;border:1px solid #7691a4;border-left:5px solid #ff9046;box-shadow:0 12px 40px #090c14a6;border-radius:12px;padding:17px 20px}
+.les-incident small,.les-incident p{grid-column:1/-1}
+.les-incident small{color:#ffb070;text-transform:uppercase;letter-spacing:.11em;font:700 12px/1.35 system-ui}
+.les-incident strong{font:800 21px/1.2 system-ui}
+.les-incident p{font:500 clamp(15px,2.1vh,18px)/1.4 system-ui;margin:0}
+.les .les-incident button{grid-column:1/-1;justify-self:end;background:#ffca6c;color:#172131;min-height:42px;border:0;border-radius:8px;padding:8px 16px;font-weight:800;cursor:pointer}

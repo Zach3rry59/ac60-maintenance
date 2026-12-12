@@ -19,57 +19,85 @@
 .hh-icon { width:1.55em; height:1.55em; stroke:currentColor; stroke-width:1.8; stroke-linecap:round;
   stroke-linejoin:round; fill:none; flex:none }
 .hh-caption { display:block; font-size:.73em; font-weight:850; letter-spacing:.09em; text-transform:uppercase }
-.hh-hud { pointer-events:none; user-select:none; overflow:hidden; --slot:clamp(44px,4vw,56px) }
-.hh-hud button { pointer-events:auto }
+.hh-hud { pointer-events:none; user-select:none; overflow:hidden; --slot:clamp(46px,4.4vw,62px);
+  --type:"Bahnschrift Condensed","Arial Narrow","Liberation Sans Narrow",system-ui,sans-serif }
+.hh-hud button { pointer-events:auto; -webkit-tap-highlight-color:transparent }
 .hh-plate {
-  background:linear-gradient(112deg,#101f22f5,#1e3133eb);
-  border:1px solid #e1fbff51; box-shadow:0 3px 0 #08121399,0 6px 12px #0e161929;
-  border-radius:6px; padding:.7em 1em;
+  background:linear-gradient(146deg,#2c3d40f5,#101e22f5); border:2px solid #101b20;
+  box-shadow:inset 0 0 0 1px #deeed636,0 3px 0 #08121399,0 6px 12px #0e161929;
+  border-radius:6px; padding:.63em .93em;
 }
-.hh-hud strong { display:block; font-size:1.36em; font-weight:850; line-height:1.2; letter-spacing:-.03em }
-.hh-goal { position:absolute; left:var(--left); top:var(--top); width:21.5em; border-left:5px solid var(--gold); padding:.92em 1.18em }
-.hh-goal::after { content:""; position:absolute; right:8%; top:-.4em; width:3.4em; height:.86em;
-  background:repeating-linear-gradient(45deg,#d4bd8480 0 1px,#c7b382b8 1px 3px); transform:rotate(-8deg) }
+.hh-hud strong { display:block; font:850 1.48em/1.16 var(--type); letter-spacing:-.02em }
+.hh-goal { position:absolute; left:var(--left); top:var(--top); width:21.5em; border-left:5px solid var(--gold); padding:.75em 1em }
+.hh-goal::after { content:""; position:absolute; right:6%; top:-.4em; width:3.65em; height:.76em;
+  background:repeating-linear-gradient(-45deg,#ffca4b 0 8px,#24231c 8px 16px); transform:rotate(6deg); opacity:.92 }
 .hh-goal .hh-caption,.hh-time .hh-caption { color:var(--gold) }
-.hh-goal strong { margin:.29em 0 .24em }
-.hh-goal small { display:block; padding-top:.65em; margin-top:.7em; border-top:1px dashed #e1fbff4a }
-.hh-inspect .hh-goal :is(.hh-caption,small,strong) { display:none }
+.hh-goal strong { margin:.18em 0 }
+.hh-inspect .hh-goal :is(.hh-caption,strong) { display:none }
 .hh-top,.hh-keys,.hh-time,.hh-hud .hh-cash,.hh-belt { display:flex; align-items:center; gap:.55em }
 .hh-top,.hh-keys { position:absolute; right:var(--right) }
 .hh-top { top:var(--top); align-items:flex-start }
 .hh-time { gap:.8em }
-.hh-time .hh-icon { color:var(--sky); width:1.85em; height:1.85em }
+.hh-time .hh-icon { color:var(--sky); width:1.9em; height:1.9em }
+.hh-time strong { white-space:nowrap; font-size:1.62em }
 .hh-pause { padding:0; width:44px }
 .hh-dot { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:6px; height:6px;
   background:white; box-shadow:0 0 0 2px #12242899; border-radius:50% }
 .hh-dot.hh-target { width:12px; height:12px; background:#fff3; border:3px solid var(--gold) }
 .hh-use,.hh-hint { position:absolute; left:50%; transform:translateX(-50%); text-align:center; width:max-content }
-.hh-hud .hh-use { top:calc(50% + clamp(13px,3vh,24px)); max-width:min(65%,29em); background:var(--gold); color:var(--ink);
-  padding:.56em .85em; border:1px solid #fff4bb95; border-radius:6px; box-shadow:0 3px 0 #51381599 }
+.hh-hud .hh-use { top:66%; max-width:min(65%,29em); background:var(--gold); color:var(--ink);
+  padding:.56em .85em; border:2px solid #ffe6aa; border-radius:6px; box-shadow:0 3px 0 #51381599 }
 .hh kbd { font:750 .8em/1.4 system-ui; display:inline-grid; place-items:center; padding:.14em .35em;
   min-width:1.7em; border-radius:3px; border:1px solid #b4c7c769; color:var(--milk); background:#101f22 }
 .hh-hint { top:26%; max-width:min(78%,31em); border-bottom:3px solid var(--gold) }
-.hh-hud .hh-cash { position:absolute; bottom:var(--bottom); left:var(--left); color:var(--mint); gap:.8em }
+.hh-hud .hh-cash { position:absolute; bottom:calc(var(--bottom) + var(--slot) + 8px); right:var(--right);
+  color:var(--mint); gap:.45em; padding:.3em .65em; white-space:nowrap }
+.hh-hud .hh-cash>div:first-of-type { display:flex; gap:.5em; align-items:center }
 .hh-hud .hh-cash .hh-caption { color:var(--milk) }
-.hh-hud .hh-cash .hh-icon { width:1.92em; height:1.92em }
-.hh-delta { position:absolute; left:0; bottom:calc(100% + .55em); width:max-content; max-width:32vw; font-weight:bold }
+.hh-hud .hh-cash .hh-icon { width:1.42em; height:1.42em }
+.hh-due { color:var(--gold); font-weight:bold; font-size:.8em; padding-left:.55em; border-left:1px dashed #7b8b82 }
+.hh-due:empty { display:none }
+.hh-delta { position:absolute; right:0; bottom:calc(100% + .55em); width:max-content; max-width:32vw;
+  white-space:normal; font-weight:bold }
 .hh-spent {color:#ffd2af}
-.hh-tools { position:absolute; bottom:var(--bottom); left:50%; transform:translateX(-50%); width:max-content }
-.hh-held { width:max-content; max-width:95%; text-align:center; font-size:.89em; margin:0 auto .6em; padding:.35em .72em }
+.hh-held,.hh-belt { position:absolute; bottom:var(--bottom); left:50%; transform:translateX(-50%); width:max-content }
+.hh-held:not(:empty) { display:flex; align-items:center; gap:.6em; bottom:calc(var(--bottom) + var(--slot) + 9px);
+  max-width:31vw; font-size:.9em; padding:.22em .72em; line-height:1.15 }
+.hh-held span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hh-held .hh-icon { width:30px; height:30px }
+.hh-held[data-kind=pallet] { color:var(--gold); font-weight:800 }
 .hh-belt { gap:4px }
-.hh-slot { width:var(--slot); height:var(--slot); position:relative; padding:0 }
-.hh-slot small,.hh-slot b { position:absolute; font-size:11px; line-height:1; text-shadow:0 1px 2px #000 }
+.hh-slot { width:var(--slot); height:var(--slot); position:relative; padding:0; border-color:#586568 }
+.hh-slot small,.hh-slot b { position:absolute; font-size:12px; line-height:1; text-shadow:0 1px 2px #000 }
 .hh-slot small { top:3px; left:4px }
 .hh-slot b:not(:empty) { right:0; bottom:0; background:#172a2b; color:var(--milk); border-radius:3px; padding:2px }
-.hh-slot .hh-icon { width:52%; height:52% }
+.hh-slot .hh-icon { width:78%; height:78%; margin:4px 0 0 3px; filter:drop-shadow(0 2px 1px #091212a8) }
+.hh-slot.hh-away .hh-icon { width:48%; opacity:.72 }
 .hh-away { color:#bfcfcf!important; background:#142429d1; border-style:dashed }
-.hh-slot[aria-pressed=true] { border:2px solid var(--gold); color:var(--gold); background:#352e20f7 }
+.hh-slot[aria-pressed=true] { border-color:var(--gold); background:linear-gradient(145deg,#9e631a,#453622);
+  box-shadow:inset 0 0 0 1px #271705,0 4px 0 #081213b8; translate:0 -3px }
 .hh-keys { bottom:var(--bottom) }
 .hh-key { position:relative; height:var(--slot) }
 .hh-key .hh-icon,.hh-pause .hh-icon { color:var(--gold) }
 .hh-key.hh-away .hh-icon { color:inherit }
+.hh-hud .hh-expand { display:none }
 .hh-count { display:grid; place-items:center; min-width:1.65em; height:1.65em; position:absolute; right:-.4em;
   top:-.5em; font-size:.77em; background:var(--gold); color:var(--ink); border-radius:2em; box-shadow:0 0 0 2px var(--ink) }
+.hh-needs { position:absolute; bottom:var(--bottom); left:var(--left); padding:.55em .78em; gap:9px }
+.hh-gauge { display:grid; position:relative; justify-items:center; gap:5px; color:#ffcb78 }
+.hh-gauge[data-need=water] { color:#85dfff }
+.hh-gauge[data-need=energy] { color:#fde777 }
+.hh-gauge[data-need=hygiene] { color:#86efc2 }
+.hh-gauge[data-need=wc] { color:#dabdff }
+.hh-gauge i { width:32px; height:6px; border-radius:2px; position:relative; overflow:hidden; background:#626d70 }
+.hh-gauge i::before { content:""; display:block; width:var(--level); height:100%; background:currentColor }
+.hh-gauge i::after { content:""; position:absolute; inset:0 auto 0 25%; border-left:1px solid #162025b8 }
+.hh-gauge.hh-low::after { content:"!"; position:absolute; right:-3px; top:-5px; background:#fb924c; color:#231911;
+  font:900 12px/15px system-ui; border:1px solid #121c1d; border-radius:50%; width:15px; height:15px }
+.hh-readings { position:absolute; left:0; bottom:calc(100% + .5em); width:16em; text-align:left; font-size:.94em; z-index:2 }
+.hh-readings span { display:flex; justify-content:space-between; padding:.24em }
+.hh-readings b { color:var(--gold) }
+.hh-readings em:not(:empty) { display:block; padding:.35em; font:italic 600 1em/1.26 Georgia,serif; color:var(--mint) }
 @media(hover:hover) {
   .hh button:not(:disabled):hover { filter:brightness(1.2) }
   .hh button.hh-plate:hover { border-color:var(--gold) }
@@ -77,28 +105,42 @@
 @media(max-width:1360px) {
   .hh-key span { display:none }
   .hh-key { padding-inline:.65em }
+  .hh-hud .hh-cash:has(.hh-due:not(:empty)) .hh-caption { display:none }
 }
-@media(max-width:940px),(pointer:coarse) {
+@media(max-width:1020px),(pointer:coarse) {
   .hh { --gap:10px }
   .hh-hud { font-size:14px; --slot:44px }
   .hh-hud.hh-large { font-size:16px }
   .hh-goal { padding:.64em .8em; width:min(24em,54vw) }
   .hh-goal strong { font-size:1.23em; margin:.1em 0 .15em }
   .hh-top { gap:5px }
-  .hh-time,.hh-hud .hh-cash { padding:.48em .65em; gap:.54em }
+  .hh-time { padding:.48em .65em; gap:.54em }
   .hh-key span,.hh-key kbd { display:none }
   .hh-key { padding:0; width:46px; height:46px }
   .hh-belt { gap:2px }
   .hh-hint { top:auto; bottom:55%; padding:.45em .7em }
   .hh-delta { max-width:44vw; padding:.4em .65em }
+  .hh-hud .hh-needs { padding:6px 8px; gap:6px }
+  .hh-gauge i { width:26px }
+  .hh-hud .hh-cash { font-size:13px }
+  .hh-due { font-size:12px }
 }
-@media(max-width:700px) {
-  .hh-tools { bottom:var(--bottom); width:calc(100% - var(--left) - var(--right)); left:var(--left); transform:none }
+@media(max-width:759px) {
+  .hh-hud .hh-expand { display:flex; gap:0 }
+  .hh-expand .hh-icon:last-child { width:14px; transform:rotate(180deg) }
+  .hh-expand[aria-expanded=true] .hh-icon:last-child { transform:none }
+  .hh-hud:not(.hh-expanded) .hh-belt { display:none }
+  .hh-belt { width:calc(100% - var(--left) - var(--right)); justify-content:center; z-index:2;
+    bottom:calc(var(--bottom) + 54px); padding-top:2px }
   .hh-slot { width:calc((100% - 14px)/8); max-width:48px }
-  .hh-belt { justify-content:center }
-  .hh-hud .hh-cash,.hh-keys { bottom:calc(var(--bottom) + 52px) }
-  .hh-held { position:absolute; bottom:calc(100% + 65px); right:0; max-width:57% }
+  .hh-keys { gap:5px }
   .hh-use kbd { display:none }
+  .hh-hud .hh-cash { bottom:calc(var(--bottom) + 53px); font-size:12px; gap:4px; padding:4px 7px }
+  .hh-hud .hh-cash .hh-caption { display:none }
+  .hh-hud:has(.hh-due:not(:empty)) .hh-cash { display:grid; grid-template-columns:max-content auto; row-gap:0 }
+  .hh-due { padding:0; grid-column:1/-1; border:none; font-size:11px }
+  .hh-held:not(:empty) { bottom:calc(var(--bottom) + 53px); padding:3px 6px; font-size:12px; max-width:45vw; line-height:1.24 }
+  .hh-hud.hh-expanded :is(.hh-cash,.hh-held) { visibility:hidden }
 }
 @media(max-width:560px) {
   /* L’heure réserve sa largeur réelle, même si les chiffres de la police système sont plus larges. */
@@ -108,30 +150,36 @@
   }
   .hh-hud .hh-goal,.hh-top { position:relative; inset:auto; width:auto }
   .hh-top { grid-column:2; grid-row:1 }
-  .hh-goal .hh-caption { display:none }
+  .hh-goal .hh-caption:not(.hh-progress) { display:none }
   .hh-top { flex-direction:column; align-items:flex-end; gap:.65em }
   .hh-time { padding:.5em; gap:.4em }
   .hh-time .hh-icon { width:1.36em; height:1.36em }
-  .hh-time strong { font-size:1.19em; white-space:nowrap }
+  .hh-time strong { font-size:1.19em }
   .hh-hud .hh-hint { left:var(--left); transform:none; bottom:55%; top:auto; max-width:calc(100% - var(--left) - 96px) }
-  .hh-hud .hh-use { max-width:calc(100% - 184px) }
-  .hh-hud .hh-delta { bottom:calc(100% + 111px); max-width:65vw }
+  .hh-hud .hh-use { top:65%; max-width:calc(100% - 160px) }
+  .hh-held:not(:empty) { left:var(--left); transform:none; max-width:calc(100% - var(--left) - var(--right) - 128px) }
+  .hh-held .hh-icon { width:24px; height:24px }
+  .hh-hud .hh-delta { max-width:59vw }
+  .hh-readings { left:auto; right:calc(-100vw + var(--right) + var(--left) + 100%); max-width:58vw; font-size:13px }
+}
+@media(max-width:375px) {
+  .hh-hud .hh-needs { gap:4px; padding-inline:5px }
+  .hh-gauge i { width:22px }
+  .hh-gauge .hh-icon { width:22px; height:22px }
+  .hh-key { width:43px }
+  .hh-hud .hh-keys { gap:3px }
 }
 @media(max-height:540px) and (orientation:landscape) {
-  .hh-goal .hh-caption,.hh-time .hh-icon,.hh-use kbd { display:none }
-  .hh-goal { width:min(28em,54vw) }
-  .hh-goal small { margin-top:.28em; padding-top:.35em }
-  .hh-hint { bottom:56%; max-width:69% }
-  .hh-hud .hh-cash .hh-icon { width:1.55em }
-  .hh-hud .hh-delta { left:auto; right:calc(-100vw + var(--left) + var(--right) + 100%); bottom:calc(100% + .55em); max-width:23vw; font-size:.9em }
-}
-@media(max-width:700px) and (orientation:landscape) {
-  .hh-belt { gap:1px }
-  .hh-hud .hh-cash,.hh-keys { bottom:var(--bottom) }
-  .hh-hud .hh-cash .hh-icon { display:none }
-  .hh-tools { left:50%; transform:translateX(-50%); width:calc(100% - var(--left) - var(--right) - 211px) }
-  .hh-slot { width:calc((100% - 7px)/8) }
-  .hh-held { position:static; margin-bottom:5px; max-width:90% }
+  .hh-goal .hh-caption:not(.hh-progress),.hh-use kbd { display:none }
+  .hh-goal { width:min(28em,54vw); font-size:13px }
+  .hh-hint { bottom:56%; max-width:66% }
+  .hh-hud .hh-use { left:67%; top:54%; max-width:34%; font-size:13px; padding:.36em .55em }
+  .hh-hud .hh-delta { max-width:28vw; font-size:12px }
+  .hh-hud .hh-cash .hh-caption { display:none }
+  .hh-hud .hh-cash { font-size:12px }
+  .hh-time { font-size:13px }
+  .hh-readings { left:86px; font-size:12px }
+  .hh-held:not(:empty) { max-width:29vw }
 }
 /* Le téléphone et le carnet gardent leur propre défilement dans la fenêtre du jeu. */
 .hh-modal { display:grid; place-items:center; background:#0a15198a; pointer-events:auto;
@@ -188,7 +236,9 @@
 .hh-content .hs-bank button { padding:.4em }
 .hh-still .hs-bank .hb-slot i { animation:none }
 .hh-modal .hh-content textarea { touch-action:pan-y }
-.hh-night { background:linear-gradient(#17262955,#101b20d9) }
+.hh-night { background:#000 }
+.hh-pay { margin-top:.7em; font-size:.91em }
+.hh-pay .hh-total { color:var(--mint) }
 .hh-pad { width:min(100%,32em); border-radius:12px; background:#62402c;
   border:1px solid #ad8d65; box-shadow:0 5px 0 #4a2d1f,0 12px 24px #121a1bb8 }
 .hh-recap-title { padding:.68em 1em }
@@ -221,7 +271,7 @@
   .hh-recap-title .hh-caption { display:none }
 }
 @media(max-width:375px) {
-  .hh-time .hh-icon { display:none }
+  .hh-time .hh-icon { width:1.13em; height:1.13em }
   .hh-receipt,.hh-content { padding:.5em }
   .hh-navbar strong { font-size:.95em }
   .hh-apps { gap:.4em }

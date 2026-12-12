@@ -6,7 +6,10 @@ const profiles={
   sylvie: {pitch:217,duration:.097,tract:1.13,air:.16,rasp:.02,accent:[.92,1.16,.94,1.09,1],vowels:'iemai'},
   bernard:{pitch:148,duration:.185,tract:1,air:.07,rasp:.04,accent:[1.15,.85,1.04],vowels:'aeoau'},
   momo:   {pitch:174,duration:.138,tract:1.06,air:.11,rasp:.03,accent:[.82,1,1.21,1.14,.91],vowels:'aoeia'},
-  dede:   {pitch:87,duration:.172,tract:.87,air:.26,rasp:.34,accent:[1.06,.81],vowels:'moum'}
+  dede:   {pitch:87,duration:.172,tract:.87,air:.26,rasp:.34,accent:[1.06,.81],vowels:'moum'},
+  resident0:{pitch:189,duration:.13,tract:1.04,air:.11,rasp:.05,accent:[.95,1.05,1.12],vowels:'eiae'},
+  resident1:{pitch:122,duration:.17,tract:.99,air:.15,rasp:.12,accent:[1,.8,1,.95],vowels:'moau'},
+  resident2:{pitch:202,duration:.12,tract:1.09,air:.18,rasp:.11,accent:[1,.95,1.14,.86],vowels:'iaee'}
 };
 const vowels={
   a:[753,1240,2490],e:[493,1852,2497],i:[290,2200,2840],

@@ -2,7 +2,8 @@ import {mountAc60NativeSheet} from './ac60-native-sheet.js';
 import {mountAc60DossierNav} from './ac60-pilot-navigation.js';
 import {diagramSources} from './ac60-exercises.js';
 import {showOriginal} from './ac60-original.js';
-import {dockOccupied} from './hs-plant-line.js';
+import {dock} from './hs-quai.js';
+import {localFolio} from './hs-local-folios.js';
 
 const entries=diagramSources.map(({page,title})=>({page,folioTitle:title,kind:'ac60'}));
 const names=new Map(entries.map(({page,folioTitle})=>[page,folioTitle]));
@@ -18,42 +19,15 @@ function loadStyles(){
   }
 }
 
-// The dock page belongs to this fictional site, never to the manufacturer's PDF.
-function dockSheet(area,s,inv){
-  const occupied=dockOccupied(s.line,inv);
-  area.innerHTML=`<section class="hr-dock">
-    <strong>Les Ateliers · Poste B · Complément pédagogique du jeu</strong>
-    <h2>QUA-1 · Détection de charge au quai</h2>
-    <p>Cette cellule fictive appartient au quai. Son repère ne figure pas dans le dossier du constructeur.</p>
-    <svg viewBox="0 0 450 130" role="img" aria-label="Vue de dessus. Le faisceau traverse le passage du lot entre le poste B et le camion.">
-      <g fill="#e1e9e9" stroke="#274559" stroke-width="2">
-        <rect x="14" y="34" width="100" height="62" rx="4"/>
-        <rect x="321" y="34" width="90" height="62" rx="3"/>
-        <path d="M413 42h17l10 14v32h-27Z"/>
-        <path d="M117 65h193m-14-10 14 10-14 10" fill="none"/>
-      </g>
-      <path d="M219 26v77" stroke="#b25618" stroke-width="4" stroke-dasharray="6 4"/>
-      <g fill="#1e3d4d" text-anchor="middle" font-size="16" font-family="system-ui">
-        <text x="64" y="71">Poste B</text><text x="366" y="71">Camion</text>
-        <text x="219" y="19" font-weight="bold">QUA-1</text>
-        <text x="219" y="122">Faisceau de la cellule</text>
-      </g>
-    </svg>
-    <p>Le lot peut couper le faisceau en passant. Un autre objet placé dans son axe produit la même indication.</p>
-    <aside><b>Observation du jeu · Présence QUA-1 = ${Number(occupied)}</b>
-      <p>${occupied?'Faisceau occulté':'Faisceau libre'} à l’ouverture de cette page. Compare le voyant du quai et les entrées du pupitre B.</p></aside>
-    <p>Une zone redevenue libre ne relance aucun mouvement. Le départ se demande au pupitre B.</p>
-  </section>`;
-}
-
 // State is kept with this copy. No station, command handler or meter is passed
 // into either renderer, so a marked-up sheet remains a passive reference.
 export function openReader(host,{s,inv,book,save,done}){
   loadStyles();
-  const isB=book.station===2;
+  const isB=(book.station??Number(book.id?.split('/')[1]))===2;
+  const local=isB?dock().folios:[];
   const reading=book.reading??={};
   const pages=reading.pages??={};
-  const valid=p=>names.has(p)||(p===18&&isB);
+  const valid=p=>names.has(p)||local.some(f=>f.page===p);
   let page=valid(reading.page)?reading.page:2;
   let unmount,closed=false;
   const trail=[];
@@ -62,7 +36,7 @@ export function openReader(host,{s,inv,book,save,done}){
   root.setAttribute('aria-label','Dossier de poste en lecture seule');
   root.innerHTML=`<style>
     .les-read{min-width:0;max-width:100%;user-select:text}
-    .les-read header strong{flex:1;overflow-wrap:anywhere}
+    .les-read header strong{flex:1;overflow-wrap:anywhere;color:#fff4d6}
     .les-read header button{padding:.45em .7em}
     .les-read .hr-tools{display:flex;gap:6px;flex-wrap:wrap}
     .les-read .hr-tools select{flex:1;min-width:0;max-width:100%;min-height:40px;border-radius:4px}
@@ -82,8 +56,24 @@ export function openReader(host,{s,inv,book,save,done}){
     .les-read .original-scroll{overflow:auto}
     .les-read .original-page.zoom{width:200%}
     .les-read .original-page canvas{display:block;width:100%}
-    .les-read .hr-dock{width:min(100%,680px);margin:auto;padding:1em}
-    .les-read .hr-dock svg{width:100%;background:#fff;border:1px solid #678680}
+    .les-read .hr-dock{font-family:system-ui,sans-serif;max-width:980px;margin:auto;padding:.65em;line-height:1.35}
+    .les-read .hr-dock h2{margin:.3em 0;font-size:1.45em}
+    .les-read .hr-dock p{margin:.65em 0}
+    .les-read .hr-path{display:flex;align-items:stretch;gap:4px;margin:12px 0}
+    .les-read .hr-path button{display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:center;text-align:center;padding:8px 4px;flex:1;min-width:0;overflow-wrap:anywhere;box-shadow:none}
+    .les-read .hr-path [data-component] span{font-weight:500;font-size:.94em}
+    .les-read .hr-path [data-wire]{flex:0 1 88px;font-size:.83em;background:transparent;color:#27586a;border:0}
+    .les-read .hr-path [data-wire] b{font-size:1.5em}
+    .les-read .hr-path [aria-pressed=true]{background:#166153;color:white;outline:2px solid #166153;outline-offset:1px}
+    .les-read .hr-path [data-wire]:hover{background:#d7eee7;color:#163f46}
+    .les-read .hr-dock [data-locate]{margin-top:5px}
+    @media(max-width:850px){
+      .les-read .hr-path{display:grid;grid-template-columns:1fr}
+      .les-read .hr-path button{flex-direction:row;justify-content:space-between;padding:4px 12px}
+      .les-read .hr-path [data-wire]{justify-content:center;min-height:36px}
+      .les-read .hr-path [data-wire] b{transform:rotate(90deg)}
+    }
+    .les-read .hr-dock svg{display:block;width:min(100%,580px);margin:1em auto;background:#fff;border:1px solid #678680}
     .les-read .hr-dock aside{padding:1em;background:#d7eee7;border-left:4px solid #166153}
     .les-read .hr-dock aside p{margin-bottom:0}
     .les-read textarea{display:block;width:100%;padding:8px;resize:vertical;font:inherit;user-select:text}
@@ -100,9 +90,19 @@ export function openReader(host,{s,inv,book,save,done}){
   const q=selector=>root.querySelector(selector);
   const picker=q('[data-page]'),mode=q('[data-mode]'),area=q('[data-paper]'),article=q('article');
   const notes=q('textarea'),toggle=q('[data-notes]');
-  q('header strong').textContent=book.ref+' · Lecture seule';
-  for(let n=1;n<=17;n++)picker.add(new Option(n+' / 17 · '+names.get(n),n));
-  if(isB)picker.add(new Option('B · Quai · QUA-1 · Hors dossier constructeur',18));
+  q('header strong').textContent='Dossier '+book.ref+' · Lecture seule';
+  function section(title){
+    const group=document.createElement('optgroup');group.label=title;picker.append(group);return group;
+  }
+  const reference=section('AC60 · Dossier constructeur');
+  for(let n=1;n<=17;n++)reference.append(new Option(n+' / 17 · '+names.get(n),n));
+  if(isB){
+    const extension=section('Installation réelle du jeu · B · Adaptation Les Ateliers');
+    for(const f of local)extension.append(new Option('B'+(f.page-17)+' · '+f.title,f.page));
+    const jump=document.createElement('button');jump.textContent='Adaptation B';jump.type='button';
+    jump.onclick=()=>change(18);
+    q('.hr-tools').append(jump);
+  }
   function edit(value){
     notes.parentElement.hidden=!value;
     toggle.setAttribute('aria-expanded',String(value));
@@ -119,9 +119,14 @@ export function openReader(host,{s,inv,book,save,done}){
     const cover=page===1||page===15;
     notes.value=here.note||'';
     picker.value=page;
-    mode.hidden=page===18;mode.disabled=cover;
+    const folio=local.find(f=>f.page===page);
+    mode.hidden=!!folio;mode.disabled=cover;
     mode.value=cover||reading.mode==='pdf'?'pdf':'native';
-    if(page===18){dockSheet(area,s,inv);return;}
+    if(folio){
+      here.seenDay=s.day;
+      unmount=localFolio(area,{s,inv,folio,here,save,locate:close});
+      return;
+    }
     mountAc60DossierNav(area,{page},entries,new URLSearchParams());
     if(mode.value==='pdf'){
       unmount=showOriginal(area,page,{pins:[]});
@@ -171,7 +176,7 @@ export function openReader(host,{s,inv,book,save,done}){
     if(closed)return;
     closed=true;unmount?.();root.remove();
   }
-  function close(){if(!closed){destroy();done();}}
+  function close(target){if(!closed){destroy();done(target);}}
   function back(){
     if(closed)return;
     if(!notes.parentElement.hidden){edit(false);return;}
@@ -181,7 +186,7 @@ export function openReader(host,{s,inv,book,save,done}){
     if(last){reading.mode=last.mode;change(last.page);return;}
     close();
   }
-  q('[data-close]').onclick=close;
+  q('[data-close]').onclick=()=>close();
   render();save();
   return {back,destroy};
 }

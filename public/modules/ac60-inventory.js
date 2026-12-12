@@ -23,6 +23,7 @@ export function createInventory(bag,{initial,issue=true}={}){
   const locks=()=>items.filter(o=>o.kind==='lock'&&carried(o));
   const cargo=organize(kit,{object,at,locks,equip,stow});
   const move=(o,place,angle=0)=>{
+    if(o.place==='tenue')return false;
     if(place==='main'&&at('main')!==o)stow();
     if(o.place==='main'&&place!=='main')bag.tool='hand';
     if(!place.startsWith('tiroir/'))delete o.trayIndex;
@@ -33,7 +34,7 @@ export function createInventory(bag,{initial,issue=true}={}){
   };
   function stow(){const held=at('main');if(held)move(held,'ceinture');bag.tool='hand';cargo.sync();}
   const hold=o=>{
-    move(o,'main');
+    if(!move(o,'main'))return false;
     bag.tool=['driver','pliers'].includes(o.kind)?o.kind:o.kind==='part'?'hand':'';
     return o;
   };
@@ -120,7 +121,7 @@ export function createInventory(bag,{initial,issue=true}={}){
   }
   function transfer(id,place,index){
     const o=object(id);
-    if(!o||o.place.startsWith('poste/')||o.kind==='key'||isBin(o.place)||o.place==='porté')return false;
+    if(!o||o.place.startsWith('poste/')||o.kind==='key'||isBin(o.place)||o.place==='porté'||o.place==='tenue')return false;
     if(/^tiroir/.test(o.place)&&o.place!=='tiroir/'+kit.cart.drawer)return false;
     if(place==='main'){
       hold(o);return true;
@@ -202,5 +203,6 @@ export function createInventory(bag,{initial,issue=true}={}){
   }
   Object.defineProperty(bag,'padlock',{configurable:true,enumerable:true,get:()=>locks().length>0});
   return {kit,ensure,at,object,add,pocket,fuses,stockFuse,stockCount,withdraw,deposit,drop,dropFuse:drop,locks,move,hold,stow,transfer,restockLocks,lockOperation,fit,equip,carried,...cargo,
+    assign:(i,id)=>object(id)?.place!=='tenue'&&cargo.assign(i,id),
     mounted:(m,name)=>at(slot(m,name)),available:kind=>!!object(kind)&&carried(object(kind))};
 }

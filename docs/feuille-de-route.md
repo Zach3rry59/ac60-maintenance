@@ -1,6 +1,6 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 7 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 9 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
@@ -8,10 +8,10 @@ Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La [PR
 
 | État | Périmètre et preuves |
 | --- | --- |
-| Intégré | Inventaire à huit cases, retenues et dossiers par poste, pupitre et mesures, quartier, équipe, commerces et pointage. Le jeu libre conserve les parcours historiques. |
-| Joué dans Chromium | Le son reste en pause dans les options et au retour au menu. Il reprend avec la partie. Contrat recto verso, premier incident, deux palettes, quai et expédition. Une journée au tactile émulé donne 30 €. Sur ordinateur, une nuit après la première palette et une reprise par le menu donnent deux versements de 30 € pour la même commande. |
-| À rejouer | `node scripts/verify-prologue.mjs --night --record` sur PC, puis `node scripts/verify-prologue.mjs --touch` en vue 390 × 844. Les films Playwright de ces commandes sont muets. Le jeu produit le son en direct. |
-| À poursuivre | Contrôler le cadrage de Jo en vue étroite, les remises d’objets en boutique et le coût de la pluie. Plusieurs actions du comptoir passent par des vues illustrées. L’animation des objets au sol et du nettoyage reste partielle. |
+| Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
+| Joué dans Chromium | Contrat signé, déchargement partagé, plots, chaîne, contrôles et restitution. Les quatre petites sont parties en deux paires. L’enveloppe de 9 € et le bilan de 100/100 ont été vérifiés sur la reprise du même jour. Le dossier B, la pancarte et la servante ont également été rejoués. |
+| Reproduire | Après construction, `node scripts/verify-prologue.mjs` joue le premier service dans un profil neuf. Puis `node scripts/verify-prologue.mjs --from=trousse --accident --repair-only` explore les deux erreurs. Ajouter `--record` pour enregistrer image et son. `node scripts/verify-r9-controls.mjs --all` compare le clavier et l’émulation tactile. |
+| Limites | Les folios 18 à 20 décrivent l’installation fictive du quai. Les folios constructeur communs ne représentent pas une deuxième machine relevée sur site. L’intervention spécialisée sur B regroupe les gestes de remplacement. Les achats et les réparations du toit utilisent des vues rapprochées. |
 | Essais ouverts | Téléphone réel, retour d’un nouveau joueur, performances à 30 images/s et relecture pédagogique. Le dossier distant dépend de la disponibilité de son hébergeur. |
 
 ## Repères antérieurs · jeu libre

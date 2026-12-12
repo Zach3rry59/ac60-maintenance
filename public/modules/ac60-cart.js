@@ -113,11 +113,20 @@ export function cartMesh(g){
   }
 }
 
-// Conservative swept footprint, including handle. Drawers close before motion.
+// The long clearance in front of the drawers turns with the chassis.
+// Keep the corner of the handle clear even half way through a tight turn.
+function canRoll(x,z,yaw,world){
+  const [left,right,rear,front]=world.bounds,c=Math.cos(yaw),s=Math.sin(yaw);
+  const w=Math.hypot(.68*c,.99*s),d=Math.hypot(.68*s,.99*c);
+  const handleX=x+.668*c,handleZ=z-.668*s;
+  return x-.68>=left&&x+.68<=right&&z-.68>=rear&&z+.68<=front&&
+    handleX-.245*Math.abs(s)>=left&&handleX+.245*Math.abs(s)<=right&&
+    handleZ-.245*Math.abs(c)>=rear&&handleZ+.245*Math.abs(c)<=front&&
+    world.solids.every(({box:b,cart})=>cart||x+w<b[0]||x-w>b[1]||z+d<b[4]||z-d>b[5]);
+}
+
 export function moveCart(cart,dx,dz,world){
-  const [left,right,rear,front]=world.bounds;
-  const clear=(x,z)=>x-.68>=left&&x+.68<=right&&z-.68>=rear&&z+.68<=front&&
-    world.solids.every(({box:b,cart})=>cart||x+.68<b[0]||x-.68>b[1]||z+.68<b[4]-.31||z-.68>b[5]+.31);
+  const clear=(x,z)=>canRoll(x,z,cart.yaw??0,world);
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.064));
   for(let i=0;i<steps;i++){
     if(clear(cart.x+dx/steps,cart.z))cart.x+=dx/steps;
@@ -126,6 +135,7 @@ export function moveCart(cart,dx,dz,world){
 }
 export function mountCart(inventory,target,world){
   const {kit,at}=inventory,cart=kit.cart;
+  cart.yaw??=0;
   let attached=false,open=[0,0,0,0],parts={},grip=null;
   const models=new Map();
   const point=([x,y,z])=>[cart.x+x*Math.cos(cart.yaw)+z*Math.sin(cart.yaw),y,cart.z-x*Math.sin(cart.yaw)+z*Math.cos(cart.yaw)];
@@ -138,16 +148,24 @@ export function mountCart(inventory,target,world){
   for(let i=0;i<10;i++)mark('item'+i,'Emplacement',[0,0,0]);
   const solid={cart:true,occludes:false,box:[]};world.solids.push(solid);
   function footprint(){
-    const a=Math.abs(Math.sin(cart.yaw)),b=Math.abs(Math.cos(cart.yaw)),w=b*.49+a*.31,d=a*.49+b*.31;
-    solid.box=[cart.x-w,cart.x+w,0,.97,cart.z-d,cart.z+d];solid.walkThrough=attached;
+    const c=Math.cos(cart.yaw),s=Math.sin(cart.yaw),a=Math.abs(s),b=Math.abs(c);
+    const w=b*.525+a*.326,d=a*.525+b*.326;
+    const hx=.668*c,hz=-.668*s,front=.365+Math.max(...open);
+    solid.box=[
+      cart.x+Math.min(-w,hx-a*.245,front*s-b*.445),
+      cart.x+Math.max(w,hx+a*.245,front*s+b*.445),0,.97,
+      cart.z+Math.min(-d,hz-b*.245,front*c-a*.445),
+      cart.z+Math.max(d,hz+b*.245,front*c+a*.445)
+    ];
+    solid.walkThrough=attached;
   }
   footprint();
   function release(){attached=false;grip=null;footprint();}
   function use(t,p){
     if(t.key==='cart/handle'){
       if(attached){release();return 'Servante stationnée.';}
-      grip=[cart.x-p.x,cart.z-p.z];attached=true;cart.drawer=0;footprint();
-      return matchMedia('(pointer:coarse)').matches?'Avance ou recule · reprends la poignée pour stationner.':'ZQSD · pousse ou tire la servante. Clic droit pour la stationner.';
+      grip={x:p.x,z:p.z,yaw:p.yaw};attached=true;cart.drawer=0;footprint();
+      return globalThis.matchMedia?.('(pointer:coarse)').matches?'Tourne et avance · reprends la poignée pour stationner.':'Tourne avec la souris · ZQSD pour rouler · Clic droit pour stationner.';
     }
     const drawer=Number(t.key.split('drawer')[1]);
     if(drawer){if(drawer===1)inventory.restockLocks();cart.drawer=cart.drawer===drawer?0:drawer;return cart.drawer?t.label:'Tiroir fermé.';}
@@ -160,11 +178,30 @@ export function mountCart(inventory,target,world){
   }
   function follow(p){
     if(!attached)return;
-    const dx=p.x+grip[0]-cart.x,dz=p.z+grip[1]-cart.z;
-    moveCart(cart,dx,dz,world);p.x=cart.x-grip[0];p.z=cart.z-grip[1];footprint();
+    // The hand remains at the same horizontal offset from the player. FPS
+    // yaw and the model's Y rotation have opposite signs. Sweep the entire
+    // arc so a quick U-turn cannot pass through an obstacle between frames.
+    const x=cart.x-grip.x,z=cart.z-grip.z,yaw=cart.yaw;
+    const delta=p.yaw-grip.yaw,turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+    const steps=Math.ceil(Math.abs(turn)*(Math.hypot(x,z)+.72)/.035);
+    for(let i=1;i<=steps;i++){
+      const angle=turn*i/steps,c=Math.cos(angle),s=Math.sin(angle);
+      const nx=grip.x+x*c-z*s,nz=grip.z+x*s+z*c;
+      if(!canRoll(nx,nz,yaw-angle,world)){
+        p.yaw=grip.yaw+turn*(i-1)/steps;
+        break;
+      }
+      cart.x=nx;cart.z=nz;cart.yaw=yaw-angle;
+    }
+    const beforeX=cart.x,beforeZ=cart.z;
+    moveCart(cart,p.x-grip.x,p.z-grip.z,world);
+    p.x=grip.x+(cart.x-beforeX);p.z=grip.z+(cart.z-beforeZ);
+    grip.x=p.x;grip.z=p.z;grip.yaw=p.yaw;
+    footprint();
   }
   function update(dt){
     for(let i=1;i<=3;i++)open[i]+=clamp((cart.drawer===i?.422:0)-open[i],dt*1.35);
+    footprint();
     const contents=kit.items.filter(o=>o.place==='tiroir/'+cart.drawer);
     const used=new Set(contents.map(o=>o.trayIndex));
     for(const o of contents)if(!Number.isInteger(o.trayIndex)){

@@ -19,8 +19,11 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
     await page.evaluate(async large=>{
       const state=await import('./modules/hs-state.js');
       const ui=await import('./modules/hs-hud.js');
+      const personal=await import('./modules/hs-personal.js');
+      const {stockErrands}=await import('./modules/hs-errands-state.js');
       const {post}=await import('./modules/hs-wallet.js');
       const s=state.newGame(),inv=state.equipment(s),actions=[];
+      stockErrands(s,inv);
       s.scene='walk';
       const options={...state.options(),large,reduced:true};
       const save=()=>state.saveGame(s);
@@ -29,7 +32,7 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
       const hud=ui.createHUD(document.querySelector('main'),{s,inv,options,
         action:(id,index)=>actions.push([id,index])});
       const phone=()=>ui.openPhone(overlay,{s,inv,save,done,options});
-      Object.assign(window,{game:{s,inv,hud,state,actions,phone,post,ui,options,save,done,overlay}});
+      Object.assign(window,{game:{s,inv,hud,state,personal,actions,phone,post,ui,options,save,done,overlay}});
     },touch);
     await page.waitForFunction(()=>document.querySelector('#hs-hud-style')?.sheet);
     const click=async name=>{
@@ -43,32 +46,44 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
     assert.match(await text('.hh-time'),/6 h 40/);
     assert.equal(await text('.hh-hud .hh-cash strong'),'0,00 €');
     assert.equal(await page.locator('.hh-slot').count(),8);
+    assert.equal(await page.locator('.hh-gauge:visible').count(),5);
+    await click('Mes besoins');
+    assert.match(await text('.hh-readings'),/Confort WC/);
+    await click('Mes besoins');
+    if(width<=390){
+      assert.equal(await page.locator('.hh-slot:visible').count(),0);
+      await click('Ceinture');
+      assert.equal(await page.locator('.hh-slot:visible').count(),8);
+      await click('Ceinture');
+    }
     await page.evaluate(()=>{
-      const {phone,s,actions,inv,hud,state,post}=game;
+      const {phone,s,personal,inv,hud,state,post}=game;
       phone();
-      inv.move(inv.object('phone'),'ceinture');
-      inv.assign(3,'phone');
+      personal.acquirePhone(s,inv);
       state.signContract(s,inv,'<Néo>');
-      inv.hold(inv.object('badge'));
-      inv.assign(2,'badge');
+      personal.attachBadge(s,inv);
       state.clockIn(s,inv);
       state.work(s,'first');
-      s.contacts.push('jo','sylvie');
+      s.contacts.push('jo','sylvie','dede');
+      s.line.hands=['in/1/1','in/1/2'];
+      s.line.output=[['in/1/3','in/1/4']];
       inv.object('document/1').lastRead={day:1,minute:422,zone:'street'};
       s.minute=1000;
       s.jobs.jo='accepted';
       s.pinned='jo';
       post(s,{id:'advance',label:'Avance de Jo',kind:'advance',amount:2000});
-      hud.update({goal:['Prise de poste','Présente ton badge à la pointeuse.'],aim:'Pointer',hint:'Badge en main.'});
+      hud.update({goal:['Prise de poste','Présente ton badge à la pointeuse.'],aim:'Pointer',hint:'Badge sur la tenue.'});
     });
     assert.equal(await page.locator('.hh-device').count(),0);
     assert.match(await text('.hh-hud .hh-cash'),/20,00 €/);
     assert.match(await text('.hh-time'),/16 h 40/);
     assert.match(await text('.hh-goal'),/Dédé/);
+    assert.doesNotMatch(await text('.hh-goal'),/Prise de poste/);
+    assert.match(await text('.hh-held'),/En mains · 2\/2/);
     await snapshot('walk');
     const overlaps=await page.evaluate(()=>{
       const rect=sel=>document.querySelector(sel).getBoundingClientRect();
-      return rect('.hh-goal').right>rect('.hh-top').left||
+      return rect('.hh-goal').right>rect('.hh-top').left||rect('.hh-needs').right>rect('.hh-keys').left||
         rect('.hh-slot:last-child').right>rect('.hh-keys').left&&rect('.hh-slot').top<rect('.hh-keys').bottom;
     });
     assert.equal(overlaps,false,String(width));
@@ -98,13 +113,21 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
     await click('Retour');
     await click('Contacts');
     await click('Appeler Jo');
-    assert.match(await text('.hh-content'),/à côté/);
+    assert.match(await text('.hh-content'),/Dédé/);
+    await click('Raccrocher');
+    await click('Appeler Dédé');
+    assert.match(await text('.hh-content'),/Pose tes palettes/);
+    await click('Raccrocher');
+    await click('Appeler Sylvie');
+    assert.match(await text('.hh-content'),/transporteur/);
+    assert.deepEqual(await page.evaluate(()=>[game.s.line.pickup,game.s.facts.recallSylvie]),['out/1',true]);
     await click('Raccrocher');
     await click('Retour');
     await click('Missions');
     await page.getByLabel('Notes de mission').fill('Colis fermé.');
     await click('Retour');
     await click('Portefeuille');
+    assert.match(await text('.hh-pay'),/Paie acquise\s+5,00 €/);
     const screen=page.locator('.hh-device');
     // Scrolling into view must not pan the glass toward the tape on the right.
     await screen.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
@@ -124,19 +147,26 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
       post(s,{id:'package',label:'Dédé',amount:1200,kind:'parcel'});
       inv.move(inv.object('phone'),'sol/1');
       hud.update({});
-      return [inv.at('main').id,s.wallet.cash,s.wallet.bank,state.loadGame().notes.jo,inv.quick(3).available];
+      return [inv.at('main'),s.line.hands,s.wallet.cash,s.wallet.bank,state.loadGame().notes.jo,inv.quick(3).available,inv.object('phone').place];
     });
-    assert.deepEqual(result,['badge',0,800,'Colis fermé.',false]);
+    assert.deepEqual(result,[undefined,['in/1/1','in/1/2'],0,800,'Colis fermé.',false,'tenue']);
     await page.evaluate(()=>{
       const {ui,state,s,inv,options,done,save,overlay}=game;
+      state.recordShipment(s,s.line.output.pop());
+      s.today.shipped=1;s.line.pickup=null;
+      s.today.diagnosis={score:83,note:'Reprise vérifiée.'};
       state.sleep(s);
+      game.hud.update({});
       save();
       game.modal=ui.openRecap(overlay,{s,inv,options,done,save});
     });
     await snapshot('recap');
     const recap=await text('.hh-receipt');
     assert.match(recap,/À rendre à Jo\s+8,00 €/);
-    assert.match(recap,/Enveloppes à l’accueil\s+30,00 €/);
+    assert.match(recap,/Enveloppes à l’accueil\s+7,00 €/);
+    assert.match(recap,/Dépannage\s+83 \/ 100/);
+    assert.match(recap,/Reprise vérifiée/);
+    assert.match(await text('.hh-due'),/À retirer · 7,00 €/);
     assert.match(recap,/Total\s+8,00 €/);
     assert.deepEqual(await page.evaluate(()=>{
       const {state,s,ui,options,done,save,overlay}=game;
@@ -153,9 +183,9 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
       const add=(kind,amount)=>post(s,{id:kind,kind,amount});
       add('withdraw',800);
       add('return',800);
-      add('bonus',300);
+      add('bonus',200);
       add('recycle',50);
-      add('purchase',2600);
+      add('purchase',200);
       add('deposit',500);
       hud.update({});
       game.modal=ui.openRecap(overlay,{s,inv,options:{...options,reduced:false},done,save});

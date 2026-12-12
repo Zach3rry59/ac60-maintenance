@@ -7,11 +7,14 @@ export const shopSigns=[
   placard('CERIE',[-4.59,2.382,-5.664],.74,.35,'312f28','5f5844'),
   placard('LE BRIC-À-BRAC',[-13.06,3.58,-5.644],5.53,1.08,'bc5525','ffdf9a',{wear:3,sub:'C H E Z    D É D É'}),
   placard('RELAIS COLIS',[-11.16,2.335,-5.699],1.61,.38,'313332','f1bc64'),
-  placard('SAVON  2 €',[-8.87,1.08,-5.815],1.21,.38,'c1935b','34221c',marker),
-  placard('BÂCHE  24 €',[-14.87,1.02,-5.815],1.31,.38,'bf935b','31211e',marker),
+  placard('SAVON  1 €',[-8.87,1.08,-5.815],1.21,.38,'c1935b','34221c',marker),
+  placard('BÂCHE  14 €',[-14.87,1.02,-5.815],1.31,.38,'bf935b','31211e',marker),
+  placard('PALETTES',[-4.95,1.015,-5.442],1.108,.286,'275044','ffe5a0',{...marker,sub:'0,50 €  ·  4 MAXI / JOUR'}),
+  placard('RÉSERVÉ',[-4.635,.128,-4.454],.512,.115,'ffcf64','38231c',{visibleGroup:'hsMomoPaid0',wear:.22}),
   placard('FRAIS',[-5.31,2.17,-10.835],1.13,.25,'24494b','dcead4'),
   placard('AU SEC',[-11.13,2.03,-10.86],1.17,.39,'ddae77','493226',{...marker,sub:'sauf en cas de pluie'}),
   placard('CAISSE',[-7,.63,-9.244],1.56,.35,'22534c','e9d694'),
+  placard('JO',[-13.75,1.19,-9.41],.3,.16,'fff4d5','203032',{...marker,visibleGroup:'hsJoParcel'}),
   placard('DÉDÉ',[-13,.63,-9.244],1.56,.35,'c47033','ffda8b',{sub:'Pièces et bons conseils'})
 ];
 
@@ -162,13 +165,43 @@ function interior(k,x,momo){
   for(let j=0;j<8;j++)blot(x,.024+j*.0007,-5.457+j*.141,1.97-j*.109,.201,'6b5741');
 }
 
+// Deux piles séparées, une pour la vente du jour et une pour les retraits.
+// Les reliquats de la veille restent sur les tickets même si le présentoir est plein.
+function yard(k) {
+  k.group('hsMomoYard');
+  k.box(-4.95,.1,-4.99,1.2,.195,1.048,'44685c');
+  for (const x of [-5.47,-4.43]) k.box(x,.587,-5.5,.059,1.16,.045,wood);
+  k.box(-4.95,1.015,-5.48,1.16,.32,.053,iron);
+  for (const paid of [false,true]) {
+    const x = paid ? -4.635 : -5.26;
+    for (let i=0;i<4;i++) {
+      k.group((paid ? 'hsMomoPaid' : 'hsMomoSale') + i);
+      const y = .2 + .157*i;
+      for (let j=-1;j<2;j++) {
+        k.box(x+j*.204,y+.064,-4.972,.094,.122,.787,j ? 'ad7247' : 'b8824f');
+        k.box(x,y+.135,-4.971+j*.28,.564,.033,.229,i%2 ? 'd6a168' : 'dfb076');
+      }
+      k.box(x+.2,y+.067,-4.573,.072,.076,.012,paid ? 'ffbe42' : '2e6d58');
+    }
+  }
+}
+
 export function highStreet(k){
+  yard(k);
   for(const x of [-7,-13]){
     const momo=x===-7;
     k.group(momo?'hsMomoFront':'hsDedeFront');
     canopy(k,x,momo);
     interior(k,x,momo);
   }
+  // Le carton personnel est posé à gauche de la caisse. L’étiquette et le colis
+  // disparaissent ensemble au premier retrait, y compris sur une reprise.
+  k.group('hsJoParcel');
+  k.box(-13.75,1.175,-9.648,.632,.35,.454,'bd824b');
+  k.box(-13.75,1.34,-9.648,.648,.042,.46,'deae71');
+  k.box(-13.956,1.31,-9.648,.09,.11,.467,'e8c486');
+  k.box(-13.956,1.154,-9.414,.09,.211,.005,'e7c288');
+  for (let j=0;j<7;j++) k.box(-13.842+.018*j,1.064,-9.414,.008+.005*(j%3),.045,.005,ink);
   k.group('hsEpi');
   k.box(-5.347,2.388,-5.686,.803,.409,.029,'ffba55');
   k.group('hsBasin');
@@ -179,4 +212,12 @@ export function highStreet(k){
   k.line([-9.36,2.854,-5.302],[-9.36,2.709,-5.302],'63412e',.039);
   k.group('hsBasinLeak');
   for(let j=0;j<3;j++)k.line([0,j*.638,0],[0,j*.638+.103,0],'92c5d3',.01);
+}
+
+export function animateShops(parts, frame) {
+  parts.hsJoParcel.visible = frame.joParcel !== false;
+  for (let i=0;i<4;i++) {
+    parts['hsMomoSale' + i].visible = i < (frame.momoStock ?? 4);
+    parts['hsMomoPaid' + i].visible = i < (frame.momoReserved || 0);
+  }
 }

@@ -1,5 +1,6 @@
 import * as game from './hs-errands-state.js';
 import {message} from './hs-state.js';
+import {hasPhone, hasBadge} from './hs-personal.js';
 import {illustration} from './hs-errands-art.js';
 import {mountBank} from './hs-bank.js';
 import {dueJo, euro, parseCents} from './hs-wallet.js';
@@ -7,10 +8,10 @@ import {dueJo, euro, parseCents} from './hs-wallet.js';
 export {stockErrands, errandGoal, offerBernard} from './hs-errands-state.js';
 
 const titles = {
-  jo:'Jo', bernard:'Bernard', bernardSMS:'SMS · Bernard', parcel:'Magasin central',
+  jo:'Jo', bernard:'Bernard', bernardSMS:'SMS · Bernard', cupboard:'Magasin central',
   momo:'Chez Momo', dede:'Brico Dédé', recycler:'Recyc’Thune', cashButton:'Recyc’Thune',
   coins:'Recyc’Thune', bin:'Poubelle', coffee:'Coin café', can:'Parking', board:'Panneau',
-  home:'0 bis', roof:'Toit du 0 bis', use:'En main'
+  use:'En main'
 };
 const consumables = ['sandwich','soap','soda'];
 const element = (tag, cls, text) => {
@@ -26,17 +27,18 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
   const items = inv.kit.items;
   const has = key => inv.carried(inv.object(key));
   const carried = kind => items.find(o => o.kind === kind && inv.carried(o));
-  const store = id.replace(/(Shelf|Counter)$/, '');
+  const store = id === 'parcel' ? 'dede' : id.replace(/(Shelf|Counter)$/, '');
   const shop = ['momo','dede'].includes(store);
   const vendor = store === 'momo' ? 'Momo' : 'Dédé';
   const base = id.endsWith('Shelf') ? 'shelf' : 'start';
   const panel = element('section', 'hs-errand he-' + store);
+  if (id === 'parcel') panel.classList.add('he-relay');
   panel.setAttribute('aria-label', titles[store]);
   const top = element('header','he-top');
   const body = element('div','he-body');
   const notice = element('div','he-notice');
   notice.setAttribute('role','status');
-  let view = base, selected, lastLabel, flipped = false, result = '', leaveBank, closed = false;
+  let view = id === 'parcel' && game.errandStep(s, inv, 'jo')?.status === 'accepted' ? 'relay' : base, selected, lastLabel, flipped = false, result = '', leaveBank, closed = false;
   const cart = () => game.cart(inv, store);
   const finish = () => {
     if (closed) return;
@@ -101,7 +103,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     note('Il manque ' + euro(missing) + ' en espèces.');
     if (s.wallet.bank < missing) {
       note('Tu peux rapporter un achat intact avec son ticket, recycler ou revenir après la paie.');
-    } else if (!has('phone')) note('Reprends ton téléphone pour retirer de l’argent.');
+    } else if (!hasPhone(s)) note('Reprends ton téléphone pour retirer de l’argent.');
     else button('Faire l’appoint sur le téléphone', () => {
       leaveBank = mountBank(panel, s, {appoint:missing, save, close, sound});
     }, 'he-primary');
@@ -121,7 +123,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     else if (id === 'jo') jo();
     else if (id === 'bernard' || id === 'bernardSMS') bernard();
     else if (['recycler','cashButton','coins'].includes(id)) recycler();
-    else if (['home','roof','board'].includes(id)) home();
+    else if (id === 'board') board();
     else if (id === 'use') use();
     else containers();
     panel.scrollTop = 0;
@@ -129,7 +131,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
   function offer(key) {
     const accept = button(key === 'jo' ? 'Prendre le billet de 20 €' : 'J’y passe', () => {
       if (key === 'jo' && !game.acceptJo(s)) return draw();
-      if (key === 'bernard') jobs.bernard = 'accepted';
+      if (key === 'bernard' && !game.acceptBernard(s)) return draw();
       changed(key === 'jo' ? '20 € reçus · Message de Jo.' : 'Momo garde le sac pour toi.', base, 'paper');
     }, 'he-primary');
     if (key === 'jo') {
@@ -148,26 +150,27 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
   }
   function bernard() {
     const sms = id === 'bernardSMS';
-    if (jobs.bernard === 'off') game.offerBernard(s);
     if (!sms && !game.working(s)) return note('Bureau fermé. Reviens en service dès 7 h.');
-    if (jobs.bernard === 'done') return say('Bernard','Trois euros, comme convenu. Quel sac ?');
+    if (!sms) game.offerBernard(s, inv);
+    const order = game.bernardOrder(s);
+    if (jobs.bernard === 'done') return say('Bernard', order.reply);
+    if (jobs.bernard === 'declined') return say('Bernard','Bon, je vais y aller moi-même. Dès que la pluie s’arrête.');
     if (['accepted','carried'].includes(jobs.bernard)) {
       if (sms) return note(game.errandGoal(s, inv, 'bernard')[1]);
-      if (!has('bottle')) return say('Bernard', jobs.bernard === 'accepted' ?
+      if (!has(order.id)) return say('Bernard', jobs.bernard === 'accepted' ?
         'C’est sous le comptoir de Momo. Il sait.' : 'Tu l’as laissé où, le sac ?');
       say('Bernard','Pas si haut, on va le voir depuis l’accueil.');
-      return action('Donner le sac · +3 €', () => game.handBottle(s, inv), 'Bernard cache le sac dans son tiroir.', base, 'coins');
+      return action('Donner le sac · +' + euro(order.tip), () => game.handBottle(s, inv),
+        'Bernard range le sac. Pourboire · +' + euro(order.tip), base, 'coins');
     }
-    if (sms) note(game.bernardText);
-    else say('Bernard', game.bernardText);
+    if (sms) note(game.bernardText(s));
+    else say('Bernard', game.bernardText(s));
     offer('bernard');
   }
   function jo() {
     if (!game.working(s)) return note('Jo revient au prochain service, dès 7 h.');
-    if (jobs.jo === 'off') {
-      jobs.jo = 'offered';
-      save();
-    }
+    game.tickErrands(s, inv);
+    if (jobs.jo === 'off') return say('Jo','Finissons la première palette avant de faire les courses.');
     if (!f.closet) return say('Jo','Va voir au magasin, au fond à droite. Tu peux pas le rater, c’est écrit en énorme.');
     if (['offered','later','declined'].includes(jobs.jo)) {
       say('Jo','Ah, ils ont retrouvé le seau ? L’araignée, elle était déjà là quand j’ai signé.');
@@ -242,6 +245,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
   function shopView() {
     const momo = store === 'momo', last = f[store + 'Last'];
     const basket = cart(), amount = game.total(basket);
+    const key = momo ? 'bernard' : 'jo', stage = game.errandStep(s, inv, key);
     const cashier = () => button(basket.length ? 'Caisse · ' + euro(amount) : 'Parler à ' + vendor, () => go(basket.length ? 'sale' : 'start'), 'he-primary');
     const shelf = () => button('Voir le rayon', () => go('shelf'));
     const refunds = game.returnable(inv, store);
@@ -304,18 +308,48 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       return;
     }
     if (view === 'relay') {
-      say('Dédé','Il a dit que c’était urgent ? Ah. C’est qu’il est presque midi.');
+      say('Dédé', game.errandReply(s, inv, store));
       illustration(add('div','he-card','RELAIS · Colis de Jo · 12,00 €'),'parcel');
-      if (s.wallet.cash >= 1200) action('Payer 12 € et prendre le colis', () => game.collectParcel(s, inv),
-        'Retrait colis · 12,00 € · Ticket rangé.', 'start', 'coins');
+      if (stage?.available) action('Payer 12 € et prendre le colis', () => game.collectParcel(s, inv),
+        'Retrait colis · 12,00 € · Ticket rangé.', 'collected', 'coins');
       else topup(1200);
       button('Laisser le colis chez Dédé', () => go('start'));
+      return;
+    }
+    if (view === 'collected') {
+      say('Dédé','Ah, la commande de Jo. Tu la gardes droite, même si lui il y arrive pas.');
+      note(stage.hint);
+      button('Garder le ticket et sortir',finish,'he-primary');
+      return;
+    }
+    if (view === 'pallets') {
+      const left = game.leftAtMomo(s), reserved = s.line.momo?.length || 0;
+      const card = add('div','he-card','Petite palette · 0,50 €');
+      illustration(card,'pallet');
+      note('Retrait dans la cour à droite de la vitrine. Deux par trajet, ticket automatique.');
+      note('Déjà payées en attente · ' + reserved);
+      if (!left) say('Momo','Tes quatre du jour sont parties. Si tu veux, demain je les recompte.');
+      else {
+        const choices = add('div','he-pair');
+        for (let n=1;n<=left;n++) {
+          const price = n * game.palletPrice;
+          button('Acheter ×' + n + ' · ' + euro(price), () => {
+            if (s.wallet.cash < price) {
+              notice.textContent = 'Il manque ' + euro(price-s.wallet.cash) + ' en espèces.';
+              return;
+            }
+            if (game.reserveMomo(s,n)) changed('Ticket enregistré · Retrait dans la cour.', 'pallets', 'coins');
+          },price <= s.wallet.cash ? 'he-primary' : '',choices);
+        }
+        if (s.wallet.cash < game.palletPrice) topup(game.palletPrice);
+      }
+      button('Rejoindre la cour à pied',finish);
       return;
     }
     if (view === 'refund') {
       note('Seuls les articles intacts, accompagnés de leur ticket, sont repris.');
       for (const o of refunds) {
-        action('Rendre ' + o.ref + ' · +' + euro(game.products[o.kind][2]),
+        action('Rendre ' + o.ref + ' · +' + euro(game.refundPrice(o)),
           () => game.refund(s, inv, store, o), 'Article remboursé.', 'start', 'coins');
       }
       return;
@@ -329,7 +363,8 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
           changed('Article reposé.', basket.length > 1 ? 'sale' : 'start');
         },'',slip);
       }
-      if (amount <= s.wallet.cash) action('Payer ' + euro(amount), () => game.checkout(s, inv, store),
+      if (s.line.hands?.length) note('Pose tes palettes avant de prendre tes achats.');
+      else if (amount <= s.wallet.cash) action('Payer ' + euro(amount), () => game.checkout(s, inv, store),
         'Payé · ' + euro(amount) + ' · Ticket rangé.', 'paid','coins');
       else topup(amount);
       button('Tout reposer', () => {
@@ -342,8 +377,12 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       const ticket = [...items].reverse().find(o => o.lines);
       if (ticket) {
         add('div','he-receipt',ticket.ref);
-        if (ticket.lines.some(key => inv.object(key)?.kind === 'soap')) say('Momo','Dépêche-toi, ça ferme dans dix minutes. La douche.');
-        if (ticket.lines.some(key => inv.object(key)?.kind === 'tarp') && has('badge')) {
+        const kinds = ticket.lines.map(key => inv.object(key)?.kind);
+        if (kinds.includes('soap')) say('Momo','Garde le ticket, ça fait une petite serviette.');
+        else if (kinds.includes('board')) say('Momo','Celui-là, c’est du double épaisseur. Félicitations pour le déménagement.');
+        else if (kinds.includes('beer')) say('Momo','Pour Jo ? Dis-lui de penser à rapporter les vides.');
+        else if (!momo && !kinds.includes('tarp')) say('Dédé','T’as une carte de fidélité ? Dommage. Au dixième passage je te file un sac.');
+        if (kinds.includes('tarp') && hasBadge(s)) {
           say('Dédé','C’est encore pour Bernard ?');
           const reply = button('Non, c’est pour chez moi.', () => {
             reply.remove();
@@ -359,10 +398,23 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       return;
     }
     if (basket.length) button('Passer en caisse · ' + euro(amount), () => go('sale'), 'he-primary');
-    if (!momo && jobs.jo === 'accepted') button('Je viens de la part de Jo · 12 €', () => go('relay'), 'he-primary');
-    if (momo && jobs.bernard === 'accepted') action('Prendre le sac de Bernard · Déjà payé',
+    if (!momo && stage?.status === 'accepted') button('Je viens de la part de Jo · 12 €', () => go('relay'), 'he-primary');
+    if (stage?.recover) {
+      note(stage.hint);
+      action('Signaler ' + (momo ? 'le sac' : 'le colis') + ' inaccessible', () => game.recoverErrand(s, inv, key),
+        'Objet retrouvé et remis en main · Aucun débit.', 'start', 'paper', '');
+    }
+    const early = !momo && inv.object('parcel')?.place === 'dede' && stage?.status !== 'accepted';
+    if (early) say('Dédé', game.errandReply(s, inv, store));
+    if (momo && stage?.available) action('Prendre le sac de Bernard · ' + game.bernardOrder(s).name + ' · Déjà payé',
       () => game.takeBottle(s, inv), 'Momo sort le sac de dessous le comptoir.', 'start','paper');
-    if (!f[store + 'Visit']) {
+    if (momo) button('Petites palettes · 0,50 € pièce', () => go('pallets'));
+    if (momo && stage?.status === 'accepted' && !stage.available) note(stage.phone);
+    if (momo && f.momoVisit && f.momoVisit !== s.day) {
+      f.momoVisit = s.day;
+      say('Momo','Alors, le quartier ? Tu t’es fait des voisins ou des courants d’air ?');
+      save();
+    } else if (!early && !f[store + 'Visit']) {
       f[store + 'Visit'] = s.day;
       save();
       if (momo) say('Momo','Le paillasson en face, il est à toi ?');
@@ -370,7 +422,13 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
         say('Dédé','Regarde le dos de la boîte. En rayon, c’est toi qui paies.');
         add('div','he-card he-flipped','D16 · 6 mm · 1,00 €');
       }
-    } else if (last && !basket.length) say(vendor,'Alors, cette histoire de ' + last + ' ?');
+    } else if (!early && last && !basket.length && !result) {
+      const remark = f[store + 'Remark'];
+      const next = remark === 1 ? 2 : 1;
+      f[store + 'Remark'] = next;
+      say(vendor, next === 1 ? 'Alors, cette histoire de ' + last + ' ?' : momo ? 'Le sac en papier, tu le veux sec ou gratuit ?' : 'Si c’est pour Bernard, montre-moi l’argent avant que je me lève.');
+      save();
+    }
     shelf();
     if (!momo) button('Duplicata de dossier · ' + euro(game.copyPrice), () => go('print'));
     button(momo ? 'Les astuces du 0 bis' : 'Comment lire une boîte ?', () => go('tutorial'));
@@ -405,45 +463,22 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     else if (o.count) note(o.count + ' agrafes · ' + game.products[o.kind][3]);
     else if (o.kind === 'can' || o.kind === 'plastic') note('Recyc’Thune reprend cet emballage vide sur le parking.');
     else if (o.kind === 'parcel') note('À remettre à Jo en service.');
-    else if (o.kind === 'bottle') note('À remettre à Bernard en service.');
+    else if (o.kind === 'beer') note('Garde-la en main et vise Jo pour la lui offrir.');
+    else if (['bottle','bread','smokes'].includes(o.kind)) note('À remettre à Bernard en service.');
   }
-  function home() {
-    const h = s.home;
-    if (id === 'board') {
-      if (f.posterFixed) return note('L’affiche de recrutement tient bien.');
-      if (!has('poster')) return note('Apporte l’affiche de recrutement.');
-      const staples = carried('staple6');
-      if (!staples) return note('Le panneau prend des agrafes de 6 mm.');
-      return action('Agrafer l’affiche · 6 mm', () => game.fasten(s, inv, staples), 'Affiche fixée.');
-    }
-    note((h.tarp ? 'Toit étanche' : 'Toit percé') + ' · ' + (h.floor ? 'Sol doublé' : 'Sol humide') +
-      ' · ' + (h.wall ? 'Paroi neuve' : 'Paroi détrempée'));
-    if (!h.tarp) {
-      if (inv.at('roof')) action(h.corners ? 'Attacher le coin droit' : 'Attacher le coin gauche',
-        () => game.improve(s, inv, 'tarp'), h.corners ? 'L’eau coule à côté du lit.' : 'Un coin sur deux.');
-      else if (carried('tarp')) action('Déplier la bâche', () => game.improve(s, inv, 'tarp'), 'Reste à fixer les coins.');
-      else note('Dédé vend une bâche avec deux attaches.');
-    }
-    if (!h.floor || !h.wall) {
-      if (carried('board')) {
-        if (!h.floor) action('Doubler le sol', () => game.improve(s, inv, 'floor'), 'Carton posé sous la couette.');
-        if (!h.wall) action('Remplacer la paroi', () => game.improve(s, inv, 'wall'), 'Une paroi au sec.');
-      } else note('Pour les parois, rapporte du carton de chez Momo ou réutilise un colis vide.');
-    }
-    if ((h.wall || h.floor) && !h.seam && carried('staple8')) action('Renforcer le pli · 8 mm',
-      () => game.fasten(s, inv, carried('staple8')), 'Pli agrafé.');
-    if (carried('sandwich')) consumeButton(carried('sandwich'));
-    if (carried('soda')) consumeButton(carried('soda'));
+  function board() {
+    if (f.posterFixed) return note('L’affiche de recrutement tient bien.');
+    if (!has('poster')) return note('Apporte l’affiche de recrutement.');
+    const staples = carried('staple6');
+    if (!staples) return note('Le panneau prend des agrafes de 6 mm.');
+    action('Agrafer l’affiche · 6 mm', () => game.fasten(s, inv, staples), 'Affiche fixée.');
   }
 
   function containers() {
-    const place = {parcel:'closet',coffee:'coffee',can:'street',bin:'bin'}[id];
+    const place = {cupboard:'closet',coffee:'coffee',can:'street',bin:'bin'}[id];
     if (place === 'closet' && !f.closet) {
-      note('PIÈCES ET OUTILLAGE');
-      return action('Tirer la poignée', () => {
-        f.closet = true;
-        return true;
-      }, 'La toile casse. Le seau roule dans la poussière.', base, 'metal');
+      note(game.inspectCabinet(s));
+      save();
     }
     if (place === 'closet') note('Une araignée remonte le long de son fil. Les étagères sont vides.');
     const contents = items.filter(o => o.place === place);

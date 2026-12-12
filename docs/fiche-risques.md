@@ -17,6 +17,16 @@ Dans les quarts de dépannage, le joueur est un intervenant fictif accompagné p
 
 Le tiroir de protection met à disposition des objets de repérage et de protection. Leur manipulation reste pédagogique. Le jeu ne certifie ni leur adéquation ni leur état et ne décide pas à la place du responsable. Le formateur doit déterminer les situations justifiant protections collectives, balisage, signalisation, tapis ou EPI adaptés. Aucun bonus au gain de temps ne permet de contourner un contrôle.
 
+## Incident scénarisé de la carrière
+
+La carrière R9 fait une exception au blocage des actions dangereuses pour montrer l’effet d’un contact fictif avec un cordon dégradé. La présence d’énergie en amont est distincte de l’état du pupitre. L’événement suspend le jeu, les personnages alertent les secours et la coupure d’urgence persiste. Rejouer reprend un exercice. Aucune conduite médicale ni autorisation de reprendre un travail réel ne se déduit de cette scène.
+
+Le chantier utilise une platine inventée. Le balisage local et la signalisation de la condamnation sont distincts. Le responsable simulé coordonne l’équipe, l’isolement pneumatique, la retenue, la dissipation et la remise à disposition. Le scénario regroupe les points de VAT, avec contrôle du vérificateur avant et après. Les exigences dépendantes de l’installation, dont la mise à la terre et en court-circuit si nécessaire, ne sont pas déterminées par le joueur. Le raccourci de signalisation reste une pénalité de jeu. Le barème ne valide aucune compétence professionnelle.
+
+Dans cet exercice, forcer la pièce écrase une liaison de la commande. L’éventuel court-circuit est révélé au retour de l’énergie par la fusion d’une cartouche de Q2. Ce choix décrit ce montage simulé. Le jeu ne calcule ni courant de défaut, ni sélectivité, ni durée d’exposition. L’échange du cordon et de la cartouche est supervisé. Le rechargement ne constitue pas un dépannage.
+
+Référence de cadrage pour la distinction des énergies et des rôles, [INRS, Consignations et déconsignations, ED 6109](https://www.inrs.fr/media.html?refINRS=ED+6109). Faire relire l’ensemble par le formateur. La simulation ne délivre aucune habilitation.
+
 ## Relecture
 
 - [ ] Identifier les rôles et les documents associés à chaque étape.

@@ -1,6 +1,9 @@
 import {ink,iron,rust,lamp,wood,placard} from './hs-street-kit.js';
 
 export const roadSigns=[
+  placard('RECRUTE',[-3.674,1.609,3.565],.45,.49,'eccb90','202d35',{yaw:Math.PI/2,visibleGroup:'hsPasted',sub:'LES ATELIERS',angle:-.05}),
+  placard('CHERCHE',[ -1.32,1.793,-5.572],.725,.335,'ddc996','704532',{sub:'parapluie étanche',angle:-.089}),
+  placard('PERDU',[-1.222,1.284,-5.565],.397,.286,'b8c2ad','35464d',{sub:'canari sourd',angle:.094}),
   ...[.66,3.04,5.42].map(x=>placard('DIRECTION',[x,.016,-1.261],1.61,.324,'404649','ccaf6a',{normal:[0,1,.001],wear:2.6})),
   placard('À LOUER',[-12.21,1.493,4.657],1.91,.558,'aa8e58','382a22',{wear:3,sub:'presque neuf',angle:.053}),
   placard('FREIN  →',[-10.053,.57,4.669],.74,.224,'983c28','e6bd77',{wear:2}),
@@ -165,6 +168,47 @@ function terrace(k,x,y,z,w,c,side){
   line([u,y,z+.124*side],[u,y+h,z+.124*side],iron,.067);
   line([u,y+h,z+.124*side],[u+w,y+h,z+.124*side],iron,.092);
   chips(x,y+.34,z+.021*side,w*.89,.64,26,['543a2d','805446','684c43'],side);
+}
+
+export function streetWear({group,box,cyl,line,blot,patch,flat,stripe,drip,rng,pick}){
+  group('hsWear');
+  // Soggy receipts and the occasional colour band of a torn advertisement.
+  for(const [x,z,r] of [[-2.67,4.52,.092],[-.61,4.79,.179],[-.763,5.231,.131],[-3.97,3.01,.17],
+      [-1.731,-4.237,.178],[.551,-4.974,.098],[1.144,-4.817,.145],[2.811,-3.619,.179],[4.473,5.532,.199]]){
+    const shape=[[-r,-r*.51],[r*.86,-r*.94],[r,r*.28],[r*.49,r*.38],[r*.41,r*.69],[-r*.67,r*.93]];
+    blot(x,.023,z,r*1.63,r*1.76,'384448');
+    patch(x,.026,z,shape,pick(['c2b48a','bdb191','a89b77']));
+    for(let i=0;i<4;i++){
+      const v=-.4+i*.223,w=(.67-rng()*.16)*r;
+      patch(x,.027,z,[[-w,r*(v+.25)],[w,r*v],[w,r*(v+.078)],[-w,r*(v+.328)]],i?'665e4e':'8b4534');
+    }
+  }
+  // Old posters bleed through the newer notices on the shutter.
+  for(let i=0;i<10;i++){
+    const x=-1.644+rng()*.7,y=1.08+rng()*.817,z=-5.584+i*.001;
+    stripe(x,y,z,.312,.35,rng()*.46-.23,pick(['a47a54','a89873','627979','9f5d3b']));
+    stripe(x,y+.09,z+.0005,.197,.061,.079,'605a46');
+    drip(x,y,z+.001,.17,'74624e');
+  }
+  for(const x of [-3.525,-2.716,-1.669,1.941,3.074]){
+    for(let i=0;i<9;i++){
+      const d=.055+.32*rng();
+      flat(x+.113*i,0,-5.731,[[0,0],[.118,0],[.119,d],[.058,d+.065],[0,d*.63]],pick(['253435','313639','2f3938']));
+    }
+    blot(x+.45,.027,-5.38,.767,.478,'333d3d');
+  }
+  // Rainwater has collected in a makeshift ashtray at the workshop entrance.
+  cyl([-.412,.018,-5.404],[-.412,.191,-5.404],.184,'824432',12);
+  cyl([-.412,.18,-5.404],[-.412,.214,-5.404],.20,'a06f45',12);
+  cyl([-.412,.214,-5.404],[-.412,.217,-5.404],.181,'445c63',12,.7);
+  for(let i=0;i<13;i++){
+    const x=-.412+.13*Math.cos(i*1.13),z=-5.404+.128*Math.sin(i*.97);
+    line([x,.223,z],[x+.045,.224,z+.032],'b7a787',.007);
+    line([x,.223,z],[x+.019,.224,z+.013],'ae702c',.008);
+  }
+  // Fraying rope and two extra strips of packing tape hold the bench together.
+  for(let i=0;i<3;i++)box(3.43+i*.09,.533,7.23,.071,.011,.448,'ac975e');
+  for(let i=0;i<9;i++)box(3.648,.28+i*.025,7.292,.102,.016,.411,i%2?'69553b':'af9463');
 }
 
 function waterDamage(k){

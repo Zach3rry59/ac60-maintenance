@@ -1,0 +1,61 @@
+.les-layer[data-panel=inventory]{box-sizing:border-box}
+/* Les poches de carrière gardent les mêmes gestes de rangement que la servante. */
+.cargo.pockets {
+  --gold:#ffcc58; --chalk:#fff2d6; --ink:#101c20;
+  box-sizing:border-box; width:min(810px,100%); max-height:94dvh;
+  gap:10px; padding:16px; border:3px solid #111b20; border-radius:9px;
+  color:var(--chalk); scrollbar-color:#597270 var(--ink);
+  background:repeating-linear-gradient(15deg,#fff1ce04 0 1px,transparent 1px 5px),#1a2a2e;
+  box-shadow:inset 0 0 0 2px #4e6160,0 13px 36px #071215a6;
+}
+.cargo.pockets header { position:relative }
+.cargo.pockets header b,.pockets h3 { font-family:"Arial Narrow","Bahnschrift Condensed","Liberation Sans Narrow",system-ui,sans-serif; text-transform:uppercase }
+.cargo.pockets header b { text-shadow:1px 2px var(--ink); font-size:26px; letter-spacing:.03em }
+.cargo.pockets header::before { content:""; position:absolute; left:53%; top:-14px; transform:rotate(6deg);
+  background:repeating-linear-gradient(-50deg,#ffbf43 0 8px,#191b18 8px 16px); opacity:.92; width:4.7em; height:12px }
+.cargo.pockets h3,.pockets header small { color:var(--gold); font-weight:800; font-size:14px }
+.cargo.pockets p { min-height:1.35em; color:#d5e0dc }
+.cargo.pockets section { gap:6px; min-width:0 }
+.cargo.pockets button.cargo-cell { color:var(--chalk); background:linear-gradient(145deg,#405053,#1a2a2d);
+  border:2px solid #667978; box-shadow:inset 0 0 0 2px #101b20a8,0 2px #0f181b; align-content:center; gap:0;
+  touch-action:none; padding:4px; min-height:82px; font-size:12px; cursor:grab }
+.cargo.pockets button.cargo-cell[data-cargo=""] { background:#111e23; border:1px dashed #476060; color:#b6c7bd; cursor:pointer; touch-action:pan-y }
+.cargo.pockets button.cargo-cell[data-away=true]:not([data-cargo=""]) { opacity:.76; border-style:dashed }
+.cargo.pockets button.cargo-cell[data-worn=true] { border-color:#9ae6bd }
+.cargo.pockets button.cargo-cell[aria-pressed=true] { color:#fff9de; background:linear-gradient(165deg,#93601f,#4a361d); border-color:var(--gold); box-shadow:inset 0 0 0 2px #251807,0 2px #0e1719 }
+.cargo.pockets button.cargo-cell.over { border-color:var(--gold); outline-offset:1px }
+.cargo.pockets .cargo-cell span { width:100%; min-width:0 }
+.cargo.pockets .cargo-cell svg,.pockets aside svg,.pockets .pocket-ghost svg { width:44px; height:44px; filter:drop-shadow(0 2px 1px #0e1618b8); display:block }
+.cargo.pockets .cargo-cell[data-cargo=""] svg { width:22px; opacity:.5 }
+.cargo.pockets kbd { color:#fff4c9; font-size:12px; background:#0f1b1edb; padding:1px 3px; border-radius:3px }
+.cargo.pockets aside { flex-wrap:nowrap; padding:9px; gap:12px; color:#cdd9d7; background:var(--ink); border-radius:6px }
+.cargo.pockets aside strong,.pockets aside small { display:block; white-space:normal; overflow-wrap:anywhere }
+.cargo.pockets aside strong { font-size:16px; color:var(--gold) }
+.cargo.pockets small { color:#b8e4d3; font-weight:700 }
+.cargo.pockets footer { position:sticky; bottom:0; z-index:1; border-color:#53615b; background:#1a2a2e; box-shadow:0 12px 0 #1a2a2e; padding:8px 0 2px }
+.cargo.pockets header button,.pockets footer button { background:var(--ink); border:1px solid #6c8179; font-size:14px; padding:7px 12px; min-height:44px }
+.cargo.pockets footer button.take { background:var(--gold); color:#172024; box-shadow:0 3px #8b5a26 }
+.cargo.pockets .pocket-ghost { position:fixed; z-index:2; pointer-events:none; transform:translate(-50%,-95%); padding:3px; border:2px solid var(--gold); border-radius:6px; background:#182528e0 }
+.cargo.pockets details summary { color:var(--gold); padding:7px; cursor:pointer }
+.cargo.pockets details div { display:flex; gap:9px; align-items:center; background:#101c20; padding:4px 8px }
+.cargo.pockets details svg { width:32px; height:32px }
+.cargo.pockets details small { margin-left:auto }
+@media(max-width:670px),(max-height:545px){
+  .cargo.pockets { padding:9px; gap:5px }
+  .cargo.pockets p { font-size:12px }
+  .cargo.pockets header b { font-size:20px }
+  .cargo.pockets header small { font-size:12px }
+  .cargo.pockets header::before { top:-10px; width:3.4em; height:9px; left:40% }
+  .cargo.pockets h3 { font-size:12px }
+  .cargo.pockets section { gap:4px }
+  .cargo.pockets button.cargo-cell { font-size:11px; min-height:66px; padding:2px }
+  .cargo.pockets .cargo-cell svg { width:36px; height:36px }
+  .cargo.pockets aside { padding:5px 7px; gap:6px }
+  .cargo.pockets aside strong { font-size:13px }
+  .cargo.pockets header button,.pockets footer button { font-size:12px; padding:6px 8px; min-height:39px }
+  .cargo.pockets footer { gap:4px; flex-wrap:wrap }
+  .cargo.pockets footer b:empty { display:none }
+}
+@media(max-width:670px) and (orientation:landscape){
+  .cargo.pockets section { grid-template-columns:repeat(8,minmax(0,1fr)) }
+}

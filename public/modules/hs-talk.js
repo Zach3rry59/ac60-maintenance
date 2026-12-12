@@ -13,7 +13,7 @@ export function joGreeting(s){
 
 // Only the caller records progress, signs and moves the original paper and badge.
 // The scene advances on the same clock as its actors. No timer survives a pause.
-export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnswer,wine=false}){
+export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnswer,save,wine=false}){
   let closed=false,advance,elapsed=0,delay=0,speaker,pose={},paper;
   let answer=s.facts.answer;
   const root=document.createElement('section');
@@ -24,6 +24,8 @@ export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnsw
   function finish(action='finish',name){
     if(closed)return;
     closed=true;voices?.stop();root.remove();
+    if(id==='invitation'&&action==='finish')delete s.facts.dinnerLine;
+    if(id==='jo'&&action==='finish')s.facts.joMet=true;
     done({id,action,answer,name});
   }
   function speak(actor,text,mood,gesture,prop){
@@ -57,14 +59,15 @@ export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnsw
     const leave=document.createElement('button');
     leave.type='button';leave.className='hs-leave';
     leave.textContent=id==='invitation'?'Passer':'Partir';
-    leave.onclick=close;
+    leave.onclick=id==='invitation'?()=>finish():close;
     actions.append(leave);
   }
   function lines(list,after=finish){
-    let i=0;
+    let i=id==='invitation'?Math.min(s.facts.dinnerLine||0,list.length-1):0;
     function play(){
       if(i===list.length){after();return;}
       const [actor,line,gesture,mood,prop]=list[i++];
+      if(id==='invitation'){s.facts.dinnerLine=i-1;save?.();}
       show(actor,line,gesture,play,mood,prop);
     }
     play();
@@ -139,7 +142,7 @@ export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnsw
   function close(){
     if(closed)return;
     if(paper){paper.close();return;}
-    finish(id==='invitation'?'finish':'cancel');
+    finish('cancel');
   }
   if(id==='jo')street();
   else if(id==='sylvie')welcome();

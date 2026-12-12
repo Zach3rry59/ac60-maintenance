@@ -1,5 +1,10 @@
-import {cap,coupler,panels,screen,createLine,dockOccupied,beamX} from './hs-plant-line.js';
+import {cap,coupler,panels,screen,createLine,dockOccupied} from './hs-plant-line.js';
 import {buildHall,moveHall,plantSigns} from './hs-plant-view.js';
+
+import {currentIssue} from './hs-line-issues.js';
+import {mountTargets,updateMount} from './hs-quai.js';
+import {packet,handCount,readyCount} from './hs-delivery.js';
+import {entrance} from './hs-porter.js';
 
 function plantWorld(){
   const world={spawn:{x:-2,y:1.62,z:9.55,yaw:0,pitch:-.19},bounds:[-7,7,-5.7,10.45],solids:[],targets:[]};
@@ -14,10 +19,12 @@ function plantWorld(){
   solid('waiting',4.24,6.97,5.39,6.23,.99);
   solid('clock',-6.94,-6.44,4.81,5.51,1.8);
   solid('locker',-7,-6.35,1.64,4.25,2.17);
-  solid('parcel',4.66,6.78,4.26,5.08,2.5);
+  solid('cupboard',4.66,6.78,4.26,5.08,2.5);
   solid('coffee',3.24,4.38,4.27,5.08,2.1);
   solid('belt',-5.8,7,-4.95,-2.62,1.94);
   solid('stock',2.24,3.02,-2.28,-1.38,1.25);
+  solid('inbound',5.78,7,.14,1.32,1.38);
+  solid('wrap',5.94,6.81,1.36,2.04,.71);
   solid('inlet',-3.81,-2.91,-2.63,-1.39,1.05);
   solid('quai',3.23,6.96,-2.62,-2.16,1.31);
   aim('exit','Sortir dans la rue',[-2,1.42,10.38],.91,2.6);
@@ -28,11 +35,16 @@ function plantWorld(){
   aim('clock','Pointeuse · Badge 004',[-6.434,1.42,5.18],.43,2.5);
   aim('locker','Vestiaire · Casier 004',[-6.32,1.32,2.99],.61,2.32);
   aim('coffee','Machine à café',[3.8,1.32,4.25],.57);
-  aim('parcel','Ouvrir le magasin central',[5.74,1.33,4.23],.84);
+  aim('cupboard','Ouvrir le magasin central',[5.74,1.33,4.23],.84);
   aim('jo','Parler à Jo',[-2.85,1.38,-.87],.36,2.61);
-  aim('sign','Pancarte du quai',[beamX,1.18,-2.11],.32);
-  aim('sensor','QUA-1 · Détection de charge',[beamX+.52,1.16,-2.11],.17);
-  aim('hanger','Support de pancarte',[5.9,1.27,-2.12],.38);
+  aim('inbound','Quai d’entrée',[entrance[0]-.31,1.05,entrance[1]],.46,2.41,'inbound');
+  aim('wrap','Récupérer le carton vide',[5.96,.79,1.7],.34,2.34,'wrap');
+  aim('palletStock','Stock',[2.63,1.02,-1.44],.44,2.36,'stock');
+  aim('inletA','Plateau d’entrée de A',[-3.35,.96,-1.51],.39,2.26,'inlet');
+  aim('skew','Recentrer la petite palette',[2.86,1.08,-1.23],.26,2.29,'stock');
+  aim('slip','Comparer le double du chauffeur',[5.91,1.12,1.82],.19,2.12,'wrap');
+  aim('serviceB','Interphone · Maintenance',[.41,1.27,-2.116],.198,2.22,'belt');
+  mountTargets(aim);
   for(const [id,x] of Object.entries(panels)){
     const desk='desk'+id;
     solid(desk,x-.95,x+.5,-2.69,-2.12,1.99);
@@ -65,11 +77,24 @@ export function createPlant(options){
     const m=line.machines,l=s.line,jo=line.actor();
     hits.jo.p=[jo.x,1.32,jo.z];
     hits.plugA.p=coupler(panels.A,l.plug);
+    hits.plugA.label=l.plug&&!l.connected?'Forcer le raccord de travers':'Raccord électrique A';
     hits.socketA.hidden=l.connected;
     hits.socketA.label=l.plug?'Présenter le raccord de jeu':'Embase électrique A';
-    hits.sign.hidden=!inv.at('beam');
-    hits.ticket.label=l.ticket?'Bon validé':'Valider le bon n° '+String(l.order).padStart(6,'0');
-    hits.hanger.label=inv.at('hanger')?'Reprendre la pancarte':'Support de pancarte';
+    updateMount(hits,s,inv);
+    const issue=currentIssue(l);
+    hits.serviceB.hidden=!issue||!['cell','link','q2'].includes(issue.kind);
+    hits.serviceB.label=issue?.phase==='service'?'Intervention en cours':issue?.phase==='return'?'Confirmer la remise à disposition de B':'Transmettre les constats · Maintenance';
+    hits.slip.hidden=!l.orderMismatch;
+    hits.skew.hidden=!l.skew;
+    hits.skew.p[1]=.92+.14*Math.min(6,l.stock.length-1-l.stock.indexOf(l.skew));
+    if(inv.at('beam')?.id.startsWith('loose-slip/'))hits.sign.label='Retirer l’étiquette';
+    const pack=packet(l),held=handCount(s);
+    hits.wrap.hidden=!l.wraps;
+    hits.inbound.label=!pack?'Quai d’entrée · Attendre la livraison':!pack.open?'Ouvrir le paquet de quatre':
+      held===2?'En mains · 2/2 · Direction le stock':'Prendre une palette · '+pack.ids.length+' sur le quai';
+    hits.palletStock.label=held?'Déposer '+held+' au stock':l.stock.length?'Prendre une palette · '+l.stock.length+' au stock':'Stock vide';
+    hits.inletA.label=held?'Présenter une palette à A':'Plateau d’entrée de A';
+    hits.ticket.label=l.orderMismatch?'Vérifier la référence du bon':l.ticket?'Bon validé':'Valider le bon n° '+String(l.order).padStart(6,'0');
     for(const [key,x] of Object.entries(panels)){
       const h=hits['estop'+key],state=m[key],book=inv.at('rack'+key);
       h.p=cap(x,state.estop);
@@ -78,13 +103,15 @@ export function createPlant(options){
       const start=hits['start'+key];
       start.p=screen(x);
       if(key==='B')start.p[0]-=.12;
-      start.label=!state.controlPowered?'Pupitre '+key+' · Écran noir':key==='A'?'Départ cycle A':l.units===2?'Expédier le lot':'Reprise B';
+      start.label=!state.controlPowered?'Pupitre '+key+' · Écran noir':key==='A'?
+        l.running&&l.stage==='production'?(l.halfStop?'Finir la paire':'Pause après cette palette'):'Départ cycle A':
+        readyCount(l)&&(!l.running||l.stage!=='production')?'Expédier · '+readyCount(l)+' lot'+(readyCount(l)>1?'s':''):'Reprise B';
     }
   }
   update();
-  return {world,assembly:buildHall,signs,actors,
+  return {world,isolateA:line.isolateA,damageA:line.damageA,get machines(){return line.machines;},assembly:buildHall,signs,actors,
     animate(parts,frame,pose){
-      moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv));
+      moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv),pose);
     },
     tick(dt,pose){line.tick(dt,pose);update();},
     use(id){const result=line.use(id);update();return result;}

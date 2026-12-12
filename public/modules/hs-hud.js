@@ -1,7 +1,12 @@
 import {euro,summary} from './hs-wallet.js';
 import {mountBank} from './hs-bank.js';
 import {workGoal,numberOf,message} from './hs-state.js';
-import {errandGoal} from './hs-errands-state.js';
+import {errandGoal,errandReply} from './hs-errands-state.js';
+import {hasPhone,hasBadge} from './hs-personal.js';
+import {handCount,requestTruck} from './hs-delivery.js';
+import {paySummary,rate,premium} from './hs-pay.js';
+import {needLevels} from './hs-needs.js';
+import {protectedBed,raining} from './hs-shelter-state.js';
 import {icon,wallpaper,glass} from './hs-hud-art.js';
 
 const hour=m=>Math.floor(m/60)+' h '+String(Math.floor(m%60)).padStart(2,'0');
@@ -42,19 +47,68 @@ function setText(node,value){
   if(node.textContent!==value)node.textContent=value;
 }
 
+const needs=[
+  ['food','Satiété','Mon estomac a pointé avant moi.'],
+  ['water','Hydratation','Toute cette flotte et rien dans mon verre.'],
+  ['energy','Énergie','Si je ferme un œil, l’autre va suivre.'],
+  ['hygiene','Hygiène','Je sens la pluie. Celle de la semaine dernière.'],
+  ['wc','Confort WC','Pourvu que Bernard ait fini ses mots croisés.']
+];
+function needBar(){
+  const details=make('span','hh-plate hh-readings'),quip=make('em');
+  const strip=button('Mes besoins',()=>{
+    details.hidden=!details.hidden;
+    strip.setAttribute('aria-expanded',String(!details.hidden));
+  },'hh-plate hh-needs',details);
+  details.hidden=true;
+  strip.setAttribute('aria-expanded','false');
+  const gauges=needs.map(([name,label,joke])=>{
+    const meter=make('i'),value=make('b'),gauge=make('span','hh-gauge',icon(name),meter);
+    gauge.dataset.need=name;
+    strip.append(gauge);
+    details.append(make('span','',label,value));
+    return {name,label,joke,meter,value,gauge};
+  });
+  details.append(quip);
+  return {strip,update(s){
+    const levels=needLevels(s);
+    let urgent=26,line='';
+    for(const {name,label,joke,meter,value,gauge} of gauges){
+      const n=Math.round(levels[name]);
+      if(n<urgent){urgent=n;line=joke;}
+      const text=n+' %';
+      if(value.textContent===text)continue;
+      value.textContent=text;
+      gauge.title=label+' · '+text;
+      gauge.setAttribute('aria-label',gauge.title);
+      gauge.classList.toggle('hh-low',n<=25);
+      meter.style.setProperty('--level',n+'%');
+    }
+    setText(quip,line);
+  }};
+}
+
 export function createHUD(host,{s,inv,options,action}){
   const el=mount(host,'hh-hud',options);
-  const title=make('strong'),task=make('div'),secondary=make('small');
-  const goalBox=make('div','hh-plate hh-goal',make('b','hh-caption','Mission suivie'),title,task,secondary);
+  const title=make('strong'),task=make('div'),caption=make('b','hh-caption','Mission suivie');
+  const goalBox=make('div','hh-plate hh-goal',caption,title,task);
   goalBox.setAttribute('aria-live','polite');
   const day=make('b','hh-caption'),time=make('strong');
-  const clock=make('div','hh-plate hh-time',icon('rain'),make('div','',day,time));
+  const clock=make('div','hh-plate hh-time',icon(raining(s)?'rain':'clear'),make('div','',day,time));
   const balance=make('strong'),delta=make('div','hh-plate hh-delta');
   delta.setAttribute('role','status');
-  const cash=make('div','hh-plate hh-cash',icon('cash'),make('div','',make('b','hh-caption','En poche'),balance),delta);
+  const pay=make('small','hh-due');
+  const cash=make('div','hh-plate hh-cash',icon('cash'),make('div','',make('b','hh-caption','En poche'),balance),pay,delta);
+  const gauges=needBar();
   const held=make('div','hh-plate hh-held');
   const belt=make('div','hh-belt');
-  const slots=inv.kit.slots.map((_,i)=>button('',()=>action('slot',i+1),'hh-plate hh-slot'));
+  const expand=button('Ceinture',()=>openBelt(!el.classList.contains('hh-expanded')),'hh-plate hh-key hh-expand',icon('chevron'));
+  function openBelt(on){
+    el.classList.toggle('hh-expanded',on);
+    expand.setAttribute('aria-expanded',String(on));
+  }
+  openBelt(false);
+  const slots=inv.kit.slots.map((_,i)=>button('',()=>{openBelt(false);action('slot',i+1);},'hh-plate hh-slot'));
   belt.append(...slots);
   const hotkey=(label,name)=>{
     const b=button(label,()=>action(name),'hh-plate hh-key',icon(name),make('span','',label),make('kbd','',key(options[name])));
@@ -69,7 +123,7 @@ export function createHUD(host,{s,inv,options,action}){
   const hintBox=make('div','hh-plate hh-hint');
   hintBox.setAttribute('role','status');
   el.append(goalBox,make('div','hh-top',clock,button('Pause',()=>action('pause'),'hh-plate hh-pause',icon('pause'))),
-    dot,use,hintBox,cash,make('div','hh-tools',held,belt),make('div','hh-keys',hotkey('Inventaire','inventory'),phone));
+    dot,use,hintBox,gauges.strip,cash,held,belt,make('div','hh-keys',expand,hotkey('Inventaire','inventory'),phone));
 
   let entryCount=s.wallet.entries.length,timer,lastSlots='';
   function update({goal,hint='',aim='',inspect=false}){
@@ -77,14 +131,20 @@ export function createHUD(host,{s,inv,options,action}){
     el.classList.toggle('hh-large',!!options.large);
     el.classList.toggle('hh-still',!!options.reduced);
     const pin=s.pinned!=='work'&&errandGoal(s,inv,s.pinned);
-    const [main,next]=goal||workGoal(s,inv);
+    const [main,next]=pin||goal||workGoal(s,inv);
+    const unloading=!pin&&s.shift==='active'&&s.line.deliveries?.some(o=>o.day===s.day&&o.open&&o.ids.length);
+    const stored=unloading?s.line.stock.filter(id=>id.startsWith('in/'+s.day+'/')).length:0;
+    caption.classList.toggle('hh-progress',!!unloading);
+    setText(caption,unloading?'Aider Jo · '+stored+'/4 au stock':'Mission suivie');
     setText(title,main);
     setText(task,next);
-    setText(secondary,pin&&pin[0]!==main?'◇ '+pin[1]:'');
     setText(day,'Jour '+s.day);
     setText(time,hour(s.minute));
     setText(hintBox,hint||'');
     setText(balance,euro(s.wallet.cash));
+    gauges.update(s);
+    const due=s.envelopes.reduce((sum,e)=>sum+(e.collected?0:e.amount),0);
+    setText(pay,due?'À retirer · '+euro(due):'');
     const {entries}=s.wallet;
     if(entryCount!==entries.length){
       const changes=entries.slice(entryCount).filter(e=>e.kind!=='gift');
@@ -106,16 +166,25 @@ export function createHUD(host,{s,inv,options,action}){
     }
     if(use.hidden===Boolean(label))use.hidden=!label;
     dot.classList.toggle('hh-target',!!label);
-    const available=inv.available('phone');
+    const available=hasPhone(s);
     phone.classList.toggle('hh-away',!available);
     setText(badge,available&&unread(s)?String(unread(s)):'');
-    const hand=inv.at('main');
-    setText(held,hand?.ref||hand?.id||'');
+    const hand=inv.at('main'),load=handCount(s);
+    const showing=load?'pallet':hand?.kind||'';
+    const text=load?'En mains · '+load+'/2':hand?.ref||hand?.id||'';
+    if(held.textContent!==text||held.dataset.kind!==showing){
+      held.dataset.kind=showing;
+      held.replaceChildren(...(showing?[icon(showing),make('span','',text)]:[]));
+    }
     // L'interface de marche reste montée pendant les lectures et la pause.
     // Les cases reflètent aussi une dépose ou un fractionnement hors de cette vue.
-    const stamp=inv.kit.active+'|'+inv.kit.slots.join('|')+'|'+inv.kit.items.map(o=>o.place+'/'+o.pouch).join('|');
+    const stamp=inv.kit.active+'|'+inv.kit.slots.join('|')+'|'+inv.kit.slots.map(id=>{
+      const o=inv.object(id);
+      return o?[o.place,o.kind,o.ref,o.pouch,o.count,inv.stack(id).length].join('/'):'';
+    }).join('|');
     if(stamp===lastSlots)return;
     lastSlots=stamp;
+    expand.replaceChildren(icon(hand?.kind||'hand'),icon('chevron'));
     slots.forEach((b,i)=>{
       const item=inv.quick(i+1);
       const name=(i+1)+' · '+item.label+' '+item.detail;
@@ -130,26 +199,28 @@ export function createHUD(host,{s,inv,options,action}){
   return {update,destroy(){clearTimeout(timer);el.remove();}};
 }
 
-function answer(s,id){
+function answer(s,inv,id){
   const line=s.line;
+  const reply=errandReply(s,inv,id);
+  if(reply)return reply;
   switch(id){
     case 'jo':
       if(!s.facts.dressed)return 'Attends, y a un gars à côté de moi qui parle en même temps que toi.';
       if(!line.connected)return 'Je vois les voyants de B depuis ici. Sur A, c’est moins clair.';
       if(!line.incident)return 'Je suis devant A. Regarde, je vais te montrer.';
-      if(line.units<2)return 'B attend la suite. Il y a '+line.units+' palette sur son support.';
-      return 'Les deux sont arrivées. Tout ce détour pour un mètre…';
-    case 'sylvie':return 'Pour votre dossier, je vous fais un double. Du double. Quelle machine ?';
-    case 'dede':return ['accepted','offered','later'].includes(s.jobs.jo)?
-      'Oui, le colis de Jo est au relais. Je le garde fermé.':'Je suis au comptoir, en face du rayon bricolage.';
+      if(line.output.length||line.manifest.length)return 'Les deux sont arrivées. Tout ce détour pour un mètre…';
+      return line.units?'B attend sa deuxième palette.':'La prochaine, c’est pour A.';
+    case 'sylvie':
+      s.facts.recallSylvie=true;
+      return requestTruck(s);
     case 'bernard':return line.stage==='gone'?'Le camion est parti. Donc j’ai eu raison d’acheter un quai.':
       'Pour la commande '+numberOf(s)+', je veux voir un camion repartir plein.';
-    case 'momo':return 'Passe à la caisse. On peut aussi y consulter ton compte.';
+    default:return 'Je suis au comptoir.';
   }
 }
 
 export function openPhone(host,{s,inv,options,done,save,call,sound}){
-  if(!inv.available('phone')){done();return;}
+  if(!hasPhone(s)){done();return;}
   const overlay=mount(host,'hh-modal',options);
   const content=make('div','hh-content');
   const heading=make('strong');
@@ -201,14 +272,23 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
     content.append(photo,icons);
   }
   function contract(){
-    if(s.contract)content.append(button('Photo du contrat',()=>exit('contract'),'hh-photo',
-      icon('paper'),make('span','',make('strong','','Contrat 004 · Recto et verso'),make('small','','Signé J'+s.contract.day+' · '+euro(s.contract.rate)+' par jour'))));
+    if(!s.contract)return;
+    const terms=s.contract.rate===rate?euro(rate)+' par jour travaillé + '+euro(premium)+' par petite palette expédiée.':
+      euro(s.contract.rate)+' pour ce service. Avenant applicable au prochain pointage.';
+    content.append(button('Photo du contrat',()=>exit('contract'),'hh-photo',
+      icon('paper'),make('span','',make('strong','','Contrat 004 · Recto et verso'),make('small','','Signé J'+s.contract.day+' · '+terms))));
   }
   function wallet(){
     page('Portefeuille');
     const bank=make('div');
     content.append(bank);
     unmountBank=mountBank(bank,s,{save,close:home,sound});
+    if(s.contract){
+      const bulletin=make('div','hh-bubble hh-pay');
+      payLines(bulletin,s);
+      bulletin.append(make('p','','À retirer à l’accueil · '+euro(paySummary(s).due)));
+      content.append(bulletin);
+    }
     contract();
   }
   function contacts(){
@@ -218,7 +298,7 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
       if(!names[id])continue;
       content.append(button('Appeler '+names[id],()=>{
         page(names[id]);
-        const text=answer(s,id);
+        const text=answer(s,inv,id);
         call?.(id,text);
         message(s,names[id],text);
         save();
@@ -275,16 +355,27 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
     content.append(make('label','hh-notes','Carnet · '+list.find(([id])=>id===selected)[1][0],notes));
   }
   home();
-  return {back,destroy};
+  return {back,destroy,close:()=>exit()};
 }
 
 function tomorrow(s){
   if(!s.contract)return 'L’offre tient toujours. Passe à l’accueil.';
-  if(s.line.stage==='gone')return 'Nouvelle commande à la prise de poste.';
   if(!s.facts.dressed)return 'Après le pointage, passe au vestiaire.';
+  if(s.line.pickup)return 'Reprends l’enlèvement en cours au poste B.';
+  if(s.line.output.length)return 'Lot prêt en sortie. Appelle Sylvie pour le camion.';
+  if(s.line.units)return 'Une petite sur B. Il en manque une pour la paire.';
   if(!s.line.incident)return 'Retrouve Jo au poste A.';
-  const count=s.line.units;
-  return 'Reprendre la commande '+numberOf(s)+' · '+count+'/2 sur le support.';
+  return 'Pointe à 7 h. La livraison t’attend au quai d’entrée.';
+}
+function line(parent,label,value,cls=''){
+  parent.append(make('div','hh-line '+cls,make('span','',label),make('strong','',value)));
+}
+function payLines(host,s){
+  const {base,bonus,total,count}=paySummary(s);
+  host.append(make('b','hh-caption','Bulletin · Jour '+s.day));
+  line(host,'Fixe',euro(base));
+  line(host,'Petites expédiées · '+count+' × '+euro(premium),euro(bonus));
+  line(host,'Paie acquise',euro(total),'hh-total');
 }
 
 export function openRecap(host,{s,inv,options,done,sound}){
@@ -300,11 +391,9 @@ export function openRecap(host,{s,inv,options,done,sound}){
     sections.push(part);
     return part;
   }
-  function line(parent,label,value,cls=''){
-    parent.append(make('div','hh-line '+cls,make('span','',label),make('strong','',value)));
-  }
+  if(s.contract)payLines(section(),s);
   const flux=section();
-  const credits=[['Salaire encaissé',totals.wage],['Prime de Bernard',totals.bonus],
+  const credits=[['Salaire encaissé',totals.wage],['Pourboire de Bernard',totals.bonus],
     ['Recyc’Thune',totals.recycle],['Achats et retours',-totals.purchases]];
   for(const [label,n] of credits)if(n)line(flux,label,cashText(n));
   if(!flux.childElementCount)flux.append('Aucun revenu ni achat personnel aujourd’hui.');
@@ -312,7 +401,7 @@ export function openRecap(host,{s,inv,options,done,sound}){
   for(const [label,n] of [['En poche',totals.cash],['En banque',totals.bank],['Total',totals.cash+totals.bank]]){
     line(personal,label,euro(n),label==='Total'?'hh-total':'');
   }
-  const open=s.envelopes.reduce((sum,e)=>sum+(e.collected?0:e.amount),0);
+  const open=paySummary(s).due;
   const left=s.recycler.coins+s.recycler.pending;
   const jo=totals.due||totals.advance||totals.returned||totals.gift||totals.parcel;
   if(jo||open||left){
@@ -329,11 +418,15 @@ export function openRecap(host,{s,inv,options,done,sound}){
     }
   }
   const day=section();
-  const {units,shipped}=s.today;
+  const {units,shipped,diagnosis}=s.today;
   line(day,'Petites palettes produites',String(units));
-  line(day,'Supports expédiés · Camions partis',shipped+' · '+shipped);
-  line(day,'0 bis',s.home.tarp?'Carton couvert':'Carton');
-  if(inv.available('badge'))day.append(make('span','hh-stamp','004 · Opérateur'));
+  line(day,'Grandes palettes expédiées',String(shipped));
+  line(day,'0 bis',protectedBed(s)?'Lit protégé':'Lit sous la fuite');
+  if(diagnosis){
+    line(day,'Dépannage',diagnosis.score+' / 100');
+    if(diagnosis.note)day.append(make('p','hh-memory',diagnosis.note));
+  }
+  if(hasBadge(s))day.append(make('span','hh-stamp','004 · Visiteur'));
   if(inv.available('receipt'))day.append(make('span','hh-stamp','Ticket Dédé'));
   const all=s.wallet.entries.filter(e=>e.day===s.day);
   if(all.length){

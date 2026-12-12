@@ -8,15 +8,15 @@ const euros=cents=>(cents/100).toLocaleString('fr-FR',{maximumFractionDigits:2})
 const ink=`<svg viewBox="0 0 124 35" aria-label="Paraphe fictif" role="img">
   <path pathLength="1" d="M4 23 Q16 2 21 5 Q26 8 15 29 Q36 1 36 4 C42 3 26 29 32 25 Q49 9 44 19 Q40 31 54 17 C73 -1 41 36 65 21 Q87 8 74 25 Q77 28 101 17 L25 31 L117 18"/>
 </svg>`;
-function front(signed,day,amount){
+function front(signed,day,amount,legacy){
   return `<header><span>Groupe International</span> Exemplaire unique n° 004</header>
     <h2>Contrat de travail</h2>
     <div class="hs-employer">Bernard, PDG <i>×</i> ${signed?'<b class="hs-alias"></b>':
     '<label>Pseudo <input type="text" name="pseudo" value="Alex" maxlength="18" autocomplete="off" spellcheck="false" aria-label="Pseudo fictif"></label>'}</div>
     <p><b>Opérateur de production · Lignes A et B</b></p>
     <p>À compter du jour ${day} · Service de <b>7 h à 17 h</b>.<br>Arrivée souple le jour de l’embauche.</p>
-    <div class="hs-pay"><strong>${amount}</strong> <b>par journée travaillée<br>en espèces à la sortie</b></div>
-    <p>Journée payée dès la première étape utile après pointage. Même tarif si la commande continue demain. Les courses privées sont réglées à part.</p>
+    <div class="hs-pay"><strong>${amount}</strong> <b>par journée travaillée<br>${legacy?'ancien tarif en cours':'+ 1 € par petite palette expédiée'}</b></div>
+    <p>${legacy?'Dès le prochain service, 5 € de fixe et 1 € par petite palette expédiée.':'Fixe après un geste utile. Deux petites par grande, soit 2 € de prime au départ du camion.'} Courses à part. Retrait à l’accueil.</p>
     <p>Essai « Jusqu’à ce que ça marche »</p>
     <div class="hs-autographs"><div>Bernard${ink}</div><span class="hs-stamp">Vu par<br>moi-même</span>
       <div>${signed?'Signé · J'+day:'Paraphe fictif'}<div class="hs-autograph">${ink}</div></div></div>
@@ -73,7 +73,7 @@ export function showContract(root,{contract,day,rate,options,speak,sound,finish}
     speak(text?actor:null,text,'',text&&actor==='sylvie'?'phone':null);
   }
   function draw(){
-    sheet.innerHTML=verso?back():front(readonly,contract?.day??day,amount);
+    sheet.innerHTML=verso?back():front(readonly,contract?.day??day,amount,!!contract&&contract.rate!==rate);
     panel.classList.toggle('hs-back',verso);
     sheet.setAttribute('aria-label',verso?'Verso · Ligne 4':'Recto · Contrat');
     if(!verso){

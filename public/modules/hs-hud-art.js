@@ -1,34 +1,10 @@
-// Pictogrammes communs à la ceinture et au téléphone.
-const strokes = {
-  cash:'M2 5h20v13H2zM5 8h1m12 7h1M5 21h14M15 11.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
-  phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM10 5h4M11 19h2',
-  inventory:'M5 6h14l2 5v10H3V11zM8 6V3h8v3M3 12h18M10 11v4h4v-4',
-  rain:'M5 15a4 4 0 0 1 .5-8 6 6 0 0 1 11.7 1A4 4 0 0 1 19 16M9 14l-2 4m7-3-3 6m6-3-1 2',
-  pause:'M7 4h3v16H7zM14 4h3v16h-3z',
-  hand:'M6 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v6l1-2q2-3 3 0l-3 7-3 4H9l-6-9q0-3 3 0Z',
-  badge:'M4 5h16v16H4zM10 2h4v5h-4zM7 17q2-4 5 0m3-5h2m-2 3h2M11 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
-  sign:'M3 3h18v12H3zM12 15v7m-5-13h10m-3-3 3 3-3 3',
-  paper:'M5 2h9l5 5v15H5zM14 2v5h5M8 11h8m-8 4h8m-8 4h4',
-  book:'M2 5q6-3 10 1 4-4 10-1v15q-6-3-10 1-4-4-10-1zM12 6v15',
-  bottle:'M10 3h4v5l3 5v8H7v-8l3-5zM8 14h8m-8 4h8',
-  messages:'M3 4h18v13H9l-5 4v-4H3zM7 9h10m-10 4h6',
-  contacts:'M6 4h14v16H6zM3 8h3m-3 4h3m-3 4h3M10 16q3-5 6 0M15 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-  missions:'M5 4h14v17H5zM9 2h6v5H9zM8 13l3 3 5-6',
-  parcel:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 5l8 5v4',
-  meter:'M5 2h14v20H5zM8 5h8v4H8zM15 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 15l2-2',
-  driver:'M4 16l7-7 4 4-7 7-4 1zM13 11l8-8',
-  lock:'M5 10h14v11H5zM8 10V6a4 4 0 1 1 8 0v4m-4 4v3',
-  back:'M15 5l-7 7 7 7',
-  empty:'M10 13h4'
-};
+import {itemIcon} from './ac60-icons.js';
+
 export function icon(name){
-  const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  node.setAttribute('viewBox','0 0 24 24');
-  node.setAttribute('aria-hidden','true');
-  node.setAttribute('class','hh-icon');
-  const path=document.createElementNS(node.namespaceURI,'path');
-  path.setAttribute('d',strokes[name]??strokes.parcel);
-  node.append(path);
+  const box=document.createElement('template');
+  box.innerHTML=itemIcon(name);
+  const node=box.content.firstElementChild;
+  node.classList.add('hh-icon');
   return node;
 }
 

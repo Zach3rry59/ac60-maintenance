@@ -1,3 +1,12 @@
+import {openAlert} from './hs-incident.js';
+import {actionFor,createGesture} from './hs-action.js';
+import {advanceNeeds,satisfy} from './hs-needs.js';
+import {handCount,dropLoad} from './hs-delivery.js';
+import {createDawn} from './hs-dawn.js';
+import {raining,tickShelter} from './hs-shelter-state.js';
+import {intervention} from './hs-intervention.js';
+import {createLife,placeBubble} from './hs-life.js';
+import {tickErrands} from './hs-errands-state.js';
 import {createFpsControls} from './ac60-fps-controls.js';
 import {mountCargo} from './ac60-cargo-ui.js';
 import {advanceTime,equipment,morning,saveGame,work,workGoal} from './hs-state.js';
@@ -19,21 +28,27 @@ export function play(host,s,opt,menu){
   const audio=ambience(opt),sound=audio.sound,voices=createVoices({volume:opt.voice});
   audio.start();voices.start();
   host.innerHTML='<article class="les"><div class="les-view"></div><div class="les-night"></div><div class="les-hud"></div>'+
-    '<div class="les-control"><i></i></div><div class="les-utility"><button data-help>G · Aide</button><button data-item-use>Utiliser</button><button data-drop>X · Poser</button></div>'+
+    '<div class="les-control"><i></i></div><div class="les-utility"><button data-help>V · Lieux</button><button data-goal>G · Suivre</button><button data-drop>X · Poser</button><button data-single>Poser une</button></div>'+
     '<div class="les-bubble" hidden><b></b><span></span></div><div class="les-cover" hidden><div class="les-poster"><small>GROUPE INTERNATIONAL</small><b>LA MAINTENANCE INDUSTRIELLE RECRUTE</b><em>On prend aussi les débutants.</em><strong>LES ATELIERS · EN FACE</strong></div></div>'+
-    '<button class="les-skip" hidden>Passer l’intro</button><output class="les-error" role="alert" hidden></output></article>';
+    '<output class="les-mode" hidden></output><output class="les-scan" hidden></output><button class="les-skip" hidden>Passer l’intro</button><output class="les-error" role="alert" hidden></output></article>';
   const root=host.firstElementChild,q=sel=>root.querySelector(sel),stick=q('.les-control'),bubble=q('.les-bubble');
-  const cover=q('.les-cover'),skip=q('.les-skip'),utility=q('.les-utility'),hudHost=q('.les-hud');
+  const mode=q('.les-mode'),scan=q('.les-scan'),utility=q('.les-utility'),hudHost=q('.les-hud');
   let scene,controls,plant,hud,route=null,screen='',panel=null,layer,raf,ended=false,playtime=0,last=0;
-  let drawnHand;
-  let hint='',timeout=0,lines=null,spokenUntil=0,elapsed=0,walked=0,lastSave=0,intro=0,lastHud=-1;
-  const walking=()=>s.scene==='walk'&&!screen&&!ended;
+  let drawnHand,lookIntent=false,scanUntil=0,modeUntil=0,staleAt=0,hadAim=false;
+  let hint='',timeout=0,lines=null,spokenUntil=0,elapsed=0,walked=0,lastSave=0,lastHud=-1;
+  const dawn=createDawn({root,s,inv,opt,audio,speak,save,notify,active});
+  const walking=()=>!dawn.busy&&s.scene==='walk'&&!screen&&!ended;
   function notify(text){if(!text||typeof text!=='string')return;hint=text;timeout=playtime+4.5;lastHud=-1;}
-  function speak(id,text){
+  function present(label){
+    const min=Math.floor(s.minute);
+    scan.textContent='VISITEUR 004  •  '+Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+'\n'+label;
+    scan.hidden=false;scanUntil=playtime+3;
+  }
+  function speak(id,text,opts={}){
     if(!text)return;
-    const voice=String(id).toLowerCase(),duration=voices.speak(voice,text);
-    lines={id:voice,text};spokenUntil=playtime+Math.max(3.9,duration,text.length/16);
-    bubble.firstElementChild.textContent=({dede:'Dédé',momo:'Momo',sylvie:'Sylvie',jo:'Jo',bernard:'Bernard'})[voice]||id;
+    const voice=String(id).toLowerCase(),duration=voices.speak(voice,text,opts);
+    lines={id:voice,text,...opts};spokenUntil=playtime+Math.max(3.9,duration,text.length/16);
+    bubble.firstElementChild.textContent=opts.name||({dede:'Dédé',momo:'Momo',sylvie:'Sylvie',jo:'Jo',bernard:'Bernard'})[voice]||id;
     bubble.lastElementChild.textContent=text;
   }
   function save(){
@@ -52,8 +67,8 @@ export function play(host,s,opt,menu){
   function active(){
     const visible=walking();
     hudHost.hidden=utility.hidden=stick.hidden=!visible;
-    if(visible){controls.resume({lock:false});lastHud=-1;}
-    else controls.suspend();
+    if(visible){controls.resume({lock:lookIntent});lastHud=-1;}
+    else {gesture.end(null,true);controls.suspend();mode.hidden=true;}
   }
   function clean(){
     if(typeof panel==='function')panel();else panel?.destroy?.();
@@ -95,54 +110,107 @@ export function play(host,s,opt,menu){
     if(screen==='preferences')return pause();
     if(s.scene==='recap')return;
     if(screen)return close();
-    if(controls.looking){controls.suspend();controls.resume({lock:false});return;}
+    if(controls.looking){toggleLook();return;}
     if(inv.at('main')){inv.stow();save();}
   }
   function recap(){
     modal('recap',host=>openRecap(host,{s,inv,options:opt,sound,done(choice){
       if(choice==='menu')return leave();
       if(!morning(s))return;
-      clean();changeZone('street',false,true);notify('Jour '+s.day+' · '+workGoal(s,inv)[1]);
+      clean();dawn.morning();changeZone('street',false,true);notify('Jour '+s.day+' · '+workGoal(s,inv)[1]);
     }}));
   }
+  const life=createLife({s,inv,sound,notify,speak});
+  const safety=intervention({s,inv,plant:()=>plant,save,speak,sound,notify,work:id=>work(s,id)});
   const interaction=encounters({s,inv,options:opt,voices,sound,speak,save,notify,modal,close,changeZone,plant:()=>plant,
-    rain:()=>!scene.dry(controls.pose),recap});
-  function use(t){
-    if(!walking()||!t||t.hidden||route)return;
+    rain:()=>raining(s)&&!scene.dry(controls.pose),recap:()=>dawn.sleep(recap),aim:()=>controls.aim(),help,present});
+  function incident(){
+    lines=null;bubble.hidden=true;hint='';timeout=0;
+    modal('incident',host=>openAlert(host,{s,speak,save,sound,opt,close:text=>{
+      lines=null;bubble.hidden=true;close(text);
+    }}));
+  }
+  function resolve(){
+    const a=actionFor(s,inv,controls.aim(),!!route);
+    if(a.kind==='item'&&performance.now()-staleAt<410)return {kind:'blocked',label:'Cible perdue · vise à nouveau'};
+    return a;
+  }
+  const gesture=createGesture({resolve,execute,cancel:()=>notify('Sortie annulée · maintiens pour pointer.')});
+  function execute(a){
+    if(!walking())return;
+    if(a.kind==='cancel'){route=null;notify('Trajet interrompu.');return;}
+    if(a.kind==='none')return;
+    if(a.kind==='blocked')return notify(a.label);
+    if(a.kind==='item')return interaction.useItem();
+    if(a.kind==='place')return drop(false);
+    const t=a.target;
+    if(t.hidden||controls.aim()!==t)return;
+    const id=t.id;
     scene.hands.take(scene.renderer.project(t.p));sound('click');
     if(t.item){
       if(t.item.ground?.zone!==s.zone)return;
-      inv.hold(t.item);scene.items.sync();notify(t.item.ref+' en main.');
-    }else interaction.interact(t.id==='bell'?'sylvie':t.id);
+      if(inv.at('main'))return notify('Range d’abord ton objet.');
+      if(inv.hold(t.item)!==false)notify(t.item.ref+' en main.');
+      scene.items.sync();
+    }else if(!safety.use(id)&&!life.use(id,{satisfy})){
+      interaction.interact(id==='bell'?'sylvie':id);
+    }
+    if(s.safety.alert)incident();
     lastHud=-1;save();
+  }
+  function announceLook(state){
+    if(state==='off')return;
+    mode.dataset.look=state;
+    mode.textContent=state==='locked'?'Tab · Vue libre':state==='fallback'?'Capture refusée · Tab pour revenir au curseur':
+      state==='free'?'Tab · Souris libre':'Tab · Curseur · Glisser pour viser';
+    mode.hidden=matchMedia('(pointer:coarse)').matches;
+    modeUntil=playtime+(state==='fallback'?5:2.1);
+  }
+  function toggleLook(){
+    lookIntent=!lookIntent;
+    controls.suspend();controls.resume({lock:lookIntent});
   }
   function changeZone(zone,keep=false,waking=false){
     const first=!scene,oldPose=keep?controls?.snapshot():null;
     route=null;
     controls?.destroy();scene?.destroy();
     s.zone=zone;
-    if(!plant||keep)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound});
-    scene=mountScene(q('.les-view'),{s,inv,opt,plant,voices});
+    if(!plant||keep)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse});
+    scene=mountScene(q('.les-view'),{s,inv,opt,plant,voices,life});
     controls=createFpsControls({surface:scene.canvas,stick,stickKnob:stick.firstElementChild,world:scene.world,
       getSensitivity:()=>opt.sensitivity,toolCount:8,getTool:()=>inv.kit.active||1,canCycle:i=>inv.quick(i).available,
-      onUse:use,onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
+      captureOnClick:false,handleInteractKey:false,onLookMode:announceLook,
+      onAim:t=>{if(hadAim&&!t)staleAt=performance.now();hadAim=!!t;},
+      onUse:()=>gesture.begin('mouse'),onRelease:()=>gesture.end('mouse'),onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
     if(first&&s.pose)controls.restore(s.pose);
     else if(oldPose)controls.restore(oldPose);
     else if(!first&&!waking&&zone==='street')controls.restore({x:.7,z:-4.4,yaw:Math.PI,pitch:-.03});
-    if(!first){lines=null;bubble.hidden=true;sound('click');}
-    active();save();
+    if(!first){hint='';timeout=0;lines=null;bubble.hidden=true;sound('click');}
+    active();mode.hidden=true;save();
   }
   const waitForJo=id=>id==='estopA'&&!s.line.incident&&s.machines?.A?.state?.armed;
   function help(targetId){
     if(route){route=null;return;}
     const id=targetId||nextTarget(s,inv);
-    const target=scene.world.targets.find(t=>t.id===id&&!t.hidden);
+    const target=scene.world.targets.find(t=>t.id===id&&!t.hidden)||
+      (id==='sylvie'&&scene.world.targets.find(t=>t.id==='bell'&&!t.hidden));
     if(!target)return notify('Regarde autour de toi. '+workGoal(s,inv)[1]);
     if(controls.aim()===target)return notify(waitForJo(id)?'Regarde Jo sans appuyer.':'Tu es en face. '+target.label+'.');
-    route=approach(scene.world,controls.pose,target);
-    notify(route?'Vers '+target.label+' · Clic droit pour interrompre':'Approche-toi de '+target.label+'.');
+    let step=approach(scene.world,controls.pose,target),anchor=target.p.slice(),wait=0;
+    route=step&&((dt)=>{
+      wait+=dt;
+      if(wait>.38&&Math.hypot(anchor[0]-target.p[0],anchor[2]-target.p[2])>.46){
+        anchor=target.p.slice();wait=0;step=approach(scene.world,controls.pose,target);
+      }
+      return step&&step(dt);
+    });
+    notify(route?'Trajet · '+target.label:'Approche-toi de '+target.label+'.');
   }
-  function drop(toss){
+  function drop(toss,one=false){
+    if(route){route=null;return;}
+    if(handCount(s)){
+      notify(dropLoad(s,controls.pose,one,scene.world));sound('step');save();return;
+    }
     if(!inv.at('main'))return notify('Tu as les mains libres.');
     if(!scene.items.drop(controls.pose,toss))return notify('Pas assez de place. Vise une zone libre.');
     sound('step');save();
@@ -150,44 +218,25 @@ export function play(host,s,opt,menu){
   function action(key,index){
     if(!walking())return;
     if(key==='use'){
-      if(route){route=null;return;}
-      if(controls.aim())use(controls.aim());else interaction.useItem();
+      gesture.begin('hud');gesture.end('hud');
     }else if(key==='pause')pause();
     else if(key==='phone')interaction.phone();
-    else if(key==='inventory')modal('inventory',el=>mountCargo(el,inv,{change:save,close:()=>close()}));
+    else if(key==='inventory')modal('inventory',el=>mountCargo(el,inv,{state:s,change:save,close:()=>close()}));
     else if(key==='slot'){
+      if(handCount(s))return notify('En mains · pose les palettes avant de changer d’outil.');
       if(!inv.equipSlot(index))notify(inv.quick(index).label+' · I pour organiser tes cases.');
       else {sound('click');save();}
     }else if(key==='help'){
       const id=nextTarget(s,inv);
       if(route){route=null;return;}
       const labels=s.zone==='street'?
-        [['Porte','door'],['Mon carton','bed'],['Momo','momo'],['Dédé','dede'],['Recyc’Thune','recycler'],['Téléphone','phone']]:
-        [['Accueil','sylvie'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Magasin','parcel'],['Café','coffee'],['Poste A','startA'],['Poste B','startB'],['Sortie','exit']];
+        [['Porte','door'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
+        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Platine A','cutA'],['Contrôle A','plateA'],['Q2 de A','fuseA'],['Dossier A','rackA'],['Poste B','startB'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
+      for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
         ['Prochain objectif',()=>{close();help(id);},'goal'],
-        ...labels.filter(([,name])=>scene.targets[name]&&!scene.targets[name].hidden).map(([label,name])=>[label,()=>{close();help(name);},name]),
+        ...labels.filter(([,name])=>scene.world.targets.some(t=>t.id===name&&!t.hidden)).map(([label,name])=>[label,()=>{close();help(name);},name]),
         ['Retour',()=>close(),'back']]));
-    }
-  }
-  function begin(){
-    if(s.scene!=='intro')return;
-    s.scene='walk';skip.hidden=cover.hidden=true;scene.canvas.style.opacity='1';
-    const poster=inv.object('poster');inv.hold(poster);inv.assign(4,'poster');
-    sound('paper');active();save();
-    speak('jo','Ah, nickel. Ça fait deux mois qu’on essaie de toucher les gens du quartier.');
-    notify('G pour trouver ton chemin · Le téléphone vibre à gauche.');
-  }
-  function opening(dt){
-    const was=intro;intro=Math.min(18,intro+dt);
-    for(const t of [1.18,2.52,4.4,10.5,13.4])if(was<t&&intro>=t)sound(t<6?'drip':'paper');
-    if(was<2.6&&intro>=2.6)scene.hands.take({visible:true,x:scene.canvas.clientWidth*.53,y:scene.canvas.clientHeight*.49});
-    scene.canvas.style.opacity=String(Math.min(1,.08+intro*.86));
-    if(intro>11.8){
-      cover.hidden=false;
-      const k=Math.min(1,(intro-11.8)/3.3);
-      cover.firstElementChild.style.transform='translate('+((1-k)*16)+'%, '+((1-k)*-12)+'%) scale('+(.025+.975*k*k)+') rotate('+((1-k)*144-5)+'deg)';
-      if(k===1)skip.textContent='Décoller l’affiche · E';
     }
   }
   function onKey(e){
@@ -195,36 +244,55 @@ export function play(host,s,opt,menu){
     const key=e.code;
     if(e.target.closest?.('input,textarea,select,[contenteditable=true]')&&key!=='Escape')return;
     if(s.scene==='intro'){
-      if(['Escape','Enter','Space',opt.interact].includes(key)){e.preventDefault();e.stopImmediatePropagation();begin();}
+      if(key==='Escape'||key===opt.interact){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(!e.repeat){if(key==='Escape')dawn.skip();else dawn.use();}
+      }
       return;
     }
     if(screen){
       if(e.repeat)return;
-      if(key==='Escape'||screen==='phone'&&key===opt.phone||screen==='inventory'&&key===opt.inventory){
+      if(screen==='roof'&&panel?.key?.(e))return;
+      if(screen==='phone'&&key===opt.phone){
+        e.stopImmediatePropagation();e.preventDefault();if(panel?.close)panel.close();else close();
+      }else if(key==='Escape'||screen==='inventory'&&key===opt.inventory){
         e.stopImmediatePropagation();e.preventDefault();back();
-      }else if(key===opt.interact&&screen==='talk'){e.preventDefault();e.stopImmediatePropagation();panel?.next?.();}
+      }else if(key===opt.interact&&['talk','incident'].includes(screen)){e.preventDefault();e.stopImmediatePropagation();panel?.next?.();}
       return;
     }
     if(!walking())return;
     if(/^(Key[WAZQSD]|Arrow)/.test(key))route=null;
-    if(key==='KeyE'&&opt.interact!=='KeyE'){e.stopImmediatePropagation();return;}
+    if(key===opt.interact||key==='KeyU'){
+      e.stopImmediatePropagation();e.preventDefault();gesture.begin(key,e.repeat);return;
+    }
     if(e.repeat)return;
-    if(key===opt.interact&&key!=='KeyE'){e.preventDefault();action('use');}
-    else if(key===opt.phone)action('phone');
+    if(key===opt.phone)action('phone');
     else if(key===opt.inventory)action('inventory');
     else if(key==='KeyC')interaction.reader();
     else if(key==='KeyG')help();
     else if(key==='KeyV')action('help');
-    else if(key==='KeyX'||key==='KeyF')drop(key==='KeyF');
-    else if(key==='KeyU')interaction.useItem();
-    else if(key==='Tab'){e.preventDefault();if(controls.looking)back();else controls.resume();}
+    else if(key==='KeyX'||key==='KeyF')drop(key==='KeyF',e.shiftKey);
+    else if(key==='Tab'){e.preventDefault();toggleLook();}
     else if(key==='Escape'){e.stopImmediatePropagation();e.preventDefault();pause();}
   }
   on(window,'keydown',onKey,true);
+  on(window,'keyup',e=>gesture.end(e.code),true);
+  let pressing=null;
+  on(root,'pointerdown',e=>{
+    if(!walking()||!e.target.closest?.('.hh-use')||e.button!==0||pressing!==null)return;
+    e.preventDefault();pressing=e.pointerId;
+    gesture.begin('use-button');
+  },true);
+  const releaseButton=e=>{if(e.pointerId===pressing){pressing=null;gesture.end('use-button');}};
+  on(window,'pointerup',releaseButton,true);on(window,'pointercancel',releaseButton,true);
+  on(root,'click',e=>{
+    if(e.detail&&e.target.closest?.('.hh-use')){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
   on(root,'contextmenu',e=>{e.preventDefault();back();});
   on(root,'pointerdown',e=>{
-    if(s.scene==='intro'&&e.target!==skip&&intro>=15){e.preventDefault();e.stopPropagation();begin();return;}
-    if(e.target===stick||e.target===scene.canvas&&route)route=null;
+    if(route&&(e.target===stick||e.target===scene.canvas)){
+      route=null;notify('Trajet interrompu.');e.stopImmediatePropagation();e.preventDefault();return;
+    }
     audio.start();voices.start();
   },true);
   on(window,'pagehide',save);
@@ -233,72 +301,69 @@ export function play(host,s,opt,menu){
     if(document.hidden){save();audio.pause(true);voices.pause();}
     else if(!['pause','preferences'].includes(screen)){audio.pause(false);voices.resume();}
   });
-  skip.onclick=begin;
   q('[data-help]').onclick=()=>action('help');
-  q('[data-item-use]').onclick=()=>interaction.useItem();
+  q('[data-goal]').onclick=()=>help();
+  q('[data-single]').onclick=()=>drop(false,true);
   q('[data-drop]').onclick=()=>drop(false);
   function frame(now){
     if(ended)return;
     raf=requestAnimationFrame(frame);
     if(document.hidden){last=0;return;}
     const raw=last?(now-last)/1000:0;
-    if(last&&raw<(screen&&screen!=='talk'?.09:.015))return;
+    if(last&&raw<(screen&&!['talk','roof'].includes(screen)?.055:.015))return;
     last=now;const dt=Math.min(.25,raw);
     if(['pause','preferences'].includes(screen))return;
+    if(dawn.busy&&!screen)dawn.frame(dt);
     const pose=controls.pose,playing=walking();
-    if(screen==='talk')panel?.tick?.(dt);
+    if(screen==='talk'||screen==='roof')panel?.tick?.(dt);
     if(playing||s.scene==='intro')playtime+=dt;
-    if(playing||s.scene==='intro'||screen==='talk')elapsed+=dt;
-    if(s.scene==='intro')opening(dt);
+    elapsed+=dt;
+    if(playtime>scanUntil)scan.hidden=true;
+    if(playtime>modeUntil)mode.hidden=true;
     if(playing){
       const x=pose.x,z=pose.z;
       if(route&&!route(dt)){route=null;const t=controls.aim();notify(waitForJo(t?.id)?'Regarde Jo sans appuyer.':'À toi de jouer · '+(t?.label||'Vise la cible'));}
       controls.update(dt);
-      walked+=Math.hypot(x-pose.x,z-pose.z);
+      gesture.tick(dt);
+      if(!walking())return;
+      const distance=Math.hypot(x-pose.x,z-pose.z);
+      walked+=distance;
       if(walked>.81){walked=0;sound('step');}
-      const count=s.line.units;
+      const count=s.line.passed;
       plant.tick(dt,s.zone==='plant'?pose:null);
-      if(count===0&&s.line.units===1){
-        notify('Première palette ! V pour rejoindre la pointeuse ou parler à Jo.');
-        sound('coin');
-      }
+      if(!count&&s.line.passed){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
+      tickErrands(s,inv,speak);
       const event=advanceTime(s,dt);
       if(event==='soon')notify('16 h 30 · Encore une demi-heure de service.');
       if(event==='closed'){notify('17 h · Le travail reprendra demain.');save();}
-      const dry=scene.dry(pose);
-      audio.update(s.zone==='plant',dry,s.line.running);
-      if(!dry&&s.home.hygiene<35)s.home.hygiene=Math.min(35,s.home.hygiene+dt*.09);
-      if(!s.facts.phoneBuzz&&s.zone==='street'&&inv.object('phone').place==='home'&&playtime>2){
-        s.facts.phoneBuzz=true;sound('phone');
-      }
+      const dry=scene.dry(pose),rain=raining(s);
+      audio.update(s.zone==='plant',dry,s.line.running,{rain});
+      advanceNeeds(s,dt,{distance,load:handCount(s),rain:rain&&!dry});
+      tickShelter(s,dt,sound,pose);
+      life.tick(dt,pose,{jo:plant.actors().find(a=>a.id==='jo'),busy:!!(lines&&playtime<spokenUntil||timeout>playtime||s.safety.loan),
+        invite:()=>interaction.talk('invitation')});
       if(playtime-lastSave>1.3)save();
       if(now-lastHud>=80||lastHud<0){
-        const aim=controls.aim(),goal=workGoal(s,inv);
-        if(s.zone==='street'&&!s.contract&&inv.object('phone').place==='home')goal[1]='Prends le téléphone à gauche ou traverse vers l’accueil.';
-        hud.update({goal,hint:timeout>playtime&&(!opt.subtitles||!lines||playtime>=spokenUntil)?hint:'',aim:route?'Interrompre le trajet':aim?.label||''});
-        q('[data-drop]').hidden=q('[data-item-use]').hidden=!inv.at('main');
+        const a=resolve(),goal=workGoal(s,inv);
+        const aim=gesture.progress?'Maintenir · '+Math.floor(gesture.progress*100)+' %':a.label;
+        hud.update({goal,hint:timeout>playtime&&(!opt.subtitles||!lines||playtime>=spokenUntil)?hint:'',aim});
+        q('[data-drop]').hidden=!inv.at('main')&&!handCount(s);
+        q('[data-single]').hidden=handCount(s)<2;
         lastHud=now;
       }
     }
-    // Refresh a paused shop once on handover, without advancing the clock or machines.
+    // Continue the conversation and the faces, never the shift clock behind a menu.
     const hand=inv.at('main')?.id;
-    if(screen&&screen!=='talk'&&!['choice','guide'].includes(screen)&&drawnHand===hand)return;
+    if(['book','phone','inventory','recap','guide'].includes(screen)&&drawnHand===hand)return;
     drawnHand=hand;
-    const actors=scene.draw(pose,{t:elapsed,dt:playing?dt:0,talk:screen==='talk'?panel:null,intro:s.scene==='intro'?intro:0,dialog:screen});
-    q('.les-night').style.opacity=String(Math.max(0,Math.min(.52,(s.minute-960)/385))*(s.zone==='plant'?.24:1));
+    const actors=scene.draw(pose,{t:elapsed,dt,talk:screen==='talk'?panel:null,dawn:dawn.state,dialog:screen});
+    q('.les-night').style.opacity=String(s.zone==='plant'?Math.max(0,Math.min(.13,(s.minute-960)/1350)):0);
     bubble.hidden=!playing||!opt.subtitles||!lines||playtime>=spokenUntil;
-    if(!bubble.hidden){
-      const speaker=actors.find(a=>a.id===lines.id);
-      const p=speaker&&scene.renderer.project([speaker.x,1.96,speaker.z]);
-      const half=bubble.offsetWidth/2+12;
-      bubble.style.left=Math.max(half,Math.min(root.clientWidth-half,p?.visible?p.x:root.clientWidth/2))+'px';
-      bubble.style.top=Math.max(bubble.offsetHeight+88,Math.min(root.clientHeight-110,p?.visible?p.y:root.clientHeight*.32))+'px';
-    }
+    if(!bubble.hidden)placeBubble({bubble,root,scene,pose,actors,lines});
   }
   root.classList.toggle('large',!!opt.large);
   hud=createHUD(hudHost,{s,inv,options:opt,action});
   changeZone(s.zone);
-  if(s.scene==='intro')skip.hidden=false;
-  if(s.scene==='recap')recap();
+  if(s.scene==='recap')recap();else if(s.safety.alert)incident();
   raf=requestAnimationFrame(frame);
 }
