@@ -80,12 +80,28 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Compare after acquiring the Pages lock. The test jobs can finish in any order.
+      - name: Vérifier que la version testée est toujours en tête de main
+        id: revision
+        shell: pwsh
+        run: |
+          $ref = git ls-remote --exit-code "https://github.com/$env:GITHUB_REPOSITORY.git" refs/heads/main
+          if ($LASTEXITCODE -ne 0 -or -not $ref) { throw "Lecture de main impossible." }
+          $head = ($ref -split '\s+')[0]
+          if ($head -eq $env:GITHUB_SHA) {
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'current=true'
+          } else {
+            Write-Output "Version dépassée, publication ignorée ($env:GITHUB_SHA, main $head)."
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'current=false'
+          }
       - name: Publier le build testé
+        if: steps.revision.outputs.current == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
 
   recette-publique:
     needs: publier
+    if: needs.publier.outputs.page_url != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read

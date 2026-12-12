@@ -38,6 +38,10 @@ Le protocole `node scripts/profile-workshop.mjs hors-service` compte les images 
 
 [Mesures de B](../public/mesures-phase-b.json) · [Mesures du rendu de Première palette](../public/mesures-premiere-palette.json). Les mesures portent sur le rendu de 563b5fe. Les ajustements suivants concernent le pupitre et les notifications. La cadence moyenne est stable, avec une légère hausse des intervalles p95. D’autres tests ont tourné en parallèle sur une partie des relevés.
 
+### Publication des versions jouables
+
+Le 12 décembre, deux séries de tests ont fini dans un ordre différent de celui des commits. Après la publication de [7302229](https://github.com/Zach3rry59/ac60-maintenance/commit/73022296931b77c40d9764023d3b441e7ac677df), la série plus lente a redéployé la version précédente. Le workflow vérifie désormais la tête de la branche publique une fois le verrou de publication acquis. Une version dépassée conserve ses résultats de tests et laisse le site en place. La recette publique exige ensuite le bon identifiant de révision et rejoue les parcours.
+
 ## Périmètres techniques
 
 A et B restent des références de non-régression. Les principes de C qui concernent les appareils et la persistance s’appliquent aux travaux en cours. L’achèvement exhaustif de C et les versions suivantes restent à planifier.
