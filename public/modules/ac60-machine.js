@@ -1,4 +1,5 @@
 /* Multitec, vue de travail. Les longueurs de cette maquette sont relatives. */
+import {mushroom} from './ac60-mechanisms.js';
 import {cabinetParts,insideDevice} from './ac60-inspect.js';
 import {buildDriveSelector,selectorModes} from './ac60-selector.js';
 import {bindAc60CommandGestures} from './ac60-workshop-state.js';
@@ -220,18 +221,34 @@ export function makeModel(assembly,surroundings) {
     }
   }
   box(cx,.47,cz,.964,.15,.736,c.frame);
+  if(surroundings){
+    group('cabinetFrame');
+    for(const x of [-2.76,-1.81])box(x,1.19,.54,.041,1.48,.485,c.cabinet);
+    for(const y of [.498,1.908])box(cx,y,.53,.966,.061,.49,c.cabinet);
+    for(const y of [.68,1.69])cyl([-2.753,y-.071,.798],[-2.753,y+.071,.798],.019,'667580',12);
+  }
   group('cabinetShell');
-  box(cx,1.195,cz,.998,1.46,.75,c.cabinet);
+  if(!surroundings)box(cx,1.195,cz,.998,1.46,.75,c.cabinet);
   box(cx,1.205,front+.011,.927,1.356,.034,c.edge);
   box(cx,1.205,front+.032,.904,1.333,.027,'d6dcda');
-  box(cx,1.943,cz,1.016,.031,.772,c.trim);
-  for(const y of [.68,1.69])box(-2.741,y,.8,.03,.13,.033,c.frame);
+  if(!surroundings)box(cx,1.943,cz,1.016,.031,.772,c.trim);
   box(-1.908,1.21,.817,.032,.136,.036,c.frame);
+  for(const x of [-2.504,-2.305,-2.08]){
+    cyl([x,1.212,.747],[x,1.212,.696],.049,c.dark,16);
+    for(const side of [-1,1]){
+      box(x+.023*side,1.212,.673,.042,.087,.065,side===1?'466d63':'85443f');
+      for(const y of [1.185,1.239])cyl([x+.023*side,y,.64],[x+.023*side,y,.633],.009,'c1c6b9',8);
+    }
+    rod([x,1.17,.659],[x,1.09,.67],.005,'355379');
+    rod([x,1.09,.67],[-2.709,1.08,.68],.006,'365368');
+  }
+  box(cx,1.578,.721,.47,.216,.072,c.dark);
+  for(let i=0;i<8;i++)box(cx+.146,1.531+i*.013,.68,.113,.005,.012,'445758');
+  box(-1.918,1.21,.737,.049,.245,.044,'354651');
   box(cx,1.577,.815,.628,.389,.059,c.dark);
   box(cx,1.582,.849,.542,.299,.017,'263f46');
   box(cx,1.051,.803,.546,.032,.009,'899697');
   for(let i=0;i<7;i++)box(cx-.115,.76+i*.029,.805,.379,.011,.011,c.edge);
-  for(let i=0;i<9;i++)box(-1.780,1.345+i*.033,.36,.011,.014,.446,c.edge);
   // Lightning pictogram on the service door, printed on a yellow triangle.
   face([[-2.139,.787,.81],[-1.980,.787,.81],[-2.059,.929,.81]],'dfad33');
   face([[-2.057,.908,.812],[-2.083,.851,.812],[-2.057,.851,.812]],'36434a');
@@ -254,8 +271,7 @@ export function makeModel(assembly,surroundings) {
   group('resetCap');
   cyl([-2.304,1.212,.83],[-2.304,1.212,.864],.055,'287aa9',16);
   group('mushroom');
-  cyl([-2.503,1.212,.862],[-2.503,1.212,.901],.048,'952a23',14);
-  cyl([-2.503,1.212,.895],[-2.503,1.212,.943],.076,'e24638',18);
+  mushroom({cyl,rod},-2.503,1.212,.877,1.06);
   group('selector');
   box(-2.081,1.212,.824,.137,.14,.041,'ebba2f');
   cyl([-2.081,1.212,.842],[-2.081,1.212,.875],.05,'98423a',14);

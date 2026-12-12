@@ -114,10 +114,10 @@ export function teachConsole(hall,m,layer,{change,miss,sound}){
 
 // In WebGL the screen must be behind the player's hand. The DOM is retained
 // as an accessible hit surface and as the display for the software renderer.
-export function lessonDisplay(signs,origin){
+export function lessonDisplay(signs,origin,prefix='lesson-'){
   const frames={};
   for(const [id,title] of Object.entries({air:'LEVAGE   /   II',hydraulic:'LEVAGE   /   I',reset:'ATTENTE   /   S5',start:'PRÊT',watch:'EN CYCLE'})){
-    const group='lesson-'+id,ready=id==='start';
+    const group=prefix+id,ready=id==='start';
     frames[group]={visible:false};
     signs.push({p:[origin.x-2.285,1.582,origin.z+.867],width:.504,height:.254,visibleGroup:group,
       paint(a,w,h){
@@ -133,7 +133,7 @@ export function lessonDisplay(signs,origin){
       }});
   }
   return {frames,draw(s,enabled){
-    const mode=controlStep(s),id=mode==='rotate'?s.driveSelector:mode;
-    for(const [key,frame] of Object.entries(frames))frame.visible=enabled&&key==='lesson-'+id;
+    const mode=controlStep(s),id=mode==='rotate'?s.driveSelector:mode==='report'?(s.armed?'start':'reset'):mode;
+    for(const [key,frame] of Object.entries(frames))frame.visible=enabled&&key===prefix+id;
   }};
 }

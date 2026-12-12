@@ -1,17 +1,21 @@
+import {annex,storeGeometry} from './ac60-stores.js';
 import {lessonDisplay} from './ac60-lesson-console.js';
 import {buildHands,firstPerson} from './ac60-hands.js';
 import {lockModel,testUnit,rounded} from './ac60-tool-models.js';
 import {outfitDepot,depotSigns} from './ac60-depot.js';
 import {grip} from './ac60-gestures.js';
 import {cartMesh,mountCart,planWalk} from './ac60-cart.js';
-import {createHardwareCamera,hardwareLayout} from './ac60-hardware-camera.js';
+import {mountedLoom,channels} from './ac60-loom.js';
+import {createHardwareCamera,hardwareLayout,cabinetMount} from './ac60-hardware-camera.js';
+import {driveMechanisms,hinge,mushroom,onDoor,localPoint,lockSlide,rotaryMotion,slide} from './ac60-mechanisms.js';
 import {blendCamera} from './ac60-camera.js';
 import {mountPulpit,consoleDistance} from './ac60-pulpit.js';
 import {pupitreCamera} from './ac60-fps-room.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
 import {createFpsControls,walkFps,behindSolid} from './ac60-fps-controls.js';
 import {applyAc60Pose} from './ac60-machine.js';
-import {buildFpsJo,animateFpsJo,mountJoBubble,JO} from './ac60-fps-jo.js';
+import {buildCast,createCrew,breakPose,team,coffeeVisit,breakCounter} from './ac60-crew.js';
+import {animateFpsJo,mountJoBubble,JO} from './ac60-fps-jo.js';
 import {cabinetParts} from './ac60-inspect.js';
 import {machineName,equipment} from './ac60-factory.js';
 
@@ -19,17 +23,16 @@ import {workshopWindows} from './ac60-fps-room.js';
 import {cabinetLocations,hardwareShape,device} from './ac60-hardware.js';
 export const bay=id=>({x:(id%2?-4:4),z:-5.5*Math.floor((id-1)/2)});
 export const exitPoint=[0,1.35,6.85];
-const coffee=[4,0,4.95];
 const offset=(p,b)=>[p[0]+b.x,p[1],p[2]+b.z];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const serviceObjects={
   cabinet:[-2.27,1.84,.85,'Examiner la platine électrique'],air:[.77,1.60,1.03,'Distribution pneumatique'],
   field:[1.65,.78,1.04,'Inspecter le convoyeur et les capteurs'],s8:[-2.53,1.04,.87,'S8 · Hydraulique / Électrique / Pneumatique'],
-  plate:[-2.29,1.94,.83,'Plaque AC60'],stop:[-2.53,1.40,.91,'Arrêt normal'],s4:[-2.503,1.212,.943,'S4 · arrêt d’urgence'],s6:[2.7,1.32,1.09,'S6 · arrêt d’urgence'],s7:[-1.58,1.35,1.09,'S7 · arrêt d’urgence'],door:[-1.91,1.21,.86,'Poignée de l’armoire'],
+  plate:[-2.29,1.94,.83,'Plaque AC60'],stop:[-2.304,1.04,.91,'Arrêt normal'],s4:[-2.503,1.212,.943,'S4 · arrêt d’urgence'],s6:[2.7,1.32,1.09,'S6 · arrêt d’urgence'],s7:[-1.58,1.35,1.09,'S7 · arrêt d’urgence'],door:[-1.916,1.21,.93,'Poignée de l’armoire'],
   load:[-.75,.97,1.04,'Retenue mécanique'],q1:[-2.08,1.22,.9,'Q1 · sectionneur'],
   valve:[.55,1.15,1.07,'0V11 · vanne d’isolement'],vent:[.82,1.02,1.07,'Échappement'],gauge:[.77,1.38,1.07,'Manomètre aval'],
-  prover:[-1.58,1.045,1.097,'Unité de contrôle VAT'],vat:[-2.28,.74,.85,'Bornes de vérification'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
-  protection:[-2.65,1.952,.86,'Reprendre la protection'],test:[-2.3,1.57,.9,'Écran · essai de cycle']
+  prover:[-1.58,1.045,1.097,'Unité de contrôle VAT'],vat:[-2.553,1.52,.724,'Poser les pointes sur les bornes'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
+  protection:[-2.65,1.952,.86,'Reprendre la protection'],test:[-2.345,1.57,.9,'Écran · détail du pupitre'],cycle:[-2.136,1.582,.878,'Départ cycle']
 };
 const deviceMap={'feed-wire':'U3','eject-wire':'U3','up-wire':'X2','down-wire':'X2','up-supply-wire':'X2','down-supply-wire':'X2','up-coil':'KM3','down-coil':'KM4','up-interlock':'KM4','down-interlock':'KM3','q2-fuse':'Q2','q4-fuse':'Q4'};
 const outside={'s4-contact':[-2.5,1.22,.91],'s6-contact':[2.7,1.32,1.01],'s7-contact':[-1.58,1.35,1.01],'up-limit':[-.18,2.50,1.01],'down-limit':[-.18,1.09,1.01],'extend-coil':[.32,.82,1.04],'retract-coil':[.58,.82,1.04]};
@@ -38,20 +41,22 @@ export function operatorPoint(m,atPost=false){
   if(m.meetingPoint)return m.meetingPoint;
   // Keep the cabinet clear from the service aisle.
   // The operator steps back to the console only for the demonstration.
-  const stance=[-3.88,0,1.52];
+  const stance=[-3.48,0,1.42];
   const reach=m.gesture||0;
   stance[0]+=reach*(JO.position[0]-stance[0]);
-  const b=bay(m.id),start=offset(stance,b),queue=[coffee[0]-1.6+(m.id%3)*.65,0,coffee[2]-.65-Math.floor((m.id-1)/3)*.5];
-  const path=[start,[start[0],0,b.z+2.25],[0,0,b.z+2.25],[0,0,3.8],[queue[0],0,3.8],queue];
-  const lengths=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[2]-path[i][2]));
+  const b=bay(m.id),start=offset(stance,b),queue=[4.81,0,4.02];
   if(atPost)return start;
-  let d=m.coffee*lengths.reduce((a,b)=>a+b,0);
+  const visit=coffeeVisit(m);
+  if(visit)return visit.point;
+  const path=[start,[start[0],0,b.z+2.25],[0,0,b.z+2.25],[0,0,2.4],[queue[0],0,2.4],queue];
+  const lengths=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[2]-path[i][2]));
+  let d=m.coffee/.74*lengths.reduce((a,b)=>a+b,0);
   for(let i=0;i<lengths.length;i++){if(d<=lengths[i]&&lengths[i])return path[i].map((n,j)=>n+(path[i+1][j]-n)*d/lengths[i]);d-=lengths[i];}
   return queue;
 }
 function workshop(g,depth){
   g.group('fpsFloor');g.box(0,-.09,(7-depth)/2,17,.18,depth+7,'80909a');
-  g.group('fpsWalls');g.box(0,2.7,-depth,17,5.4,.16,'c5b7a3');g.box(0,2.7,7,17,5.4,.16,'357481');
+  g.group('fpsWalls');g.box(0,2.7,-depth,17,5.4,.16,'c5b7a3');storeGeometry(g);
   for(const x of [-8.45,8.45]){g.box(x,2.7,(7-depth)/2,.12,5.4,depth+7,'dfbb92');
     for(let z=4;z>-depth;z-=5.5){g.box(x*.992,3.45,z,.04,1.35,3.85,'87cff1');
       g.box(x*.98,2.7,z-2.3,.19,5.4,.20,'465a5d');g.box(0,5.29,z-2.3,16.9,.18,.2,'55686a');}}
@@ -97,7 +102,19 @@ function workshop(g,depth){
   for(const x of [-.65,.65])g.box(x,.01,(4-depth)/2,.055,.014,depth+4,'ffb91e');
   for(let z=3;z>-depth;z-=2)g.box(0,.013,z,.07,.015,.6,'f6ecb3');
   g.box(0,1.18,6.89,1.4,2.36,.09,'316856');g.box(.46,1.04,6.81,.32,.05,.06,'d3dad4');
-  g.box(4,.86,4.97,.83,1.72,.72,'354448');g.box(4,1.36,4.59,.55,.3,.04,'9abbbb');g.box(4,.86,4.58,.46,.32,.04,'192d32');g.box(4,.76,4.53,.14,.12,.1,'eadbc3');
+  g.box(4,.86,4.97,.83,1.72,.72,'354448');g.box(4,1.36,4.59,.55,.3,.04,'9abbbb');g.box(4,.86,4.58,.46,.32,.04,'192d32');g.box(4,.71,4.53,.43,.031,.2,'84929c');
+  for(let i=0;i<8;i++)g.box(3.83+i*.048,.731,4.52,.012,.008,.153,'293841');
+  breakCounter(g);
+  g.group('hall:pour');
+  g.cyl([4,.958,4.49],[4,.875,4.49],.005,'6c3823',8);
+  g.group('hall:spout');
+  g.cyl([4,1.06,4.49],[4,.96,4.49],.032,'afbcc3',12);
+  for(const d of [-1,1])g.box(4+.374*d,.92,4.583,.048,1.58,.052,'cd6e38');
+  for(let i=0;i<4;i++){
+    g.cyl([3.805+i*.13,1.126,4.57],[3.805+i*.13,1.126,4.545],.039,i?'9dafb4':'f8ac3f',14);
+    g.box(3.805+i*.13,1.388,4.557,.111,.184,.023,'445e64');
+    g.box(3.805+i*.13,1.353,4.535,.078,.055,.021,'eae2c8');
+  }
 }
 const servicePins={screwA:[-.085,.07,.07],leadA:[-.085,.15,.06],screwB:[.085,-.068,.07],leadB:[.085,-.15,.06],piece:[0,0,.065],bin:[-.17,-.12,.06],spare:[.17,.12,.06],other:[.17,.035,.06]};
 function distantModel(g){
@@ -146,9 +163,16 @@ function servicePart(g){
     }else{g.box(0,0,.024,.22,.21,.045,'d6d8c6');g.box(0,0,z,.1,.085,.044,'385153');}
   }
 }
+const cabinetLayout=hardwareLayout('cabinet',serviceObjects,outside);
+const cabinetWays=channels(cabinetLayout);
 function fittings(g){
+  mountedLoom(g,cabinetLayout,[cabinetMount.x,cabinetMount.y,cabinetMount.z],cabinetMount.scale);
   g.group('kitCabinet');
-  for(const [id,[x,y,z]] of cabinetLocations)if(!['KM3','KM4','Q2'].includes(id))hardwareShape(g,device(id),x,y,z-.048,.134);
+  for(const [id,[x,y,z]] of cabinetLocations)if(!['KM3','KM4','Q2'].includes(id))hardwareShape(g,device(id),x,y,z-.048,.134,id==='Q6');
+  const [qx,qy,qz]=cabinetLocations.get('Q6');
+  g.group('kitBreaker');g.box(qx,qy+.006,qz-.015,.084,.013,.012,'244f73');
+  g.group('kitSlot');lockSlide(g,qx+.0335,qy-.0188,qz-.014,.134);
+  g.group('kitBreakerLock');lockModel(g,qx+.0335,qy-.032,qz-.01,.162);
   for(const id of ['Q2','KM3','KM4']){g.group('kit'+id);const [x,y,z]=cabinetLocations.get(id);hardwareShape(g,device(id),x,y,z-.048,.134);}
   g.group('kitAir');hardwareShape(g,device('0Z10'),.75,1.55,1.0,.38);
   g.box(.75,1.53,.91,.46,.39,.09,'70827d');
@@ -158,37 +182,36 @@ function fittings(g){
     g.box(x,y-.16,z-.107,.067,.35,.056,'758892');
     g.box(x,y-.305,z-.107,.093,.041,.086,'465664');
     rounded(g,x,y,z-.077,.192,.192,.09,.019,'f4b52e');
-    for(const [a,b,r,c] of [[-.034,-.021,.078,'283648'],[-.021,.012,.043,'82222b'],[.01,.035,.067,'b12a2c'],[.035,.042,.062,'e33d2b']])
-      g.cyl([x,y,z+a],[x,y,z+b],r,c,24);
+    g.cyl([x,y,z-.033],[x,y,z-.02],.079,'263748',24);
+    g.cyl([x,y,z-.02],[x,y,z-.01],.056,'381e22',20);
     for(const i of [-1,1])for(const j of [-1,1])g.cyl([x+i*.078,y+j*.078,z-.036],[x+i*.078,y+j*.078,z-.028],.007,'8b774d',6);
+    g.group('kitCap'+id[1]);mushroom(g,x,y,z-.005);
+
   }
   g.group('kitTag');g.box(-2.65,1.952,.86,.206,.139,.014,'ebae3c');
   for(const x of [-2.71,-2.65,-2.59])g.box(x,1.952,.869,.029,.116,.008,'303a44');
-  g.group('kitStop');g.cyl([-2.53,1.40,.85],[-2.53,1.40,.90],.045,'343d43',12);
+  g.group('kitStop');g.cyl([-2.304,1.04,.85],[-2.304,1.04,.886],.045,'222d32',24);
+  g.cyl([-2.304,1.04,.886],[-2.304,1.04,.894],.036,'43505c',20);
+  g.box(-2.304,1.04,.895,.023,.023,.003,'e1e4dc');
   g.group('kitClosed');
   // A pair of hinges, the bezel, button collars and engraved indicator marks.
-  for(const [x,y,r] of [[-2.53,1.40,.045],[-2.304,1.212,.055],[-2.503,1.212,.079]]){
+  for(const [x,y,r] of [[-2.304,1.04,.045],[-2.304,1.212,.055],[-2.503,1.212,.079]]){
     g.cyl([x,y,.846],[x,y,.852],r+.012,'b7c5c6',22);
     g.cyl([x,y,.852],[x,y,.854],r+.006,'203340',22);
-    const labelX=y===1.40?x-.112:x,labelY=y===1.40?y:y+r+.05;
+    const labelX=y===1.04?x+.108:x,labelY=y===1.04?y:y+r+.05;
     rounded(g,labelX,labelY,.863,.099,.031,.009,.006,'f5eddb');
     for(const d of [-1,1])g.cyl([labelX+.044*d,labelY,.867],[labelX+.044*d,labelY,.87],.002,'6a747a',6);
   }
-  g.cyl([-2.08,1.07,.865],[-2.08,1.07,.91],.032,'656e6e',12);
-  g.cyl([-2.08,1.07,.91],[-2.08,1.07,.914],.014,'24383a',10);
+
+
   for(const x of [-2.665,-1.938])for(const y of [1.459,1.814])
     g.cyl([x,y,.87],[x,y,.882],.009,'627584',8);
   rounded(g,-1.916,1.211,.863,.06,.237,.018,.012,'28343f');
   for(const y of [1.123,1.299])g.rod([-1.916,y,.86],[-1.916,y,.931],.016,'87949e');
   g.cyl([-1.916,1.12,.93],[-1.916,1.301,.93],.019,'354651',14);
+  g.group('kitLug');lockSlide(g,-2.08,1.093,.866);
   g.group('kitTerminals');
-  rounded(g,-2.28,.74,.827,.238,.084,.031,.007,'25353d');
-  for(const sign of [-1,1]){
-    const x=-2.28+.055*sign;
-    g.cyl([x,.74,.841],[x,.74,.854],.026,'c3c6b7',16);
-    g.cyl([x,.74,.854],[x,.74,.861],.018,'19212c',16);
-    g.cyl([x,.74,.861],[x,.74,.865],.009,'d5a255',8);
-  }
+  g.box(-2.28,.557,.57,.329,.024,.021,'5a6e71');
   g.group('kitFixed');
   g.box(-1.58,1.045,.93,.108,.115,.22,'667a80');
   testUnit(g,-1.58,1.045,1.04);
@@ -223,9 +246,12 @@ function fittings(g){
   for(const [id,x,y,z] of [['Q1',-2.08,1.07,.91],['Air',.55,1.03,1.10]]){
     g.group('kitLock'+id);lockModel(g,x,y,z,.95);
   }
-  g.group('kitDoorOpen');g.box(.46,0,0,.92,1.36,.04,'a9b7ac');
-  g.cyl([.27,.20,.02],[.27,.20,.07],.045,'343d43',12);
-  g.group('kitDoorS4');g.cyl([.297,.012,.02],[.297,.012,.081],.076,'e24638',14);
+  {
+    g.box(-.75,.97,1.119,.303,.065,.016,'eeb634');
+    for(let n=0;n<4;n++)g.rod([-.897+n*.08,.932,1.13],[-.857+n*.08,1.008,1.13],.012,'3b4248');
+    g.rod([-.792,.97,1.15],[-.70,.97,1.15],.012,'7c8085');
+    for(const x of [-.792,-.70])g.rod([x,.97,1.15],[x,.97,1.12],.012,'7c8085');
+  }
 }
 export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   const canvas=host.querySelector('canvas'),stick=host.querySelector('.v2-stick'),layer=host.querySelector('.v2-picks');
@@ -233,7 +259,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   const machines=factory.machines,depth=5.5*Math.floor((machines.length-1)/2)+3.3;
   const world={spawn:{x:0,y:1.55,z:4.15,yaw:-.32,pitch:-.09},bounds:[-8.3,8.3,-depth+.1,6.85],targets:[],solids:[]};
   const signs=[...depotSigns(depth),{p:[0,2.64,6.81],yaw:Math.PI,width:1.35,height:.34,text:'SORTIE',bg:'#267057',fg:'#ffffff'},{p:[4,1.98,4.57],yaw:Math.PI,width:1.2,height:.25,text:'PAUSE CAFÉ'}];
-  const groups=[],levels=new Map(),doorAngles=new Map(),interior=['cabinetCutaway',...cabinetParts.map(c=>'cabinet:'+c.id)];
+  const groups=[],levels=new Map(),doorAngles=new Map(),mechanisms=machines.map(()=>({})),interior=['cabinetCutaway',...cabinetParts.map(c=>'cabinet:'+c.id)];
   const target=(key,p,label,m,r=.14,range=2.35)=>{
     const t={key,p,label,m,r,range,id:(m?.id||0)+'-'+key};world.targets.push(t);return t;
   };
@@ -241,8 +267,8 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   for(const m of machines){
     const b=bay(m.id);world.solids.push({box:[b.x-2.80,b.x+2.88,0,2.9,b.z-.91,b.z+.74]});
     signs.push({p:offset([-.79,3.23,.86],b),width:1.6,height:.38,text:machineName(m.id),sub:m.operator,kind:'machine'});
-    for(const [key,[x,y,z,label]] of Object.entries(serviceObjects))target(key,offset([x,y,z],b),label,m,key==='plate'?.19:.115);
-    for(const [x,y,text] of [[-2.642,1.40,'ARRÊT'],[-2.304,1.317,'S5'],[-2.503,1.341,'S4'],[-2.08,1.318,'Q1']]){
+    for(const [key,[x,y,z,label]] of Object.entries(serviceObjects))target(key,offset([x,y,z],b),label,m,key==='plate'?.19:key==='cycle'?.075:.115);
+    for(const [x,y,text] of [[-2.196,1.04,'ARRÊT'],[-2.304,1.317,'S5'],[-2.503,1.341,'S4'],[-2.08,1.318,'Q1']]){
       signs.push({p:offset([x,y,.869],b),width:.096,height:.03,text,visibleGroup:'front'+m.id});
     }
     const pos=operatorPoint(m);target('operator',[pos[0],1.53,pos[2]],m.operator,m,.32,2.8);
@@ -259,23 +285,35 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     space.box=[x-.22,x+.22,0,1.87,z-.18,z+.18];
   }
   if(space){actorSpace();world.solids.push(space);}
+  const store=annex(world,signs,target,factory.inventory);
   const cart=mountCart(factory.inventory,target,world);
   let dial=null,shot=null,turning=null,workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
   const hands=firstPerson(host,factory.inventory);
-  const display=training?lessonDisplay(signs,bay(1)):null;
-  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);outfitDepot(g,depth);buildHands(g);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:!training});},
+  const crew=createCrew(host,world,training);
+  const displays=machines.map(m=>lessonDisplay(signs,bay(m.id),'hmi-'+m.id+'-'));
+  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);outfitDepot(g,depth);buildHands(g);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildCast(g,machines.map(m=>m.operator),training);},
     populate(parts,byName){
-      if(display)Object.assign(byName,display.frames);
-      const fixed=parts.filter(p=>p.viewModel||p.name.startsWith('cart:')||p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
+      for(const display of displays)Object.assign(byName,display.frames);
+      const actors=parts.filter(p=>p.name.startsWith('crew:'));
+      crew.add(actors);
+      const fixed=parts.filter(p=>p.viewModel||p.name.startsWith('cart:')||p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p)&&!p.name.startsWith('crew:'));
       hands.register(fixed);cart.populate(fixed);parts.length=0;parts.push(...fixed);
+      parts.push(...actors);
       for(const m of machines){
-        const group={};for(const p of model){const clone={...p,shift:[0,0,0],caster:p.caster&&!p.name.startsWith('detail:')};if(['joBody','joHelmet','farJo'].includes(p.name))clone.tint=[[1,1,1],[.52,.88,1],[1,.65,.76]][(m.id-1)%3];
+        const group={};
+        for(const actor of actors)if(actor.name.startsWith('crew:'+m.operator+':'))group[actor.name.split(':')[2]]=actor;
+        for(const p of model){const clone={...p,shift:[0,0,0],caster:p.caster&&!p.name.startsWith('detail:')};if(['joBody','joHelmet','farJo'].includes(p.name))clone.tint=[[1,1,1],[.52,.88,1],[1,.65,.76]][(m.id-1)%3];
           group[p.name]=clone;parts.push(clone);}
-        byName['front'+m.id]=group.kitClosed;
+        byName['front'+m.id]=group.kitTerminals.front={visible:true};
         groups.push(group);
       }
     },
     animate(_,frame,camera,state,cam){
+      store.draw(_,frame.t);
+      _['hall:secondPour'].visible=machines.some(m=>m.coffee>=.768&&m.coffee<.803);
+      _['hall:pour'].visible=frame.t%24>23.65||frame.t%24<.17;
+      crew.animate(frame,camera,!!(suspended||bubble.visible||demonstration||!choices.hidden||factory.inventory.kit.gesture),
+        machines.filter(m=>m.coffee>=.999).map(m=>({operator:m.operator,coffee:m.coffee,point:operatorPoint(m)})));
       const visible=canvas.dataset.renderer==='webgl'&&(training?
         ['meet','walk','report','rotate','reset','start'].includes(host.closest('[data-step]')?.dataset.step):
         !!(!suspended||factory.inventory.kit.gesture||host.querySelector('[data-hardware]')));
@@ -294,8 +332,8 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         const behind=(x,z)=>Math.sin(camera.yaw)*(x-camera.x)-Math.cos(camera.yaw)*(z-camera.z);
         const seeFrame=behind(b.x,b.z)>-3.5,seeActor=behind(op[0],op[2])>-.55;
         if(near&&seeFrame){
-          applyAc60Pose(g,m.sim.state,open);
-          display?.draw(m.sim.state,g.screen.visible);
+          applyAc60Pose(g,m.sim.state,false);
+          displays[i].draw(m.sim.state,g.screen.visible&&!open&&(doorAngles.get(m.id)||0)===0);
           const detent=m.sim.state.driveSelector;
           const lever=g['kitS8-'+detent];
           lever.matrix=null;
@@ -309,37 +347,47 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         for(const n of interior)g[n].visible=open&&n==='cabinetCutaway';
         g.kitCabinet.visible=open;g.kitQ2.visible=open&&(m.sim.state.q2?.mounted??true);for(const id of ['KM3','KM4'])g['kit'+id].visible=open&&(m.sim.state.reverser?.[id].mounted??true);g.kitAir.visible=true;
         for(const [key,guard] of [['s6','S6'],['s7','S7']]){
-          g['kit'+key].visible=true;g['kit'+key].shift=[0,0,m.sim.state.openGuards.includes(guard)?-.04:0];
+          g['kit'+key].visible=true;g['kit'+key].shift=[0,0,0];
         }
         if(workView?.machine===m&&workView.zone==='cabinet'){
           g.kitCabinet.visible=g.kitQ2.visible=g.kitKM3.visible=g.kitKM4.visible=false;
         }
         if(workView?.machine===m&&workView.zone==='air')g.kitAir.visible=false;
         g.kitTag.visible=factory.inventory.kit.items.some(o=>o.kind==='gear'&&(o.place==='porté'&&o.station===m.id||o.place==='poste/'+m.id+'/protection/'+o.id));
-        g.kitClosed.visible=!open;g.kitTerminals.visible=open;g.kitStop.visible=!open;g.cabinetShell.visible=!open;const swing=doorAngles.get(m.id)??Number(open);
-        const progress=swing+clamp(Number(open)-swing,-frame.dt*5,frame.dt*5);
-        doorAngles.set(m.id,progress);g.kitDoorOpen.visible=progress>.001;
-        const a=-progress*1.52,c=Math.cos(a),sn=Math.sin(a);
-        g.kitDoorOpen.matrix=[c,0,-sn,0,0,1,0,0,sn,0,c,0,-2.80,1.20,.85,1];
-        g.kitDoorS4.visible=progress>.001;
-        g.kitDoorS4.matrix=g.kitDoorOpen.matrix.slice();
-        if(m.sim.state.estop){g.kitDoorS4.matrix[12]-=sn*.035;g.kitDoorS4.matrix[14]-=c*.035;}
-        g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
-        g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;g.kitGauge.visible=s.residualAir;g.kitGaugeZero.visible=!s.residualAir;g.kitLockQ1.visible=s.electricLocked;
-        g.kitLockQ1.matrix=progress>0?[c,0,-sn,0,0,1,0,0,sn,0,c,0,-2.8+2.8*c-.85*sn,0,.85-2.8*sn-.85*c,1]:null;
-        const job=factory.inventory.kit.gesture;
-        const active=turning?.m===m?turning:job?.station===m.id&&job.kind==='rotate'?{air:job.key==='valve',a:job.angle,start:job.start}:null;
-        g.switchOn.matrix=g.switchOff.matrix=g.kitValve.matrix=g.kitValveShut.matrix=null;
-        if(active){
-          const {air,a,start}=active;
-          const part=air?(start?g.kitValve:g.kitValveShut):(start?g.switchOn:g.switchOff);
-          const x=air?.55:-2.081,y=air?1.18:1.212,angle=(a-start)*Math.PI/180;
-          const c=Math.cos(angle),sn=Math.sin(angle);
-          part.matrix=[c,-sn,0,0,sn,c,0,0,0,0,1,0,x-c*x-sn*y,y+sn*x-c*y,0,1];
+        const swing=doorAngles.get(m.id)??Number(open);
+        const progress=swing+clamp(Number(open)-swing,-frame.dt*2.35,frame.dt*2.35);
+        doorAngles.set(m.id,progress);
+        g.kitTerminals.front.visible=progress===0;
+        g.kitTerminals.visible=true;
+        const showRack=(open||progress>0)&&!(workView?.machine===m&&workView.zone==='cabinet');
+        g.kitLoom.visible=showRack;
+        const breaker=m.sim.state.reverser;
+        g.kitBreaker.visible=showRack;
+        g.kitBreaker.matrix=breaker.open||breaker.tripped?slide(hinge(0),0,-.015,0):null;
+        g.kitSlot.visible=showRack&&!!breaker.tab;
+        g.kitBreakerLock.visible=showRack&&!!factory.inventory.mounted(m,'Q6');
+        for(const [j] of cabinetWays.entries())g['kitLid'+j].visible=showRack&&!m.ducts[j];
+        g.cabinetCutaway.visible=true;
+        if(showRack){g.kitCabinet.visible=true;
+          g.kitQ2.visible=m.sim.state.q2.mounted;
+          for(const tag of ['KM3','KM4'])g['kit'+tag].visible=m.sim.state.reverser[tag].mounted;
         }
-        g.kitLockAir.visible=s.airLocked;g.kitChock.visible=s.loadSecured;
-        const stride=training&&m.sim.state.running&&op[0]>-6.86?Math.sin(frame.t*10):m.coffee>0&&m.coffee<1?Math.sin(frame.t*8):0;
-        if(actorNear&&seeActor)animateFpsJo(g,{age:frame.t+i,playerYaw:Math.atan2(camera.x-op[0],camera.z-op[2]),turn:m.gesture||0,reach:m.gesture||0,depth:m.gesture||0,shrug:m.order?.remarks===1?.65:0,wave:training?(shot?.wave??0):m.order&&!m.coffee?.2:0,happy:training?.54:0});
+        g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
+        g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;
+        const job=factory.inventory.kit.gesture;
+        driveMechanisms(g,m,mechanisms[i],frame.dt,progress,job?.station===m.id?job:null);
+        const active=turning?.m===m?turning:job?.station===m.id&&job.kind==='rotate'?{air:job.key==='valve',a:job.angle,start:job.start}:null;
+        rotaryMotion(g,m,mechanisms[i],frame.dt,active,progress);
+        const visit=coffeeVisit(m);
+        const stride=training&&m.sim.state.running&&op[0]>-6.86?Math.sin(frame.t*10):
+          m.coffee>0&&m.coffee<1&&(!visit||visit.step>0)?Math.sin(frame.t*8):0;
+        const chat=Number(crew.speaker()===m.operator||speaker===m&&bubble.visible);
+        if(actorNear&&seeActor)animateFpsJo(g,{
+          age:frame.t+i,...visit,sip:visit?breakPose(frame.t,i+3).sip*visit.step*(1-chat):0,chat,
+          playerYaw:Math.atan2(camera.x-op[0],camera.z-op[2]),turn:m.gesture||0,reach:m.gesture||0,
+          depth:m.gesture||0,shrug:(m.order?.remarks===1&&!visit) ? .65 : 0,
+          wave:training?(shot?.wave??0):m.order&&!m.coffee?.2:0,happy:training?.54:0
+        });
 
         for(const [name,p] of Object.entries(g)){
           if(name.startsWith('far')){
@@ -347,7 +395,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
             if(name==='farLamp')p.visible=p.visible&&m.sim.state.controlPowered;
             p.shift=name==='farJo'?[op[0],Math.abs(stride)*.04,op[2]]:[b.x,name==='farLoad'?m.sim.state.height*.55:0,b.z];continue;
           }
-          if(name.startsWith('jo')){p.visible=actorNear&&seeActor;if(!p.visible)continue;}
+          if(name.startsWith('jo')){p.visible=actorNear&&seeActor&&(name!=='joCup'||!!visit);if(!p.visible)continue;}
           else if(!near||!seeFrame){p.visible=false;continue;}
           else if(!name.startsWith('detail:')&&!['screen','mushroom','resetCap','selector','switchOn','switchOff','cabinetShell','underSignal','exitSignal','pneumaticLiftOption','hydraulicLiftOption','movingPallet'].includes(name)&&!name.startsWith('stored')&&!name.startsWith('kit')&&!interior.includes(name))p.visible=true;
           if(name==='kitFixed')p.visible=true;
@@ -370,6 +418,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
       }
     }
   });
+  let paintedAction=null;
   let route=[],look=null,suspended=false,aim=null,inspected=null,focus=null,speaker=null,hover=null,touched=null,guideTarget=null;
   const choices=document.createElement('div');choices.className='operator-options';choices.hidden=true;host.append(choices);
   let preferLook=!matchMedia('(pointer:coarse)').matches;
@@ -383,7 +432,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   let demonstration=null;
   function speak(m,text,actions=[]){
     if(actions.length&&controls.looking)cursor();
-    speaker=m;bubble.say(text,'greeting',m.operator);choices.replaceChildren();
+    speaker=m;bubble.say(text,'greeting',m.operator+' · '+team[m.operator].role);choices.replaceChildren();
     for(const [label,run] of actions){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=run;choices.append(button);
     }
@@ -392,8 +441,10 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   }
   function useTarget(t){
     if(training)return;
+    if(t.bin||t.ground){hands.take(renderer.project(t.p));report(store.use(t));return;}
     if(t.cart){hands.take(renderer.project(t.p));report(cart.use(t,controls.pose));return;}
     if(cart.attached){cart.release();report('Servante stationnée.');return;}
+    if(['load','s4','s6','s7','door','stop','reset','vent'].includes(t.key))hands.take(renderer.project(t.p));
     onUse(t);
   }
   const controls=createFpsControls({surface:canvas,stick,stickKnob:stick.firstElementChild,world,onLookMode(mode){host.dataset.look=mode;hover=touched=null;},
@@ -409,7 +460,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   // Only actionable, reachable surfaces receive a projected pick marker.
   const markers=new Map();for(const t of world.targets){
     const button=document.createElement('button');button.type='button';button.className='v2-pick';button.title=t.label;button.setAttribute('aria-label',t.label);
-    button.dataset.object=t.key;button.dataset.post=t.m?.id||0;button.hidden=true;button.textContent=({cabinet:'Platine 3D',s8:'S8',air:'Air',field:'Capteurs'})[t.key]||'•';
+    button.dataset.object=t.key;button.dataset.post=t.m?.id||0;button.hidden=true;button.textContent=({cycle:'▶',cabinet:'Platine 3D',s8:'S8',air:'Air',field:'Capteurs'})[t.key]||'•';
     if(t.cart)button.classList.add('cart-pick');
     if(t.key.startsWith('cart/drawer')){
       let travel=0;
@@ -453,13 +504,41 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     const row=clamp(Math.round((2.25-p.z)/5.5),0,rows);
     const lane=p.z>3?p.z:2.25-5.5*row;
     guideTarget=world.targets.find(t=>(t.m?.id||0)===id&&t.key===(id?object:'exit'));
-    const local=serviceObjects[object]||serviceObjects.door;
+    const local=object==='plate'?[-2.385,1.495,.876]:object==='door'&&id&&!machines[id-1]?.door?[-2.385,1.245,.896]:id&&onDoor.has(object)&&machines[id-1]?.door?localPoint(hinge(1),serviceObjects[object]):serviceObjects[object]||serviceObjects.door;
     const person=object==='operator'?operatorPoint(machines[id-1],true):null;
-    const end=object==='cart'?cart.approach(canvas.clientWidth<570).end:person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
+    const end=object==='cart'?cart.approach(canvas.clientWidth<570).end:person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+Math.max(object==='door'||object==='plate'?2.63:2.25,local[2]+1.12)]:[0,5.42];
     const waypoints=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];
+    if(p.z>6.7){
+      const x=p.x<0?-4.5:6.5;
+      waypoints.splice(0,waypoints.length,[x,p.z],[x,5.9],[0,5.9],[0,end[1]],end);
+    }
     route=planWalk(p,training?[end]:waypoints,world);
     look=object==='cart'?cart.approach(canvas.clientWidth<570).look:person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;
     setActive(true);
+  }
+  function visitStore(zone='store'){
+    cart.release();
+    if(zone!=='store'){
+      const yard=zone==='yard',end=yard?[6.56,8.17]:[2.69,2.65];
+      route=planWalk(controls.pose,yard?[[6.5,5.9],end]:[end],world);
+      look=yard?[5.78,1.39,9.37]:[3.51,1.42,4.24];setActive(true);return;
+    }
+    const p=controls.pose,steps=p.z>7&&p.x<0?[]:p.z>7?[[6.5,p.z],[6.5,5.9]]:[[0,p.z],[0,5.9]];
+    if(steps.length)steps.push([-4.5,5.9],[-4.5,8]);
+    steps.push([-4.5,9.42]);
+    route=planWalk(p,steps,world);look=[-4.5,1.22,10.88];setActive(true);
+  }
+  function drop(){
+    const p=controls.pose,dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw);
+    for(const d of [.88,.61,.36,.15]){
+      const x=p.x+d*dx,z=p.z+d*dz;
+      if(x<-8.21||x>8.21||z<world.bounds[2]+.1||z>11.46)continue;
+      if(world.solids.some(({box:[a,b,,,c,e]})=>x>a-.12&&x<b+.12&&z>c-.12&&z<e+.12))continue;
+      const item=factory.inventory.at('main');
+      if(!factory.inventory.dropFuse(x,z))return false;
+      item.ground.at=sceneTime;return true;
+    }
+    return false;
   }
   function setActive(active){
     suspended=!active;
@@ -491,7 +570,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         route=[];report('Passage occupé. Déplace la servante ou rappelle-la depuis le plan.');
       }
     }else{controls.update(dt);cart.follow(p);}
-    cart.update(dt);
+    cart.update(dt);store.update();
     if(demonstration){
       const d=demonstration;d.age+=dt;
       d.machine.gesture=Math.max(0,Math.min(1,d.age/.65,(1.6-d.age)/.45));
@@ -506,22 +585,21 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     const eye=[p.x,p.y,p.z];
     for(const t of world.targets){
       if(training){t.hidden=true;continue;}
-      if(t.cart){
+      if(t.cart||t.bin||t.ground){
         t.hidden=t.disabled||suspended||Math.hypot(t.p[0]-p.x,t.p[2]-p.z)>t.range||
           behindSolid(eye,t,Math.hypot(t.p[0]-p.x,t.p[1]-p.y,t.p[2]-p.z),world);
         continue;
       }
-      if(t.key==='s4'){
-        const b=bay(t.m.id),angle=-(doorAngles.get(t.m.id)||0)*1.52;
-        t.p=offset([-2.8+.297*Math.cos(angle)+.081*Math.sin(angle),1.212,.85-.297*Math.sin(angle)+.081*Math.cos(angle)],b);
+      if(onDoor.has(t.key)){
+        t.p=offset(localPoint(hinge(doorAngles.get(t.m.id)??Number(t.m.door)),serviceObjects[t.key]),bay(t.m.id));
       }
       if(t.key==='operator'){const pos=operatorPoint(t.m);t.p=[pos[0],1.5,pos[2]];}
       const m=t.m,part=t.key.startsWith('part/'),inside=part&&Object.values(deviceMap).includes(t.key.slice(5));
       const near=Math.hypot(t.p[0]-p.x,t.p[2]-p.z)<=t.range;
       const emergencyContact=t.key.startsWith('part/Contact S')&&m.safety.state.stage!=='isolated';
-      t.hidden=!!inspected||t.key==='protection'&&!groups[m.id-1].kitTag.visible||!near||emergencyContact||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
+      t.hidden=!!inspected||t.key==='cycle'&&(!m.sim.state.power||!m.sim.state.armed||m.sim.state.running)||t.key==='protection'&&!groups[m.id-1].kitTag.visible||!near||emergencyContact||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
         behindSolid(eye,t,Math.hypot(t.p[0]-p.x,t.p[1]-p.y,t.p[2]-p.z),world)||
-        ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
+        ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='reset'||t.key==='test'||t.key==='cycle'||t.key==='stop'||t.key==='q1')&&m.door;
     }
     let camera=inspected?{x:inspected.p[0],y:inspected.p[1]+.025,z:inspected.p[2]+.57,pitch:-.05,yaw:0}:p;
     if(focus){
@@ -536,7 +614,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
       else returnFlight=null;
     }
     const action=factory.inventory.kit.gesture;
-    if(action&&action.kind!=='rotate'){
+    if(action&&!action.self&&action.kind!=='rotate'){
       const point=gesturePoint(action);
       const dx=point[0]-p.x,dz=p.z-point[2];
       const yaw=Math.atan2(dx,dz),pitch=Math.atan2(point[1]-p.y,Math.hypot(dx,dz));
@@ -545,11 +623,13 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     if(shot)camera=shot;
     lastEye={...camera};
     renderer.draw(camera,{}, {t:time,dt,idle:suspended&&!inspected});
+    paintedAction=action;
     if(focus&&!focus.surface.hidden)focus.draw(point=>renderer.project(offset(point,focus.b)));
     if(inspected)for(const button of layer.querySelectorAll('[data-gesture]')){
       const local=servicePins[button.dataset.gesture],point=inspected.p.map((n,i)=>n+local[i]+(i===2?.107:0));
       const projected=renderer.project(point);button.style.left=projected.x+'px';button.style.top=projected.y+'px';
     }
+    crew.show(renderer,camera);
     if(speaker&&bubble.visible){
       const [x,,z]=operatorPoint(speaker),anchor=[x,1.95,z],eye=[camera.x,camera.y,camera.z];
       const distance=Math.hypot(...anchor.map((v,i)=>v-eye[i])),projected=renderer.project(anchor);
@@ -561,6 +641,9 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     if(!bubble.visible&&!choices.hidden)dismiss();
     for(const [t,el] of markers){
       const proj=t.hidden||suspended?null:renderer.project(t.p);
+      if(t.ground||t.bin){
+        el.ariaLabel=el.title=t.label;el.textContent=t.bin||'↟';
+      }
       if(t.cart){
         const caption=t.item?t.label:t.place?'+':t.key.endsWith('handle')?'↔':'≡';
         if(el.textContent!==caption){el.textContent=caption;el.title=el.ariaLabel=t.label;}
@@ -613,6 +696,10 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     return offset(point,bay(job.station));
   }
   function contact(job){
+    if(job.self)return {x:canvas.clientWidth/2,y:canvas.clientHeight*.44};
+    // Until the first frame of the new gesture, projection still belongs to
+    // the previous eye position. A grip must never jump under the pointer.
+    if(paintedAction!==job)return null;
     const p=gesturePoint(job),projected=renderer.project(p);
     if(job.kind==='tester'){
       const right=renderer.project([p[0]+.055,p[1],p[2]]);
@@ -620,7 +707,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     }
     return projected;
   }
-  return {cart,contact,press:hands.press,signal:hands.signal,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
+  return {cart,visitStore,drop,contact,press:hands.press,signal:hands.signal,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
     get moving(){return route.length>0;},
     get eye(){return lastEye||controls.pose;},
     shot(value){shot=value;},dial(value){dial=value;},
@@ -646,5 +733,5 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     demonstrate(m,press){if(demonstration)return;dismiss();demonstration={machine:m,press,age:0,pressed:false};},
 setActive,inspect,closeInspection,interact(){controls.interact();controls.release();},pose:controls.pose,
     devices:key=>equipment.filter(p=>(deviceMap[p.id]||p.name)===key),
-    destroy(){canvas.removeEventListener('pointerdown',cancel,true);stick.removeEventListener('pointerdown',cancel,true);window.removeEventListener('keydown',manual);controls.destroy();bubble.destroy();renderer.destroy();}};
+    destroy(){canvas.removeEventListener('pointerdown',cancel,true);stick.removeEventListener('pointerdown',cancel,true);window.removeEventListener('keydown',manual);controls.destroy();bubble.destroy();crew.destroy();renderer.destroy();}};
 }

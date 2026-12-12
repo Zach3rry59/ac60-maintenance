@@ -8,7 +8,7 @@ const keys=[
   ['eject','Évacuer','out'],['down','Descendre','lift-down'],['retract','Rentrer taquets','narrow']
 ];
 const switches=[
-  ['stop','Arrêt',-2.53,1.4,.9],['estop','S4 · arrêt d’urgence',-2.503,1.212,.943],
+  ['stop','Arrêt',-2.304,1.04,.9],['estop','S4 · arrêt d’urgence',-2.503,1.212,.943],
   ['reset','S5 · réarmer',-2.304,1.212,.866],['power','Q1',-2.08,1.22,.9]
 ];
 export function consoleDistance(canvas){

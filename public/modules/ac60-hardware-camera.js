@@ -1,7 +1,7 @@
 import {layoutRows,cabinetLocations} from './ac60-hardware.js';
 import {blendCamera} from './ac60-camera.js';
 
-const cabinetMount={x:-2.285,y:1.67-(layoutRows('cabinet').length-1)*.103,z:.685,scale:.134};
+export const cabinetMount={x:-2.285,y:1.67-(layoutRows('cabinet').length-1)*.103,z:.685,scale:.134};
 const mounts={
   cabinet:cabinetMount, pulpit:{x:-2.3,y:1.36,z:.885,scale:.123},
   air:{x:.69,y:1.38,z:1.095,scale:.119}, field:{x:1.65,y:.79,z:1.09,scale:.14},
@@ -28,7 +28,7 @@ export function hardwareLayout(zone,controls,external){
   }
   const coords=[...points.values()];
   return {rows,positions:points,width:2*Math.max(...coords.map(p=>Math.abs(p[0])))+1.12,
-    height:2*Math.max(...coords.map(p=>Math.abs(p[1])))+1.04};
+    height:2*Math.max(...coords.map(p=>Math.abs(p[1])))+(zone==='cabinet'?2.29:1.04)};
 }
 
 // Keep one detailed mesh per section. Selecting another part only moves the camera.
@@ -67,6 +67,14 @@ export function createHardwareCamera(renderer,{eye,draw,leave}){
             const [x,z,a]=part.flip,c=Math.cos(a),s=Math.sin(a);
             mesh.matrix=[scale*c,0,-scale*s,0,0,scale,0,0,scale*s,0,scale*c,0,
               origin[0]+scale*(x-c*x-s*z),origin[1],origin[2]+scale*(z+s*x-c*z),1];
+          }
+          if(part.link){
+            const [a,b]=part.link;
+            const [dx,dy,dz]=b.map((v,i)=>v-a[i]);
+            const h=Math.hypot(dx,dy)||1,d=Math.hypot(dx,dy,dz)||1;
+            const u=dy/h,v=-dx/h;
+            mesh.matrix=[u*scale,v*scale,0,0,dx*scale,dy*scale,dz*scale,0,
+              v*dz*scale/d,-u*dz*scale/d,h*scale/d,0,...point(a),1];
           }
           mesh.shift[0]=part.shift[0]*scale;mesh.shift[1]=part.shift[1]*scale;mesh.shift[2]=part.shift[2]*scale;
         }

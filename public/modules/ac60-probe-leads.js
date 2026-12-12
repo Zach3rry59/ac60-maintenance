@@ -30,7 +30,8 @@ export function attachLeads(host){
       const socket=host.querySelector('[data-probe-key="'+color+'"]');
       const terminal=host.querySelector('[data-contact~="'+color+'"]:not([hidden])');
       const target=drag?.index===index?drag.xy:terminal&&point(terminal);
-      draw(index,socket&&point(socket),target);
+      const plug=host.probeSockets?.[index];
+      draw(index,socket&&point(socket),host.probeSockets?plug:target);
     });
     if(drag?.index===2)draw(2,point(drag.source),drag.xy);
     else draw(2);
@@ -48,29 +49,29 @@ export function attachLeads(host){
     if(!drag||drag.id!==e.pointerId)return;
     drag.xy=[e.clientX,e.clientY];
     if(Math.hypot(e.clientX-drag.origin[0],e.clientY-drag.origin[1])>7)drag.moved=true;
-    if(drag.moved)refresh();
+    if(drag.moved){host.leadPoint=drag;refresh();}
   },{signal:abort.signal});
   function stop(e){
     if(!drag||e.pointerId!==drag.id)return;
-    const {source,moved}=drag;drag=null;refresh();
+    const {source,moved}=drag;drag=null;host.leadPoint=null;refresh();
     if(!moved||e.type!=='pointerup')return;
     // Keep an invalid drop inert, including the browser's subsequent click.
     const swallow=event=>{if(event.detail){event.preventDefault();event.stopImmediatePropagation();}};
     source.addEventListener('click',swallow,true);
     setTimeout(()=>source.removeEventListener('click',swallow,true),400);
-    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-port]');
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-port],[data-rail-port]');
     if(!host.contains(target))return;
     if(source.dataset.operation&&(
       host.dataset.heldTool!=='pliers'||target.dataset.occupied!=='false'||target.dataset.tight!=='false'
     ))return;
-    const pin=target.dataset.port;
+    const pin=target.dataset.port??target.dataset.railPort;const attr=target.dataset.port?'port':'rail-port';
     source.click();
-    host.querySelector('[data-port="'+CSS.escape(pin)+'"]')?.click();
+    host.querySelector('[data-'+attr+'="'+CSS.escape(pin)+'"]')?.click();
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture'])host.addEventListener(name,stop,{signal:abort.signal});
   return {refresh,cancel(){
     if(!drag)return false;
-    const {source,id}=drag;drag=null;refresh();
+    const {source,id}=drag;drag=null;host.leadPoint=null;refresh();
     if(source.hasPointerCapture(id))source.releasePointerCapture(id);
     return true;
   },destroy(){abort.abort();svg.remove();}};

@@ -28,8 +28,26 @@ export function fieldTask(m,key,label){
 }
 function diagnose(root,m,{range,red,black}){
   const state=m.safety.state,q=m.sim.state.q2;
+  const vat=root.querySelector('[data-vat-probes]');
+  if(vat){
+    const ref=vat.dataset.need;
+    if(!ref)return ['Contrôle du poste…',''];
+    const point='[data-vat-pin="'+ref+'"]';
+    const [id,pin]=ref.split(':');
+    if(!root.querySelector(point+':not([hidden])'))return ['Repère '+id+' dans l’armoire',root.querySelector('[data-device="'+id+'"]')?'[data-device="'+id+'"]':'[data-do=back]'];
+    return ['Place la pointe sur '+id+' · '+pin,point];
+  }
   const close=['Quitte la platine avec ×','[data-do=close]'];
   if(!m.safety.canRepair()||state.repaired)return close;
+  const loose=Object.keys(m.ducts||{}).find(i=>m.ducts[i]);
+  if(loose!==undefined)return root.querySelector('[data-overview]')?
+    ['Reviens aux rails pour remettre le cache','[data-overview]']:
+    ['Reclipse le cache de goulotte','[data-duct="'+loose+'"]'];
+  if(m.sim.state.reverser?.open){
+    const target=root.querySelector('[data-breaker=unlock], [data-breaker=tab], [data-breaker=toggle]');
+    if(target)return ['Décondamne et referme Q6','[data-breaker="'+(root.querySelector('[data-breaker=unlock]')?'unlock':m.sim.state.reverser.tab?'tab':'toggle')+'"]'];
+    return root.querySelector('[data-overview]')?['Reviens aux rails','[data-overview]']:['Repère Q6','[data-device="Q6"]'];
+  }
   if(!root.querySelector('[data-part="Q2"]')){
     return root.querySelector('[data-device="Q2"]')?['Trouve Q2 sur le rail','[data-device="Q2"]']:
       ['Retourne aux rails','[data-do=back]'];
@@ -47,7 +65,7 @@ function diagnose(root,m,{range,red,black}){
     if(black!==q2Nodes[4])return pin('black',4,'noire');
     return ['Refais la mesure sur 3 et 4','[data-probe-key="red"]'];
   }
-  if(held!=='hand')return [hasOpen&&q.blown[1]?'OL = circuit ouvert sur 3–4. Prends la main.':'Sélectionne la main',tool('hand')];
+  if(held!=='hand')return [hasOpen&&q.blown[1]?'OL sur 3–4. Prends la main.':'Sélectionne la main',tool('hand')];
   if(!q.mounted||!q.latched)return ['Repose et fixe Q2 au rail','[data-operation="'+(q.mounted?'latch':'holder')+'"]'];
   const issues=discrepancies(q);
   if(issues.some(t=>t.includes('Fil ')||t.includes('Connexion')))return ['Contrôle les fils de Q2 sur le folio 1','[data-do=book]'];
@@ -57,8 +75,13 @@ function diagnose(root,m,{range,red,black}){
     if(q.closed)return ['Tire le tiroir vers le bas',drawer];
     const part='[data-operation="fuse-'+i+'"]';
     if(q.fuses[i])return ['Tire la cartouche '+(i?'3–4':'1–2')+' vers le bas',part];
-    const stock='[aria-label="Pièce au magasin"]';
-    if(root.querySelector(stock)?.value!=='1 A aM')return ['Choisis la cartouche 1 A aM',stock];
+    const held=root.querySelector('[data-state=held][data-pocket]');
+    if(held&&(held.dataset.rating!=='1 A aM'||held.dataset.removed==='true'))return ['Range la cartouche dans ta poche','[data-state=held][data-pocket]'];
+    if(!held){
+      const slot='[data-pocket][data-state=new][data-rating="1 A aM"]';
+      if(!root.querySelector(slot))return ['Reprends une cartouche à la servante','[data-do=close]'];
+      return ['Prends une cartouche 1 A aM dans ta poche',slot];
+    }
     return ['Pousse la cartouche neuve vers le haut',part];
   }
   if(!q.closed)return ['Repousse le tiroir vers le haut',drawer];
@@ -81,7 +104,7 @@ export function createMentor(world,hall,{status,drive}){
     }
   }
   function next(data){
-    if(data.key==='equip-vat')return {reachable:true};
+    if(data.key==='equip-vat'||data.key==='prover')return {reachable:true};
     const {id,key}=data,p=hall.waypoint(id,key);
     const reachable=p?.reachable&&p.visible&&p.clear;
     return {p,reachable};

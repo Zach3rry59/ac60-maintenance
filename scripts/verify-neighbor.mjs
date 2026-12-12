@@ -1,4 +1,4 @@
-import {releaseMouse,engageObject} from './shift-controls.mjs';
+import {swapFromPocket,releaseMouse,engageObject} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,copyFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
@@ -69,6 +69,7 @@ try{
   assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
   await hit('[data-tool=hand]');
   for(const [key,direction] of [['handle',1],['fuse-1',1],['fuse-1',-1],['handle',-1]]){
+    if(key==='fuse-1'&&direction<0)await swapFromPocket(page);
     const part=page.locator('[data-operation="'+key+'"]');
     await part.waitFor();const r=await part.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
     await page.mouse.move(x,y);await page.mouse.down();

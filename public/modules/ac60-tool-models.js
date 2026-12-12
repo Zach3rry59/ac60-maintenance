@@ -53,8 +53,8 @@ export function testUnit(g,x,y,z){
   }
   for(const i of [-1,0,1])g.box(x,y+i*.017,z+.044,.013,.008,.004,i===1?'80ce83':'506573');
 }
-export function testProbe(g,main){
-  const body=main?gold:rubber;
+export function testProbe(g,main,red=false){
+  const body=main?gold:red?'c7342b':rubber;
   const along=(lo,hi,r,c,sides=12)=>g.cyl([0,lo,0],[0,hi,0],r,c,sides);
   along(-.086,.075,.019,black,16);
   along(-.079,.03,.021,body,16);
@@ -72,11 +72,11 @@ export function testProbe(g,main){
     g.cyl([0,.005,.019],[0,.005,.028],.009,'dc3931',12);
     for(const i of [-1,1])g.box(.029*i,.062,0,.006,.063,.041,'c98019');
   }else{
-    along(.03,.113,.015,rubber);
+    along(.03,.113,.015,body);
     for(const i of [0,1,2])along(.075+i*.01,.078+i*.01,.016,'556473');
   }
   along(.111,.119,.032,black,20);along(.119,.124,.028,body);
-  along(.124,.165,.010,main?'c7342b':black);
+  along(.124,.165,.010,main||red?'c7342b':black);
   along(.165,.173,.007,body);along(.173,.193,.0035,steel);
   along(-.105,-.082,.011,black);
   for(let i=0;i<5;i++)along(-.105+i*.004,-.103+i*.004,.012,rubber);

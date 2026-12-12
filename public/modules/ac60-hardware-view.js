@@ -1,3 +1,7 @@
+import {lockSlide,operateBreaker} from './ac60-mechanisms.js';
+import {lockModel} from './ac60-tool-models.js';
+import {channels,buildLoom,buildLid,tails} from './ac60-loom.js';
+import {ranges} from './ac60-instruments.js';
 import {grip,rotary,downstreamBar} from './ac60-gestures.js';
 import {workMotion} from './ac60-view-motion.js';
 import {atelierIcon} from './ac60-icons.js';
@@ -13,7 +17,7 @@ function action(parent,label,fn){
   const el=make('button','',label);el.type='button';el.onclick=fn;parent.append(el);return el;
 }
 
-export function showHardware(host,zone,machine,{initial,initialPin,view,handMeter,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform,worldCamera,layout,workQ2,releaseQ2,remember,inventory,onChange,equipment={tool:''}}){
+export function showHardware(host,zone,machine,{initial,initialPin,view,tester,handMeter,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform,worldCamera,layout,workQ2,releaseQ2,remember,inventory,onChange,equipment={tool:''}}){
   const docs=['kp','kh'].includes(zone),plant=machine.installation;
   const items=docs||!plant?devices.filter(item=>item.section===zone):plant.section(zone);
   const {rows,positions,width,height}=layout;
@@ -25,16 +29,57 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
   const cables=attachLeads(host);
   let selectorAngle=null,drawerTravel=null,flipped=0;
   const brands=['Q1','KM3','KM4','Q2','KA1','S8','0V11'];
-  if(handMeter&&selected)tool='red';
+  if(handMeter)tool='red';
+  let vatTimer=0;
   if(view)({zoom,angle,elevation,tool,spare,back,implement}=view);
+  if(tester){tool=tester.next();implement='';}
   const qpos=pin=>terminalPosition(partQ2.pins.findIndex(p=>p.name===pin),4);
   const parkKm=i=>[(i%5-2)*.19,-.395-Math.floor(i/5)*.112,.25];
   const parking=i=>[(i-1.5)*.19,-.43,.25];
+  const cabinet=zone==='cabinet';
+  const ways=cabinet?channels(layout):[];
+  const covers=machine.ducts??={};
+  const lidMotion=new Map();
+  const travel={},wireEnds=new Map();
+  let until=0;
+  function animate(seconds=.34){until=performance.now()+seconds*1000;dirty=true;}
+  const interpolate=(key,value,speed=.24)=>{
+    const target=Number(value),now=performance.now();
+    const previous=travel[key]??{value:target,at:now};
+    const amount=Math.max(0,Math.min(1,(now-previous.at)/1000/speed));
+    const delta=target-previous.value;
+    const pos=previous.value+Math.sign(delta)*Math.min(amount,Math.abs(delta));
+    travel[key]={value:pos,at:now};
+    if(Math.abs(target-pos)>.001)until=Math.max(now+100,until);
+    return pos;
+  };
+  // Geometry is cached by the camera. Rebuild only endpoint metadata for
+  // each live inspection, including after a visit to the schematic.
+  if(cabinet)for(const item of items){
+    for(const lead of item.id==='Q2'?leads:kmLeads[item.id]||[])
+      wireEnds.set(item.id+'-wire-'+lead.id,tails(layout,item,lead));
+  }
+  const wireShape=(g,item,l,color)=>{
+    const key=item.id+'-wire-'+l.id;
+
+    g.group(key);
+    g.box(0,0,0,.026,.046,.026,'dfd6ae');
+    g.box(0,0,.017,.024,.013,.008,'667571');
+    g.group(key+'-tail');g.cyl([0,0,0],[0,1,0],.014,color,7);
+  };
+  const positionWire=(parts,key,end)=>{
+    const wire=parts[key],tail=parts[key+'-tail'];
+    const pos=end.map((v,i)=>interpolate(key+'@'+i,v,.24));
+    wire.shift=pos;wire.visible=tail.visible=!back;tail.link=[pos,wireEnds.get(key)];
+  };
   const renderer=worldCamera(machine,zone,g=>{
     g.group('backplate');g.box(0,0,-.24,width,height,.16,'a4b2ad');
     for(const sy of [-1,1])g.box(0,sy*height/2,-.06,width+.12,.09,.38,'586e70');
     for(const sx of [-1,1])g.box(sx*width/2,0,-.06,.09,height,.38,'586e70');
-    for(const row of rows){
+    if(cabinet){
+      buildLoom(g,layout);
+      for(const [i] of ways.entries()){g.group('lid'+i);buildLid(g,layout,i);}
+    }else for(const row of rows){
       const y=positions.get(row[0])[1];g.box(0,y,-.101,width-.25,.12,.15,'d9e3de');
       g.box(0,y-.44,-.06,width-.18,.11,.15,zone==='air'?'597f8d':'738983');
       for(let x=-width/2+.21;x<width/2-.14;x+=.19)g.box(x,y-.41,.026,.027,.063,.024,'495d5e');
@@ -57,7 +102,14 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
       }
     }
     for(const item of items){
-      const [x,y,z]=positions.get(item.id);g.group(item.id);hardwareShape(g,item,x,y,z,1,item.id==='Q2'&&!!q2||item.id==='Q1'||item.id==='0V11');
+      const [x,y,z]=positions.get(item.id);g.group(item.id);hardwareShape(g,item,x,y,z,1,item.id==='Q2'&&!!q2||item.id==='Q1'||item.id==='0V11'||item.id==='Q6');
+      if(item.id==='Q6'&&pair){
+        g.group('breaker-toggle');
+        g.box(x,y+.05,.247,.626,.096,.088,'244f73');
+        for(let i=0;i<4;i++)g.box(x,y+.018+i*.02,.292,.59,.007,.012,'537b98');
+        g.group('breaker-lug');lockSlide(g,x+.25,y-.14,.253);
+        g.group('breaker-lock');lockModel(g,x+.25,y-.239,.288,1.21);
+      }
       if(['Q1','0V11'].includes(item.id)){
         g.group('turn-'+item.id);
         const yy=y+(item.id==='Q1'?0:.205);
@@ -69,7 +121,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
         g.group(item.id+'-clip');g.box(x+.088,y-.162,.23,.17,.054,.045,'c0b49a');g.box(x+.088,y-.172,.257,.083,.012,.014,'4e5952');
         g.group(item.id+'-indicator');g.box(x-.12,y+.065,.232,.13,.025,.014,'edbe60');
         for(const lead of kmLeads[item.id]){
-          g.group(item.id+'-wire-'+lead.id);g.rod([0,0,0],[.008,-.083,.015],.014,'533e35');g.rod([.008,-.083,.015],[.039,-.14,-.045],.014,'533e35');g.box(0,0,0,.031,.038,.03,'b7aa8e');
+          wireShape(g,item,lead,Number(lead.id)>999?'3a678d':'484544');
         }
         continue;
       }
@@ -86,13 +138,13 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
         g.box(x,y+.135,.306,.56,.009,.022,'8eafb8');
         g.group('clip-Q2');g.box(x,y-.265,.19,.16,.075,.05,'9caea9');
         for(const [i,l] of leads.entries()){
-          g.group('lead-'+l.id);const c=i<2?'55413a':'343b43';
-          g.rod([0,-.012,0],[.015,-.080,.025],.013,c);g.rod([.015,-.080,.025],[.037,-.14,-.045],.013,c);g.box(0,0,0,.032,.039,.028,'b5a789');
+          wireShape(g,item,l,i<2?'55413a':'343b43');
         }
         for(const i of [0,1]){g.group('cart-'+i);const xx=x+(i-.5)*.35;g.cyl([xx,y-.093,.24],[xx,y+.093,.24],.042,'dedbc9',14);
           for(const sy of [-1,1])g.cyl([xx,y+sy*.078,.24],[xx,y+sy*.104,.24],.045,'a6b0a9',12);}
         continue;
       }
+      if(cabinet)continue;
       const air=zone==='air'||zone==='kp';
       for(const [i,p] of item.pins.entries()){
         if(air||!connections(item.id,p.name).length||i>7||item.id==='S8')continue;
@@ -117,37 +169,56 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     }
     return {};
   },parts=>{
+    for(const [i] of ways.entries()){
+      const lid=parts['lid'+i],v=lidMotion.get(i)??interpolate('lid'+i,!!covers[i],.44);
+      lid.visible=v<.999;
+      lid.shift=[0,-v*v*height*1.14,Math.sin(v*Math.PI/2)*.94];
+    }
+    if(parts['breaker-toggle']){
+      const off=interpolate('breaker',pair.open||pair.tripped,.16);
+      const tab=interpolate('breakerTab',!!pair.tab);
+      const locked=interpolate('breakerLock',!!inventory?.mounted(machine,'Q6'),.32);
+      parts['breaker-toggle'].shift=[0,-off*.11,0];
+      parts['breaker-lug'].shift=[0,.091*(1-tab),-.065*(1-tab)];
+      parts['breaker-lock'].shift=[0,.043*(1-locked),.26*(1-locked)];
+      parts['breaker-lock'].visible=locked>.001;
+    }
     parts.backplate.visible=!back&&zone!=='pulpit'&&zone!=='field';
     for(const item of items)parts[item.id].visible=!back||item===selected;
     for(const id of ['Q1','0V11'])if(positions.has(id)){
       const [x,y]=positions.get(id),handle=parts['turn-'+id],powered=id==='Q1'?machine.sim.state.power:!machine.safety.state.airIsolated;
       handle.visible=!back;
-      handle.pivot=[x,y+(id==='Q1'?0:.205),powered?Math.PI/2:0];
+      handle.pivot=[x,y+(id==='Q1'?0:.205),-interpolate('turned'+id,powered)*Math.PI/2];
     }
     function inHand(part,bench,x){
       part.flip=null;
       if(!bench.mounted&&bench.inHand&&!back){
-        part.visible=true;part.shift=[0,0,.148];part.flip=[x,.05,flipped];
-      }else part.shift=[0,0,0];
+        part.visible=true;part.shift=[0,0,.148*interpolate('hand'+x,true)];part.flip=[x,.05,flipped];
+      }else part.shift=[0,0,.148*interpolate('hand'+x,false)];
     }
     for(const id of pairIds)if(pair&&parts[id]){
       const [x,y]=positions.get(id),item=device(id),fitting=pair[id];parts[id].visible=fitting.mounted&&!back;
-      const clip=parts[id+'-clip'];clip.visible=parts[id].visible;clip.shift=[0,fitting.latched?0:-.019,0];
+      const clip=parts[id+'-clip'];clip.visible=parts[id].visible;clip.shift=[0,-interpolate(id+'clip',!fitting.latched,.14)*.019,0];
       parts[id+'-indicator'].visible=parts[id].visible&&pair.active===id;
       inHand(parts[id],fitting,x);
-      kmLeads[id].forEach((l,i)=>{const wire=parts[id+'-wire-'+l.id],pin=fitting.positions[l.id];
+      kmLeads[id].forEach((l,i)=>{const pin=fitting.positions[l.id];
         const [dx,dy,dz]=pin?terminalPosition(item.pins.findIndex(p=>p.name===pin),item.pins.length):parkKm(i);
-        wire.shift=[x+dx,y+dy,dz+(pin&&!fitting.tight[pin] ? .035 : .006)];wire.visible=!back;});
+        positionWire(parts,id+'-wire-'+l.id,[x+dx,y+dy,dz+(pin&&!fitting.tight[pin] ? .048 : .016)]);});
     }
     if(q2&&parts.Q2){
       const [x,y]=positions.get('Q2');parts.Q2.visible=q2.mounted&&!back;
       const drawer=parts['drawer-Q2'],clip=parts['clip-Q2'];drawer.visible=clip.visible=parts.Q2.visible;
       inHand(parts.Q2,q2,x);
-      const pulled=drawerTravel??(q2.closed?0:1);
-      drawer.shift=[0,-.235*pulled,.05*pulled];clip.shift=[0,q2.latched?0:-.055,0];
-      leads.forEach((l,i)=>{const p=parts['lead-'+l.id],pin=q2.positions[l.id],[dx,dy,dz]=pin?qpos(pin):parking(i);
-        p.shift=[x+dx,y+dy,dz+(pin&&!q2.tight[pin] ? .035 : .006)];p.visible=!back;});
-      for(const i of [0,1])parts['cart-'+i].visible=!back&&q2.mounted&&!q2.closed&&!!q2.fuses[i];
+      const pulled=drawerTravel??interpolate('drawer',!q2.closed);
+      if(drawerTravel!=null)travel.drawer={value:pulled,at:performance.now()};
+      drawer.shift=[0,-.235*pulled,.05*pulled];clip.shift=[0,-interpolate('qclip',!q2.latched,.14)*.055,0];
+      leads.forEach((l,i)=>{const pin=q2.positions[l.id],[dx,dy,dz]=pin?qpos(pin):parking(i);
+        positionWire(parts,'Q2-wire-'+l.id,[x+dx,y+dy,dz+(pin&&!q2.tight[pin] ? .048 : .016)]);});
+      for(const i of [0,1]){
+        const v=interpolate('cartridge'+i,!q2.fuses[i],.2);
+        parts['cart-'+i].visible=!back&&q2.mounted&&pulled>.08&&v<.999;
+        parts['cart-'+i].shift=[0,-.219*v,.44*v];
+      }
     }
     if(parts.needle){
       const [x,y]=positions.get('0Z10');
@@ -167,8 +238,38 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     el.hidden=true;el.dataset[attr]=value;markers.push([el,p]);
     return el;
   }
+  function vatControls(){
+    const deck=make('div','hw-actions hw-toolbox vat-controls');
+    deck.dataset.vatProbes='';deck.dataset.need=tester.missing()||'';
+    const target=tester.missing();
+    const text=tester.message||(target?'Zone '+tester.id+' · '+target.split(':')[1]:'VAT');
+    const lcd=make('output','hw-reading',text);deck.append(lcd);info.append(deck);
+    for(const [color,label] of [['black','COM'],['red','+']]){
+      const lead=action(deck,label,()=>{tool=color;refresh();});
+      lead.ariaLabel=color==='black'?'Pointe noire du VAT':'Pointe rouge du VAT';
+      lead.dataset.probeKey=color;lead.setAttribute('aria-pressed',String(color===tool));
+    }
+    const parts=selected?[selected]:items;
+    for(const item of parts){
+      const [x,y]=positions.get(item.id);
+      if(!selected)marker(item.id,[x,y-.08,.31],()=>choose(item),'device',item.id);
+      for(const [i,p] of item.pins.entries()){
+        const ref=item.id+':'+p.name,node=ac60ProbeForTerminal(p.page,ref);
+        if(!node)continue;
+        const [dx,dy,dz]=terminalPosition(i,item.pins.length);
+        const el=marker(p.name,[x+dx,y+dy,dz+.015],()=>{
+          if(tester.closing)return;
+          if(tester.place(tool,ref,node))vatTimer=setTimeout(tester.complete,610);
+          tool=tester.next();refresh();
+        },selected?'port':'railPort',selected?p.name:ref);
+        el.dataset.vatPin=ref;el.dataset.contact=tester.contacts(ref);el.ariaLabel=ref;
+        if(!selected)el.dataset.density=String(Math.ceil(item.pins.length/2));
+        if(target===ref)el.classList.add('vat-target');
+      }
+    }
+  }
   function refresh(){
-    markers=[];layer.replaceChildren();info.replaceChildren();tools.replaceChildren();dirty=true;
+    animate(.26);markers=[];layer.replaceChildren();info.replaceChildren();tools.replaceChildren();dirty=true;
     host.dataset.part=selected?.id||'';
     host.dataset.heldTool=tool||(selected&&implement)||'';
     info.classList.toggle('bench-info',!!selected);
@@ -178,8 +279,31 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     if(selected?.id==='S8')action(tools,back?'Face avant':'Bloc de contacts',()=>{back=!back;angle=-.085;pin='';refresh();});
     action(tools,'⌖',center).ariaLabel='Recentrer (F)';
     zoomButton=action(tools,zoom===1?'Agrandir':'Vue normale',()=>{if(zoom===1)magnify(1.35);else center();});
-    if(selected)action(tools,'Vue d’ensemble',()=>choose(null));
+    if(selected)action(tools,'Vue d’ensemble',()=>choose(null)).dataset.overview='';
+    if(tester){vatControls();return;}
     if(!selected){
+      for(const [i,y] of ways.entries()){
+        const opening=!covers[i];
+        const toggle=()=>{
+          if(!machine.safety.canRepair()||machine.safety.state.repaired){
+            message='Goulotte verrouillée · termine la mise en sécurité du poste.';refresh();return;
+          }
+          covers[i]=opening;onChange?.();animate(.5);message='';refresh();
+        };
+        const lug=marker(opening?'↧':'↥',[-(width-.398)*.433,y,.256],toggle,'duct',i);
+        lug.ariaLabel=lug.title=(opening?'Enlever':'Clipser')+' le cache de goulotte '+(i+1);
+        lug.dataset.open=String(!opening);
+        const reset=()=>{lidMotion.delete(i);animate();};
+        grip(lug,{move(dx,dy){
+          if(!machine.safety.canRepair()||machine.safety.state.repaired)return;
+          lidMotion.set(i,Math.max(0,Math.min(1,(opening?0:1)+dy/115)));dirty=true;
+        },finish(){
+          const v=lidMotion.get(i);reset();
+          if(v==null)return toggle();
+          travel['lid'+i]={at:performance.now(),value:v};
+          if(opening?v>.34:v<.66)toggle();
+        },cancel:reset});
+      }
       for(const item of items){const [x,y]=positions.get(item.id);marker(item.id,[x,y-.19,.28],()=>choose(item),'device',item.id);}
       for(const item of items)if(perform?.has(item.id)){
         const [x,y]=positions.get(item.id);
@@ -189,6 +313,9 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
       }
       if(zone==='cabinet'){
         const deck=make('div','hw-actions hw-toolbox');info.append(deck);
+        if(machine.safety.canRepair()&&!machine.safety.state.repaired&&machine.order&&
+          !machine.sim.hiddenFaults().length&&Object.keys(machine.order.progress).length)
+          action(deck,'Libérer la zone',()=>{message=releaseQ2();refresh();}).dataset.finishInstall='';
         for(const [code,label] of [['red','V Ω'],['black','COM'],['driver','Tournevis'],['pliers','Pince']]){
           const hot=action(deck,label,()=>{
             if(inventory&&!inventory.equip(['red','black'].includes(code)?'meter':code)){
@@ -234,6 +361,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
         for(const id of row.slice(Math.max(0,index-1),index+2)){
           const [px,py]=positions.get(id);
           if(id===selected.id){
+            if(id==='X2')continue;
             const nameplate=make('span','hw-nameplate',id==='Q2'?'Q2  ·  10 × 38':id);
             layer.append(nameplate);markers.push([nameplate,[px,py-.116,.24]]);
             if(id==='Q2'&&q2?.closed&&q2.mounted&&!implement){
@@ -279,7 +407,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     const touch=matchMedia('(pointer:coarse)').matches;
     if(km)info.append(make('p','hw-state',bench.mounted?'Monté · '+contactorStock[bench.ref].label:bench.inHand?'Contacteur en main':'Rail libre'));
     function gesture(op,arg=''){
-      const wasTight=bench.tight[arg];
+      animate();const wasTight=bench.tight[arg];
       message=workQ2(op,arg,implement,spare,selected.id);
       if(op==='holder'||op==='bin')flipped=0;
       refresh();
@@ -290,7 +418,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     }
     if(bench){
       const inPocket=inventory?.at('main');
-      if(inPocket?.kind==='part'&&!inPocket.origin)spare=inPocket.ref;
+      if(inPocket?.kind==='part'&&!inPocket.origin&&(km?contactorStock[inPocket.ref]:ratings.includes(inPocket.ref)))spare=inPocket.ref;
       const tray=make('div','hw-actions hw-toolbox');info.append(tray);
       for(const [key,label] of [['','Ranger l’outil · repérage'],['hand','Main'],['driver','Tournevis'],['pliers','Pince']]){
         const slot=tray.children.length+1;
@@ -346,14 +474,35 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
           pull(cartridge,!!q2.fuses[i],()=>gesture('fuse',String(i)));
         });
         conductors.forEach((l,i)=>{if(!bench.positions[l.id]){const [dx,dy]=km?parkKm(i):parking(i);part(l.id,dx,dy,'lead',l.id).setAttribute('aria-pressed',String(bench.selectedLead===l.id));}});
+        if(!km&&inventory&&bench.mounted&&!bench.closed){
+          const pocket=make('div','ac-pouch');
+          const inHand=inventory.at('main');
+          const choices=inventory.fuses().sort((a,b)=>Number(b.place==='main')-Number(a.place==='main'));
+          for(const o of choices){
+            const held=o===inHand;
+            const key=action(pocket,'',()=>{
+              if(inventory.pocket(o.id)){
+                message=held?'Cartouche dans la poche.':o.ref+' · en main';
+                onChange?.();refresh();
+              }
+            });
+            key.dataset.removed=String(!!o.used);key.dataset.pocket=o.id;key.dataset.rating=o.ref;
+            key.dataset.state=held?'held':o.used?'used':'new';
+            key.ariaLabel=(held?'Ranger ': 'Prendre ')+o.ref+' · '+o.id;
+            key.title=key.ariaLabel;
+            key.append(make('i'),make('span','',held?'Ranger':(o.used?'Retirée ': '')+o.ref));
+          }
+          if(!choices.length)message='Tiroir bas de la servante · ou magasin de pièces.';
+          tray.append(pocket);
+        }
         const stock=make('select');stock.ariaLabel='Pièce au magasin';
         if(km){for(const [key,item] of Object.entries(contactorStock))stock.append(new Option(item.label,key));if(!contactorStock[spare])spare='24 DC';}
-        else for(const name of [...ratings,'holder'])stock.append(new Option(name==='holder'?'Support bipolaire · rail DIN':'Cartouche 10 × 38 · '+name,name));
+        else for(const name of ['holder'])stock.append(new Option(name==='holder'?'Support bipolaire · rail DIN':'Cartouche 10 × 38 · '+name,name));
         stock.value=spare;stock.onchange=()=>{
           spare=stock.value;
           const part=inventory?.kit.items.find(o=>o.place==='réserve'&&o.ref===spare);
           if(part&&!bench.inHand){inventory.hold(part);onChange?.();}
-        };if(!bench.mounted||(!km&&!bench.closed))tray.append(stock);
+        };if(!bench.mounted)tray.append(stock);
         action(tray,'Libérer la zone pour essai',()=>{message=releaseQ2();refresh();}).dataset.releaseQ2='';
         if(message)info.append(make('output','hw-reading',message));
       }
@@ -369,18 +518,22 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     const probeTools=make('div','hw-actions hw-instrument');
     const mayProbe=selected.pins.some(p=>resolve(p));
     if((!inventory||inventory.available('meter'))&&(!bench||!implement)&&mayProbe&&(selected.id!=='S8'||back)&&!['kh','kp'].includes(zone)){info.append(probeTools);for(const [id,label] of [['','Repérage'],['red','Pointe rouge'],['black','Pointe noire']]){
-      const b=action(probeTools,label,()=>{tool=id;refresh();});b.ariaLabel=b.title=label;
+      const b=action(probeTools,label,()=>{
+        if(id)inventory?.equip('meter');
+        else if(inventory?.at('main')?.kind==='meter')inventory.stow();
+        tool=id;onChange?.();refresh();
+      });b.ariaLabel=b.title=label;
       if(id){b.dataset.probeKey=id;bindToolTaps(b,7);}
       b.textContent=id==='red'?'V Ω':id==='black'?'COM':'Ranger';
       b.setAttribute('aria-pressed',String(tool===id));
     }}
     if(probeTools.isConnected){
       const dial=make('select');dial.ariaLabel='Calibre du multimètre';
-      for(const mode of ['VDC','VAC','Ω'])dial.append(new Option(mode,mode));dial.value=meter.range();
+      for(const mode of ranges)dial.append(new Option(mode,mode));dial.value=meter.range();
       dial.onchange=()=>{meter.setRange(dial.value);refresh();};probeTools.prepend(dial);probeTools.prepend(make('output','hw-reading',meter.reading()||'— — —'));
-      const dialKey=action(probeTools,'',()=>{dial.selectedIndex=(dial.selectedIndex+1)%3;dial.onchange();});
+      const dialKey=action(probeTools,'',()=>{dial.selectedIndex=(dial.selectedIndex+1)%ranges.length;dial.onchange();});
       dialKey.title=dialKey.ariaLabel='Tourner le sélecteur';dialKey.className='dial-knob';
-      rotary(dialKey,{start:(dial.selectedIndex-1)*46,min:-46,max:46,
+      rotary(dialKey,{start:(dial.selectedIndex-1)*46,min:-46,max:92,
         commit:v=>{dial.selectedIndex=Math.round(v/46)+1;dial.onchange();}});
     }
     const sel=make('select');sel.setAttribute('aria-label','Borne ou orifice');sel.append(new Option('Choisir une borne ou un orifice',''));
@@ -452,6 +605,24 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
       if(implement!=='hand')action(info,label+' · '+selected.id+':'+pin,()=>gesture('terminal',pin)).dataset.applyPin=pin;
     }
     if(selected.id==='Q6'&&pair){
+      if(inventory&&!tool){
+        const lock=inventory.mounted(machine,'Q6');
+        function control(id,glyph,caption,dx,dy){
+          const press=()=>{message=operateBreaker(machine,inventory,id);onChange?.();animate(.38);refresh();};
+          const el=marker(glyph,[x+dx,y+dy,.312],press,'breaker',id);
+          el.ariaLabel=el.title=caption;
+          let drag=0;
+          grip(el,{move(_,dy){drag=dy;el.style.translate='0 '+Math.max(-30,Math.min(30,dy))+'px';},
+            finish(){el.style.translate='';if(!drag||Math.abs(drag)>14)press();drag=0;},
+            cancel(){el.style.translate='';drag=0;}});
+        }
+        control('toggle',pair.open?'↑':'↓',pair.open?'Fermer Q6':'Ouvrir Q6',0,pair.open?-.06:.05);
+        if(lock)control('unlock','↻','Tourner la clé de '+lock.id,.25,-.226);
+        else if(pair.open){
+          control('tab',pair.tab?'↑':'↓',pair.tab?'Rentrer la languette':'Sortir la languette',.25,pair.tab?-.14:-.054);
+          if(pair.tab)control('lock','+','Poser un cadenas sur Q6',.15,-.171);
+        }
+      }
       if(pair.tripped)action(info,'Réarmer Q6',()=>{message=workQ2('breaker','','hand','','KM3');refresh();});
       if(message)info.append(make('output','hw-reading',message));
     }
@@ -477,13 +648,13 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
   }
   function orbit(dx,dy){angle=limit(angle+dx,.65);elevation=limit(elevation+dy,.44);dirty=true;}
   function center(){motion.reset();panX=panY=0;angle=-.085;elevation=.08;zoom=1;dirty=true;zoomButton.textContent='Agrandir';}
-  function choose(item){renderer.travel();center();selected=item;implement=equipment.tool;remember?.(item?.id||'','');back=false;pin='';tool=handMeter&&item&&!implement?'red':'';refresh();}
-  let wasMoving=false;
+  function choose(item){renderer.travel();center();selected=item;implement=equipment.tool;remember?.(item?.id||'','');back=false;pin='';tool=tester?tester.next():inventory?.at('main')?.kind==='meter'&&!implement?'red':'';refresh();}
+  let wasMoving=false,lastContacts='';
   function frame(now){
     motion.frame(now);
     if(stopped)return;
     const state=machine.sim.state,sig=[stage.clientWidth,stage.clientHeight,state.driveSelector,machine.safety.state.residualAir,state.power,state.running,state.lift,state.dogs,state.reverser?.active].join('|');
-    if(dirty||sig!==previous||renderer.moving||wasMoving){
+    if(dirty||sig!==previous||renderer.moving||wasMoving||host.leadPoint||tester&&tester.closing||now<until){
       const moving=renderer.moving;
       if(wasMoving!==moving||!stage.hasAttribute('aria-busy'))stage.setAttribute('aria-busy',String(moving));
       wasMoving=moving;
@@ -491,8 +662,8 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
       previous=sig;dirty=false;
       const [x,y]=selected?positions.get(selected.id):[0,0],aspect=stage.clientWidth/(stage.clientHeight||1);
       const tan=Math.tan((aspect<1?75:65)*Math.PI/360);
-      const spanY=selected?((selected.id==='S8'||implement) ? .70 : .52):height*.55;
-      const spanX=selected?(selected.id==='S8'?.81:.54):width*.54;
+      const spanY=selected?.id==='X2'?1.09:selected?((selected.id==='S8'||implement) ? .70 : .52):height*.55;
+      const spanX=selected?.id==='X2'?3.19:selected?(selected.id==='S8'?.81:.54):width*.54;
       // Frame the part between the HUD controls, including loose leads below the rail.
       const viewportHeight=stage.clientHeight||1;
       const topEdge=top.offsetTop+top.offsetHeight+6;
@@ -515,15 +686,20 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
           el.style.height=el.style.width=diameter+'px';
         }
         const n=Number(el.dataset.density)||0;
-        const tooSmall=n>0&&.74/(n*units)<(matchMedia('(pointer:coarse)').matches?32:17);
+        const tooSmall=selected?.id==='X2'&&el.dataset.port&&units>.011&&el.dataset.port!==pin||n>0&&.74/(n*units)<(matchMedia('(pointer:coarse)').matches?32:17);
         el.hidden=moving||!pt.visible||tooSmall;el.style.left=pt.x+'px';el.style.top=pt.y+'px';}
+      // After projection the hands can read the screen coordinates of seated
+      // probes. Keep drawing until the wrist reaches that final position.
+      const contacts=markers.filter(([b])=>b.dataset.contact&&!b.hidden)
+        .map(([b])=>b.dataset.contact+b.style.left+b.style.top).join();
+      if(lastContacts!==contacts){lastContacts=contacts;animate(.22);}
       cables.refresh();
     }
     raf=requestAnimationFrame(frame);
   }
   function magnify(ratio,px=stage.clientWidth/2,py=axisY){
     const before=zoom;
-    zoom=Math.max(1,Math.min(selected?2.45:9,zoom*ratio));dirty=true;
+    zoom=Math.max(1,Math.min(selected&&selected.id!=='X2'?2.45:9,zoom*ratio));dirty=true;
     if(zoom===1)panX=panY=0;
     else if(before!==zoom)pan((px-stage.clientWidth/2)*(1-before/zoom),(axisY-py)*(1-before/zoom));
     if(zoomButton)zoomButton.textContent=zoom===1?'Agrandir':'Vue normale';
@@ -541,7 +717,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     }
   }});
   refresh();let raf=requestAnimationFrame(frame);
-  const close=()=>{stopped=true;motion.destroy();cancelAnimationFrame(raf);cables.destroy();renderer.destroy();};
+  const close=()=>{clearTimeout(vatTimer);stopped=true;motion.destroy();cancelAnimationFrame(raf);cables.destroy();renderer.destroy();};
   close.snapshot=()=>({id:selected?.id,pin,zoom,panX,panY,angle,elevation,tool,spare,implement,back});
   close.shortcut=code=>{
     if(motion.shortcut(code))return true;
@@ -565,7 +741,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     if(zoom!==1||panX||panY){center();return true;}
     if(!selected)return false;
     if(pin){pin='';remember?.(selected.id,'');refresh();return true;}
-    if(tool){tool='';refresh();return true;}
+    if(tool&&!tester){tool='';refresh();return true;}
     if(back){back=false;refresh();return true;}
     choose(null);return true;
   };

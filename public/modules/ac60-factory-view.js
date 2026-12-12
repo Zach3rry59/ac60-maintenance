@@ -17,6 +17,7 @@ import {factoryKey,readJson,scores,recordShift,shiftSummary,publishSummary,shift
 import {showOriginal,dossier} from './ac60-original.js';
 import {diagramSources} from './ac60-exercises.js';
 import {AC60DiagnosticModel as circuit} from './ac60-electrical.js';
+import {ranges,isOhms,displayReading,continuity,voltageTester} from './ac60-instruments.js';
 import {valueLabel} from './ac60-mission-instruments.js';
 
 import {showHardware} from './ac60-hardware-view.js';
@@ -87,6 +88,7 @@ export function mountFactory(host,options={}){
     if(node)zoomByFolio.set(selected+'/'+page,node.value);
   }
   function chime(hz){
+    if(audio?.state==='suspended')audio.resume();
     if(!audio||audio.state!=='running')return;
     const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
     tone.frequency.value=hz;gain.gain.setValueAtTime(.035,now);gain.gain.exponentialRampToValueAtTime(.001,now+.14);
@@ -184,15 +186,31 @@ export function mountFactory(host,options={}){
     s().mentor=!!form.elements.mentor?.checked;
     enter();persist(true);};
   }
+  function carry(act){
+    const inv=factory.inventory,held=inv.at('main');
+    if(engaged||panel)return;
+    if(act==='drop')say(hall.drop()?'Cartouche au sol. Vise-la pour la reprendre.':'Pas de place pour déposer la cartouche.');
+    else{
+      const o=inv.fuses().includes(held)?held:inv.fuses().find(o=>!o.used)||inv.fuses()[0];
+      if(!o)return say('Plus de cartouche en poche. V · Magasin de pièces');
+      inv.pocket(o.id);handMeter=false;
+      say(o.ref+(o.place==='main'?' en main.':' rangée.'));
+    }
+    persist();hud();
+  }
   function quick(slot){
     if(panel||engaged)return;
     const inv=factory.inventory,kit=inv.kit,kind=kit.slots[slot-1];
+    if(kind==='meter'&&handMeter&&isOhms(range)){engage(machine(),'meter');return;}
+    if(kind==='vat'&&inv.at('main')?.kind==='vat'){engage(machine(),'prover');return;}
     if(!inv.equip(kind)){
       say(kind==='lock'?'Prends un cadenas dans le tiroir du haut de la servante.':'Récupère cet objet sur la servante.');
       return;
     }
     kit.active=slot;
     handMeter=kind==='meter';
+    if(kind==='meter')say('Tourne le sélecteur. En Ω ou CONT, F pour mettre les pointes en contact.');
+    if(kind==='vat')say('F ou 5 · autotest des pointes. Vise la platine pour tester les bornes.');
     if(kind==='tablet'||kind==='notes')tickets(kind==='notes'?'carnet':'');
     if(kind==='book')book();
     hud();persist();
@@ -204,9 +222,12 @@ export function mountFactory(host,options={}){
     const held=document.createElement('div');held.className='ac-hand-meter';held.hidden=true;
     held.innerHTML='<small>AC60   /   TRMS</small><output>— — —</output><button type="button" data-do="dial" aria-label="Tourner le sélecteur">VDC</button><div><i>V Ω</i><i>COM</i></div>';
     q('.v2-world').append(held);
-    const dial=held.querySelector('[data-do=dial]'),scales=['VDC','VAC','Ω'];
+    const pocket=document.createElement('div');pocket.className='ac-carry';
+    pocket.innerHTML=button('pocket','P · Poche')+button('drop','X · Poser au sol');
+    q('.v2-world').append(pocket);
+    const dial=held.querySelector('[data-do=dial]'),scales=ranges;
     dial.innerHTML='<i></i><span></span>';
-    rotary(dial,{start:(scales.indexOf(range)-1)*46,min:-46,max:46,
+    rotary(dial,{start:(scales.indexOf(range)-1)*46,min:-46,max:92,
       commit:v=>{range=scales[Math.round(v/46)+1];result='';chime(340);hud();persist();}});
     const belt=document.createElement('nav');belt.className='ac-quick';belt.ariaLabel='Outils rapides';
     for(let i=1;i<=factory.inventory.kit.slots.length;i++){const b=document.createElement('button');b.dataset.slot=i;b.onclick=()=>quick(i);belt.append(b);}
@@ -215,7 +236,8 @@ export function mountFactory(host,options={}){
     if(window.AudioContext&&!audio&&s().muted!==true)audio=new AudioContext();
     handMeter=factory.inventory.at('main')?.kind==='meter';
     const pending=factory.inventory.kit.gesture;
-    if(pending&&pending.station===selected)engage(machine(),pending.key,pending);
+    if(pending?.key==='vat'){factory.inventory.kit.gesture=null;if(machine().door)use({m:machine(),key:'vat'});}
+    else if(pending&&pending.station===selected)engage(machine(),pending.key,pending);
     if(s().mentor){
       const world=q('.v2-world');
       world.classList.add('hs-guided');
@@ -256,22 +278,24 @@ export function mountFactory(host,options={}){
       m.safety.state.repaired?'Remise en service':m.safety.canRepair()?'Diagnostic':'Mise en sécurité');
     q('[data-badge]').textContent=factory.unread||'';
     const held=q('.ac-hand-meter');
-    held.hidden=!handMeter||!!panel;
+    held.hidden=!handMeter||!!panel||!!factory.inventory.kit.gesture;
     q('.v2-bar [data-do=meter]').setAttribute('aria-pressed',String(handMeter));
     if(red&&black&&(panel==='hardware'||panel==='book'||!held.hidden)){
-      const value=reachable()?valueLabel(factory.sample(m,range,red,black)):'— — —';
+      const value=reachable()?displayReading(factory.sample(m,range,red,black),range):'— — —';
       const lcd=q('.hw-instrument .hw-reading')||q('[data-reading]');
       if(lcd&&lcd.textContent!==value)lcd.textContent=value;
       result=value;
     }
     if(!held.hidden){
-      held.querySelector('output').textContent=result||'— — —';
+      held.querySelector('output').textContent=result||displayReading(null,range);
       const dial=held.querySelector('button');
-      if(!dial.hasAttribute('data-gripped'))dial.style.setProperty('--notch',(['VDC','VAC','Ω'].indexOf(range)-1)*46+'deg');
+      if(!dial.hasAttribute('data-gripped'))dial.style.setProperty('--notch',(ranges.indexOf(range)-1)*46+'deg');
       dial.querySelector('span').textContent=range;
     }
     const inv=factory.inventory,kit=inv.kit,heldItem=inv.at('main');
     if(handMeter&&!inv.available('meter')){handMeter=false;held.hidden=true;}
+    const carriedFuse=heldItem&&inv.fuses().includes(heldItem);
+    q('.ac-carry').hidden=!!panel||!!engaged||!carriedFuse;
     const strip=q('.ac-quick');strip.hidden=!!panel;
     for(const slot of strip.children){
       const i=+slot.dataset.slot,kind=kit.slots[i-1];
@@ -293,6 +317,7 @@ export function mountFactory(host,options={}){
   function closePanel(){
     releaseButton();trail.length=0;main.dataset.view='';
     if(panel&&history.state?.ac60Panel===s().id){returningHistory=true;history.back();}
+    handMeter=factory.inventory.at('main')?.kind==='meter';
     clearTimeout(doorTimer);doorTimer=0;rememberZoom();folioReturn=false;hardwareClose?.();hardwareClose=null;reader?.();reader=null;panel='';part=null;q('.v2-panel').hidden=true;const work=q('.v2-workspace');work.hidden=true;work.replaceChildren();work.classList.remove('work-controls');hall.closeInspection();hall.setActive(true);}
   function prepareView(name,inspect=false){
     releaseButton();
@@ -335,6 +360,7 @@ export function mountFactory(host,options={}){
     if(['prover','vat'].includes(next?.[0])&&!factory.inventory.available('vat'))return ['cart-vat','Reprends le VAT'];
     if(next?.[0]==='vat'&&!m.door)return ['door','Ouvrir l’armoire pour la VAT'];
     if(state.stage==='isolated'&&!state.repaired)return m.door?['cabinet','Examiner les composants et les conducteurs']:['door','Ouvrir l’armoire'];
+    if(next?.[0]==='prover')return ['prover','Réunis les pointes du VAT en main · 5 puis F'];
     if(next)return [next[0],serviceObjects[next[0]][3]];
     if(state.stage==='returned'&&!m.sim.state.armed)return ['reset','Réarmer avec S5'];
     return ['test','Essai au pupitre'];
@@ -368,7 +394,7 @@ export function mountFactory(host,options={}){
       const pageEl=get('.fps-tablet-page');
       if(app==='plan')pageEl.innerHTML='<div class="bay-map">'+factory.machines.map(post=>
         '<article><button data-guide="'+post.id+'">'+machineName(post.id)+'<small>'+(post.order?post.order.id:'Production')+'</small></button><button data-meet="'+post.id+'">'+post.operator+'<small>RDV au pupitre</small></button></article>'
-      ).join('')+'</div>'+button('guide-cart','Rejoindre la servante')+button('recover-cart','Ramener la servante au départ')+button('guide-exit','Rejoindre la porte de sortie')+button('workpoint','Approcher du point d’intervention');
+      ).join('')+'</div>'+button('guide-cart','Rejoindre la servante')+button('guide-store','Magasin de pièces')+button('guide-coffee','Pause café')+button('guide-yard','Cour extérieure')+button('recover-cart','Ramener la servante au départ')+button('guide-exit','Rejoindre la porte de sortie')+button('workpoint','Approcher du point d’intervention');
       if(app==='post'){
         pageEl.innerHTML='<p>'+machineName(m.id)+'</p><div class="bay-map">'+Object.entries(sections).map(([id,title])=>
           '<button data-zone="'+id+'" '+(id==='cabinet'&&!m.door?'disabled':'')+'>'+title+'</button>').join('')+'</div>';
@@ -445,7 +471,7 @@ export function mountFactory(host,options={}){
   }
   function meterBar(){
     const pins=option('','Choisir une borne')+circuit.points.map(p=>option(p.id,p.label)).join('');
-    return '<div class="v2-meter"><label>Calibre<select data-range>'+['VDC','VAC','Ω'].map(id=>option(id,id)).join('')+'</select></label><label>Pointe rouge<select data-red>'+pins+'</select></label><label>Pointe noire<select data-black>'+pins+'</select></label>'+button('measure','Mesurer')+'<output data-reading>'+esc(result||'—')+'</output></div>';
+    return '<div class="v2-meter"><label>Calibre<select data-range>'+ranges.map(id=>option(id,id)).join('')+'</select></label><label>Pointe rouge<select data-red>'+pins+'</select></label><label>Pointe noire<select data-black>'+pins+'</select></label>'+button('measure','Mesurer')+'<output data-reading>'+esc(result||'—')+'</output></div>';
   }
   function linkMeter(){q('[data-range]').value=range;q('[data-red]').value=red;q('[data-black]').value=black;}
   function book(){
@@ -466,7 +492,7 @@ export function mountFactory(host,options={}){
     function placeLead(id){
       if(!reachable())return say('Rejoins le poste pour poser les pointes.');
       if(probe==='red')red=id;else black=id;
-      result=red&&black?valueLabel(factory.measure(machine(),range,red,black)):'';
+      result=red&&black?sampleMeter(machine()):'';
       probe=probe==='red'?'black':'red';q('[data-probe]').value=probe;
       q('[data-reading]').textContent=result||'—';linkMeter();binder.sync();persist();
     }
@@ -505,6 +531,12 @@ export function mountFactory(host,options={}){
   function reachable(){
     const b=bay(selected);return Math.abs(hall.pose.x-b.x)<=3.8&&Math.abs(hall.pose.z-b.z)<=2.9;
   }
+  function sampleMeter(m){
+    const sample=factory.measure(m,range,red,black);
+    if(range==='CONT'&&continuity(sample))chime(2140);
+    if(['unsafe','live'].includes(sample.status))say(valueLabel(sample));
+    return displayReading(sample,range);
+  }
   function meter(){
     if(!factory.inventory.available('meter')){say('Le multimètre est sur la servante.');return;}
     if(panel==='hardware'&&hardwareClose?.shortcut('KeyM'))return;
@@ -527,8 +559,13 @@ export function mountFactory(host,options={}){
     bindToolTaps(q('.work-exit'));
     const aliases={S4:'Contact S4',S6:'Contact S6',S7:'Contact S7',S9:'Fin de course S9',S11:'Fin de course S11',YV0:'Électrovanne YV0',YV1:'Électrovanne YV1'};
     if(initial){focusId=initial;focusPin=initialPin||'';}
+    const tester=zone==='cabinet'&&factory.inventory.at('main')?.kind==='vat'?
+      voltageTester(m,(mode,a,b)=>factory.sample(m,mode,a,b),persist,()=>{
+        if(panel!=='hardware'||m!==machine()||m.safety.state.next!==11||!m.door)return;
+        closePanel();use({m,key:'vat',committed:true});hud();
+      },chime):null;
     hardwareClose=showHardware(q('[data-hardware]'),zone,m,{initial,initialPin,view,
-      handMeter,inventory:factory.inventory,onChange:persist,worldCamera:hall.hardwareCamera,layout:hall.hardwareLayout(zone),equipment:s().equipment,
+      tester,handMeter,inventory:factory.inventory,onChange:persist,worldCamera:hall.hardwareCamera,layout:hall.hardwareLayout(zone),equipment:s().equipment,
       follow(id,pin){const dest=device(id);hardware(m,dest.section,id,dest.pins.some(p=>p.name===pin)?pin:'');},
       remember(id,pin){focusId=id;focusPin=pin;},
       workQ2(op,arg,tool,spare,id){chime(tool==='driver'?380:215);const msg=factory.physical(m,op,arg,tool,spare,id);persist();return msg;},
@@ -539,11 +576,11 @@ export function mountFactory(host,options={}){
         if(!m.sim.dispatch('s8-'+mode))say('Le sélecteur est verrouillé pendant cette intervention.');
         else {if(m.order?.testing&&mode!=='electric')m.order.testing=false;say(m.sim.state.phaseLabel);persist();}
       },
-      meter:{range:()=>range,contacts:node=>[node===red?'red':'',node===black?'black':''].filter(Boolean).join(' '),setRange(v){range=v;result=red&&black?valueLabel(factory.measure(m,range,red,black)):'';persist();},
-        reading:()=>result||(red&&black?'—':red?'Poser COM':black?'Poser V Ω':'— — —')},
+      meter:{range:()=>range,contacts:node=>[node===red?'red':'',node===black?'black':''].filter(Boolean).join(' '),setRange(v){range=v;result=red&&black?sampleMeter(m):'';persist();},
+        reading:()=>result||displayReading(null,range)},
       onProbe(color,node){
         if(color==='red')red=node;else black=node;
-        result=red&&black?valueLabel(factory.measure(m,range,red,black)):'';
+        result=red&&black?sampleMeter(m):'';
         if(mentor)toast.hidden=true;
         else say((color==='red'?'Rouge':'Noire')+' · '+pinName(node)+(result?' · '+result:' · pose l’autre pointe'));
         persist();
@@ -604,18 +641,20 @@ export function mountFactory(host,options={}){
     const start=(key==='q1'?m.sim.state.power:!st.airIsolated)?90:0;
     const locked=key==='q1'?st.electricLocked:st.airLocked;
     if(kind==='rotate'&&locked){say('Poignée condamnée.');return;}
-    if(kind==='tester'&&!inv.available('vat')){say('Récupère le VAT sur la servante.');return;}
+    if(kind==='tester'&&key!=='meter'&&!inv.available('vat')){say('Récupère le VAT sur la servante.');return;}
     if(kind==='lock'&&!inv.locks().length){say('Prends un cadenas dans le tiroir du haut de la servante.');return;}
     const lock=kind==='lock'?(inv.at('main')?.kind==='lock'?inv.at('main'):inv.locks()[0]):inv.mounted(m,key==='q1'?'Q1':'0V11');
     if(kind==='lock'){handMeter=false;inv.hold(lock);}
-    if(kind==='tester'){handMeter=false;inv.equip('vat');}
+    if(kind==='tester'&&key!=='meter'){handMeter=false;inv.equip('vat');}
     const job=inv.kit.gesture=pending?.kind===kind&&pending.start===start?pending:
       {station:m.id,key,kind,start,angle:start,lock:lock?.id,pins:[]};
+    if(key==='prover'||key==='meter')job.self=true;
     toast.hidden=true;hall.setActive(false);hud();
     engaged=mountGesture(q('.v2-world'),job,{machine:m,aim:()=>hall.contact(job),
-      save:persist,feedback:say,click:k=>chime(k==='rotate'?260:k==='contact'?820:490),
+      save:persist,feedback:say,click:k=>{if(k==='beep'&&key==='meter'){if(range==='CONT')chime(2140);}else if(k==='beep'){hall.signal();chime(2180);}else if(k!=='tester')chime(k==='rotate'?260:k==='contact'?820:490);},
       commit(){
         disengage();
+        if(key==='meter'){red=black=result='';hud();persist();return;}
         use({m,key,committed:true});
         if(kind==='tester'&&key==='prover')hall.signal();
         if(action==='prove-after'){inv.stow();persist();}
@@ -627,6 +666,11 @@ export function mountFactory(host,options={}){
     if(mode!=='hall'||panel)return;
     if(t.key==='exit'){leaveShift();return;}
     const m=t.m,key=t.key;if(selected!==m.id){red=black=result='';}selected=m.id;
+    if(key==='vat'&&!t.committed){
+      if(!m.door)return say('Ouvre la porte de l’armoire.');
+      if(!factory.inventory.equip('vat'))return say('Le VAT est sur la servante.');
+      handMeter=false;hardware(m,'cabinet');return;
+    }
     if(['cabinet','air','field','s8'].includes(key)){hardware(m,key==='s8'?'pulpit':key,key==='s8'?'S8':null);return;}
     if(key==='operator'){
       const situation=operatorSituation(m);
@@ -662,6 +706,7 @@ export function mountFactory(host,options={}){
       }return;
     }
     if(key.startsWith('part/')){equipmentPanel(m,key.slice(5));return;}
+    if(key==='cycle'){say(factory.requestTrial(m));persist();return;}
     if(key==='test'){pulpit(m);return;}
     if(key==='reset'){say(m.sim.dispatch('reset')?'S5 · Réarmé.':'Réarmement refusé.');persist();return;}
     const bag=s().equipment;
@@ -688,7 +733,7 @@ export function mountFactory(host,options={}){
       say(state.airIsolated?'Arrivée isolée · pression aval conservée.':'0V11 ouverte.');persist();return;
     }
     if(key==='gauge'){hardware(m,'air','0Z10');say('Pression aval · '+downstreamBar(state)+' bar');return;}
-    if(key==='prover'){say('VAT · témoins allumés sur l’unité de contrôle.');return;}
+    if(key==='prover'){say('Autotest du VAT · témoins et signal sonore.');return;}
     if(key==='vat'){say('VAT hors procédure · aucun contrôle validé.');return;}
     say(serviceObjects[key]?.[3]||machineName(m.id));
 
@@ -759,6 +804,8 @@ export function mountFactory(host,options={}){
       }
       closePanel();hall.highlight(selected,key);hall.guide(selected,key);say(machineName(selected)+' · '+serviceObjects[key][3]);
     }
+    if(['guide-store','guide-coffee','guide-yard'].includes(act)){closePanel();hall.visitStore(act.slice(6));return;}
+    if(act==='pocket'||act==='drop'){carry(act);return;}
     if(act==='guide-cart'||act==='recover-cart'){
       closePanel();if(act==='recover-cart')hall.cart.rescue(hall.pose);
       hall.guide(0,'cart');persist();return;
@@ -767,10 +814,10 @@ export function mountFactory(host,options={}){
     if(act==='finish'&&panel==='exit')end();
     if(act==='meter')meter();
     if(act==='dial'){
-      const values=['VDC','VAC','Ω'];range=values[(values.indexOf(range)+1)%3];result='';hud();persist();
+      range=ranges[(ranges.indexOf(range)+1)%ranges.length];result='';hud();persist();
     }
     if(act==='book'){if(panel==='hardware'&&focusId)page=device(focusId)?.pages[0]||page;book();}
-    if(act==='measure'){if(!reachable())return say('Rejoins '+machineName(selected)+' pour poser les pointes.');result=valueLabel(factory.measure(machine(),range,red,black));q('[data-reading]').textContent=result;persist();}
+    if(act==='measure'){if(!reachable())return say('Rejoins '+machineName(selected)+' pour poser les pointes.');result=sampleMeter(machine());q('[data-reading]').textContent=result;persist();}
     if(act==='trial'){say(machine().order?factory.test(machine()):machine().sim.dispatch('cycle')?'Marche demandée.':machine().sim.state.phaseLabel);closePanel();persist();}
   });
   on(host,'change',e=>{
@@ -784,11 +831,20 @@ export function mountFactory(host,options={}){
     if(mode!=='hall'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
     if(engaged){
       e.stopImmediatePropagation();
-      if(e.key==='Escape')back();else if(e.code==='KeyE')engaged.next();
+      if(e.key==='Escape')back();else if(e.code==='KeyE'||e.code==='KeyF')engaged.next();
       e.preventDefault();return;
     }
     if(e.key==='Escape'){if(panel||doorTimer||handMeter){e.preventDefault();back();}return;}
     if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
+    if(!panel&&['KeyP','KeyX'].includes(e.code)){
+      e.preventDefault();carry(e.code==='KeyP'?'pocket':'drop');return;
+    }
+    if(e.code==='KeyF'&&!panel&&handMeter&&isOhms(range)){
+      e.preventDefault();engage(machine(),'meter');return;
+    }
+    if(e.code==='KeyF'&&!panel&&factory.inventory.at('main')?.kind==='vat'){
+      e.preventDefault();engage(machine(),'prover');return;
+    }
     if(e.key==='Tab'&&!panel&&!e.shiftKey){e.preventDefault();hall.toggleCursor();return;}
     if(mentor&&!panel&&e.code==='KeyE'&&!q('.operator-options:not([hidden])')){
       e.preventDefault();e.stopImmediatePropagation();mentor.activate();return;

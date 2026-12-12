@@ -78,7 +78,8 @@ export function buildFpsJo({group,box,cyl,face},uniform={}){
   }
   group('joBody');
   block(0,.69,0,.485,.194,.29,.042,c.pants);
-  profile(0,0,[[.731,.218,.14],[.75,.252,.157],[1.13,.279,.164],[1.223,.235,.14],[1.253,.187,.116]],c.teal,20);
+  const slender=!!c.tail;
+  profile(0,0,slender?[[.731,.213,.143],[.775,.25,.159],[.91,.222,.158],[1.13,.263,.165],[1.212,.233,.137],[1.253,.175,.112]]:[[.731,.218,.14],[.75,.252,.157],[1.13,.279,.164],[1.223,.235,.14],[1.253,.187,.116]],c.teal,20);
   // Flared jacket hem, high visibility tapes and two-tone collar.
   profile(0,0,[[.756,.252,.157],[.795,.256,.16]],c.deep,20);
   profile(0,0,[[.801,.257,.16],[.83,.259,.162]],c.stripes,20);
@@ -99,7 +100,17 @@ export function buildFpsJo({group,box,cyl,face},uniform={}){
   if(!uniform.genericBadge)stroke([[-.125,1.109,.169],[-.111,1.109,.169],[-.109,1.086,.169],[-.125,1.086,.169],[-.125,1.109,.169]],.004,c.ink);
 
   group('joHead');
-  profile(0,0,[[.01,.115,.098],[.025,.17,.138],[.055,.201,.160],[.10,.214,.173],[.305,.216,.174],[.357,.20,.158],[.39,.14,.12]],c.skin,32,.34);
+  if(slender){
+    ellipsoid(0,.176,-.167,.22,.187,.136,c.hair);
+    for(const s of [-1,1]){
+      ellipsoid(s*.174,.116,-.081,.059,.19,.094,c.hair);
+      ellipsoid(s*.181,.199,.035,.042,.131,.054,c.hair);
+      ellipsoid(s*.168,.067,.017,.041,.082,.041,c.hair);
+    }
+    ellipsoid(.075,.124,-.265,.096,.07,.092,c.stripes);
+    for(let i=0;i<5;i++)ellipsoid(.076+.019*i,.091-i*.069,-.332-i*.009,.091-i*.005,.09,.08,c.hair);
+  }
+  profile(0,0,slender?[[.019,.067,.079],[.054,.129,.135],[.124,.186,.167],[.23,.206,.179],[.316,.21,.17],[.39,.14,.12]]:[[.01,.115,.098],[.025,.17,.138],[.055,.201,.160],[.10,.214,.173],[.305,.216,.174],[.357,.20,.158],[.39,.14,.12]],c.skin,32,.34);
   // Hair wraps the nape and temples without covering his face.
   ellipsoid(0,.217,-.075,.212,.159,.129,c.hair);
   for(const s of [-1,1]){
@@ -109,19 +120,30 @@ export function buildFpsJo({group,box,cyl,face},uniform={}){
       ellipsoid(s*x,y,z,.005,.004,.004,c.blush,8);
     }
   }
-  ellipsoid(0,.162,.176,.041,.034,.045,'ee9767');
+  ellipsoid(0,.158,.176,slender?.026:.041,.028,slender?.025:.043,c.nose||'ee9767');
+  if(c.beard)profile(0,0,[[.001,.127,.11],[.026,.176,.143],[.06,.204,.167],[.083,.212,.17]],c.hair,18);
+  if(c.specs){
+    for(const d of [-1,1]){
+      const x=d*.085;
+      stroke([[x-.069,.264,.198],[x+.069,.264,.198],[x+.060,.16,.193],[x-.057,.16,.193],[x-.069,.264,.198]],.006,c.ink);
+      tube([x+.065*d,.253,.194],[d*.218,.209,.029],.005,c.ink);
+    }
+    tube([-.019,.239,.2],[.019,.239,.2],.006,c.ink);
+  }
   for(const s of [-1,1]){
     ellipsoid(s*.137,.148,.135,.026,.014,.009,'f18d68');
     // Scuffed defenders and rubber seals on the hard hat.
     ellipsoid(s*.216,.18,-.007,.043,.081,.075,c.ink);
     ellipsoid(s*.241,.186,-.008,.036,.067,.061,c.orange);
     tube([s*.238,.212,0],[s*.21,.336,-.009],.013,c.ink);
-    for(let i=0;i<5;i++){
+    if(!slender&&!c.beard)for(let i=0;i<5;i++){
       const x=.023+i*.021,z=.166*Math.sqrt(1-(x/.207)**2);
       tube([s*x,.059+i*.004,z],[s*(x+.004),.069+i*.004,z+.003],.0025,c.blush);
     }
   }
-  stroke([[-.054,.103,.17],[-.025,.094,.176],[.017,.095,.177],[.049,.111,.168]],.008,c.hair);
+  if(c.worker)group('joMouth');
+  if(slender)stroke([[-.049,.109,.168],[-.016,.098,.173],[.015,.098,.173],[.046,.108,.166]],.007,'8c4135');
+  else stroke([[-.054,.103,.17],[-.025,.094,.176],[.017,.095,.177],[.049,.111,.168]],.008,c.hair);
   group('joEyes');
   for(const s of [-1,1]){
     ellipsoid(s*.079,0,.159,.048,.048,.021,c.ink,20);
@@ -133,6 +155,21 @@ export function buildFpsJo({group,box,cyl,face},uniform={}){
   for(const s of [-1,1]){
     group(s<0?'joBrowL':'joBrowR');
     stroke([[s*.038,0,.174],[s*.074,.009,.169],[s*.126,-.002,.145]],.011,c.brow);
+  }
+  if(c.worker){
+    group('joCup');
+    if(c.smoker){
+      cyl([-.01,.043,.005],[.009,.084,.162],.006,'ebe6d7',8);
+      cyl([.009,.084,.162],[.01,.088,.172],.006,'c35f34',8);
+      for(let j=0;j<3;j++){
+        group('joWisp'+j);ellipsoid(0,0,0,1,1,1,'c1cacc',7);
+      }
+    }else{
+      profile(0,0,[[-.064,.044,.044],[.062,.056,.056],[.075,.058,.058]],'f3e7d0',14);
+      cyl([0,-.041,0],[0,.031,0],.055,c.teal,14);
+      cyl([0,.072,0],[0,.076,0],.052,'623e32',16);
+      cyl([0,.067,0],[0,.071,0],.061,'fff4d2',16);
+    }
   }
   group('joHelmet');
   profile(0,-.007,[[.30,.218,.19],[.325,.236,.205],[.376,.224,.197],[.427,.207,.185],[.473,.163,.15],[.499,.103,.096],[.507,.035,.037]],c.shell,32,.52);
@@ -190,9 +227,9 @@ export function animateFpsJo(parts,pose={}){
     const item=parts instanceof Map?parts.get(name):parts[name];if(item)item.matrix=matrix;
   };
   const {age=0,turn=0,reach=0,wave=0,watch=0,shrug=0,playerYaw=0,playerPitch=0,lookPalette=1.96,
-    happy=0,depth=0}=pose;
+    happy=0,depth=0,cup=0,sip=0,chat=0,facing,fetch=0,smoker=false}=pose;
   const breathe=Math.sin(age*2.7),greet=Math.sin(age*8.6);
-  const bodyYaw=rotation(clamp(playerYaw,-.77,.77),1.25,turn);
+  const bodyYaw=facing??rotation(clamp(playerYaw,-.77,.77),1.25,turn);
   const [x,,z]=JO.position;
   const hips=chain(translation(x+turn*.14,0,z-turn*.17),yaw(bodyYaw));
   const torso=chain(hips,translation(0,.71,0),pitch(.12*reach+.014*breathe),roll(.035*wave-.048*shrug),translation(0,-.71,0));
@@ -202,11 +239,15 @@ export function animateFpsJo(parts,pose={}){
     // Keep his stance near the pulpit and lead with the right boot.
     set(side<0?'joLegL':'joLegR',chain(translation(...foot),yaw(bodyYaw*.70+side*.11)));
   }
-  const gaze=rotation(rotation(playerYaw,2.52,turn),lookPalette,watch);
+  const gaze=facing??rotation(rotation(playerYaw,2.52,turn),lookPalette,watch);
   const head=chain(torso,translation(0,1.31+shrug*.028+breathe*.006,0),
-    yaw(clamp(wrapped(gaze-bodyYaw),-1.42,1.42)),pitch(-playerPitch*(1-turn)*(1-watch)+.135*watch+.103*reach+.05*shrug-.09*happy),
+    yaw(clamp(wrapped(gaze-bodyYaw),-1.42,1.42)),pitch(-playerPitch*(1-turn)*(1-watch)+.135*watch+.103*reach+.05*shrug-.09*happy-.145*sip),
     roll(-.17*shrug+.065*wave+.105*happy));
   set('joHead',head);set('joHelmet',head);
+  set('joMouth',chain(head,translation(0,-chat*.013*(.6+.4*Math.sin(age*23)),.002)));
+  const mug=point(torso,[.186-.142*sip,1.016+.331*sip,.33-.092*sip]);
+  const cupPoint=mix(mug,pose.cupSource||mug,fetch);
+  set('joCup',chain(translation(...cupPoint),yaw(bodyYaw),pitch(-sip*.64)));
   let blink=1;
   const eyePhase=age%3.73;
   if(eyePhase>3.56)blink=.17+.83*Math.abs((eyePhase-3.645)/.085);
@@ -227,6 +268,12 @@ export function animateFpsJo(parts,pose={}){
       const offset=point(chain(yaw(handYaw),pitch(handPitch),roll(handRoll)),contactOffset);
       const hit=[JO.button[0],JO.button[1],JO.button[2]-depth*.015];
       palm=mix(palm,sub(hit,offset),reach);
+      if(cup){
+        const grip=point(yaw(bodyYaw),[smoker?.028:.077,-.026,-.036]);
+        palm=mix(palm,add(cupPoint,grip),cup);
+        handPitch=lerp(handPitch,-.21-sip*.57,cup);
+        handYaw-=cup*.71;
+      }
     }
     if(shrug){
       palm=mix(palm,point(torso,[side*.450,1.077,.167]),shrug);

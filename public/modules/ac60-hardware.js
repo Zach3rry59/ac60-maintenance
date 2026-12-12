@@ -28,6 +28,7 @@ for(let page=2;page<=17;page++){
     for(const name of pins)if(!part.pins.some(pin=>pin.name===name))part.pins.push({name,page});
   }
 }
+map.get('X2').pins.sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}));
 map.get('Q2').pins.sort((a,b)=>['1','3','2','4'].indexOf(a.name)-['1','3','2','4'].indexOf(b.name));
 for(const id of pairIds){const order=['1','3','5','21','A1','2','4','6','22','A2'];map.get(id).pins.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));}
 map.get('Q2').label='Sectionneur porte-fusibles bipolaire · 10 × 38 aM';
@@ -57,6 +58,7 @@ export function connections(id,pin,q2,pair){
   if(!q2&&!pair)referenceConnections.set(key,result);return result;
 }
 export function terminalPosition(i,n){
+  if(n===73)return [(i%25-12)*.233,(1-Math.floor(i/25))*.553,.212];
   const cols=Math.min(8,Math.ceil(n/2)),rows=Math.ceil(n/cols);
   return [((i%cols+.5)/cols-.5)*.81,rows===1?.26:.27-Math.floor(i/cols)*.53/(rows-1),.213];
 }
@@ -66,6 +68,27 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   const c=(a,e,r,col,n=12)=>g.cyl(a.map((v,i)=>[x,y,z][i]+v*scale),e.map((v,i)=>[x,y,z][i]+v*scale),r*scale,col,n);
   const disk=(dx,dy,dz,r,col,n=12)=>c([dx,dy,dz-.034],[dx,dy,dz],r,col,n);
   const id=item.id,base='d9ddd0',dark='263e42',metal='98aaaa',blue='285b79';
+  if(id==='X2'){
+    for(let k=0;k<3;k++){
+      const y=(1-k)*.553;
+      b(0,y,-.022,6.037,.22,.11,metal);
+      for(const s of [-1,1])b(s*2.965,y,.062,.088,.41,.209,dark);
+    }
+    for(const [i,p] of item.pins.entries()){
+      const [x,y]=terminalPosition(i,item.pins.length);
+      const color=/^(55|57|58|17|19|21)$/.test(p.name)?'7ba0aa':i%2?'b5bfb7':'bfc7bf';
+      b(x,y,.061,.218,.476,.201,color);
+      b(x,y,.16,.198,.315,.051,'d0d5c6');
+      b(x,y,.203,.18,.088,.022,'fff5db');
+      for(const s of [-1,1]){
+        b(x,y+s*.198,.145,.143,.066,.047,'4c5f60');
+        disk(x,y+s*.112,.193,.054,'435357',8);
+        disk(x,y+s*.112,.203,.038,metal,8);
+        b(x,y+s*.112,.206,.049,.008,.015,dark);
+      }
+    }
+    return;
+  }
   if(id==='YV7'){
     b(0,0,.03,.60,.37,.16,dark);b(0,0,.125,.47,.29,.04,metal);
   }else if(id==='Q1'){
@@ -91,10 +114,38 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   }else if(/^\dA/.test(id)||/^M[123]$/.test(id)){
     const motor=id[0]==='M';c([-.34,0,0],[.22,0,0],motor?.22:.14,motor?blue:metal,16);
     for(const dx of [-.33,-.24,-.15,-.06,.04,.16])c([dx,0,0],[dx+.022,0,0],motor?.25:.151,motor?blue:base);
+    if(!motor){
+      for(const xx of [-.297,.178]){
+        b(xx,0,0,.088,.325,.335,'899fa4');
+        for(const sy of [-1,1]){
+          disk(xx,sy*.127,.185,.021,dark,6);disk(xx,sy*.127,.192,.013,metal,6);
+        }
+        c([xx,.129,.065],[xx,.22,.065],.036,'c7a466',6);
+        c([xx,.205,.065],[xx,.236,.065],.039,'28577d',12);
+      }
+      for(const yy of [-.117,.117])c([-.33,yy,.13],[.207,yy,.13],.013,'c1cecc',8);
+      for(const xx of [.288,.305,.322,.339,.356,.373])c([xx,0,0],[xx+.009,0,0],.07,'c4c9c4',10);
+    }else{
+      b(-.116,.229,0,.202,.125,.23,'3a5d7b');b(-.116,.298,0,.228,.027,.257,metal);
+      b(-.102,0,.243,.195,.105,.019,'c6cec7');
+      for(let n=0;n<4;n++)b(-.101,n*.019-.026,.255,.145,.006,.003,dark);
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;
+        c([-.354,.147*Math.sin(a),.147*Math.cos(a)],[-.332,.147*Math.sin(a),.147*Math.cos(a)],.013,metal,6);
+      }
+    }
     c([.18,0,0],[.45,0,0],.066,metal);b(-.04,-.23,0,.64,.06,.32,dark);
   }else if((item.section==='air'||item.section==='kp'||item.section==='kh')&&!/^B/.test(id)||/^YV/.test(id)){
     b(0,0,0,.69,.32,.28,metal);b(-.31,.02,.02,.16,.37,.31,dark);b(.31,.02,.02,.16,.37,.31,blue);
     for(const dx of [-.20,.06,.23]){c([dx,-.14,0],[dx,-.26,0],.055,'bf9355',6);c([dx,-.25,0],[dx,-.34,0],.033,'428bb7');}
+    for(const s of [-1,1]){
+      b(s*.24,.026,.153,.033,.308,.038,'6d817f');
+      for(const dy of [-.107,.11]){disk(s*.241,dy,.179,.019,dark,8);disk(s*.241,dy,.187,.011,metal,6);}
+      for(const dy of [-.056,-.015,.026,.067])b(s*.321,dy,.157,.088,.012,.014,'60777c');
+      disk(s*.327,.126,.172,.028,'dfb446');
+    }
+    b(0,.026,.15,.328,.159,.036,'f2eddb');
+    for(let i=0;i<3;i++){b(-.101+i*.1,.026,.169,.003,.143,.004,dark);b(-.05+i*.1,.021,.17,.052,.007,.004,dark);}
     if(id==='0V11'&&!openable)b(0,.225,.02,.50,.09,.13,'c74e39');
   }else if(/^H\d|^S[14567]$/.test(id)){
     disk(0,0,.12,.25,dark,18);
@@ -122,7 +173,11 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
       }
       b(0,0,.196,.021,.4,.037,'d9ddcc');
       b(0,-.214,.196,.18,.032,.031,'5c6e71');
-    }else if(id==='KM3'||id==='KM4'){
+      for(const s of [-1,1])for(const d of [-1,1]){
+        b(s*.178,d*.124,.215,.107,.041,.016,'ad874a');
+        for(const a of [-1,1])b(s*.178+a*.057,d*.105,.222,.021,.083,.013,'c4a46f');
+      }
+    }else if(/^KM/.test(id)){
       b(0,0,.165,.775,.423,.04,'293d47');
       b(-.052,0,.191,.576,.351,.041,'c8d1c7');
       b(-.052,.013,.21,.492,.223,.029,'546761');
@@ -134,6 +189,13 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
       for(const dx of [-.36,-.175,.005,.185,.365])for(const dy of [-.19,.19])
         b(dx,dy,.199,.018,.062,.032,'697f7e');
       for(const dy of [-.123,.125])b(-.052,dy,.23,.47,.018,.026,'f5f0d7');
+      for(const s of [-1,1]){
+        for(let i=0;i<6;i++)b(-.278+i*.044,s*.079,.23,.023,.025,.023,'172f3a');
+        b(s*.396,0,.192,.037,.39,.047,'6a7f81');
+        for(const yy of [-.13,.14])disk(s*.39,yy,.226,.018,metal,8);
+      }
+      b(.098,.019,.237,.105,.163,.019,'e6e9db');
+      for(let i=0;i<5;i++)b(.098,.073-i*.026,.248,.082,.009,.006,'52635d');
     }else if(id==='KA1'){
       b(0,0,.178,.773,.45,.054,'202d34');
       b(0,0,.219,.474,.325,.043,'708581');
@@ -144,7 +206,18 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
         b(0,d*.187,.211,.507,.035,.021,'e7e4c9');
       }
     }else if(strip){for(let i=0;i<8;i++){const dx=(i-3.5)*.1;b(dx,0,.15,.014,.61,.1,'64756e');}}
-    else if(fuse){b(0,.03,.175,.55,.29,.09,dark);if(!openable)b(0,.055,.23,.47,.105,.08,'397598');}
+    else if(fuse){
+      const poles=id==='Q6'||id==='Q5'||id==='Q8'?3:2;
+      for(let i=0;i<poles;i++){
+        const xx=(i-(poles-1)/2)*.73/poles;
+        b(xx,0,.159,.71/poles,.49,.038,'e4e6d9');
+        b(xx,.016,.184,.56/poles,.267,.048,'536065');
+        b(xx,.159,.194,.48/poles,.037,.018,'44807d');
+        b(xx,-.158,.187,.47/poles,.018,.021,'98a29e');
+        if(!openable)b(xx,.055,.23,.51/poles,.122,.103,'305579');
+      }
+      if(!openable)for(let i=0;i<4;i++)b(0,.016+i*.024,.283,.65,.008,.012,'6b8ca4');
+    }
     else if(relay){b(-.12,.025,.173,.35,.19,.05,'516765');b(-.12,.035,.206,.17,.08,.04,'c5d3c3');b(.22,.015,.176,.16,.23,.045,'709f8c');}
     else if(plc){b(0,.01,.17,.65,.31,.05,dark);for(let i=0;i<8;i++)disk(-.26+i*.074,.06,.212,.018,i%3?'759383':'72ce94',6);}
     else{b(-.13,.025,.175,.36,.19,.05,blue);for(let i=0;i<5;i++)b(.13+i*.04,0,.17,.014,.24,.055,dark);}
@@ -157,11 +230,15 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
       disk(dx,dy,dz-.006,.042,'6e7774');
     }
     disk(dx,dy,dz,r,metal,8);b(dx,dy,dz+.004,r*1.25,.009,.006,dark);
+    if(item.pins.length<=18){
+      b(dx,dy,dz+.006,.009,r*1.17,.007,dark);
+      for(const side of [-1,1])b(dx+side*.053,dy,dz-.023,.011,.094,.069,'c5c6bd');
+    }
   }
 }
 
 const inspectionRows={
-  cabinet:[['Q2','Q3','Q4','Q5','Q6','Q8'],['U1','U3','KA1','KM1','KM2','KM3','KM4'],['U2','MOD0','MOD1','MOD3','MOD5','R1'],['XR0','XR2','XP1','X1','X2','XF1','XM1']],
+  cabinet:[['Q2','Q3','Q4','Q5','Q6','Q8'],['U1','U3','KA1','KM1','KM2','KM3','KM4'],['U2','MOD0','MOD1','MOD3','MOD5','R1'],['XR0','XR2','XP1','X1','XF1','XM1'],['X2']],
   air:[['P2','0V11','0Z10','0V10','YV10','D1'],['YV0','0V0','YV1'],['1V1','1V2','1A1','1V3','1V4','1A2']],
   pulpit:[['H1','H2','H3'],['MOD.2','S1','S8'],['S4','S5','Q1']]
 };

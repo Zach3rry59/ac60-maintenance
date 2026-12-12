@@ -1,4 +1,4 @@
-import {resumeShift,releaseMouse,engageObject,takeLocks} from './shift-controls.mjs';
+import {swapFromPocket,resumeShift,releaseMouse,engageObject,takeLocks} from './shift-controls.mjs';
 import {playContactor} from './contact-workflow.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ const tool=t=>click('[data-tool="'+t+'"]'),op=k=>click('[data-operation="'+k+'"]
 };
 const pulse=async()=>{if(record)await page.waitForTimeout(650);};
 const inspect=async()=>{await use('cabinet');await click(km?'[data-device=KM3]':'[data-device=Q2]');};
-const changeFuse=async()=>{await tool('hand');await op('handle');await op('fuse-1');await op('fuse-1');await op('handle');};
+const changeFuse=async()=>{await tool('hand');await op('handle');await op('fuse-1');await swapFromPocket(page);await op('fuse-1');await op('handle');};
 const detach=async p=>{await tool('driver');await port(p);await tool('pliers');await port(p);};
 const attach=async(p,id)=>{await tool('pliers');await op('lead-'+id);await port(p);await tool('driver');await port(p);};
 const measure=async(range,expected)=>{

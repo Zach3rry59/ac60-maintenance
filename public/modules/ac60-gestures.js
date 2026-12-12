@@ -56,7 +56,7 @@ export function cancelGrip(root){
 const el=(tag,cls,label='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=label;return n;};
 export const downstreamBar=state=>state.residualAir?6:0;
 export function gestureKind(m,key,action){
-  if(key==='prover'||key==='vat')return 'tester';
+  if(key==='prover'||key==='vat'||key==='meter')return 'tester';
   if(key==='q1'||key==='valve'){
     if(action==='lock-electric'||action==='lock-air')return 'lock';
     if(action==='unlock'||action==='air-return')return 'key';
@@ -79,6 +79,7 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
   function align(){
     if(closed)return;
     const p=aim(),w=base.clientWidth,h=base.clientHeight;
+    base.style.visibility=p?'visible':'hidden';
     if(p){
       point.style.left=clamp(p.x,110,w-110)+'px';point.style.top=clamp(p.y,124,h-187)+'px';
       if(p.spacing&&p.spacing!==spacing){
@@ -88,7 +89,35 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
     frame=requestAnimationFrame(align);
   }
   function done(){if(!closed){click(kind);commit();}}
-  if(rotation){
+  if(tester&&job.self){
+    // Crossing the tips closes the simulated internal test, never a work-point check.
+    base.dataset.self='';const span=91;
+    const indicator=el('div','ac-test-led',key==='meter'?'OL':'AUTO TEST');point.append(indicator);
+    const tips=[];
+    let met=false;
+    const touch=()=>{
+      if(met||closed)return;
+      met=true;job.pins=[0,1];save();
+      for(const [i,tip] of tips.entries())tip.style.translate=((i?-1:1)*(span-3))+'px 0';
+      indicator.dataset.lit='true';indicator.textContent=key==='meter'?'0 Ω':'●  ●  ●';
+      hint.textContent=key==='meter'?'Pointes en contact':'Autotest · cordons et témoins';click('beep');
+      finishTimer=setTimeout(done,560);
+    };
+    for(let i=0;i<2;i++){
+      const sign=i?1:-1;
+      const tip=add('ac-grip-part tester',i?'Pointe rouge':'Pointe noire',touch);
+      tip.dataset.engagePart=i;tip.style.left=sign*span+'px';tip.style.top='0';tips.push(tip);
+      const reset=()=>{if(!met)tip.style.translate='';};
+      grip(tip,{move(dx,dy){
+        if(met)return;
+        tip.style.translate=dx+'px '+dy+'px';
+        if(Math.hypot(dx+sign*span*2,dy)<33)touch();
+      },finish:reset,cancel:reset});
+    }
+    hint.textContent='Réunis les pointes · glisse une pointe sur l’autre ou appuie sur F';
+    next=touch;
+    if(job.pins.length===2)touch();
+  }else if(rotation){
     const start=job.start,end=90-start;
     const knob=add('ac-rotor','Tourner '+title,e=>{if(!e.detail||e.target.tagName==='B'&&e.target.textContent===(end?'I':'0'))done();});
     knob.dataset.rotate=key;
@@ -105,30 +134,62 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
     next=done;
   }else{
     const n=tester?2:1;
+    const hasLug=kind==='lock'&&key==='q1';
+    let lug=null;
+    function extend(){
+      if(job.extended||closed)return;
+      job.extended=true;job.pull=1;lug.remove();delete base.dataset.lug;
+      click('contact');update();save();
+    }
+    if(hasLug&&!job.extended){
+      base.dataset.lug='closed';
+      lug=add('ac-lug','Tirer la languette de condamnation',extend,'↓');
+      lug.dataset.lugPull='';
+      const reset=()=>{job.pull=0;lug.style.translate='';};
+      grip(lug,{move(x,y){job.pull=clamp(y/59,0,1);lug.style.translate='0 '+job.pull*59+'px';},
+        finish(){if(job.pull>.55)extend();else reset();},cancel:reset});
+    }
     const label=kind==='lock'?'Cadenas '+job.lock:kind==='key'?'Clé '+job.lock:'VAT';
     const led=el('div','ac-test-led',tester?(key==='prover'?'TEST':'VAT'):'');
     if(tester)point.append(led);
     const update=()=>{
+      if(hasLug&&!job.extended){hint.textContent='Q1 · Tire la languette jaune vers le bas pour dégager l’œillet';return;}
       hint.textContent=tester?'Pose les deux pointes du VAT sur les contacts · '+title:
-        label+' · '+(kind==='key'?'Engage la clé dans la serrure':'Aligne l’anse sur l’œillet')+' · '+title;
+        label+' · '+(kind==='key'?'Vise la serrure puis clique pour tourner la clé':'Aligne l’anse sur l’œillet')+' · '+title;
       if(tester)led.dataset.lit=String(job.pins.length===2);
     };
     for(let i=0;i<n;i++){
       const sign=n===1?0:i?1:-1;
       const apply=()=>{
-        if(job.pins.includes(i)||closed)return;
+        if(job.pins.includes(i)||closed||hasLug&&!job.extended)return;
         job.pins.push(i);click('contact');update();seat();save();
         if(job.pins.length===n){
           if(tester){
             led.textContent=key==='prover'?'TEST • 2/2':'VAT • 2/2';
             finishTimer=setTimeout(done,280);
-          }else done();
+          }else{
+            job.turnAt=performance.now();
+            finishTimer=setTimeout(done,kind==='key'?370:235);
+          }
         }
       };
       const target=add('ac-receiver','Contact '+(i+1),apply);
       target.dataset.socket=i;target.style.left=sign*spacing+'px';
       const part=add('ac-grip-part '+kind,label+(tester?' '+(i+1):''),apply,tester?'':job.lock);
       part.dataset.engagePart=i;part.style.left=(sign||1)*82+'px';
+      if(kind==='key'){
+        base.addEventListener('pointermove',e=>{
+          if(job.pins.length||e.buttons||e.pointerType!=='mouse')return;
+          const box=point.getBoundingClientRect();
+          part.style.translate=clamp(e.clientX-box.x-82,-265,165)+'px '+clamp(e.clientY-box.y-95,-251,70)+'px';
+          part.style.pointerEvents='none';
+        });
+        base.onclick=e=>{
+          if(e.target.closest('button'))return;
+          const box=target.getBoundingClientRect();
+          if(Math.hypot(e.clientX-box.x-box.width/2,e.clientY-box.y-box.height/2)<49)apply();
+        };
+      }
       function seat(){
         part.classList.toggle('seated',job.pins.includes(i));
         part.style.translate=job.pins.includes(i)?((sign*spacing-(sign||1)*82)+'px -95px'):'';
@@ -145,7 +206,7 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
       });
       seat();keys.push(apply);
     }
-    update();if(job.pins.length===n)finishTimer=setTimeout(done,280);next=()=>keys.find((_,i)=>!job.pins.includes(i))?.();
+    update();if(job.pins.length===n)finishTimer=setTimeout(done,280);next=()=>hasLug&&!job.extended?extend():keys.find((_,i)=>!job.pins.includes(i))?.();
   }
   const leave=el('button','ac-leave','↩');leave.dataset.do='back';leave.ariaLabel='Relâcher';base.append(leave);
   align();

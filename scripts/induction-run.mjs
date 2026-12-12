@@ -1,4 +1,4 @@
-import {engageObject} from './shift-controls.mjs';
+import {swapFromPocket,engageObject} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 
 // Play from the title through the same inputs as the player, with a genuine
@@ -83,19 +83,20 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
       await press();await world.locator('.hs-guide[data-ready=true][data-target="'+key+'"]:enabled').waitFor();
     }
     await rest(350);await press();
-    if(['q1','valve','prover','vat'].includes(key)){
+    if(key==='vat')await engageObject(page,key,touch);
+    if(['q1','valve','prover'].includes(key)){
       const ui=world.locator('[data-engage]');
       await ui.waitFor();await rest(450);
       if(key==='prover'||await ui.getAttribute('data-engage')==='lock'){
         await page.screenshot({path:'artifacts/grip-'+key+'-'+(touch?'phone':'pc')+'.jpg',quality:90});
       }
-      if(!touch)await engageObject(page,key);
+      if(!touch||await ui.getAttribute('data-engage')!=='rotate')await engageObject(page,key,touch);
       else{
         const type=await ui.getAttribute('data-engage');
         if(type==='rotate'){
           const text=await ui.locator('.ac-manoeuvre').innerText();
           await ui.locator('.ac-rotor b').filter({hasText:text.includes('vers 0')?'0':'I'}).tap();
-        }else for(let i=0;i<(type==='tester'?2:1);i++)await ui.locator('[data-socket="'+i+'"]').tap();
+        }
       }
       await ui.waitFor({state:'detached'});
     }
@@ -144,9 +145,10 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
   assert.equal(await page.getByLabel('Calibre du multimètre').inputValue(),'Ω');
   await tap('[data-probe-key=red]');await tap('[data-port="3"]');
   await tap('[data-probe-key=black]');await tap('[data-port="4"]');
-  assert.match(await page.locator('.hw-instrument .hw-reading').innerText(),/OL|Circuit ouvert/);
+  assert.match(await page.locator('.hw-instrument .hw-reading').innerText(),/^OL$/);
   await rest(1200);await tap('[data-tool=hand]');
   for(const [item,dy] of [['handle',62],['fuse-1',56],['fuse-1',-56],['handle',-62]]){
+    if(item==='fuse-1'&&dy<0)await swapFromPocket(page,touch);
     const target='[data-operation="'+item+'"]';
     await page.locator(target+'.hs-next').waitFor();await rest(500);
     if(touch)await tap(target);
