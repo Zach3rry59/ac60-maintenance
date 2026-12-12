@@ -2,7 +2,7 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers · Prologue R9 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+**Les Ateliers · Prologue R10 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -16,12 +16,19 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 | Basculer entre le curseur et la vue libre | Tab |
 | Consulter le téléphone, organiser les poches | T, I. Le téléphone et le badge restent sur la tenue. |
 | Porter une ou deux petites palettes | E, puis E ou maintien. X pose la pile, Maj + X en pose une. |
+| Ouvrir la trousse ou le carton tenu | O ou bouton dédié. Clic droit pour ranger l’outil. |
+| Ouvrir et fermer une armoire de la ligne à l’arrêt | Vise la poignée et appuie sur E, ou entraîne-la vers la droite puis vers la gauche. |
+| Autotest du VAT tenu en main | Clic gauche, F ou bouton TEST. E sur le bornier pour poser les pointes. |
 | Lire le dossier, utiliser l’objet, le poser ou le lancer | C, U, X, F |
 | Revenir d’un niveau ou ouvrir la pause | Clic droit, Échap |
 
 **Premier service.** Au quai d’entrée, aide Jo à amener les quatre petites au stock. Rejoins-le pour le coffret A‑004. G te conduit jusqu’au prochain objet. Vise le sol de chaque côté, puis la chaîne qui vient de se tendre. La pancarte de chantier et l’étiquette des cadenas ont deux rôles distincts. Rends la trousse au support orange du casier 004 avant de partir.
 
+**Dans la trousse.** Ouvre le coffret orange près de A ou appuie sur O. Sors le multimètre, vise un composant et fais E pour régler le sélecteur et placer les deux pointes. V permet de retrouver les armoires A et B. Le VAT a son propre autotest. Ses pointes se rejoignent et le pouce appuie sur TEST. Sur la machine, X-A désigne les deux points de l’exercice. La vanne, la purge, le cadran, les cadenas et les clés se manipulent dans les vues rapprochées. Après le premier dépannage, tu peux emprunter à nouveau la trousse au casier 004 pendant le service.
+
 **Si ça tourne mal.** Le pupitre noir ne renseigne pas sur le cordon qui arrive au poste. Un accident déclenche l’alerte et une reprise pédagogique. Si une pièce s’abîme, regarde-la avant de valider le remontage. Après un incident, le défaut reste présent en reprenant la partie. Le bilan explique la note du jour. Ce scénario fictif ne donne aucune habilitation.
+
+**Faire ses courses.** Au comptoir, ajuste les quantités, vérifie le total et paie. Ouvre le carton numéroté avec O ou depuis l’inventaire. Prends un article en main ou range-le dans le sac. Le reste attend dans le même carton. Tu peux récupérer le carton vide pour le toit.
 
 **Paie et logement.** Une paire terminée attend sur B. Relance A pour en faire une deuxième ou appelle Sylvie dans T → Contacts. Le salaire d’un nouveau contrat est de 5 € par jour travaillé, plus 1 € par petite effectivement partie. Une livraison complète rapporte 9 €. Les sommes en attente restent disponibles à l’accueil. Récupère le carton du quai, maintiens la commande de la pointeuse pour sortir, puis choisis Bricoler au 0 bis avant de dormir.
 

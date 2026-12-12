@@ -13,9 +13,10 @@ export function approach(world,pose,target){
   const stride=.30,open=[],seen=new Set(),goal=target.p;
   const targetDistance=node=>Math.hypot(goal[0]-node.x,goal[2]-node.z);
   const from={...pose},path=[];
-  const front=/^(?:rack[AB]|inputsB|sensor|sign|hanger|start[AB]|chainA|markerLeft|markerRight|lockA|testA|cutA|airCutA|plateA|proveA|fuseA|noticeA|socketA|plugA)$/.test(target.id);
+  const front=/^(?:rack[AB]|inputsB|sensor|sign|hanger|start[AB]|chainA|markerLeft|markerRight|lockA|testA|cutA|airCutA|plateA|manometer|toolCase|door[AB]|cabinet[AB]|noticeA|socketA|plugA)$/.test(target.id);
   // Jo uses the front edge of the rack. Approach the free end from
   // receiving, so his walk across the aisle cannot change the action.
+  const cabinet=/^door[AB]$|^cab(inet[AB]|\/)/.test(target.id);
   const loading=target.id==='palletStock'&&from.x>goal[0]+.65;
   let stop=null,limit=Infinity;
   function push(i,j,parent){
@@ -40,7 +41,7 @@ export function approach(world,pose,target){
     if(cur.cost>limit)break;
     if(cur.d<Math.min(1.65,target.range)&&cur.d>.38&&fpsAim({...cur,...face(cur,goal)},world)===target){
       const clear=loading?cur.x>goal[0]+.85&&cur.z<goal[2]+.02&&cur.z>goal[2]-.42:
-        !front||cur.z>goal[2]+.7&&Math.abs(cur.x-goal[0])<.7;
+        cabinet?cur.z>-.83&&Math.abs(cur.x-goal[0])<.6:!front||cur.z>goal[2]+.7&&Math.abs(cur.x-goal[0])<.7;
       if(clear){stop=cur;break;}
       // Preserve a reachable side view when the front is occupied.
       if(!stop){stop=cur;limit=cur.cost+3.4;}

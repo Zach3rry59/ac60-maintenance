@@ -169,6 +169,10 @@ async function play(touch){
     for(const choice of ['Voir le rayon',/^Limonade/,'Déposer au comptoir',/^Caisse ·/,/^Payer /,'Garder les achats et sortir']){
       await choose(choice);
     }
+    assert.equal(hand(await saved()).kind,'order');
+    if(touch)await hit('.les-utility [data-unpack]');else await press('o');
+    await wait(840);await hit('[data-article=soda]');await wait(640);
+    await hit('[data-unpack=main]');await q('.hp-parcel').waitFor({state:'detached'});
     const before=await saved(),drink=hand(before);
     assert.equal(drink.kind,'soda');
     await wait(1200);await button('Inventaire');

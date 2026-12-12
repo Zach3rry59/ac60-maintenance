@@ -19,8 +19,10 @@ export function barrierSigns(){
     plate('AIR',-6,1.614,-1.989,.276,.072,blue),
     plate('VERROU',-6.485,1.105,-1.997,.236,.062),
     plate('CONDAMNÉ\n004',-6.003,1.081,-1.902,.194,.124,'a62523',ivory,'hsSafeTag'),
-    plate('BANC VAT',-6.238,.879,-1.96,.367,.07,yellow,ink),
-    plate('TEST A',-5.29,.835,-2.015,.217,.06,yellow,ink),
+    plate('bar',-6.22,.67,-1.923,.07,.032,'f5f0d7',ink),
+    plate('0',-6.304,.68,-1.923,.031,.033,'f5f0d7',ink),
+    plate('6',-6.12,.776,-1.923,.031,.033,'f5f0d7',ink),
+    plate('X-A',-5.29,.835,-2.015,.217,.06,yellow,ink),
     plate('RETOUR 004',-6.042,.933,2.2,.371,.095,orange,ink,'hsSafeReturn',Math.PI/2),
     plate('PRÊT 004',-6.043,.934,2.2,.272,.087,ink,ivory,'hsSafeCaseRack',Math.PI/2),
     plate('PRÊT 004',-6.219,.379,-1.759,.272,.087,ink,ivory,'hsSafeCaseA')
@@ -111,15 +113,20 @@ function panel(g){
   box(-6.21,1.11,-1.984,.199,.168,.044,iron);
   box(-6.21,1.11,-1.957,.057,.098,.018,steel);
   disc(-6.21,1.129,-1.95,.016,.008,ink);
-  box(-6.222,.759,-1.993,.797,.323,.061,ink);
-  box(-6.221,.734,-1.959,.669,.184,.022,iron);
-  for(const x of [-6.459,-6.342]) {
-    disc(x,.72,-1.957,.042,.026,yellow);
-    disc(x,.72,-1.934,.024,.009,ink);
+  // Le cadran est relié à la purge, y compris si l’on quitte le geste en cours.
+  const x0=-6.22,y0=.74;
+  disc(x0,y0,-2.009,.181,.052,iron);
+  disc(x0,y0,-1.957,.164,.022,steel);
+  disc(x0,y0,-1.936,.15,.009,'f5f0d7');
+  for(let i=0;i<=16;i++){
+    const a=5*Math.PI/4-i*(Math.PI*1.5/16);
+    const mark=r=>[x0+r*Math.cos(a),y0+r*Math.sin(a),-1.924];
+    rod(mark(i%2?.13:.116),mark(.144),.003,i>12?red:ink);
   }
-  box(-6.187,.72,-1.945,.118,.049,.011,ink);
-  for(let i=0;i<5;i++)box(-6.232+i*.023,.72,-1.936,.013,.026,.01,ivory);
-  disc(-5.993,.72,-1.954,.05,.019,ink);
+  group('hsSafeNeedle');
+  box(.051,0,0,.135,.009,.006,red);
+  disc(0,0,0,.019,.005,ink);
+  group('hsSafeFuseStatus');
   // Le témoin reste lisible par sa forme et son texte, sans flash.
   box(-6.22,2.015,-2.085,.836,.316,.171,ink);
   box(-6.22,2.053,-1.992,.784,.185,.035,steel);
@@ -140,16 +147,14 @@ function panel(g){
   rod([-5.402,.738,-1.907],[-5.426,.738,-1.853],.012,orange);
   rod([-5.426,.738,-1.853],[-5.473,.689,-1.84],.012,orange);
   box(-5.381,.69,-1.901,.113,.025,.025,red);
-  group('hsSafeProof');
-  disc(-5.993,.72,-1.938,.039,.018,green);
 
   for(const [name,c] of [['hsSafePower',orange],['hsSafeAir',blue]]){
     group(name);
     box(0,0,0,.051,.186,.067,c);
     box(0,.056,.036,.028,.046,.006,ivory);
   }
-  group('hsSafeLock');
-  for(const [x,c] of [[-6.269,red],[-6.146,blue]]){
+  for(const [x,c,n] of [[-6.269,red,'hsSafeLock'],[-6.146,blue,'hsSafeAirLock']]){
+    group(n);
     rod([x-.027,1.055,-1.911],[x-.027,1.147,-1.911],.009,steel);
     rod([x-.027,1.147,-1.911],[x+.027,1.147,-1.911],.009,steel);
     rod([x+.027,1.147,-1.911],[x+.027,1.055,-1.911],.009,steel);
@@ -167,37 +172,9 @@ function panel(g){
   }
 }
 
-// Les deux manches et leur cordon sont une seule paire. Leurs extrémités
-// partent des centres des plots du jeu, jamais du raccord constructeur.
-function probes({group,cyl,box}){
-  group('hsSafeVAT');
-  const lead=[];
-  for(const d of [-1,1]){
-    const x=-5.29+d*.077, c=d===1?red:ink;
-    const point=t=>[x+t*d*.077,.95-t*.177,-1.98+t*.34];
-    const section=(a,b,r,col)=>cyl(point(a),point(b),r,col,8);
-    section(0,.2,.009,steel);
-    section(.2,.41,.018,c);
-    section(.4,.45,.048,c);
-    section(.45,.99,.032,c);
-    section(.65,.75,.033,ivory);
-    lead.push(point(1));
-  }
-  box(-5.125,.758,-1.663,.086,.073,.064,ink);
-  for(let j=0;j<3;j++)box(-5.149+j*.024,.764,-1.628,.009,.023,.005,ivory);
-  let prev=lead[0];
-  for(let i=1;i<=10;i++){
-    const t=i/10;
-    const p=[lead[0][0]+(lead[1][0]-lead[0][0])*t,.773-.338*Math.sin(Math.PI*t),-1.64+.03*Math.sin(Math.PI*t)];
-    cyl(prev,p,.008,ink,5);
-    prev=p;
-  }
-}
-
 export function buildBarriers(g){
   posts(g);
   panel(g);
-  probes(g);
   caseAt(g,true);
   caseAt(g,false);
 }
@@ -225,29 +202,17 @@ export function animateBarriers(parts,s,pose,frame={}){
   parts.hsSafeCaseRack.visible=!loan;
   parts.hsSafeCaseA.visible=loan;
   turn(parts.hsSafePower,-6.43,b.separated,frame);
-  turn(parts.hsSafeAir,-6,b.air,frame);
-  parts.hsSafeLock.visible=!!b.locked;
-  parts.hsSafeTag.visible=!!b.tagged;
+  turn(parts.hsSafeAir,-6,b.valveClosed||b.air,frame);
+  const placed=(k,site)=>b.kit?.some(o=>o.id==='A004/'+k&&o.place===site);
+  parts.hsSafeLock.visible=b.kit?!!placed('power','coupure A'):!!b.locked;
+  parts.hsSafeAirLock.visible=b.kit?!!placed('air','air A'):!!b.locked;
+  parts.hsSafeTag.visible=b.kit?!!placed('tag','coupure A'):!!b.tagged;
   parts.hsSafeQ2.visible=!b.blown;
   parts.hsSafeBlown.visible=!!b.blown;
   parts.hsSafeBent.visible=parts.hsSafeBentPin.visible=!!b.bent;
   parts.hsSafeBentPin.shift=parts.plugA?.shift;
   parts.hsSafeShock.visible=b.alert?.kind==='shock';
-  parts.hsSafeProof.visible=b.proof>=1;
-  parts.hsSafeProof.glow=.69;
-  parts.hsSafeVAT.visible=b.proof===1&&!!b.tested;
-}
-
-// Adaptateur en lecture pour les gants de la caméra. Le VAT du prêt ne va
-// jamais dans le sac du joueur et ne s’affiche pas deux fois sur les plots.
-export function barrierInventory(s,inv){
-  return {kit:inv.kit,at(location){
-    const b=s.safety;
-    if(location==='main'&&b?.loan&&b.proof===1){
-      if(b.tested)return;
-      const tester=b.kit.find(o=>o.kind==='vat'&&o.place==='main');
-      if(tester)return tester;
-    }
-    return inv.at(location);
-  }};
+  const a=5*Math.PI/4-Math.max(0,Math.min(8,b.pressure??(b.air?0:6)))*3*Math.PI/16;
+  const c=Math.cos(a),v=Math.sin(a);
+  parts.hsSafeNeedle.matrix=[c,v,0,0,-v,c,0,0,0,0,1,0,-6.22,.74,-1.914,1];
 }

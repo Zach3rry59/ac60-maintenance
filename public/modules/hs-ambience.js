@@ -36,7 +36,8 @@ export function ambience(options){
     source.connect(band).connect(gain).connect(bus);source.start(t);source.stop(t+duration);
   }
   function sound(id){
-    if(id==='shock'){rush(3200,290,.48,.21);note(142,71,.10,.26,0,'sawtooth');note(85,42,.13,.31,.15,'triangle');}
+    if(id==='beep'){note(2180,2180,.09,.13);note(2260,2260,.09,.105,.15);}
+    else if(id==='shock'){rush(3200,290,.48,.21);note(142,71,.10,.26,0,'sawtooth');note(85,42,.13,.31,.15,'triangle');}
     else if(id==='fuse'){rush(2000,310,.52,.11);note(413,87,.13,.095,.04,'triangle');}
     else if(id==='tin'){note(1070,1780,.16,.12);note(672,661,.099,.46,.026);note(2234,2062,.068,.36,.04);}
     else if(id==='rain'||id==='drip'){note(1510,420,.15,.31);note(1820,1610,.08,.28,.07);}

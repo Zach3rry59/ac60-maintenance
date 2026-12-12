@@ -28,7 +28,7 @@ const styles=`
 const icon=kind=>atelierIcon(({notes:'book',tablet:'panels',empty:'plus',part:'circuit',brick:'cube',restraint:'clamp',gear:'cube'})[kind]||kind);
 const labels={ok:'Vérifiée',hs:'HS',neuf:'Neuve',inconnu:'À contrôler'};
 
-export function mountCargo(host,inv,{change=()=>{},close=()=>{},state}={}){
+export function mountCargo(host,inv,{change=()=>{},close=()=>{},state,openKit,openParcel,freeHand}={}){
   const element=(parent,tag,text)=>{
     const el=document.createElement(tag);parent.append(el);
     if(text!==undefined)el.textContent=text;
@@ -55,6 +55,10 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{},state}={}){
       const header=element(panel,'header');
       element(header,'b',state?'Mes poches':'Inventaire');
       if(load)element(header,'small','En mains · '+load+'/2');
+      if(state?.safety?.loan&&openKit){
+        const kit=element(header,'button','Ouvrir la trousse 004');
+        kit.dataset.openKit='';kit.onclick=openKit;
+      }
       element(header,'button','Fermer').onclick=close;
     }
     const status=element(panel,'p',msg);
@@ -195,6 +199,9 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{},state}={}){
       selected?.slot?inv.quick(selected.slot).label:o?.ref||'');
     const action=(label,fn)=>{const b=element(actions,'button',label);b.type='button';b.onclick=fn;return b;};
     if(selected){
+      if(openParcel&&['order','parcel'].includes(o?.kind)&&inv.carried(o)&&!load){
+        action('Ouvrir le carton',()=>openParcel(o)).className='take';
+      }
       action('Annuler',()=>select(null));
       if(selected.slot)action('Délier',()=>{inv.assign(selected.slot,'');change();select(null);});
       if(stack.length>1)action('Séparer',()=>{
@@ -202,10 +209,10 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{},state}={}){
         change();select(null);
       });
       if(!load&&(selected.slot?inv.quick(selected.slot).available:inv.carried(o))){
-        action('Équiper',()=>{if(selected.slot?inv.equipSlot(selected.slot):inv.equip(id)){change();close();}}).className='take';
+        action('Équiper',()=>{freeHand?.();if(selected.slot?inv.equipSlot(selected.slot):inv.equip(id)){change();close();}}).className='take';
       }
     }
-    if(!load)action('Mains libres',()=>{inv.stow();change();close();});
+    if(!load)action('Mains libres',()=>{freeHand?.();inv.stow();change();close();});
     panel.scrollTop=previous;
     if(state){
       const selector=focus?.quick?'[data-quick="'+focus.quick+'"]':

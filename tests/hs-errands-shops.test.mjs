@@ -10,6 +10,7 @@ import {animateShops} from '../public/modules/hs-street-shops.js';
 import {makeModel} from '../public/modules/ac60-machine.js';
 import {storeLoad} from '../public/modules/hs-delivery.js';
 import * as e from '../public/modules/hs-errands-state.js';
+import {unpack} from '../public/modules/hs-parcel-state.js';
 
 function resume(state) {
   const s = structuredClone(state), inv = equipment(s);
@@ -160,6 +161,8 @@ test('Une seule bière par jour, même exemplaire laissé à Jo, aucune nouvelle
   const first = e.selectItem(inv,'momo','beer');
   const second = e.selectItem(inv,'momo','beer');
   assert.ok(e.checkout(s,inv,'momo'));
+  assert.ok(unpack(s,inv,inv.at('main'),first,'ceinture'));
+  assert.ok(unpack(s,inv,inv.at('main'),second));
   assert.equal(e.consume(s,inv,second,true),false);
   s.line.joLoad = ['in/1/1'];
   assert.match(e.giveBeer(s,inv),/finit de poser/);
@@ -179,6 +182,7 @@ test('Une propriété de l’entreprise ne passe ni chez Momo ni à la consigne'
   post(s,{id:'paye',kind:'wage',amount:500});
   const box = e.selectItem(inv,'momo','board');
   e.checkout(s,inv,'momo');
+  assert.ok(unpack(s,inv,inv.at('main'),box));
   box.owner = 'company';
   const empty = inv.add('companyCan','can','ceinture','Matériel en prêt');
   empty.owner = 'company';

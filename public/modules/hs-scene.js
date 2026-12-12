@@ -1,10 +1,12 @@
 import {buildLoad,animateLoad} from './hs-load-view.js';
 import {installSafety} from './hs-intervention.js';
-import {barrierInventory,buildBarriers,barrierSigns,animateBarriers} from './hs-barriers.js';
+import {buildBarriers,barrierSigns,animateBarriers} from './hs-barriers.js';
 import {syncShops,shopFrame} from './hs-errands-state.js';
 import {streetView,joIntro} from './hs-street.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
-import {buildHands,firstPerson} from './ac60-hands.js';
+import {buildHands} from './ac60-hands.js';
+import {kitHands,buildKitHands} from './hs-toolkit-view.js';
+import {vatGesture,meterRange} from './hs-meter-motion.js';
 import {buildActors,animateActors} from './hs-actors.js';
 import {streetSigns,streetWorld,buildStreet,animateStreet,isSheltered} from './hs-street.js';
 import {face,looseObjects} from './hs-walk.js';
@@ -54,9 +56,9 @@ function prop(g,kind){
     g.box(-.038,.045,.045,.014,.15,.003,'904d2a');
   }
 }
-const kinds=['phone','badge','paper','book','can','beer','bread','smokes','bottle','plastic','parcel','sandwich','soap','soda','tarp','board','staple6','staple8','measure','sign','bucket','broom'];
+const kinds=['phone','badge','paper','book','can','beer','bread','smokes','bottle','plastic','parcel','order','sandwich','soap','soda','tarp','board','staple6','staple8','measure','sign','bucket','broom'];
 function objects(g){
-  buildHands(g);
+  buildHands(g);buildKitHands(g);
   for(const kind of kinds){
     Object.assign(g.group('view:'+kind),{viewModel:true,castsShadow:false,visible:false});prop(g,kind);
   }
@@ -79,7 +81,7 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
   life.install(world);
   const canvas=document.createElement('canvas');canvas.tabIndex=0;
   canvas.ariaLabel=outside?'Rue des Ateliers':'Atelier de Bernard';host.replaceChildren(canvas);
-  const hands=firstPerson(host,barrierInventory(s,inv)),items=looseObjects(inv,s.zone,world);
+  const hands=kitHands(host,s,inv,{vatGesture,meterRange}),items=looseObjects(inv,s.zone,world);
   const renderer=createFpsRenderer(canvas,{
     assembly(g){
       if(outside)buildStreet(g);else plant.assembly(g);
@@ -104,7 +106,7 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
           }else if(part.visible)part.shift=target.p;
         }
       }
-      hands.draw(cam,f,pose,!f.invitation&&!s.line.hands.length&&s.scene==='walk'&&!f.dawn?.busy&&!f.workbench,false);
+      hands.draw(cam,f,pose,!f.invitation&&!s.line.hands.length&&s.scene==='walk'&&!f.dawn?.busy&&!f.workbench&&!f.measuring,false);
     }
   });
   const targets=Object.fromEntries(world.targets.map(t=>[t.id,t]));
@@ -122,7 +124,7 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
     setTargets();items.step(dt);
     const actors=life.actors(plant.actors(),{pose,dialog,introJo:s.scene==='intro'?joIntro(dawn):null})
       .filter(actor=>dialog!=='roof'||actor.id!=='jo');
-    const f={t,dt,dawn,actors,workbench:dialog==='roof',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:true,
+    const f={t,dt,dawn,actors,workbench:dialog==='roof',measuring:dialog==='meter',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:true,
       ...s.home,...shopFrame(s,inv),phone:physical('phone','home'),can:physical('can','street'),coins:s.recycler.coins>0,
       cents:s.recycler.pending,binOpen:dialog==='bin',liftRoof:dialog==='roof'?1:0};
     // The pair have left their desks. The player's stored pose stays at the door.

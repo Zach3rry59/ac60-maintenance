@@ -1,3 +1,4 @@
+import {installCabinets} from './hs-cabinet.js';
 import {cap,coupler,panels,screen,createLine,dockOccupied} from './hs-plant-line.js';
 import {buildHall,moveHall,plantSigns} from './hs-plant-view.js';
 
@@ -62,7 +63,7 @@ function plantWorld(){
 }
 
 export function createPlant(options){
-  const {s,inv}=options,world=plantWorld(),line=createLine(options,world);
+  const {s,inv}=options,world=plantWorld(),cabinets=installCabinets(world,s),line=createLine(options,world);
   const hits=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   // Signing and picking up the badge both precede the first simulation tick.
   Object.defineProperty(hits.badge,'hidden',{enumerable:true,get:()=>inv.object('badge')?.place!=='desk'});
@@ -73,7 +74,7 @@ export function createPlant(options){
     if(s.facts.welcome)sylvie.gesture=s.contract?'idle':'stamp';
     return [sylvie,{id:'bernard',x:1.41,y:0,z:6.13,yaw:-.17,gesture:'tie'},line.actor()];
   }
-  function update(){
+  function update(dt=0){
     const m=line.machines,l=s.line,jo=line.actor();
     hits.jo.p=[jo.x,1.32,jo.z];
     hits.plugA.p=coupler(panels.A,l.plug);
@@ -107,13 +108,14 @@ export function createPlant(options){
         l.running&&l.stage==='production'?(l.halfStop?'Finir la paire':'Pause après cette palette'):'Départ cycle A':
         readyCount(l)&&(!l.running||l.stage!=='production')?'Expédier · '+readyCount(l)+' lot'+(readyCount(l)>1?'s':''):'Reprise B';
     }
+    cabinets.update(dt);
   }
   update();
-  return {world,isolateA:line.isolateA,damageA:line.damageA,get machines(){return line.machines;},assembly:buildHall,signs,actors,
+  return {world,cabinets,cartridge:line.cartridge,isolateA:line.isolateA,damageA:line.damageA,get machines(){return line.machines;},assembly:buildHall,signs,actors,
     animate(parts,frame,pose){
       moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv),pose);
     },
-    tick(dt,pose){line.tick(dt,pose);update();},
+    tick(dt,pose){line.tick(dt,pose);update(dt);},
     use(id){const result=line.use(id);update();return result;}
   };
 }

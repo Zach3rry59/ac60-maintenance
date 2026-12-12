@@ -1,3 +1,4 @@
+import {placeTool,stowTool} from '../public/modules/hs-toolkit.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -276,19 +277,25 @@ function production(s, inv) {
   function tick(seconds) {
     for (let frame = 0; frame < seconds * 20; frame++) plant.tick(.05, pose);
   }
-  return {use, tick};
+  return {use, tick,safety};
 }
 
 function readyLot() {
   const [s, inv] = start();
   s.zone = 'plant';
   s.facts.dressed = true;
-  const {use, tick} = production(s, inv);
+  const {use, tick, safety} = production(s, inv);
   tick(55);
   assert.equal(s.line.stock.length, 4);
   assert.equal(s.earned, false);
   use('jo', 'markerLeft', 'markerRight', 'chainA', 'cutA', 'airCutA', 'lockA', 'lockA',
-      'plateA', 'proveA', 'testA', 'proveA', 'plugA', 'socketA');
+      'plateA');
+  assert.ok(placeTool(s.safety,'tester','main'));
+  const check={tool:'tester',mode:'self',station:'A',ok:true};
+  assert.ok(safety.measurement(check));
+  assert.ok(safety.measurement({...check,mode:'raccord',expected:true,zero:true}));
+  assert.ok(safety.measurement(check));stowTool(s.safety);
+  use('plugA','socketA');
   tick(1);
   assert.ok(s.line.connected && !s.machines.A.state.power);
   use('plateA', 'lockA', 'chainA', 'case004');

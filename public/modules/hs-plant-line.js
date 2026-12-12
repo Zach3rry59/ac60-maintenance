@@ -1,3 +1,4 @@
+import {manipulateQ2,ratings} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {installKE50} from './ac60-installation.js';
 import {createMissionSafety} from './ac60-mission-safety.js';
@@ -176,6 +177,17 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     }
     checkpoint();return true;
   }
+  function cartridge(op){
+    ensure();
+    const h=s.safety,q=A.state.q2;
+    if(!h?.loan||!h.authorized||h.bent||!h.blown||!h.locked||!l.isolatedA||A.state.power||
+       !s.cabinets?.A?.open||s.cabinets.A.progress<1)return false;
+    if(op==='pull'?!q.closed||!q.blown[1]:op==='remove'?q.closed||!q.blown[1]:
+       op==='insert'?q.closed||!!q.fuses[1]:op==='shut'?q.closed||!q.fuses[1]||q.blown[1]:true)return false;
+    const result=manipulateQ2(q,['pull','shut'].includes(op)?'handle':'fuse','1','hand',ratings[0]);
+    if(!result.ok)return false;
+    changed=true;checkpoint();return true;
+  }
   function damageA(on){
     ensure();
     const blown=A.state.q2.blown;
@@ -185,7 +197,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       A.setHiddenFaults([...A.hiddenFaults(),'q2-fuse']);
       if(l.stage==='production')stop();
     }else{
-      if(!l.isolatedA||A.state.power||!blown[1])return false;
+      if(!l.isolatedA||A.state.power||!A.state.q2.closed||!A.state.q2.fuses[1]||blown[1])return false;
       blown[1]=false;
       A.repairFault('q2-fuse');
     }
@@ -228,7 +240,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       }else if(id==='socketA')l.connecting=true;
       else notify('Présente le raccord à l’embase de A.');
     }else if(id==='plugB')notify('Raccord électrique B en place.');
-    else if(id==='airA'||id==='airB')notify('Air comprimé · Arrivée '+key+(key==='A'&&l.isolatedA?' isolée.':' en service.'));
+    else if(id==='airA'||id==='airB')notify('Air comprimé · Arrivée '+key+(key==='A'&&s.safety?.valveClosed?' isolée · '+Number(s.safety.pressure).toFixed(1)+' bar.':' en service.'));
     else if(id==='rackA'||id==='rackB'){
       const book=inv.at(id),held=inv.at('main');
       if(book){inv.hold(book);notify('Dossier '+book.ref+' en main.');}
@@ -387,7 +399,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     snapshot();
   }
   ensure();
-  return {use,tick,isolateA,damageA,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
+  return {use,tick,isolateA,damageA,cartridge,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
 }
 
 export function cargoPose(l,m){

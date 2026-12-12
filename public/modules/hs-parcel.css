@@ -1,0 +1,116 @@
+.les .les-layer:has(> .hp-parcel) {
+  background:radial-gradient(ellipse at center,#101d20b0,#071724b3 70%,#07111dcb);
+  overflow-x:hidden;
+  padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+}
+.hp-parcel {
+  width:min(98%,680px);height:min(100%,780px);min-height:290px;display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;gap:8px;
+  color:#fff1cf;font:650 clamp(14px,1.4vw,16px)/1.28 system-ui,sans-serif;
+  text-align:left;user-select:none;touch-action:manipulation;
+}
+.hp-parcel :is(header,footer) {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;
+  background:#152832f7;border:1px solid #879fa685;box-shadow:0 6px 12px #09101b55;
+  border-radius:8px;position:relative;z-index:2
+}
+.hp-parcel header {border-left:6px solid #ffca5b}
+.hp-parcel small {display:block;color:#cadad8;margin-top:3px;font-size:.88em;font-weight:500}
+.hp-parcel strong {display:block;font-size:1.04em}
+.hp-parcel nav:not([hidden]),.hp-where {display:flex;align-items:center;gap:8px}
+.hp-parcel button {
+  border:1px solid #bed7e382;border-radius:6px;background:#354f5d;color:inherit;
+  min-height:46px;min-width:44px;font:inherit;cursor:pointer;padding:7px 12px;
+  display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;touch-action:manipulation
+}
+.hp-parcel .ui-icon {width:22px;height:22px;flex-shrink:0;pointer-events:none}
+.hp-parcel nav button {font-size:22px;line-height:1;padding:2px}
+.hp-parcel button:disabled {opacity:.4;cursor:default}
+.hp-parcel button:focus-visible {outline:3px solid #ffdb85;outline-offset:3px}
+.hp-where [data-unpack=main] {background:#ffc44c;border-color:#ffe192;color:#13212d}
+.hp-parcel :is(header,footer) button:is(:hover,.hp-drop) {box-shadow:0 0 0 3px #8df2d9}
+.hp-space {
+  display:grid;place-items:center;perspective:980px;
+  container-type:size;isolation:isolate;pointer-events:none
+}
+.hp-box {
+  --card:repeating-linear-gradient(86deg,#ffdfa30c 0 1px,#69401a0c 2px 3px,transparent 4px 5px),
+    linear-gradient(119deg,#e9b977,#bf8543);
+  width:min(71cqw,84cqh);aspect-ratio:1.52;
+  transform-style:preserve-3d;transform:rotateX(25deg) rotateZ(-3deg);
+  position:relative;background:#af753e;
+  box-shadow:0 24px 12px #160c09b3,0 30px 60px #060f1eb3;
+}
+.hp-lining,.hp-goods {position:absolute;inset:0}
+.hp-lining {
+  background:linear-gradient(transparent 49%,#915a2c 49.5% 50%,transparent 50.5%),var(--card);
+  border:4px solid #8a501f;box-shadow:inset 4px 8px 0 #74431e,inset -4px 3px 0 #a36830,inset 0 22px 40px #4f290dcc;
+}
+.hp-front {
+  position:absolute;inset:100% 0 auto;height:12%;color:#512f20;display:flex;align-items:center;
+  justify-content:space-between;font:900 clamp(12px,4cqw,23px)/1 Impact,system-ui;
+  padding:0 6%;background:#a3622d;transform-origin:top;transform:rotateX(-90deg);
+}
+.hp-front::after {content:"";width:20%;height:65%;background:repeating-linear-gradient(90deg,#52331e 0 3px,transparent 3px 7px,#61341d 7px 8px,transparent 8px 11px)}
+.hp-wing {
+  position:absolute;inset:0 0 50%;background:var(--card);
+  border:1px solid #935721;box-shadow:inset 0 0 0 2px #eabe7d;
+  transform:translateZ(4px);transition:transform .28s ease-in;
+}
+.hp-left,.hp-right {
+  inset:0 72% 0 0;transform-origin:left center;transform:translateZ(3px) rotateY(-117deg);
+  transition-delay:.17s;
+}
+.hp-right {inset:0 0 0 72%;transform-origin:right center;transform:translateZ(3px) rotateY(117deg)}
+.hp-up {transform-origin:center top;transform:translateZ(4px) rotateX(125deg)}
+.hp-down {inset:50% 0 0;transform-origin:center bottom;transform:translateZ(4px) rotateX(-136deg)}
+.hp-wing::before {content:"";position:absolute;inset:2% 2% auto;height:4%;background:repeating-linear-gradient(90deg,#80532b 0 4px,#dfb479 4px 8px)}
+.hp-up::before {top:auto;bottom:2%}
+.hp-left::before,.hp-right::before {display:none}
+.hp-up::after,.hp-down::after {content:"";background:#f8da9c78;position:absolute;inset:86% 4% 0}
+.hp-down::after {inset:0 4% 86%}
+.hp-parcel:not(.hp-closing) .hp-wing {animation:hp-open .34s cubic-bezier(.15,.55,.3,1) backwards}
+.hp-parcel:not(.hp-closing) :is(.hp-left,.hp-right) {animation-delay:.17s}
+@keyframes hp-open {from{transform:translateZ(5px)}}
+.hp-closing .hp-wing {transform:translateZ(5px);transition-delay:.07s;transition-duration:.21s}
+.hp-closing :is(.hp-left,.hp-right) {transition-delay:0s}
+.hp-closing {pointer-events:none}
+.hp-goods {
+  inset:6% 5%;display:grid;grid-template-columns:repeat(var(--across),minmax(0,1fr));
+  grid-auto-rows:minmax(0,1fr);align-content:stretch;gap:2%;transform:translateZ(2px);pointer-events:auto;
+}
+.hp-goods button {
+  box-sizing:border-box;min-width:0;min-height:0;padding:2px;touch-action:none;
+  background:transparent;border:0;cursor:grab;
+}
+.hp-goods svg,.hp-floating {
+  height:100%;width:100%;max-width:29cqw;pointer-events:none;filter:drop-shadow(3px 6px 2px #37190396);
+  transition:transform .16s ease,filter .16s ease;
+}
+.hp-goods button:is(:hover,[aria-pressed=true]) svg {
+  transform:translateY(-5%) scale(1.055);
+  filter:drop-shadow(1px 2px 0 #fff0b0) drop-shadow(-1px -2px 0 #fff0b0) drop-shadow(4px 12px 5px #42270dd4);
+}
+.hp-floating {position:fixed;z-index:4;width:96px;height:90px;transform:translate(-50%,-84%)}
+@media (max-width:560px) {
+  .hp-parcel {height:min(100%,640px);width:100%}
+  .hp-parcel :is(header,footer) {padding:9px;gap:10px;flex-wrap:wrap}
+  .hp-parcel nav:not([hidden]) {order:3;justify-content:center;width:100%}
+  .hp-parcel header span {min-width:0;flex:1}
+  .hp-parcel .hp-where {width:100%}
+  .hp-where button {flex:1}
+  .hp-box {width:min(68cqw,84cqh)}
+}
+@media (orientation:landscape) and (max-height:490px) {
+  .hp-parcel {grid-template:1fr 1.15fr / minmax(0,1fr) 32%;width:100%;height:100%;max-width:920px;font-size:13px}
+  .hp-space {grid-area:1/1/3/2}
+  .hp-parcel :is(header,footer) {flex-wrap:wrap;justify-content:center;gap:5px;text-align:center;padding:6px}
+  .hp-parcel header span {width:100%}
+  .hp-parcel button {padding:6px 8px;min-height:42px}
+  .hp-parcel .hp-where {gap:4px}
+  .hp-parcel .ui-icon {display:none}
+  .hp-box {width:min(71cqw,80cqh)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .hp-parcel .hp-wing,.hp-parcel:not(.hp-closing) .hp-wing,.hp-goods svg {transition:none;animation:none}
+}

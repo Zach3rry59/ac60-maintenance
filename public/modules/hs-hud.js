@@ -3,6 +3,7 @@ import {mountBank} from './hs-bank.js';
 import {workGoal,numberOf,message} from './hs-state.js';
 import {errandGoal,errandReply} from './hs-errands-state.js';
 import {hasPhone,hasBadge} from './hs-personal.js';
+import {heldTool} from './hs-toolkit.js';
 import {handCount,requestTruck} from './hs-delivery.js';
 import {paySummary,rate,premium} from './hs-pay.js';
 import {needLevels} from './hs-needs.js';
@@ -169,7 +170,7 @@ export function createHUD(host,{s,inv,options,action}){
     const available=hasPhone(s);
     phone.classList.toggle('hh-away',!available);
     setText(badge,available&&unread(s)?String(unread(s)):'');
-    const hand=inv.at('main'),load=handCount(s);
+    const hand=heldTool(s.safety)||inv.at('main'),load=handCount(s);
     const showing=load?'pallet':hand?.kind||'';
     const text=load?'En mains · '+load+'/2':hand?.ref||hand?.id||'';
     if(held.textContent!==text||held.dataset.kind!==showing){

@@ -2,6 +2,7 @@ import {post, dueJo, euro} from './hs-wallet.js';
 import {equipment, message} from './hs-state.js';
 import {buyPallet, takeMomo} from './hs-delivery.js';
 import {satisfy} from './hs-needs.js';
+import {contents, packOrder, stockJoParcel} from './hs-parcel-state.js';
 
 export const products = {
   sandwich: ['momo', 'Sandwich', 150, 'M01 · Poulet, frites, sauce maison'],
@@ -53,6 +54,7 @@ export function stockErrands(s, inv) {
     if (o) o.owner = 'company';
   }
   if (s.facts.shops) {
+    stockJoParcel(inv);
     // Une bouteille déjà promise dans une ancienne partie garde ses 3 €.
     if (!s.bernardOrder && s.jobs.bernard !== 'off') {
       s.bernardOrder = {kind:'bottle',id:'bottle',day:s.day,tip:300};
@@ -73,6 +75,7 @@ export function stockErrands(s, inv) {
     if (place === 'closet') o.owner = 'company';
   }
   s.facts.shops = true;
+  stockJoParcel(inv);
 }
 
 export function offerBernard(s, inv) {
@@ -260,35 +263,61 @@ export function selectItem(inv, store, kind) {
   }
   return inv.move(o, 'counter/' + store);
 }
+export function checkoutIssue(s, inv, store) {
+  const items = cart(inv, store);
+  if (!items.length) return 'Le panier est vide.';
+  if (s.line.hands?.length) return 'Pose les palettes avant de retirer le carton.';
+  if (inv.at('main')) return 'Range ton objet pour prendre le carton.';
+  const missing = total(items) - s.wallet.cash;
+  if (missing > 0) return 'Il manque ' + euro(missing) + ' en espèces.';
+  return '';
+}
 export function checkout(s, inv, store) {
-  if (s.line.hands?.length) return false;
+  if (checkoutIssue(s, inv, store)) return false;
   const items = cart(inv, store), amount = total(items);
   const id = 'ticket/' + s.wallet.entries.length;
-  const label = (store === 'momo' ? 'Momo' : 'Dédé') + ' · ' + items.map(o => o.ref).join(', ');
+  const groups = new Map();
+  for (const o of items) groups.set(o.ref, (groups.get(o.ref) || 0) + 1);
+  const lines = [...groups].map(([ref,n]) => n === 1 ? ref : n + ' × ' + ref);
+  const label = (store === 'momo' ? 'Momo' : 'Dédé') + ' · ' + lines.join(', ');
   if (!post(s, {id, kind:'purchase', amount, label})) return false;
   const ticket = inv.add(id, 'paper', 'ceinture', 'Ticket ' + label + ' · ' + euro(amount));
   ticket.lines = items.map(o => o.id);
   for (const o of items) {
     o.ticket = ticket.id;
     o.paid = products[o.kind][2];
-    inv.move(o, 'ceinture');
   }
-  inv.hold(items.at(-1));
+  packOrder(inv, store, ticket, items);
   s.facts[store + 'Last'] = items.at(-1).ref;
   return true;
 }
 
 function protectedItem(o) {
-  return o?.owner === 'company' || o?.loan || ['book','sign','badge','phone','broom','bucket'].includes(o?.kind);
+  return ['company','jo'].includes(o?.owner) || o?.loan ||
+    ['book','sign','badge','phone','broom','bucket','measure','meter','vat','driver','pliers','lock'].includes(o?.kind);
+}
+// Seul le dernier retour reprend l’emballage. Un ancien ticket sans carton
+// garde les conditions de vente qui étaient les siennes lors de l'achat.
+function packagingDue(inv, o) {
+  const ticket = inv.object(o.ticket);
+  if (!ticket.box || ticket.lines.some(id => id !== o.id && inv.object(id)?.ticket === o.ticket)) return;
+  return ticket.box;
 }
 export function returnable(inv, store) {
-  return inv.kit.items.filter(o => !protectedItem(o) && inv.carried(o) && products[o.kind]?.[0] === store &&
-    !o.used && o.ticket && inv.carried(inv.object(o.ticket)) && inv.object(o.ticket).lines?.includes(o.id));
+  return inv.kit.items.filter(o => {
+    if (protectedItem(o) || !inv.carried(o) || products[o.kind]?.[0] !== store || o.used || !o.ticket) return false;
+    const ticket = inv.object(o.ticket);
+    if (!inv.carried(ticket) || !ticket.lines?.includes(o.id)) return false;
+    const id = packagingDue(inv, o), box = id && inv.object(id);
+    return !id || (inv.carried(box) && box.kind === 'board' && !box.used);
+  });
 }
 export function refund(s, inv, store, item) {
   if (!returnable(inv, store).includes(item)) return false;
   const id = item.ticket + '/return/' + item.id;
   if (!post(s, {id, kind:'refund', amount:refundPrice(item), label:'Retour · ' + item.ref})) return false;
+  const packaging = packagingDue(inv, item);
+  if (packaging) inv.move(inv.object(packaging), 'emballages');
   delete item.ticket;
   delete item.paid;
   inv.move(item, 'shelf/' + store);
@@ -348,6 +377,7 @@ export const contradiction = s => 'Là, c’est 12. Les ' + euro(s.facts.joPrice
 export function reveal(s, inv) {
   const o = inv.object('parcel');
   if (!working(s) || o?.place !== 'jo' || !(s.facts.joStory || s.jobs.jo === 'done')) return false;
+  for (const article of contents(inv, o)) inv.move(article, 'jo');
   o.kind = 'board';
   o.ref = 'Carton vide de Jo';
   inv.move(o, 'joBox');

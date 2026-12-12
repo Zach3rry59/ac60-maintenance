@@ -1,6 +1,6 @@
 # Direction du jeu · Hors Service
 
-**Révision 9 · 12 décembre 2026**
+**Révision 10 · 12 décembre 2026**
 
 ## Le prologue des Ateliers
 
@@ -9,6 +9,10 @@ Le joueur se réveille dans la rue, repère une offre à deux pas de chez lui, r
 Le premier service enseigne le lien entre un symptôme, un geste et une reprise volontaire. La commande traverse deux postes et un quai. Le joueur peut finir sa journée avant l’expédition, garder son avance, rentrer et revenir demain. Le téléphone, les échanges d’objets et la paie s’appuient sur les mêmes faits. Un détour en ville reste facultatif.
 
 Le prologue met les erreurs en scène. L’état réel de la machine décide de la conséquence. Sur A, la présence de tension en amont d’un raccord détérioré peut déclencher une décharge fictive. L’équipe interrompt l’intervention. La reprise pédagogique garde la coupure de secours et la trace de l’incident. Quand une fiche est forcée, sa déformation est visible avant le retour de l’énergie. Le joueur peut la faire remplacer ou manquer le défaut. Dans ce dernier cas la protection de la commande de A réagit à l’essai. La protection de B reste intacte. Les exercices de jeu libre gardent leurs propres sécurités.
+
+Dès la première panne, Jo prête la trousse 004. Le joueur ouvre le coffret, choisit son outil et le voit dans ses mains. L’autotest appartient au VAT. La mesure appartient au couple de bornes visé. Les portes des armoires, le sélecteur, les deux pointes, les cadenas et leur trousseau rendent les décisions visibles. Si Q2 a fondu sur A, le joueur retrouve le défaut derrière cette porte et change la cartouche. La trousse reste la propriété de l’usine et revient au casier en fin de service.
+
+Chez le commerçant, le panier montre les quantités et le coût avant paiement. Le joueur ouvre son carton, retrouve les articles achetés et choisit quoi prendre. Un article sorti conserve son identité et disparaît du contenu du carton.
 
 Quatre petites palettes arrivent chaque matin. La livraison, les mains du joueur, Jo, le stock, A, B et le camion se partagent les mêmes identifiants. Le quartier, le bulletin et la toiture gardent la trace de ce qui a vraiment été gagné, transporté ou posé.
 

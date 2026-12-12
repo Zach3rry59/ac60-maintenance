@@ -55,7 +55,8 @@ export function openShelter(host,{s,inv,save,sound,close}){
       for(const kind of Object.keys(names)){
         const item=available.find(o=>o.kind===kind&&o.place==='main')||available.find(o=>o.kind===kind);
         if(!item)continue;
-        button(tools,names[kind],()=>{
+        const label=item.number&&!item.used?'Déplier · fin du retour complet':names[kind];
+        button(tools,label,()=>{
           const spot=supports[kind].find(k=>!pieces[k]);
           if(!spot)return render('Défais une pièce avant de la remplacer.');
           if(!lay(s,inv,item.id,spot))return render(kind==='bucket'?'Vide le seau de ses emballages.':'Matériau absent.');

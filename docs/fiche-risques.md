@@ -11,7 +11,7 @@ Dans les quarts de dépannage, le joueur est un intervenant fictif accompagné p
 | Danger représenté | Réponse du jeu | Point à faire relire |
 |---|---|---|
 | Alimentation et réapparition de tension | Q1 a deux crans. Le verrou est associé au poste et à sa clé. La commande de retour reste bloquée pendant l’intervention. | Identifier toutes les sources, les limites de la zone, les retours possibles et les responsabilités. Déterminer les mesures complémentaires propres au dossier, y compris les conditions de mise à la terre et en court-circuit. |
-| Mesurage et vérification d’absence de tension | Le multimètre sert au diagnostic simulé. Le VAT a deux pointes et une unité de contrôle distincte. Un contrôle avant et après est attendu. Les deux cibles déclenchent un contrôle groupé du modèle. | Les cibles ne reproduisent pas tous les points de mesure réels. Vérifier les modes opératoires, les compétences, les protections et l’accès aux points de diagnostic. |
+| Mesurage et vérification d’absence de tension | Le multimètre sert au diagnostic simulé. Le VAT fictif a deux pointes et un bouton d’autotest intégré. La carrière distingue les deux autotests et la vérification groupée sur X-A. Le bip seul ne valide jamais le point de travail. | Les cibles ne reproduisent pas tous les points de mesure réels. Vérifier les modes opératoires, les compétences, les protections et l’accès aux points de diagnostic. |
 | Air comprimé | La vanne sépare l’air. L’aval peut rester sous pression. Le jeu distingue la purge et le contrôle sur le cadran. L’aiguille seule ne débloque aucune intervention. | Examiner les volumes piégés, clapets et mouvements induits. Les deux valeurs idéalisées du jeu, 6 et 0 bar, ne constituent pas une mesure sur site. |
 | Élévateur, taquets et palettes | Une retenue simulée précède la dissipation. Les mouvements restent inhibés durant la réparation. La remise en service demande un nouvel ordre volontaire. | Faire vérifier les charges, les moyens de retenue, l’absence de personnes exposées et la coordination de l’essai. |
 
@@ -19,11 +19,13 @@ Le tiroir de protection met à disposition des objets de repérage et de protect
 
 ## Incident scénarisé de la carrière
 
-La carrière R9 fait une exception au blocage des actions dangereuses pour montrer l’effet d’un contact fictif avec un cordon dégradé. La présence d’énergie en amont est distincte de l’état du pupitre. L’événement suspend le jeu, les personnages alertent les secours et la coupure d’urgence persiste. Rejouer reprend un exercice. Aucune conduite médicale ni autorisation de reprendre un travail réel ne se déduit de cette scène.
+La carrière fait une exception au blocage des actions dangereuses pour montrer l’effet d’un contact fictif avec un cordon dégradé. La présence d’énergie en amont est distincte de l’état du pupitre. L’événement suspend le jeu, les personnages alertent les secours et la coupure d’urgence persiste. Rejouer reprend un exercice. Aucune conduite médicale ni autorisation de reprendre un travail réel ne se déduit de cette scène.
 
 Le chantier utilise une platine inventée. Le balisage local et la signalisation de la condamnation sont distincts. Le responsable simulé coordonne l’équipe, l’isolement pneumatique, la retenue, la dissipation et la remise à disposition. Le scénario regroupe les points de VAT, avec contrôle du vérificateur avant et après. Les exigences dépendantes de l’installation, dont la mise à la terre et en court-circuit si nécessaire, ne sont pas déterminées par le joueur. Le raccourci de signalisation reste une pénalité de jeu. Le barème ne valide aucune compétence professionnelle.
 
 Dans cet exercice, forcer la pièce écrase une liaison de la commande. L’éventuel court-circuit est révélé au retour de l’énergie par la fusion d’une cartouche de Q2. Ce choix décrit ce montage simulé. Le jeu ne calcule ni courant de défaut, ni sélectivité, ni durée d’exposition. L’échange du cordon et de la cartouche est supervisé. Le rechargement ne constitue pas un dépannage.
+
+Le geste d’autotest s’inspire du modèle décrit dans la [notice du vérificateur, rubrique autotest](https://api.rexel.fr/dam/media/content/1/70129838/6051005?format=DOCUMENTS). La commande par clic est une convention de jeu. Le fonctionnement d’un appareil réel dépend de sa propre notice.
 
 Référence de cadrage pour la distinction des énergies et des rôles, [INRS, Consignations et déconsignations, ED 6109](https://www.inrs.fr/media.html?refINRS=ED+6109). Faire relire l’ensemble par le formateur. La simulation ne délivre aucune habilitation.
 

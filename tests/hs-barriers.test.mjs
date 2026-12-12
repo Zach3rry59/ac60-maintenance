@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeModel} from '../public/modules/ac60-machine.js';
-import {barrierInventory, barrierSigns, buildBarriers, animateBarriers} from '../public/modules/hs-barriers.js';
+import {barrierSigns, buildBarriers, animateBarriers} from '../public/modules/hs-barriers.js';
 
 function setup() {
   const {parts} = makeModel(buildBarriers);
@@ -37,11 +37,12 @@ test('Poste A · un seul coffret, un repère par plot et une pancarte unique', (
   assert.deepEqual(visible('CaseRack CaseA Post0 Post1 Chain ChainSign MachineSign'),[true,false,false,false,false,false,false]);
 });
 
-test('Poste A · commandes, verrou, étiquette, contrôle et pointes lisent la partie sans la modifier', () => {
+test('Poste A · commandes, verrou, étiquette et manomètre lisent la partie sans la modifier', () => {
   const p = setup(), s = {safety:{}};
   animateBarriers(p,s);
-  assert.equal(p.hsSafeVAT.visible,false);
-  assert.equal(p.hsSafeProof.visible,false);
+  assert.ok(!p.hsSafeVAT&&!p.hsSafeProof);
+  assert.ok(!barrierSigns().some(s=>s.text.includes('VAT')));
+  const initialPressure=p.hsSafeNeedle.matrix;
   assert.equal(p.hsSafeLock.visible,false);
   assert.equal(p.hsSafeTag.visible,false);
   const initial = p.hsSafePower.matrix;
@@ -56,7 +57,8 @@ test('Poste A · commandes, verrou, étiquette, contrôle et pointes lisent la p
   animateBarriers(p,s,null,{dt:.02,reduced:true});
   assert.notDeepEqual(p.hsSafePower.matrix,partial);
   assert.notDeepEqual(p.hsSafeAir.matrix,air);
-  for (const part of [p.hsSafeVAT,p.hsSafeProof,p.hsSafeLock,p.hsSafeTag]) assert.ok(part.visible);
+  assert.notDeepEqual(p.hsSafeNeedle.matrix,initialPressure);
+  for (const part of [p.hsSafeLock,p.hsSafeAirLock,p.hsSafeTag]) assert.ok(part.visible);
   assert.deepEqual(s,snapshot);
   const restored = setup();
   animateBarriers(restored,snapshot);
@@ -66,26 +68,13 @@ test('Poste A · commandes, verrou, étiquette, contrôle et pointes lisent la p
   }
 });
 
-test('Le VAT du prêt reste une instance unique, à la main puis aux plots puis rangé', () => {
-  const personal = {id:'item/3',kind:'board'};
-  const tester = {id:'A004/tester',kind:'vat',place:'main'};
-  const s = {safety:{loan:true,proof:1,tested:false,kit:[tester]}};
-  const inv = {at:()=>personal,kit:{items:[personal]}};
-  const view = barrierInventory(s,inv);
-  const p = setup();
-  animateBarriers(p,s);
-  assert.equal(view.at('main'),tester);
-  assert.equal(p.hsSafeVAT.visible,false);
-  s.safety.tested = true;
-  animateBarriers(p,s);
-  assert.equal(view.at('main'),undefined);
-  assert.equal(p.hsSafeVAT.visible,true);
-  s.safety.proof = 2;
-  tester.place = 'coffret';
-  animateBarriers(p,s);
-  assert.equal(view.at('main'),personal);
-  assert.equal(p.hsSafeVAT.visible,false);
-  assert.deepEqual(inv.kit.items,[personal]);
+test('Chaque cadenas garde son propre œillet quand la pose est interrompue',()=>{
+  const p=setup(), h={loan:true,kit:[{id:'A004/power',place:'coupure A'},{id:'A004/air',place:'main'}]};
+  animateBarriers(p,{safety:h});
+  assert.ok(p.hsSafeLock.visible&&!p.hsSafeAirLock.visible);
+  h.kit[1].place='air A';
+  animateBarriers(p,{safety:structuredClone(h)});
+  assert.ok(p.hsSafeLock.visible&&p.hsSafeAirLock.visible);
 });
 
 test('Poste A · l’état de Q2, la fiche et la coupure de l’équipe survivent à la reprise', () => {

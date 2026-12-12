@@ -1,4 +1,5 @@
 import {lay, adjust} from '../public/modules/hs-shelter-state.js';
+import {unpack} from '../public/modules/hs-parcel-state.js';
 import {attachBadge} from '../public/modules/hs-personal.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,6 +32,7 @@ test('Jo · 20 − 1,50 − 12 − 6,50 · récit, preuve vue, puis remboursemen
   const snack = e.selectItem(inv, 'momo', 'sandwich');
   assert.ok(e.checkout(s, inv, 'momo'));
   assert.equal(e.checkout(s, inv, 'momo'), false);
+  assert.ok(unpack(s, inv, inv.at('main'), snack));
   assert.ok(e.consume(s, inv, snack));
   assert.equal(snack.kind, 'packaging');
   assert.equal(e.refund(s, inv, 'momo', snack), false);
@@ -154,6 +156,7 @@ test('Comptoir · aucun débit en reposant, remboursement unique sur ticket et n
   inv.move(a, 'shelf/dede');
   const box = e.selectItem(inv, 'dede', 'staple8');
   assert.ok(e.checkout(s, inv, 'dede'));
+  assert.ok(unpack(s, inv, inv.at('main'), box));
   inv.move(inv.object(box.ticket), 'bin');
   assert.equal(e.refund(s, inv, 'dede', box), false);
   inv.hold(inv.object(box.ticket));
@@ -161,7 +164,9 @@ test('Comptoir · aucun débit en reposant, remboursement unique sur ticket et n
   assert.ok(e.refund(s, inv, 'dede', box));
   assert.equal(e.refund(s, inv, 'dede', box), false);
   assert.equal(e.selectItem(inv, 'dede', 'staple8'), box);
+  inv.stow();
   assert.ok(e.checkout(s, inv, 'dede'));
+  assert.ok(unpack(s, inv, inv.at('main'), box));
   [s, inv] = resume(s);
   assert.equal(s.wallet.cash, 1200);
   assert.equal(e.fasten(s, inv, inv.object(box.id)), false);
@@ -189,10 +194,12 @@ test('Bilan · épargner trois jours, se laver et fixer une bâche', () => {
   collect(s, 1);
   const soap = e.selectItem(inv, 'momo', 'soap');
   e.checkout(s, inv, 'momo');
+  assert.ok(unpack(s, inv, inv.at('main'), soap));
   assert.equal(e.consume(s, inv, soap, false), false);
   assert.ok(e.consume(s, inv, soap, true));
   assert.equal(s.home.hygiene, 100);
   const tarp = e.selectItem(inv, 'dede', 'tarp');
+  inv.stow();
   assert.equal(e.checkout(s, inv, 'dede'),false);
   for (let d=2;d<=3;d++) {
     assert.ok(clockIn(s, inv));
@@ -202,6 +209,7 @@ test('Bilan · épargner trois jours, se laver et fixer une bâche', () => {
     assert.ok(collect(s, d));
   }
   assert.ok(e.checkout(s, inv, 'dede'));
+  assert.ok(unpack(s, inv, inv.at('main'), tarp));
   assert.ok(lay(s, inv, tarp.id, 'roof'));
   assert.ok(adjust(s, inv, tarp.id, 'first'));
   [s, inv] = resume(s);
@@ -216,6 +224,7 @@ test('Consigne · la boisson intacte est refusée, le contenant reste le même',
   let [s, inv] = start();
   const can = e.selectItem(inv, 'momo', 'soda');
   assert.ok(e.checkout(s, inv, 'momo'));
+  assert.ok(unpack(s, inv, inv.at('main'), can));
   assert.equal(e.insert(s, inv, can), false);
   assert.ok(e.consume(s, inv, can, false));
   assert.equal(e.consume(s, inv, can, false), false);
@@ -237,8 +246,12 @@ test('Carton et panneau · chaque boîte conserve son format et le compte exact'
   const short = e.selectItem(inv, 'dede', 'staple6');
   const long = e.selectItem(inv, 'dede', 'staple8');
   assert.ok(e.checkout(s, inv, 'dede'));
+  assert.ok(unpack(s, inv, inv.at('main'), short, 'ceinture'));
+  assert.ok(unpack(s, inv, inv.at('main'), long));
+  inv.stow();
   const box = e.selectItem(inv, 'momo', 'board');
   assert.ok(e.checkout(s, inv, 'momo'));
+  assert.ok(unpack(s, inv, inv.at('main'), box));
   assert.equal(e.fasten(s, inv, short), false);
   inv.hold(inv.object('poster'));
   assert.equal(e.fasten(s, inv, long), false);
@@ -273,7 +286,9 @@ test('À 16 h 59 · le panier et le bonus attendent le joueur sans achat ou remi
   assert.ok(morning(s));
   assert.equal(e.cart(inv, 'momo')[0].id, pending.id);
   assert.equal(s.wallet.cash, 2000);
+  inv.stow();
   assert.ok(e.checkout(s, inv, 'momo'));
+  assert.ok(unpack(s, inv, inv.at('main'), inv.object(pending.id)));
   assert.equal(inv.at('main').id, pending.id);
   assert.ok(clockIn(s, inv));
   assert.ok(e.handBottle(s, inv));

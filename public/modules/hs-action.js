@@ -8,13 +8,17 @@ export function actionFor(s,inv,target,guiding=false){
   const held=inv.at('main'),load=handCount(s);
   if(!target||target.hidden){
     if(load)return {kind:'place',label:'Poser la charge'};
+    if(s.safety?.held==='tester')return {kind:'self',label:'VAT · Autotest'};
+    if(s.safety?.held==='meter')return {kind:'read',label:'Multimètre · Tourner le sélecteur'};
     if(!held)return {kind:'none',label:''};
-    const label=held.kind==='book'?'Consulter '+held.ref:held.kind==='paper'?'Lire '+held.ref:
+    const label=['order','parcel'].includes(held.kind)?'Ouvrir le carton':held.kind==='book'?'Consulter '+held.ref:held.kind==='paper'?'Lire '+held.ref:
       held.kind==='sign'?'Poser la pancarte':'Utiliser · '+held.ref;
     return {kind:held.kind==='sign'?'place':'item',label,held:held.id};
   }
   const {id}=target;
   const action={kind:target.item?'pick':'use',id,label:target.label,target};
+  if(s.safety?.loan&&s.safety.held&&(target.item||/^(inbound|palletStock|rack[AB]|wrap|floorLoad\/|sign|hanger|coffee|cupboard)/.test(id)))
+    return {kind:'blocked',label:'Range ton outil · clic droit ou O'};
   if(id==='clock'){
     if(s.shift==='active'){
       action.hold=.62;action.label='Maintenir · Finir le service';

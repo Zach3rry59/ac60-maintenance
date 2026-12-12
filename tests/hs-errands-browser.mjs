@@ -35,7 +35,7 @@ for (const [width, height] of [[390,844],[844,390],[1366,768]]) {
         const {openErrand, stockErrands} = await import('/modules/hs-errands.js');
         const saved = localStorage.getItem('partie');
         const s = window.s = saved ? JSON.parse(saved) : newGame();
-        const inv = equipment(s);
+        const inv = window.inv = equipment(s);
         stockErrands(s, inv);
         if (!saved) {
           s.scene = 'walk';
@@ -82,7 +82,13 @@ for (const [width, height] of [[390,844],[844,390],[1366,768]]) {
     await visit('momo');
     await tap('Prendre le sac','Les astuces','Garder la fiche','Voir le rayon');
     await screen('rayon');
-    await tap('Sandwich','Retourner','Déposer au comptoir','Caisse','Payer','Manger','Fermer');
+    await tap(/^Sandwich/,'Retourner','Déposer au comptoir','Caisse');
+    assert.match(await page.locator('.sc-note').innerText(),/Range ton objet/);
+    await tap('Sortir pour libérer');
+    await page.evaluate(() => inv.stow());
+    await visit('momo');
+    await tap('Passer en caisse','Payer','Garder les achats et sortir');
+    assert.equal(await page.evaluate(() => inv.at('main').kind),'order');
     await visit('dede');
     await tap('Comment lire','Retour','Je viens de la part');
     await screen('relais');
@@ -141,4 +147,69 @@ test('Espèces · téléphone absent, appoint, double clic sur un remboursement 
   await click('Remettre le colis','Choisir la somme','Faire l’appoint','Retirer les 8,00 € manquants','Retour','Retour');
   await button('Rendre 3,00 €').dblclick();
   assert.deepEqual(await page.evaluate(() => [s.wallet.cash,s.wallet.bank,s.wallet.entries.filter(e => e.kind === 'return').length]),[500,0,1]);
+});
+
+test('Panier · réservation sans débit, appoint exact, ticket unique et retour avec carton', async t => {
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+  t.after(() => page.close());
+  await page.goto(server.url + 'modules/hs-wallet.js');
+  await page.setContent('<!doctype html><html lang="fr"><link rel="stylesheet" href="/modules/hs-errands.css"><body class="les" style="margin:0"><main class="les-layer" style="display:grid;place-items:center;height:100dvh"></main></body></html>');
+  await page.evaluate(async () => {
+    const {newGame,equipment,signContract,clockIn} = await import('/modules/hs-state.js');
+    const {openErrand} = await import('/modules/hs-errands.js');
+    const {stockErrands,acceptJo,cart} = await import('/modules/hs-errands-state.js');
+    const {attachBadge,acquirePhone} = await import('/modules/hs-personal.js');
+    const {post} = await import('/modules/hs-wallet.js');
+    const s = window.s = newGame(), inv = window.inv = equipment(s);
+    stockErrands(s,inv);
+    s.scene = 'walk';
+    signContract(s,inv);
+    attachBadge(s,inv);
+    acquirePhone(s,inv);
+    clockIn(s,inv);
+    s.facts.closet = true;
+    s.jobs.jo = 'offered';
+    if (!acceptJo(s) || !post(s,{id:'bank',kind:'deposit',amount:2000})) throw Error('Avance introuvable.');
+    inv.stow();
+    const save = () => localStorage.setItem('test',JSON.stringify(s));
+    window.visit = id => openErrand(document.querySelector('main'),{s,inv,id,save,done:save});
+    window.pending = () => cart(inv,'dede').map(o => o.id);
+    visit('dedeShelf');
+  });
+  const button = name => page.getByRole('button',{name,exact:typeof name==='string'});
+  const press = async (...labels) => {
+    for(const name of labels) await button(name).first().tap();
+  };
+  await button('Ajouter au panier · Agrafes 6 mm').dispatchEvent('click',{detail:1});
+  assert.deepEqual(await page.evaluate(() => window.pending()),[]);
+  await press('Ajouter au panier · Agrafes 6 mm','Ajouter au panier · Agrafes 6 mm','Caisse · 2,00 €');
+  const pending = await page.evaluate(() => window.pending());
+  assert.equal(new Set(pending).size,2);
+  assert.deepEqual(await page.evaluate(() => [s.wallet.cash,s.wallet.bank]),[0,2000]);
+  await press('Retirer 1 · Agrafes 6 mm','Ajouter 1 · Agrafes 6 mm');
+  assert.deepEqual(await page.evaluate(() => window.pending()),pending);
+  await press('Faire l’appoint sur le téléphone',/Retirer les 2,00/,'Retour');
+  assert.deepEqual(await page.evaluate(() => [s.wallet.cash,s.wallet.bank]),[200,1800]);
+  await button('Payer 2,00 €').dblclick();
+  const sold = await page.evaluate(() => {
+    const box = inv.at('main'), ticket = inv.object(box.ticket);
+    return [s.wallet.cash,s.wallet.entries.filter(e=>e.kind==='purchase').length,ticket.lines,box.id===ticket.box];
+  });
+  assert.deepEqual(sold,[0,1,pending,true]);
+  await page.evaluate(async () => {
+    const {contents,unpack} = await import('/modules/hs-parcel-state.js');
+    const box = inv.at('main');
+    for (const article of contents(inv,box)) unpack(s,inv,box,article,'ceinture');
+    inv.move(box,'bin');
+    window.box = box;
+    visit('dede');
+  });
+  await press(/Montrer un ticket/,/^Rendre Agrafes/);
+  assert.equal(await page.evaluate(() => s.wallet.cash),100);
+  await press(/Montrer un ticket/);
+  assert.equal(await button(/^Rendre Agrafes/).count(),0);
+  assert.match(await page.locator('.hs-errand').innerText(),/carton vide/);
+  await page.evaluate(() => {inv.hold(box);visit('dede');});
+  await press(/Montrer un ticket/,/^Rendre Agrafes/);
+  assert.deepEqual(await page.evaluate(() => [s.wallet.cash,box.place]),[200,'emballages']);
 });

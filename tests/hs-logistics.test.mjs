@@ -117,7 +117,13 @@ test('Un raccord forcé ne coupe que la commande de A, une fois, même après re
   t=t.resume();t.use('resetA','startA');t.run(1);
   assert.ok(!t.plant.machines.A.controlPowered&&!t.l.running);
   assert.ok(t.plant.machines.A.q2.blown[1]);
-  assert.ok(t.plant.isolateA(true));assert.ok(t.plant.damageA(false));
+  assert.ok(t.plant.isolateA(true));assert.ok(!t.plant.damageA(false));
+  assert.ok(!t.plant.cartridge('pull'));
+  Object.assign(t.s.safety,{loan:true,authorized:true,locked:true,blown:true});
+  assert.ok(t.plant.cabinets.set('A',true));t.run(1);
+  for(const step of ['pull','remove','insert','shut'])assert.ok(t.plant.cartridge(step));
+  assert.ok(t.plant.damageA(false));
+  assert.ok(t.plant.cabinets.set('A',false));t.run(1);
   assert.ok(!t.plant.machines.A.controlPowered);
   assert.ok(t.plant.isolateA(false));assert.ok(t.plant.machines.A.controlPowered);
   assert.ok(!t.plant.machines.A.armed&&!t.l.running);

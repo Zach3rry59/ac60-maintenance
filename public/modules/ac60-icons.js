@@ -139,4 +139,5 @@ const items={
     [red,'M6 20H42V44H6Z'],['#202631','M22 37V33A4 4 0 1 1 26 33V37Z'],[ink,'M11 31v-6h10',cream]),
   part:art(37,['#7dbdd0','M16 9H32V38H16Z'],[steel,'M14 3H34V13H14ZM14 34H34V44H14Z'],[ink,'M24 14L21 22L27 25L24 34'])
 };
+items.order=items.parcel;
 export const itemIcon=name=>Object.hasOwn(items,name)?items[name]:atelierIcon(name);

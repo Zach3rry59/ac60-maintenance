@@ -1,6 +1,6 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 9 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 10 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
@@ -9,7 +9,9 @@ Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La [PR
 | État | Périmètre et preuves |
 | --- | --- |
 | Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
-| Joué dans Chromium | Contrat signé, déchargement partagé, plots, chaîne, contrôles et restitution. Les quatre petites sont parties en deux paires. L’enveloppe de 9 € et le bilan de 100/100 ont été vérifiés sur la reprise du même jour. Le dossier B, la pancarte et la servante ont également été rejoués. |
+| Carrière R10 | Trousse 004 et sélection en main, portes mobiles des deux postes, mesures sur les bornes modélisées, purge et manomètre, geste de pose des cadenas, clés conservées et échange de cartouche sur A. Commerces avec panier, paiement et déballage article par article. |
+| Essais R10 | Reprise d’une partie de la révision 9, ouverture de A, mesure sur Q2 et reprise avec le multimètre. Glissement de la porte B au toucher émulé. Décharge puis raccord forcé, retour à la platine, cartouche remplacée et bilan de 45/100. |
+| Parcours R9 dans Chromium | Contrat signé, déchargement partagé, plots, chaîne, contrôles et restitution. Les quatre petites sont parties en deux paires. L’enveloppe de 9 € et le bilan de 100/100 ont été vérifiés sur la reprise du même jour. Le dossier B, la pancarte et la servante ont également été rejoués. |
 | Reproduire | Après construction, `node scripts/verify-prologue.mjs` joue le premier service dans un profil neuf. Puis `node scripts/verify-prologue.mjs --from=trousse --accident --repair-only` explore les deux erreurs. Ajouter `--record` pour enregistrer image et son. `node scripts/verify-r9-controls.mjs --all` compare le clavier et l’émulation tactile. |
 | Limites | Les folios 18 à 20 décrivent l’installation fictive du quai. Les folios constructeur communs ne représentent pas une deuxième machine relevée sur site. L’intervention spécialisée sur B regroupe les gestes de remplacement. Les achats et les réparations du toit utilisent des vues rapprochées. |
 | Essais ouverts | Téléphone réel, retour d’un nouveau joueur, performances à 30 images/s et relecture pédagogique. Le dossier distant dépend de la disponibilité de son hébergeur. |

@@ -1,3 +1,4 @@
+import {buildCabinets,buildShell,cabinetSigns,moveCabinet} from './hs-cabinet-view.js';
 import {mushroom} from './ac60-mechanisms.js';
 import {currentIssue} from './hs-line-issues.js';
 import {mountSigns,buildMount,animateMount} from './hs-quai-view.js';
@@ -45,15 +46,15 @@ export function plantSigns(s){
     label('BON ERRONÉ',panels.B-.205,.67,-2.001,.264,.063,rust,white,0,'wrongOrder'),
     label('DOUBLE',5.906,1.125,1.82,.234,.089,white,dark,-Math.PI/2,'driverSlip'),
     ...receivingSigns(label),
-    label('BON DE\nSORTIE',panels.B-.205,.78,-2.006,.25,.159,white,dark),
+    label('BON DE\nSORTIE',panels.B-.205,.78,-2.006,.25,.159,white,dark,0,'closedB'),
     label('VALIDÉ',panels.B-.205,.67,-2.002,.225,.063,teal,white,0,'validated')
   ];
   for(const [id,x] of Object.entries(panels)){
     const a=id==='A';
-    badges.push(label(id+'   •   AC60   KE50',x,1.89,-2.094,.84,.105),label('AIR',x-.64,1.801,-2.091,.284,.074,blue),
+    badges.push(...cabinetSigns(label,id),label(id+'   •   AC60   KE50',x,1.89,-2.094,.84,.105,dark,white,0,'closed'+id),label('AIR',x-.64,1.801,-2.091,.284,.074,blue),
       label('ÉLECTRIQUE',x-.64,1.432,-2.09,.382,.085,rust),
-      label('S5   RÉARMER',x-.15,1,-2.087,.303,.072,blue),label('S4   ARRÊT',x+.21,1,-2.087,.302,.072,rust),
-      label('DOSSIER',x+.155,.526,-2.069,.311,.078),
+      label('S5   RÉARMER',x-.15,1,-2.087,.303,.072,blue,white,0,'closed'+id),label('S4   ARRÊT',x+.21,1,-2.087,.302,.072,rust,white,0,'closed'+id),
+      label('DOSSIER',x+.155,.526,-2.069,.311,.078,dark,white,0,'closed'+id),
       label(a?'DÉPART CYCLE':'REPRISE',x-(a?0:.138),1.441,-2.067,a?.668:.385,.132,'167357','f6ffe9',0,'on'+id));
     if(!a)badges.push(label('ENTRÉES',x+.212,1.441,-2.066,.262,.132,'2a5b88','f4ffff',0,'onB'),
       label('EXPÉDIER',x-.138,1.441,-2.061,.385,.132,'176952',white,0,'shipping'));
@@ -206,14 +207,12 @@ function frontDesk({group,box,cyl}){
 
 function panel(g,id,x){
   const {group,box,cyl,rod}=g;
-  group('control'+id);
-  box(x-.225,.981,-2.418,1.451,1.962,.584,'76837d');
-  box(x,1.052,-2.122,.965,1.761,.046,'d9d8bd');
-  box(x-.692,1.052,-2.117,.43,1.763,.051,alum);
+  buildShell(g,id,x);
   box(x,1.56,-2.1,.813,.45,.054,dark);
   box(x,1.563,-2.074,.744,.409,.008,'141d1b');
   const disc=(dx,y,z,r,d,col)=>cyl([x+dx,y,z],[x+dx,y,z+d],r,col,16);
   disc(.215,1.18,-2.1,.126,.041,yellow);disc(-.15,1.18,-2.1,.089,.033,dark);
+  group('supply'+id);
   disc(-.64,1.61,-2.11,.124,.082,dark);disc(-.64,1.61,-2.031,.101,.019,white);
   rod([x-.64,1.61,-2.007],[x-.58,1.669,-2.007],.009,rust);
   rod([x-.94,.18,-2.34],[x-.94,1.61,-2.34],.043,blue);
@@ -221,6 +220,7 @@ function panel(g,id,x){
   disc(-.64,1.24,-2.1,.141,.041,rust);disc(-.64,1.24,-2.057,.103,.015,dark);
   box(x-.78,.564,-1.991,.315,.054,.299,iron);
   rod([x-.86,.09,-2.002],[x-.86,.264,-2.002],.035,dark);
+  group('front'+id);
   box(x+.152,.754,-2.066,.35,.404,.071,iron);
   box(x+.152,.607,-2.004,.37,.094,.1,alum);
   if(id==='B')box(x-.205,.754,-2.043,.283,.364,.072,'e5d4b7');
@@ -357,6 +357,7 @@ function dock(g){
 export function buildHall(g){
   shell(g);frontDesk(g);
   for(const id of ['A','B']){panel(g,id,panels[id]);mechanisms(g,id,stations[id]);}
+  buildCabinets(g);
   dock(g);buildReceiving(g);
 }
 
@@ -430,6 +431,7 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
     parts['lift'+id].shift=[0,.37*state.height,0];
     for(const d of [-1,1])parts['dog'+id+d].shift=[(1-state.dogExtension)*d*.134,0,0];
     cable(parts,id,id==='A'?l.plug:1);
+    moveCabinet(parts,s,id,state,states[id]);
   }
   const {positions,fork,truckX,bases}=cargoPose(l,m);
   let i=0;

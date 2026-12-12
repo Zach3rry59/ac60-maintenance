@@ -2,6 +2,7 @@ import * as game from './hs-errands-state.js';
 import {message} from './hs-state.js';
 import {hasPhone, hasBadge} from './hs-personal.js';
 import {illustration} from './hs-errands-art.js';
+import {loadCounterStyle, shopCounter} from './hs-shop-counter.js';
 import {mountBank} from './hs-bank.js';
 import {dueJo, euro, parseCents} from './hs-wallet.js';
 
@@ -34,11 +35,24 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
   const panel = element('section', 'hs-errand he-' + store);
   if (id === 'parcel') panel.classList.add('he-relay');
   panel.setAttribute('aria-label', titles[store]);
+  // Le bouton Interagir ouvre cette fenêtre dès l'appui. Son relâchement sur
+  // un nouveau bouton ne doit ni valider une commande ni choisir une réponse.
+  let pressed;
+  panel.addEventListener('pointerdown', e => { pressed = e.target.closest('button'); }, true);
+  panel.addEventListener('pointercancel', () => { pressed = null; }, true);
+  panel.addEventListener('click', e => {
+    const target = e.target.closest('button');
+    if (e.detail && target && target !== pressed) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    pressed = null;
+  }, true);
   const top = element('header','he-top');
   const body = element('div','he-body');
   const notice = element('div','he-notice');
   notice.setAttribute('role','status');
-  let view = id === 'parcel' && game.errandStep(s, inv, 'jo')?.status === 'accepted' ? 'relay' : base, selected, lastLabel, flipped = false, result = '', leaveBank, closed = false;
+  let view = id === 'parcel' && game.errandStep(s, inv, 'jo')?.status === 'accepted' ? 'relay' : base, lastLabel, result = '', leaveBank, closed = false;
   const cart = () => game.cart(inv, store);
   const finish = () => {
     if (closed) return;
@@ -47,13 +61,23 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     panel.remove();
     done(shop && cart().length ? vendor + ' garde tes articles en caisse.' : result);
   };
+  let fromShelf = false;
+  function bank(appoint) {
+    panel.classList.remove('hs-shop');
+    leaveBank = mountBank(panel, s, {appoint, save, close, sound});
+  }
+  if (shop) loadCounterStyle();
+  const counter = shop && shopCounter({panel,s,inv,store,back:close,finish,changed,bank,sound,
+    go:next => { fromShelf = next === 'pallets'; go(next); }});
   function close() {
     if (leaveBank) {
       leaveBank();
       leaveBank = null;
       draw();
-    } else if (view === 'product') go('shelf');
-    else if (view !== base) go(base);
+    } else if (view === 'product' || view === 'sale' || (view === 'pallets' && fromShelf)) {
+      fromShelf = false;
+      go('shelf');
+    } else if (view !== base) go(base);
     else finish();
   }
   function go(next) {
@@ -104,13 +128,17 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     if (s.wallet.bank < missing) {
       note('Tu peux rapporter un achat intact avec son ticket, recycler ou revenir après la paie.');
     } else if (!hasPhone(s)) note('Reprends ton téléphone pour retirer de l’argent.');
-    else button('Faire l’appoint sur le téléphone', () => {
-      leaveBank = mountBank(panel, s, {appoint:missing, save, close, sound});
-    }, 'he-primary');
+    else button('Faire l’appoint sur le téléphone', () => bank(missing), 'he-primary');
   }
 
   function draw() {
-    panel.replaceChildren(top, body);
+    panel.classList.remove('hs-shop');
+    panel.replaceChildren();
+    if (counter && counter(view)) {
+      if (result.startsWith('Sauvegarde impossible')) panel.querySelector('.sc-note').textContent = result;
+      return;
+    }
+    panel.append(top, body);
     top.replaceChildren();
     body.replaceChildren(notice);
     notice.textContent = result;
@@ -246,8 +274,11 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     const momo = store === 'momo', last = f[store + 'Last'];
     const basket = cart(), amount = game.total(basket);
     const key = momo ? 'bernard' : 'jo', stage = game.errandStep(s, inv, key);
-    const cashier = () => button(basket.length ? 'Caisse · ' + euro(amount) : 'Parler à ' + vendor, () => go(basket.length ? 'sale' : 'start'), 'he-primary');
-    const shelf = () => button('Voir le rayon', () => go('shelf'));
+    const shelf = () => {
+      const entry = button('Voir le rayon', () => go('shelf'), 'sc-enter');
+      const sample = add('span', 'sc-sample', '', entry);
+      for (const kind of (momo ? ['sandwich','soda','soap'] : ['tarp','staple8','measure'])) illustration(sample,kind);
+    };
     const refunds = game.returnable(inv, store);
     if (!momo && view === 'print') {
       note('Chaque duplicata coûte ' + euro(game.copyPrice) + '. Sylvie prête aussi les dossiers gratuitement à l’accueil.');
@@ -257,36 +288,6 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
           () => game.printBook(s, inv, n), 'Duplicata ' + letter + ' en main · C pour le consulter.', 'start', 'paper');
       }
       button('Annuler', () => go('start'));
-      return;
-    }
-    if (view === 'product') {
-      const [,label,price,detail] = game.products[selected];
-      const card = add('div', 'he-card' + (flipped ? ' he-flipped' : ''));
-      add('b','',flipped ? detail : label,card);
-      if (!flipped) illustration(card, selected);
-      add('strong','',euro(price),card);
-      button(flipped ? 'Voir le recto' : 'Retourner l’article', () => {
-        flipped = !flipped;
-        draw();
-      });
-      action('Déposer au comptoir', () => game.selectItem(inv, store, selected), label + ' au comptoir.', 'shelf','paper');
-      button('Reposer', () => go('shelf'));
-      return;
-    }
-    if (view === 'shelf') {
-      if (basket.length) cashier();
-      const grid = add('div','he-grid');
-      for (const [kind,[shopName,name,price]] of Object.entries(game.products)) {
-        if (shopName !== store) continue;
-        const pick = button(name, () => {
-          selected = kind;
-          flipped = false;
-          go('product');
-        },'he-item',grid);
-        illustration(pick, kind);
-        add('span','',euro(price),pick);
-      }
-      if (!basket.length) cashier();
       return;
     }
     if (view === 'tutorial') {
@@ -347,36 +348,25 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       return;
     }
     if (view === 'refund') {
-      note('Seuls les articles intacts, accompagnés de leur ticket, sont repris.');
+      note('Sors les articles intacts du carton et apporte leur ticket. Pour un retour complet, rapporte aussi le carton vide et intact.');
+      if (!refunds.length) note('Aucun article à reprendre pour le moment.');
       for (const o of refunds) {
-        action('Rendre ' + o.ref + ' · +' + euro(game.refundPrice(o)),
+        const same = refunds.some(other => other !== o && other.kind === o.kind);
+        const ref = same ? ' · Article ' + o.id.split('/').at(-1) : '';
+        action('Rendre ' + o.ref + ref + ' · +' + euro(game.refundPrice(o)),
           () => game.refund(s, inv, store, o), 'Article remboursé.', 'start', 'coins');
       }
       return;
     }
-    if (view === 'sale') {
-      say(vendor, 'Ça fait ' + euro(amount) + '.');
-      const slip = add('div','he-receipt');
-      for (const o of basket) {
-        button('Retirer · ' + o.ref + ' · ' + euro(game.products[o.kind][2]), () => {
-          inv.move(o, 'shelf/' + store);
-          changed('Article reposé.', basket.length > 1 ? 'sale' : 'start');
-        },'',slip);
-      }
-      if (s.line.hands?.length) note('Pose tes palettes avant de prendre tes achats.');
-      else if (amount <= s.wallet.cash) action('Payer ' + euro(amount), () => game.checkout(s, inv, store),
-        'Payé · ' + euro(amount) + ' · Ticket rangé.', 'paid','coins');
-      else topup(amount);
-      button('Tout reposer', () => {
-        for (const o of basket) inv.move(o,'shelf/' + store);
-        changed('Aucun débit.', 'start');
-      });
-      return;
-    }
     if (view === 'paid') {
-      const ticket = [...items].reverse().find(o => o.lines);
+      const box = inv.at('main');
+      const ticket = inv.object(box?.ticket);
       if (ticket) {
-        add('div','he-receipt',ticket.ref);
+        const slip = add('div','he-receipt sc-packed',box.ref);
+        illustration(slip,'parcel');
+        add('p','',ticket.ref,slip);
+        note('Carton en main · O pour l’ouvrir ou utilise la commande du sac.');
+        note('Retour complet avec le carton vide et le ticket.');
         const kinds = ticket.lines.map(key => inv.object(key)?.kind);
         if (kinds.includes('soap')) say('Momo','Garde le ticket, ça fait une petite serviette.');
         else if (kinds.includes('board')) say('Momo','Celui-là, c’est du double épaisseur. Félicitations pour le déménagement.');
@@ -389,12 +379,8 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
             say('Dédé','Au moins chez toi ils font des travaux.');
           });
         }
-        for (const key of ticket.lines) {
-          const o = inv.object(key);
-          if (o?.kind === 'sandwich' || o?.kind === 'soda') consumeButton(o);
-        }
       }
-      button('Garder les achats et sortir',finish);
+      button('Garder les achats et sortir',finish,'he-primary');
       return;
     }
     if (basket.length) button('Passer en caisse · ' + euro(amount), () => go('sale'), 'he-primary');
@@ -432,7 +418,9 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     shelf();
     if (!momo) button('Duplicata de dossier · ' + euro(game.copyPrice), () => go('print'));
     button(momo ? 'Les astuces du 0 bis' : 'Comment lire une boîte ?', () => go('tutorial'));
-    if (refunds.length) button('Montrer un ticket · Retour', () => go('refund'));
+    if (refunds.length || items.some(o => o.ticket && game.products[o.kind]?.[0] === store && inv.carried(o))) {
+      button('Montrer un ticket · Retour', () => go('refund'));
+    }
     if (basket.length) button('Laisser les articles au comptoir',finish);
   }
 
