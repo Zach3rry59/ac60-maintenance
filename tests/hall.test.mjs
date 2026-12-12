@@ -18,6 +18,28 @@ test('Depuis le couloir, chaque opérateur laisse le râtelier et le VAT visible
   }
 });
 
+test('RDV au pupitre pendant la pause de Jo, y compris après une reprise',()=>{
+  const f=createFactory();f.configure(2,{scenario:'voisine'});
+  const m=f.machines[1],home=operatorPoint(m);
+  for(let i=0;i<1300;i++)f.advance(.1);
+  assert.equal(m.coffee,1);
+  assert.notDeepEqual(operatorPoint(m),home);
+  f.meetOperator(m);
+  assert.equal(m.coffee,1);
+  assert.deepEqual(operatorPoint(m,true),home);
+  f.advance(3);
+  assert.ok(m.coffee>0&&m.coffee<1);
+  const resumed=createFactory({saved:f.snapshot()});
+  f.destroy();
+  const jo=resumed.machines[1];
+  assert.ok(jo.calledBack);
+  for(let i=0;i<1400;i++)resumed.advance(.1);
+  assert.equal(jo.coffee,0);
+  assert.deepEqual(operatorPoint(jo),home);
+  assert.ok(jo.order);
+  resumed.destroy();
+});
+
 test('Plafond progressif, objectif fini, endless et reprise du quart',()=>{
   for(const mode of ['mission','endless']){
     const f=createFactory({rng:()=>.1});f.configure(10,{mode,goal:1,limit:2});

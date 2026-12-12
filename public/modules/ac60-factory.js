@@ -196,7 +196,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
         const text=trips[o.tripCount||0];o.tripCount=(o.tripCount||0)+1;o.reaction='À la remise sous tension, les voyants sont restés éteints.';record(m,'protection',text);log(m,'protection','La commande reste éteinte à la remise sous tension.');
       }
       if(o.age>=35&&o.remarks===0){o.remarks=1;log(m,'relance',m.operator+' · '+reply(m,'wait'));}
-      if(o.age>=coffeeAt&&o.remarks===1){o.remarks=2;log(m,'café',m.operator+' · '+reply(m,'coffee'));}
+      if(!m.calledBack&&o.age>=coffeeAt&&o.remarks===1){o.remarks=2;log(m,'café',m.operator+' · '+reply(m,'coffee'));}
       if(o.remarks===2&&o.age>=150+60*(o.coffeeNotes||0)){
         o.coffeeNotes=(o.coffeeNotes||0)+1;log(m,'message',m.operator+' · '+reply(m,'wait'));
       }
@@ -280,6 +280,13 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     if(!cycle(m))return 'Cycle refusé. Vérifie le pupitre.';
     m.order.testing=true;record(m,'essai','Cycle de validation lancé après réarmement.');changed();return 'Essai en cours. Observe le cycle jusqu’à la sortie de la palette.';
   }
+  function meetOperator(m){
+    if(m.order&&!m.calledBack){
+      m.calledBack=true;
+      record(m,'rendez-vous',m.operator+' rejoint le pupitre.');
+      changed();
+    }
+  }
   function requestTrial(m){
     if(m.order?.testing)return 'Le cycle est en cours. Observe la sortie.';
     if(m.safety.state.stage==='returned'&&m.order)return test(m);
@@ -289,7 +296,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     const text=operatorLine(m,visibleSymptom(m));
     record(m,'observation au pupitre',text);return text;
   }
-  return {firstJob,inventory,requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
+  return {firstJob,inventory,meetOperator,requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
     snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({dialogue:{...m.dialogue},calledBack:m.calledBack,chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};

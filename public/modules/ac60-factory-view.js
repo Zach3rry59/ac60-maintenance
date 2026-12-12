@@ -344,7 +344,7 @@ export function mountFactory(host,options={}){
       get('.fps-tablet-app h3').textContent=apps.find(a=>a[0]===app)[1];
       const pageEl=get('.fps-tablet-page');
       if(app==='plan')pageEl.innerHTML='<div class="bay-map">'+factory.machines.map(post=>
-        '<article><button data-guide="'+post.id+'">'+machineName(post.id)+'<small>'+(post.order?post.order.id:'Production')+'</small></button><button data-meet="'+post.id+'">'+post.operator+'</button></article>'
+        '<article><button data-guide="'+post.id+'">'+machineName(post.id)+'<small>'+(post.order?post.order.id:'Production')+'</small></button><button data-meet="'+post.id+'">'+post.operator+'<small>RDV au pupitre</small></button></article>'
       ).join('')+'</div>'+button('guide-cart','Rejoindre la servante')+button('recover-cart','Ramener la servante au départ')+button('guide-exit','Rejoindre la porte de sortie')+button('workpoint','Approcher du point d’intervention');
       if(app==='post'){
         pageEl.innerHTML='<p>'+machineName(m.id)+'</p><div class="bay-map">'+Object.entries(sections).map(([id,title])=>
@@ -609,9 +609,9 @@ export function mountFactory(host,options={}){
       const actions=[
         ['Qu’as-tu vu ?',()=>talk(m.coffee>.1?'coffee':'question')],
         [m.coffee>.1?'Reviens au pupitre':'Montre-moi',()=>{
-          if(m.coffee>.01){m.calledBack=true;hall.speak(m,'Je reviens au poste.');persist();return;}
+          if(m.coffee>.01){factory.meetOperator(m);hall.speak(m,'Je reviens au poste.');persist();return;}
           if(!['service','returned'].includes(m.safety.state.stage)){talk('isolated');return;}
-          if(m.order)m.calledBack=true;
+          factory.meetOperator(m);
           hall.demonstrate(m,()=>{const text=factory.requestTrial(m);persist();return text;});
         }]
       ];
@@ -694,7 +694,16 @@ export function mountFactory(host,options={}){
     if(engaged&&!e.target.closest('[data-do=back],[data-do=home]'))return;
     const ref=e.target.closest('.acn-folio a[href^="#electric?"]');
     if(ref){e.preventDefault();const p=new URLSearchParams(ref.hash.split('?')[1]);page=Number(p.get('schema')?.split(':')[1])||page;focusId=p.get('repere')||'';focusPin=p.get('borne')||'';focusWire=p.get('fil')||'';book();return;}
-    const meet=e.target.closest('[data-meet]');if(meet){if(selected!==+meet.dataset.meet)red=black=result='';selected=+meet.dataset.meet;closePanel();hall.guide(selected,'operator');return;}
+    const meet=e.target.closest('[data-meet]');
+    if(meet){
+      if(selected!==+meet.dataset.meet)red=black=result='';
+      selected=+meet.dataset.meet;
+      const m=machine();
+      factory.meetOperator(m);
+      closePanel();hall.guide(selected,'operator');persist();
+      if(m.coffee>0)say(m.operator+' revient au pupitre.');
+      return;
+    }
     const route=e.target.closest('[data-guide]');if(route){if(selected!==+route.dataset.guide)red=black=result='';selected=+route.dataset.guide;closePanel();hall.guide(selected);return;}
     const zone=e.target.closest('[data-zone]');if(zone){
       if(!reachable())return say('Rejoins le poste pour examiner le matériel.');

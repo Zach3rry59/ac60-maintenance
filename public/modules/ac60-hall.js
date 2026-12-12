@@ -31,7 +31,7 @@ export const serviceObjects={
 const deviceMap={'feed-wire':'U3','eject-wire':'U3','up-wire':'X2','down-wire':'X2','up-supply-wire':'X2','down-supply-wire':'X2','up-coil':'KM3','down-coil':'KM4','up-interlock':'KM4','down-interlock':'KM3','q2-fuse':'Q2','q4-fuse':'Q4'};
 const outside={'s4-contact':[-2.5,1.22,.91],'s6-contact':[2.7,1.32,1.01],'s7-contact':[-1.58,1.35,1.01],'up-limit':[-.18,2.50,1.01],'down-limit':[-.18,1.09,1.01],'extend-coil':[.32,.82,1.04],'retract-coil':[.58,.82,1.04]};
 export function componentPosition(id){return outside[id]||cabinetLocations.get(deviceMap[id]);}
-export function operatorPoint(m){
+export function operatorPoint(m,atPost=false){
   if(m.meetingPoint)return m.meetingPoint;
   // Keep the sight line from the service aisle to the padlock rack clear.
   // The operator steps back to the console only for the demonstration.
@@ -41,6 +41,7 @@ export function operatorPoint(m){
   const b=bay(m.id),start=offset(stance,b),queue=[coffee[0]-1.6+(m.id%3)*.65,0,coffee[2]-.65-Math.floor((m.id-1)/3)*.5];
   const path=[start,[start[0],0,b.z+2.25],[0,0,b.z+2.25],[0,0,3.8],[queue[0],0,3.8],queue];
   const lengths=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[2]-path[i][2]));
+  if(atPost)return start;
   let d=m.coffee*lengths.reduce((a,b)=>a+b,0);
   for(let i=0;i<lengths.length;i++){if(d<=lengths[i]&&lengths[i])return path[i].map((n,j)=>n+(path[i+1][j]-n)*d/lengths[i]);d-=lengths[i];}
   return queue;
@@ -396,7 +397,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     const lane=p.z>3?p.z:2.25-5.5*row;
     guideTarget=world.targets.find(t=>(t.m?.id||0)===id&&t.key===(id?object:'exit'));
     const local=serviceObjects[object]||serviceObjects.door;
-    const person=object==='operator'?operatorPoint(machines[id-1]):null;
+    const person=object==='operator'?operatorPoint(machines[id-1],true):null;
     const end=object==='cart'?cart.approach(canvas.clientWidth<570).end:person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
     const waypoints=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];
     route=planWalk(p,training?[end]:waypoints,world);
@@ -504,7 +505,11 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
       el.hidden=!proj?.visible;if(el.hidden)continue;
       el.style.left=proj.x+'px';el.style.top=proj.y+'px';el.classList.toggle('aimed',t===(touched||hover||aim));
     }
-    const target=touched||hover||aim;const display=host.querySelector('.v2-focus');display.textContent=route.length?'Trajet en cours':!suspended&&choices.hidden&&target&&!target.hidden?target.label+(controls.looking?' · Clic / E':''):'';
+    const target=touched||hover||aim,display=host.querySelector('.v2-focus');
+    const returning=guideTarget?.key==='operator'&&guideTarget.m.coffee>0;
+    display.textContent=route.length?'Trajet en cours':
+      returning&&!suspended?'Trajet de '+guideTarget.m.operator+' vers le pupitre…':
+      !suspended&&choices.hidden&&target&&!target.hidden?target.label+(controls.looking?' · Clic / E':''):'';
     onPose?.(p);
   }
   const cancel=e=>{

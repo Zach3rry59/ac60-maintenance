@@ -47,6 +47,8 @@ Le classeur s’ouvre sur le schéma de l’installation. Son index accepte un r
 
 [Jouer le quart à deux postes](https://zach3rry59.github.io/ac60-maintenance/?parcours=voisine) · [Voir la partie filmée](https://zach3rry59.github.io/ac60-maintenance/media/quart-voisine.webm) · [Recette et comparaison visuelle](https://zach3rry59.github.io/ac60-maintenance/essais.html#phase-a)
 
+Depuis le plan, **RDV au pupitre** indique à l’opérateur où te rejoindre. S’il est au café, il revient à pied. Tu peux aussi aller le voir toi-même.
+
 Les deux Multitec démarrent en production. À la fin du premier cycle du poste 02, la tablette reçoit un ordre. Tu peux examiner les deux installations, parler aux opérateurs, prendre le cadenas sur l’autre poste et demander à Jo de refaire le geste. Après la consignation, la réparation et la remise en service, observe le cycle et ouvre la GMAO avant de rejoindre la sortie. Sur téléphone, touche une surface pour la reconnaître puis touche-la de nouveau pour agir. Le champignon d’arrêt d’urgence répond au premier appui.
 
 Dans l’armoire ouverte, touche un appareil pour approcher la caméra. Son voisin reste sur le même rail. La molette, le pincement à deux doigts ou **Agrandir** rapprochent les bornes. **Retour** remonte d’un niveau. [Voir le mouvement de caméra](https://zach3rry59.github.io/ac60-maintenance/media/focus-armoire.webm)
