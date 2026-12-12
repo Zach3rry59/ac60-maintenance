@@ -110,6 +110,9 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       }
       if(inherited.length!==sim.hiddenFaults().length)sim.setHiddenFaults(inherited);
     }
+    if(shift.scenario==='induction'){
+      m.operator='Jo';m.meetingPoint=[sim.state.running||sim.state.cycleComplete?-6.86:-3.55,0,1.90];
+    }
     m.safety=createMissionSafety({simulation:sim,saved:data?.safety,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
     m.safety.state.inHand='';inventory.ensure(m);
     return m;
@@ -148,22 +151,28 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     log(m,'ot',m.operator+' · '+symptom);
   }
   function configure(n,settings={}){
+    if(settings.scenario==='induction')n=1;
     if(settings.scenario==='voisine'){n=2;settings={...settings,mode:'mission',limit:1,goal:1};}
     if(!Number.isInteger(n)||n<1||n>10)throw RangeError('1 à 10 machines');
     const first=count===0;
     if(first){
       const limit=settings.limit??3,goal=settings.goal??3,mode=settings.mode??'mission';
       if(!Number.isInteger(limit)||limit<1||limit>10||!Number.isInteger(goal)||goal<1||goal>20||!['mission','endless'].includes(mode))throw RangeError('Configuration du quart invalide');
-      Object.assign(shift,{limit,goal,mode,scenario:['q2','km3','voisine'].includes(settings.scenario)?settings.scenario:'random'});
+      Object.assign(shift,{limit,goal,mode,scenario:['q2','km3','voisine','induction'].includes(settings.scenario)?settings.scenario:'random'});
     }
     while(machines.length<n)machines.push(station(machines.length+1));
     count=n;
-    if(first){if(shift.scenario!=='voisine')alarm();alarmIn=28+rng()*18;}
+    if(first&&shift.scenario==='induction'){
+      // An idle, healthy KE50. Only the player can start its first cycle.
+      const m=machines[0];
+      m.sim.dispatch('power');m.sim.dispatch('power');m.sim.dispatch('s8-air');
+    }else if(first){if(shift.scenario!=='voisine')alarm();alarmIn=28+rng()*18;}
     changed();
   }
   function advance(dt){
     if(!count||dt<=0||shift.finished)return;
     shift.seconds+=dt;
+    if(shift.scenario==='induction'){machines[0].sim.tick(dt);return;}
     for(const m of machines.slice(0,count)){
       const o=m.order,s=m.sim.state;
       m.coffee=Math.max(0,Math.min(1,m.coffee+(o&&o.age>=coffeeAt&&!m.calledBack?1:-1)*dt/(6+2*m.id)));

@@ -1,0 +1,111 @@
+import {wayfinder} from './ac60-wayfinder.js';
+import {discrepancies,q2Nodes} from './ac60-q2.js';
+
+// Instructions are derived from observable operations. They never write the
+// safety state, move a lead, synthesize a measurement or close the work order.
+const points={
+  exit:'Sortie',cabinet:'Platine',rack:'Cadenas',plate:'Plaque',stop:'Arrêt',load:'Retenue',
+  q1:'Q1',valve:'Vanne',vent:'Purge',gauge:'Manomètre',prover:'Test VAT',
+  door:'Poignée',vat:'VAT',reset:'S5',test:'Pupitre'
+};
+const tasks=[
+  'Lis la plaque du poste','Confirme l’arrêt','Fais retenir la charge','Ouvre Q1',
+  'Pose le cadenas sur Q1','Isole l’air','Condamne la vanne','Purge le circuit',
+  'Contrôle le manomètre','Vérifie la plaque','Teste le VAT','Vérifie la zone avec le VAT',
+  'Teste à nouveau le VAT','Ferme la porte','Rétablis l’air','Libère la retenue',
+  'Déverrouille Q1','Referme Q1'
+];
+export function fieldTask(m,key,label){
+  const st=m.safety.state;
+  if(m.order?.testing)return 'Observe le cycle';
+  if(m.order?.retry)return 'Reprends la consignation';
+  if(key==='rack')return 'Prends un cadenas';
+  if(key==='door'&&!m.door)return 'Ouvre la porte';
+  if(key==='cabinet')return 'Examine la platine';
+  if(key==='reset')return 'Réarme avec S5';
+  if(key==='test')return 'Rejoins le pupitre';
+  return tasks[st.next]||label;
+}
+function diagnose(root,m,{range,red,black}){
+  const state=m.safety.state,q=m.sim.state.q2;
+  const close=['Quitte la platine avec ×','[data-do=close]'];
+  if(!m.safety.canRepair()||state.repaired)return close;
+  if(!root.querySelector('[data-part="Q2"]')){
+    return root.querySelector('[data-device="Q2"]')?['Trouve Q2 sur le rail','[data-device="Q2"]']:
+      ['Retourne aux rails','[data-do=back]'];
+  }
+  const hasOpen=m.order?.measurements.some(r=>r.mode==='Ω'&&r.result.status==='open'&&
+    [q2Nodes[3],q2Nodes[4]].every(k=>k===r.a||k===r.b));
+  const held=root.querySelector('[data-hardware]').dataset.heldTool;
+  const tool=key=>'[data-tool="'+key+'"]';
+  if(!hasOpen&&q.closed&&q.blown[1]){
+    if(!root.querySelector('.hw-instrument'))return ['Sors le multimètre',tool('')];
+    if(range!=='Ω')return ['Sélectionne Ω sur le multimètre','.dial-knob'];
+    const pin=(color,n,name)=>held===color?['Pose la pointe sur '+n,'[data-port="'+n+'"]']:
+      ['Prends la pointe '+name,'[data-probe-key="'+color+'"]'];
+    if(red!==q2Nodes[3])return pin('red',3,'rouge');
+    if(black!==q2Nodes[4])return pin('black',4,'noire');
+    return ['Refais la mesure sur 3 et 4','[data-probe-key="red"]'];
+  }
+  if(held!=='hand')return [hasOpen&&q.blown[1]?'OL sur 3–4. Passe à la main.':'Sélectionne la main',tool('hand')];
+  if(!q.mounted||!q.latched)return ['Repose et fixe Q2 au rail','[data-operation="'+(q.mounted?'latch':'holder')+'"]'];
+  const issues=discrepancies(q);
+  if(issues.some(t=>t.includes('Fil ')||t.includes('Connexion')))return ['Contrôle les fils de Q2 sur le folio 1','[data-do=book]'];
+  const drawer='[data-operation=handle]';
+  for(const i of [1,0]){
+    if(q.fuses[i]==='1 A aM'&&!q.blown[i])continue;
+    if(q.closed)return ['Tire le tiroir vers le bas',drawer];
+    const part='[data-operation="fuse-'+i+'"]';
+    if(q.fuses[i])return ['Tire la cartouche '+(i?'3–4':'1–2')+' vers le bas',part];
+    const stock='[aria-label="Pièce au magasin"]';
+    if(root.querySelector(stock)?.value!=='1 A aM')return ['Choisis la cartouche 1 A aM',stock];
+    return ['Pousse la cartouche neuve vers le haut',part];
+  }
+  if(!q.closed)return ['Repousse le tiroir vers le haut',drawer];
+  return ['Montage vérifié. Libère la zone.','[data-release-q2]'];
+}
+export function createMentor(world,hall,{status,drive}){
+  const pin=wayfinder(world);
+  const dock=document.createElement('button');
+  dock.type='button';dock.className='hs-guide';dock.hidden=true;world.append(dock);
+  dock.onclick=activate;
+  let ring=null;
+  function show(label='',selector=''){
+    dock.hidden=!label;
+    if(label&&dock.textContent!==label)dock.textContent=label;
+    const target=selector?world.querySelector(selector):null;
+    if(target!==ring){
+      ring?.classList.remove('hs-next');
+      target?.classList.add('hs-next');
+      ring=target;
+    }
+  }
+  function next(data){
+    const {id,key}=data,p=hall.waypoint(id,key);
+    const reachable=p?.reachable&&p.visible&&p.clear;
+    return {p,reachable};
+  }
+  function activate(){
+    const data=status();
+    if(data.busy||data.panel||hall.moving||!data.key)return;
+    const {reachable}=next(data);
+    drive(data.key,reachable);
+  }
+  function draw(){
+    const data=status(),{m,panel,busy,key,label}=data;
+    pin.hide();
+    dock.disabled=!!panel||busy||!key||hall.moving;
+    if(busy)return show();
+    if(panel==='hardware')return show(...diagnose(world,m,data));
+    if(panel==='pulpit')return show('Lance le cycle de validation','[data-do=trial]');
+    if(panel==='exit')return show('Valide ton quart','[data-do=finish]');
+    if(panel)return show();
+    if(!key)return show(label);
+    if(hall.moving)return show('En route…');
+    const {p,reachable}=next(data);
+    if(p)pin.point(p,points[key]||label,20);
+    const mode=matchMedia('(pointer:coarse)').matches?'':'E   /   ';
+    show(mode+(reachable?label:'Me guider'));
+  }
+  return {draw,activate};
+}

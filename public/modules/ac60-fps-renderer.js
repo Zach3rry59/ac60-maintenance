@@ -38,8 +38,8 @@ export function fpsProjection(pose,w,h){
   return {matrix,eye,forward,right,up,w,h,local,fx,fy,project};
 }
 
-function lightSpace(){
-  const x=normalize(cross([0,1,0],SUN)),y=cross(SUN,x),center=[0,.8,0];
+function lightSpace(rowZ=0){
+  const x=normalize(cross([0,1,0],SUN)),y=cross(SUN,x),center=[0,.8,rowZ];
   const m=new Float32Array(16);
   for(let i=0;i<3;i++){m[i*4]=x[i]/8;m[i*4+1]=y[i]/6;m[i*4+2]=-SUN[i]/8;}
   m[12]=-dot(center,x)/8;m[13]=-dot(center,y)/6;m[14]=dot(center,SUN)/8;m[15]=1;
@@ -70,6 +70,7 @@ function board(sign){
   }
   lines.forEach((l,i)=>put(l,inset+row*(i+.54),row*.87,'bold'));
   if(sub)put(sub,inset+row*(lines.length+.30),row*.38,'500');
+  sign.paint?.(a,w,h);
   return {view,corners,p,normal,group:sign.visibleGroup,visible:true};
 }
 
@@ -112,7 +113,7 @@ precision mediump float;
 varying vec3 vN,vColor,vWorld,vShadow;
 varying float vSheen;
 uniform vec3 uEye,uSun,uTint;
-uniform float uGlow,uHasShadow;
+uniform float uGlow,uHasShadow,uBays;
 uniform sampler2D uMap;
 uniform vec4 uWindows[3],uWindowFrames[3];
 float shadowAt(vec2 offset,float bias){
@@ -139,32 +140,54 @@ void main(){
  float diffuse=max(0.,dot(n,uSun)),hemi=n.y*.5+.5;
  float lit=1.;
  if(uHasShadow>.5 && vShadow.x>.002 && vShadow.y>.002 && vShadow.x<.998 && vShadow.y<.998){
-   float bias=.0013+.0018*(1.-diffuse);
+   float bias=.0018+.0022*(1.-diffuse);
    vec2 px=vec2(.00085);
    lit=.25*(shadowAt(px,bias)+shadowAt(-px,bias)+shadowAt(vec2(-px.x,px.y),bias)+shadowAt(vec2(px.x,-px.y),bias));
  }
- vec3 ambience=mix(vec3(.67,.645,.59),vec3(.88,.925,.97),hemi);
- float bounce=max(0.,dot(n,normalize(vec3(.66,.22,.71))));
- vec3 irradiance=ambience+diffuse*(.45+.55*lit)*vec3(.31,.255,.18)+bounce*vec3(.10,.09,.07);
- float spec=pow(max(0.,dot(n,normalize(uSun+eye))),33.)*vSheen*(.19+.45*lit);
- vec3 col=vColor*uTint*(irradiance+uGlow)+vec3(spec);
- // Soft contact darkening joins equipment to the epoxy floor.
- if(vWorld.y<.04 && n.y>.55){
-   vec2 aa=max(abs(vWorld.xz-vec2(.21,0.))-vec2(2.40,.73),vec2(0.));
-   vec2 ab=max(abs(vWorld.xz-vec2(-2.28,.38))-vec2(.42,.30),vec2(0.));
-   col*=1.-.13*exp(-min(dot(aa,aa),dot(ab,ab))*4.);
- }
+ // Cool sky fill, warm key, hard-edged shadow bands and painted rim.
+ vec3 fill=mix(vec3(.43,.39,.45),vec3(.85,.95,1.10),hemi);
+ float bounce=max(0.,dot(n,normalize(vec3(.56,.36,.77))));
+ float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+ float edge=fresnel*smoothstep(-.4,.74,dot(n,uSun));
+ float glossy=pow(max(0.,dot(n,normalize(uSun+eye))),24.)*vSheen;
+ vec3 tint=vColor*uTint;
+ vec3 col=tint*(fill+vec3(.25,.19,.13)*bounce+uGlow);
+ col+=vec3(1.,.79,.49)*(diffuse*tint*(.12+.40*lit)+lit*(.7*glossy+.31*edge));
+ col*=mix(.82,1.,lit);
+ col+=bounce*vec3(.09,.064,.03)*tint;
  if(n.y>.4 && diffuse>.2){
    float sun=0.;
    for(int i=0;i<3;i++)sun=max(sun,daylight(uWindows[i],uWindowFrames[i]));
-   col+=sun*diffuse*lit*vColor*vec3(.23,.18,.095);
+   col+=sun*lit*(.16*tint+.075)*vec3(1.,.81,.44);
  }
- float haze=smoothstep(8.,26.,distance(vWorld,uEye))*.17;
- gl_FragColor=vec4(mix(clamp(col,0.,1.),vec3(.80,.82,.78),haze),1.);
+ if(vWorld.y<.04 && n.y>.55){
+   vec2 local=vWorld.xz;
+   if(uBays>.5){
+     float row=clamp(floor(.5-vWorld.z/5.5),0.,floor((uBays-1.)*.5));
+     float side=vWorld.x>0.&&uBays>=row*2.+2.?4.:-4.;
+     local-=vec2(side,-row*5.5);
+     // Sunlit roof lights broken up by the cross beams.
+     vec2 cell=abs(fract(vec2((vWorld.x+vWorld.z*.52)/3.2,(vWorld.z-vWorld.x*.18)/5.5))-.5);
+     float patch=(1.-smoothstep(.418,.48,cell.x))*(1.-smoothstep(.19,.28,cell.y));
+     col+=vec3(.15,.102,.045)*patch*lit;
+     col*=1.-.23*smoothstep(7.5,8.48,abs(vWorld.x));
+   }
+   vec2 aa=max(abs(local-vec2(.21,0.))-vec2(2.40,.73),vec2(0.));
+   vec2 ab=max(abs(local-vec2(-2.28,.38))-vec2(.42,.30),vec2(0.));
+   col*=1.-.42*exp(-min(dot(aa,aa),dot(ab,ab))*4.);
+   vec2 grain=fract(floor(vWorld.xz*165.)*vec2(.06711,.005837));
+   col+=.023*(fract(52.98*fract(grain.x+grain.y))-.5);
+ }
+ // Soft shoulder retains the roller highlights under the skylights.
+ vec3 bright=max(col-.79,vec3(0.));
+ col=min(col,vec3(.79))+.18*bright/(bright+.18);
+ col=(col-vec3(.42)) * 1.07 + vec3(.425,.425,.45);
+ float haze=smoothstep(4.,25.,distance(vWorld,uEye))*.36;
+ gl_FragColor=vec4(mix(clamp(col,0.,1.),vec3(.65,.78,.85),haze),1.);
 }`;
 
 function makeGpu(gl,parts,boards){
-  const geo=program(gl,geometryVertex,geometryFragment,['aNormal','aColor','aSheen','uCamera','uModel','uLight','uShift','uEye','uSun','uTint','uGlow','uMap','uHasShadow','uWindows[0]','uWindowFrames[0]']);
+  const geo=program(gl,geometryVertex,geometryFragment,['aNormal','aColor','aSheen','uCamera','uModel','uLight','uShift','uEye','uSun','uTint','uGlow','uBays','uMap','uHasShadow','uWindows[0]','uWindowFrames[0]']);
   const depth=program(gl,`attribute vec3 aPosition;uniform mat4 uLight,uModel;uniform vec3 uShift;
   void main(){gl_Position=uLight*vec4((uModel*vec4(aPosition,1.)).xyz+uShift,1.);}`,
   `precision highp float;void main(){float v=clamp(gl_FragCoord.z,0.,.99999);vec2 z=fract(v*vec2(1.,255.));gl_FragColor=vec4(z.x-z.y/255.,z.y,0.,1.);}`,
@@ -172,7 +195,9 @@ function makeGpu(gl,parts,boards){
   const text=program(gl,`attribute vec3 aPosition;attribute vec2 aUv;uniform mat4 uCamera;varying vec2 vUv;
     void main(){vUv=aUv;gl_Position=uCamera*vec4(aPosition,1.);}`,
     `precision mediump float;uniform sampler2D uImage;varying vec2 vUv;void main(){gl_FragColor=texture2D(uImage,vUv);}`,['aUv','uCamera','uImage']);
-  const light=lightSpace(),mesh=gl.createBuffer(),shadow=gl.createTexture(),fbo=gl.createFramebuffer(),zbuf=gl.createRenderbuffer();
+  const bays=parts.filter(p=>p.name==='farFrame').length;
+  let shadowRow=0,light=lightSpace();
+  const mesh=gl.createBuffer(),shadow=gl.createTexture(),fbo=gl.createFramebuffer(),zbuf=gl.createRenderbuffer();
   gl.bindTexture(gl.TEXTURE_2D,shadow);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   function textureSettings(filter){
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
@@ -200,7 +225,7 @@ function makeGpu(gl,parts,boards){
   parts.filter(p=>p.daylight).slice(0,3).forEach(({daylight:d},i)=>{
     openingData.set([...d.center,d.width/2],i*4);openingFrames.set([d.height/2,d.panes,d.normal[0],d.normal[2]],i*4);
   });
-  gl.useProgram(geo.p);gl.uniform4fv(geo['uWindows[0]'],openingData);gl.uniform4fv(geo['uWindowFrames[0]'],openingFrames);
+  gl.useProgram(geo.p);gl.uniform1f(geo.uBays,bays);gl.uniform4fv(geo['uWindows[0]'],openingData);gl.uniform4fv(geo['uWindowFrames[0]'],openingFrames);
   const signBuffer=gl.createBuffer(),quadData=[];
   const textures=boards.map(b=>{
     for(let i=0;i<4;i++)quadData.push(...b.corners[i],i%2,i<2?1:0);
@@ -231,6 +256,8 @@ function makeGpu(gl,parts,boards){
   }
   function draw(cam,now){
     if(shadowReady&&now-shadowTime>105){
+      const row=bays>2?clamp(Math.round((1.85-cam.eye[2])/5.5),0,Math.floor((bays-1)/2)):0;
+      if(row!==shadowRow){shadowRow=row;light=lightSpace(-5.5*row);}
       shadowTime=now;gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,1024,1024);
       gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.useProgram(depth.p);format(mesh,[[0,3,0]],40);gl.uniformMatrix4fv(depth.uLight,false,light);

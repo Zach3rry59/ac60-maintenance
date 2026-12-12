@@ -1,3 +1,4 @@
+import {outfitDepot,depotSigns} from './ac60-depot.js';
 import {grip} from './ac60-gestures.js';
 import {cartMesh,mountCart,planWalk} from './ac60-cart.js';
 import {createHardwareCamera,hardwareLayout} from './ac60-hardware-camera.js';
@@ -31,6 +32,7 @@ const deviceMap={'feed-wire':'U3','eject-wire':'U3','up-wire':'X2','down-wire':'
 const outside={'s4-contact':[-2.5,1.22,.91],'s6-contact':[2.7,1.32,1.01],'s7-contact':[-1.58,1.35,1.01],'up-limit':[-.18,2.50,1.01],'down-limit':[-.18,1.09,1.01],'extend-coil':[.32,.82,1.04],'retract-coil':[.58,.82,1.04]};
 export function componentPosition(id){return outside[id]||cabinetLocations.get(deviceMap[id]);}
 export function operatorPoint(m){
+  if(m.meetingPoint)return m.meetingPoint;
   const b=bay(m.id),start=offset(JO.position,b),queue=[coffee[0]-1.6+(m.id%3)*.65,0,coffee[2]-.65-Math.floor((m.id-1)/3)*.5];
   const path=[start,[start[0],0,b.z+2.25],[0,0,b.z+2.25],[0,0,3.8],[queue[0],0,3.8],queue];
   const lengths=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[2]-path[i][2]));
@@ -39,19 +41,19 @@ export function operatorPoint(m){
   return queue;
 }
 function workshop(g,depth){
-  g.group('fpsFloor');g.box(0,-.09,(7-depth)/2,17,.18,depth+7,'9ba99e');
-  g.group('fpsWalls');g.box(0,2.7,-depth,17,5.4,.16,'b8c5bb');g.box(0,2.7,7,17,5.4,.16,'a9b5b2');
-  for(const x of [-8.45,8.45]){g.box(x,2.7,(7-depth)/2,.12,5.4,depth+7,'bdc9c4');
-    for(let z=4;z>-depth;z-=5.5){g.box(x*.992,3.45,z,.04,1.35,3.85,'88b8c9');
+  g.group('fpsFloor');g.box(0,-.09,(7-depth)/2,17,.18,depth+7,'80909a');
+  g.group('fpsWalls');g.box(0,2.7,-depth,17,5.4,.16,'c5b7a3');g.box(0,2.7,7,17,5.4,.16,'357481');
+  for(const x of [-8.45,8.45]){g.box(x,2.7,(7-depth)/2,.12,5.4,depth+7,'dfbb92');
+    for(let z=4;z>-depth;z-=5.5){g.box(x*.992,3.45,z,.04,1.35,3.85,'87cff1');
       g.box(x*.98,2.7,z-2.3,.19,5.4,.20,'465a5d');g.box(0,5.29,z-2.3,16.9,.18,.2,'55686a');}}
-  const window=workshopWindows(g.box,name=>g.group('hall:'+name));
+  const window=workshopWindows(g.box,name=>Object.assign(g.group('hall:'+name),{castsShadow:false}));
   window(-3.6,3.55,-depth+.10,5.45,1.56,5,0);
   window(3.2,3.55,-depth+.10,5.45,1.56,5,0);
   window(-8.37,3.4,.15,4.14,1.41,4,Math.PI/2);
-  g.group('hallWindows');
+  g.group('hallWindows').castsShadow=false;
   for(const x of [-7,-4,-1,2,5,7]){
-    g.box(x,1,-depth+.095,2.95,1.95,.11,'62857d');
-    g.box(x,2.01,-depth+.11,2.96,.07,.15,'dfcba5');
+    g.box(x,1,-depth+.095,2.95,1.95,.11,'196279');
+    g.box(x,2.01,-depth+.11,2.96,.07,.15,'e97432');
   }
   g.box(3.3,1.27,-depth+.18,3.6,2.52,.24,'556b69');
   for(let i=0;i<17;i++)g.box(3.3,.105+i*.14,-depth+.327,3.33,.117,.05,'9aa9a2');
@@ -60,7 +62,7 @@ function workshop(g,depth){
     g.cyl([x,.43,-depth+.62],[x,.54,-depth+.62],.078,'393f3e');
   }
   for(const [dy,col] of [[0,'b18761'],[.15,'718b81']])g.rod([-8.1,4.45+dy,-depth+.15],[8.1,4.45+dy,-depth+.15],.046,col);
-  for(const x of [-5.8,-5.18,-4.56]){g.box(x,.93,-depth+.35,.59,1.86,.45,'657e77');g.box(x,1.0,-depth+.585,.53,1.65,.025,'769088');
+  for(const x of [-5.8,-5.18,-4.56]){g.box(x,.93,-depth+.35,.59,1.86,.45,'265167');g.box(x,1.0,-depth+.585,.53,1.65,.025,'387287');
     g.box(x+.17,1.0,-depth+.615,.035,.15,.035,'293b39');for(let i=0;i<4;i++)g.box(x,1.58+i*.044,-depth+.604,.28,.013,.01,'425950');}
 
   for(const side of [-1,1]){
@@ -68,11 +70,11 @@ function workshop(g,depth){
     for(let z=4;z>-depth;z-=5.5){
       for(const y of [2.77,3.43,4.12])g.box(x,y,z,.10,.055,3.93,'e4e6d5');
       for(const dz of [-1.94,-.98,0,.98,1.94])g.box(x,3.45,z+dz,.10,1.39,.046,'e6e9dc');
-      g.box(x,1.03,z,.13,1.9,5.46,'658880');g.box(x,2.01,z,.14,.075,5.48,'eadab2');
+      g.box(x,1.03,z,.13,1.9,5.46,'216578');g.box(x,2.01,z,.14,.075,5.48,'f96c2d');
       g.box(x,2.71,z,.30,.065,4.04,'718580');
     }
   }
-  g.group('hallFit');g.box(0,5.52,(7-depth)/2,17,.14,depth+7,'b9c3bd');
+  g.group('hallFit').castsShadow=false;g.box(0,5.45,(7-depth)/2,17,.14,depth+7,'465968');
   for(let z=4;z>-depth;z-=5.5){
     for(const x of [-4,4]){
       g.box(x,4.96,z,2.1,.105,.26,'4d625f');g.box(x,4.899,z,1.93,.035,.20,'fff4ce');
@@ -81,9 +83,9 @@ function workshop(g,depth){
     for(let x=-7.6;x<8;x+=1.9)g.rod([x,4.87,z-2.3],[x+.95,5.25,z-2.3],.025,'70827e');
     g.box(0,4.84,z-2.3,16.9,.070,.105,'647773');
   }
-  for(let z=5;z>-depth;z-=2.75)g.box(0,.004,z,16.75,.004,.014,'828f87');
-  for(const x of [-6,-2,2,6])g.box(x,.005,(7-depth)/2,.016,.005,depth+7,'828f87');
-  for(const x of [-.65,.65])g.box(x,.01,(4-depth)/2,.055,.014,depth+4,'f7c74d');
+  for(let z=5;z>-depth;z-=2.75)g.box(0,.004,z,16.75,.004,.014,'576471');
+  for(const x of [-6,-2,2,6])g.box(x,.005,(7-depth)/2,.016,.005,depth+7,'576471');
+  for(const x of [-.65,.65])g.box(x,.01,(4-depth)/2,.055,.014,depth+4,'ffb91e');
   for(let z=3;z>-depth;z-=2)g.box(0,.013,z,.07,.015,.6,'f6ecb3');
   g.box(0,1.18,6.89,1.4,2.36,.09,'316856');g.box(.46,1.04,6.81,.32,.05,.06,'d3dad4');
   g.box(4,.86,4.97,.83,1.72,.72,'354448');g.box(4,1.36,4.59,.55,.3,.04,'9abbbb');g.box(4,.86,4.58,.46,.32,.04,'192d32');g.box(4,.76,4.53,.14,.12,.1,'eadbc3');
@@ -183,9 +185,10 @@ function fittings(g){
 }
 export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   const canvas=host.querySelector('canvas'),stick=host.querySelector('.v2-stick'),layer=host.querySelector('.v2-picks');
+  const training=factory.shift.scenario==='induction';
   const machines=factory.machines,depth=5.5*Math.floor((machines.length-1)/2)+3.3;
   const world={spawn:{x:0,y:1.55,z:4.15,yaw:-.32,pitch:-.09},bounds:[-8.3,8.3,-depth+.1,6.85],targets:[],solids:[]};
-  const signs=[{p:[0,2.64,6.81],yaw:Math.PI,width:1.35,height:.34,text:'SORTIE',bg:'#267057',fg:'#ffffff'},{p:[4,1.98,4.57],yaw:Math.PI,width:1.2,height:.25,text:'PAUSE CAFÉ'}];
+  const signs=[...depotSigns(depth),{p:[0,2.64,6.81],yaw:Math.PI,width:1.35,height:.34,text:'SORTIE',bg:'#267057',fg:'#ffffff'},{p:[4,1.98,4.57],yaw:Math.PI,width:1.2,height:.25,text:'PAUSE CAFÉ'}];
   const groups=[],levels=new Map(),doorAngles=new Map(),interior=['cabinetCutaway',...cabinetParts.map(c=>'cabinet:'+c.id)];
   const target=(key,p,label,m,r=.14,range=2.35)=>{
     const t={key,p,label,m,r,range,id:(m?.id||0)+'-'+key};world.targets.push(t);return t;
@@ -202,14 +205,21 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
       if(seen.has(key))continue;seen.add(key);target(key,offset(componentPosition(part.id),b),label,m,.075,2.1);
     }
   }
+  const space=training?{box:[],occludes:false}:null;
+  function actorSpace(){
+    if(!space)return;
+    const [x,,z]=operatorPoint(machines[0]);
+    space.box=[x-.22,x+.22,0,1.87,z-.18,z+.18];
+  }
+  if(space){actorSpace();world.solids.push(space);}
   const cart=mountCart(factory.inventory,target,world);
-  let turning=null,workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
-  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:true});},
+  let dial=null,shot=null,turning=null,workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
+  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);outfitDepot(g,depth);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:!training});},
     populate(parts){
       const fixed=parts.filter(p=>p.name.startsWith('cart:')||p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
       cart.populate(fixed);parts.length=0;parts.push(...fixed);
       for(const m of machines){
-        const group={};for(const p of model){const clone={...p,shift:[0,0,0],caster:false};if(['joBody','joHelmet','farJo'].includes(p.name))clone.tint=[[1,.92,.72],[.64,1,.91],[.78,.78,1]][(m.id-1)%3];
+        const group={};for(const p of model){const clone={...p,shift:[0,0,0],caster:p.caster&&!p.name.startsWith('detail:')};if(['joBody','joHelmet','farJo'].includes(p.name))clone.tint=[[1,1,1],[.52,.88,1],[1,.65,.76]][(m.id-1)%3];
           group[p.name]=clone;parts.push(clone);}
         groups.push(group);
       }
@@ -229,6 +239,14 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         const seeFrame=behind(b.x,b.z)>-3.5,seeActor=behind(op[0],op[2])>-.55;
         if(near&&seeFrame){
           applyAc60Pose(g,m.sim.state,open);
+          const detent=m.sim.state.driveSelector;
+          const lever=g['kitS8-'+detent];
+          lever.matrix=null;
+          if(training&&dial!==null){
+            const angle=(dial-({air:-48,electric:0,hydraulic:48})[detent])*Math.PI/180;
+            const c=Math.cos(angle),sn=Math.sin(angle),x=-2.53,y=1.04;
+            lever.matrix=[c,-sn,0,0,sn,c,0,0,0,0,1,0,x-c*x-sn*y,y+sn*x-c*y,0,1];
+          }
           g.resetCap.shift=[0,0,m.sim.state.heldControls.includes('reset')?-.026:0];
         }
         for(const n of interior)g[n].visible=open&&n==='cabinetCutaway';
@@ -261,8 +279,8 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
           part.matrix=[c,-sn,0,0,sn,c,0,0,0,0,1,0,x-c*x-sn*y,y+sn*x-c*y,0,1];
         }
         g.kitLockAir.visible=s.airLocked;g.kitLockRack.visible=!s.airLocked||!s.electricLocked;g.kitChock.visible=s.loadSecured;
-        const stride=m.coffee>0&&m.coffee<1?Math.sin(frame.t*8):0;
-        if(actorNear&&seeActor)animateFpsJo(g,{age:frame.t+i,playerYaw:Math.atan2(camera.x-op[0],camera.z-op[2]),turn:m.gesture||0,reach:m.gesture||0,depth:m.gesture||0,shrug:m.order?.remarks===1?.65:0,wave:m.order&&!m.coffee?.2:0});
+        const stride=training&&m.sim.state.running&&op[0]>-6.86?Math.sin(frame.t*10):m.coffee>0&&m.coffee<1?Math.sin(frame.t*8):0;
+        if(actorNear&&seeActor)animateFpsJo(g,{age:frame.t+i,playerYaw:Math.atan2(camera.x-op[0],camera.z-op[2]),turn:m.gesture||0,reach:m.gesture||0,depth:m.gesture||0,shrug:m.order?.remarks===1?.65:0,wave:training?(shot?.wave??0):m.order&&!m.coffee?.2:0,happy:training?.54:0});
 
         for(const [name,p] of Object.entries(g)){
           if(name.startsWith('far')){
@@ -314,6 +332,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     choices.hidden=!actions.length;
   }
   function useTarget(t){
+    if(training)return;
     if(t.cart){report(cart.use(t,controls.pose));return;}
     if(cart.attached){cart.release();report('Servante stationnée.');return;}
     onUse(t);
@@ -323,7 +342,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     getTool:()=>factory.inventory.kit.active,onTool,onUse:t=>{if(!route.length)useTarget(t);},onAim:t=>aim=t,onPause(){
       if(!suspended){preferLook=false;controls.resume({lock:false});}
     }});
-  controls.resume({lock:preferLook});if(saved)controls.restore(saved);
+  if(training) setActive(false);else controls.resume({lock:preferLook});if(saved)controls.restore(saved);
   // Only actionable, reachable surfaces receive a projected pick marker.
   const markers=new Map();for(const t of world.targets){
     const button=document.createElement('button');button.type='button';button.className='v2-pick';button.title=t.label;button.setAttribute('aria-label',t.label);
@@ -374,7 +393,10 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     const local=serviceObjects[object]||serviceObjects.door;
     const person=object==='operator'?operatorPoint(machines[id-1]):null;
     const end=object==='cart'?cart.approach(canvas.clientWidth<570).end:person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
-    route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];route=planWalk(p,route,world);look=object==='cart'?cart.approach(canvas.clientWidth<570).look:person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;setActive(true);
+    const waypoints=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];
+    route=planWalk(p,training?[end]:waypoints,world);
+    look=object==='cart'?cart.approach(canvas.clientWidth<570).look:person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;
+    setActive(true);
   }
   function setActive(active){
     suspended=!active;
@@ -394,13 +416,14 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     return false;
   }
   function tick(dt,time,paint){
-    sceneTime=time;
+    sceneTime=time;actorSpace();
     const p=controls.pose;
     if(route.length&&!suspended){
       const cx=p.x,cz=p.z;
       const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz);
       if(len<.08){route.shift();if(!route.length){p.yaw=Math.atan2(look[0]-p.x,p.z-look[2]);p.pitch=clamp(Math.atan2(look[1]-p.y,Math.hypot(look[0]-p.x,look[2]-p.z)),look[1]===.66?-.63:-.22,.04);}}
-      else{const step=Math.min(len,dt*3.1);walkFps(p,dx/len*step,dz/len*step,world);p.yaw=Math.atan2(dx,-dz);}
+      else{const step=Math.min(len,dt*3.1);walkFps(p,dx/len*step,dz/len*step,world);const yaw=Math.atan2(dx,-dz),diff=yaw-p.yaw;
+        p.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*9));}
       if(len>=.08&&dt>0&&Math.hypot(p.x-cx,p.z-cz)<.00001){
         route=[];report('Passage occupé. Déplace la servante ou rappelle-la depuis le plan.');
       }
@@ -419,6 +442,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     if(!paint)return;
     const eye=[p.x,p.y,p.z];
     for(const t of world.targets){
+      if(training){t.hidden=true;continue;}
       if(t.cart){
         t.hidden=t.disabled||suspended||Math.hypot(t.p[0]-p.x,t.p[2]-p.z)>t.range||
           behindSolid(eye,t,Math.hypot(t.p[0]-p.x,t.p[1]-p.y,t.p[2]-p.z),world);
@@ -440,7 +464,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     if(focus){
       focus.pose.z=focus.b.z+consoleDistance(canvas);
       const progress=Math.min(1,(performance.now()-focus.start)/270);
-      camera=blendCamera(focus.from,focus.pose,progress);
+      camera=blendCamera(focus.from,focus.frame?.(canvas)||focus.pose,progress);
       focus.surface.hidden=progress<1;
     }
     if(returnFlight&&!focus&&!inspected){
@@ -448,6 +472,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
       if(t<1)camera=blendCamera(returnFlight.pose,camera,t);
       else returnFlight=null;
     }
+    if(shot)camera=shot;
     lastEye={...camera};
     renderer.draw(camera,{}, {t:time,dt,idle:suspended&&!inspected});
     if(focus&&!focus.surface.hidden)focus.draw(point=>renderer.project(offset(point,focus.b)));
@@ -478,7 +503,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     onPose?.(p);
   }
   const cancel=e=>{
-    if(e.button!==0)return;
+    if(e.button!==0||(training&&e.pointerType==='mouse'&&e.currentTarget===canvas))return;
     route=[];
     if(e.pointerType==='mouse'&&!suspended){preferLook=true;if(!choices.hidden){dismiss();e.stopImmediatePropagation();}}
   };canvas.addEventListener('pointerdown',cancel,true);stick.addEventListener('pointerdown',cancel,true);
@@ -509,9 +534,21 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     }
   });
   return {cart,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
-    focus(m,surface){
+    get moving(){return route.length>0;},
+    get eye(){return lastEye||controls.pose;},
+    shot(value){shot=value;},dial(value){dial=value;},
+    waypoint(id,key){
+      const t=world.targets.find(item=>item.key===key&&(item.m?.id||0)===id);
+      if(!t||!lastEye)return null;
+      const p=controls.pose,point=key==='operator'?operatorPoint(t.m).map((v,i)=>i===1?1.54:v):t.p;
+      const d=Math.hypot(point[0]-p.x,point[2]-p.z);
+      const angle=Math.atan2(point[0]-p.x,p.z-point[2])-p.yaw;
+      const clear=!behindSolid([p.x,p.y,p.z],{p:point,r:t.r},Math.hypot(d,p.y-point[1]),world);
+      return {...renderer.project(point),distance:d,side:Math.sin(angle),clear,reachable:training?clear&&d<2.1&&p.z>1.08:!t.hidden};
+    },
+    focus(m,surface,render,frame){
       const b=bay(m.id);surface.hidden=true;
-      focus={machine:m,b,surface,draw:mountPulpit(surface,m),from:lastEye||controls.pose,
+      focus={machine:m,b,surface,frame,draw:render||mountPulpit(surface,m),from:lastEye||controls.pose,
         start:performance.now()-(matchMedia('(prefers-reduced-motion: reduce)').matches?300:0),
         pose:{...pupitreCamera,x:b.x+pupitreCamera.x,y:1.425,pitch:0}};
     },

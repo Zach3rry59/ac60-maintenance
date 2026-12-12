@@ -1,3 +1,5 @@
+import {createMentor,fieldTask} from './ac60-mentor.js';
+import {chapters} from './ac60-career.js';
 import {cancelGrip,mountGesture,gestureKind,downstreamBar,rotary} from './ac60-gestures.js';
 import {toolNames} from './ac60-inventory.js';
 import {mountBinder} from './ac60-binder.js';
@@ -45,6 +47,7 @@ const gestures=['screwA','leadA','screwB','leadB','piece','bin','spare','piece',
 const instructions=['Desserrer la vis amont','Débrancher le conducteur amont','Desserrer la vis aval','Débrancher le conducteur aval','Déclipser la pièce','Déposer la pièce dans le bac','Choisir la rechange compatible','Monter la pièce','Rebrancher le conducteur amont','Resserrer la vis amont','Rebrancher le conducteur aval','Resserrer la vis aval'];
 export function mountFactory(host,options={}){
   const routeName=new URLSearchParams(location.search).get('parcours');
+  let mentor=null,mentorAt=0;
   const replay=['distribution','km3','voisine'].includes(routeName);
   const key=factoryKey(options.profile)+(replay?':'+routeName:''),saved=readJson(key,null);
   let factory=createFactory({saved}),session=saved?.player||{},hall=null,panel='',page=2,part=null,selected=1;
@@ -110,7 +113,7 @@ export function mountFactory(host,options={}){
     }
   }
   let cover=null;
-  function stopWorld(){engaged?.destroy();engaged=null;releaseButton();cover?.();cover=null;clearTimeout(doorTimer);hardwareClose?.();hardwareClose=null;reader?.();reader=null;if(hall){session.pose={...hall.pose};hall.destroy();hall=null;}}
+  function stopWorld(){mentor=null;engaged?.destroy();engaged=null;releaseButton();cover?.();cover=null;clearTimeout(doorTimer);hardwareClose?.();hardwareClose=null;reader?.();reader=null;if(hall){session.pose={...hall.pose};hall.destroy();hall=null;}}
   function setup(){
     stopWorld();mode='setup';panel='';
     const active=factory.count&&!s().finished;
@@ -126,7 +129,7 @@ export function mountFactory(host,options={}){
     const preview=createSimulation();
     const camera=createFpsRenderer(scene,{
       buildWorld(g){buildFpsRoom(g);buildFpsJo(g);},
-      animate(parts,frame,eye,state){updateFpsRoom(parts,state,frame);animateFpsJo(parts,{age:frame.t,playerYaw:-.3,wave:.3});}
+      animate(parts,frame,eye,state){updateFpsRoom(parts,state,frame);animateFpsJo(parts,{age:frame.t,playerYaw:.36,wave:.3});}
     });
     let paintedAt=-Infinity;
     cover=now=>{
@@ -134,12 +137,22 @@ export function mountFactory(host,options={}){
       if(now-paintedAt<65||document.hidden)return;
       paintedAt=now;
       const t=matchMedia('(prefers-reduced-motion: reduce)').matches?0:now/1000;
-      const narrow=scene.clientWidth<720;
-      camera.draw({x:-3.75,y:1.55,z:3.34,yaw:narrow?.41:-.04+.04*Math.sin(t*.38),pitch:narrow?-.21:-.12},preview.state,{t,idle:true});
+      const aspect=scene.clientWidth/Math.max(1,scene.clientHeight),narrow=aspect<1;
+      camera.draw({x:-2.42,y:1.48,z:narrow?3.60:2.96,yaw:-.38-Math.atan((narrow?.16:.34)*aspect)+.028*Math.sin(t*.38),pitch:narrow?-.37:-.05},preview.state,{t,idle:true});
     };
     if(replay){
       form.classList.add('story-card');
-      form.querySelector('small').textContent='AC60   /   Équipe de quart';
+      const n=chapters.findIndex(c=>c.id===routeName);
+      form.querySelector('small').textContent='0'+(n+1)+'   /   '+(routeName==='voisine'?'Équipe de quart':chapters[n].name);
+      const lesson=document.createElement('a');
+      lesson.href='?parcours=initiation';lesson.className='hs-lesson';lesson.textContent='Apprendre à jouer avec Jo';
+      form.append(lesson);
+      if(routeName==='distribution'){
+        const label=document.createElement('label');
+        label.className='hs-switch';label.innerHTML='<input name="mentor" type="checkbox"> Guidage pas à pas';
+        label.firstChild.checked=active&&typeof s().mentor==='boolean'?s().mentor:new URLSearchParams(location.search).get('guide')==='1';
+        form.querySelector('.v2-primary').before(label);
+      }
       form.querySelector('h2').textContent=routeName==='voisine'?'C’est celle d’à côté':'Prise de poste';
       for(const field of form.querySelectorAll('label:has(select),label~small'))field.hidden=true;
       if(!active)form.querySelector('.v2-primary').textContent='Prendre mon quart   →';
@@ -153,7 +166,7 @@ export function mountFactory(host,options={}){
           form.elements[field].disabled=fixed;if(fixed)form.elements[field].value=value;
         }
         q('.v2-menu>h2').textContent=fixed?'C’est celle d’à côté':'Prise de poste';
-        q('.v2-menu>p').textContent=fixed?'Deux postes en production. Prends ton quart et garde la tablette à portée.':'La première panne arrive à la prise de poste.';
+        q('.v2-menu>p').textContent=fixed?'Deux postes en route. Surveille la tablette, Jo a encore un doute.':routeName==='distribution'?'Le pupitre reste noir. Retrouve la cause et relance la production.':routeName==='km3'?'La palette arrive, mais le levage ne suit plus.':'La première panne arrive à la prise de poste.';
       };
       form.elements.scenario.onchange=configureStory;configureStory();
       const goal=()=>q('[data-goal]').hidden=replay||form.elements.mode.value==='endless';form.elements.mode.onchange=goal;goal();
@@ -163,7 +176,9 @@ export function mountFactory(host,options={}){
       factory.configure(+data.get('count'),{scenario:data.get('scenario'),mode:data.get('mode'),limit:+data.get('limit'),goal:+data.get('goal')});selected=factory.machines.find(m=>m.order)?.id||1;s().name=String(data.get('name')||'Technicien').trim().slice(0,24)||'Technicien';
     }else{
       selected=Math.min(factory.count,session.selected||1);page=session.page||2;red=session.red||'';black=session.black||'';range=session.range||'VDC';focusId=session.focusId||'';focusPin=session.focusPin||'';focusWire=session.focusWire||'';bookMode=session.bookMode||'native';
-    }enter();persist(true);};
+    }
+    s().mentor=!!form.elements.mentor?.checked;
+    enter();persist(true);};
   }
   function quick(slot){
     if(panel||engaged)return;
@@ -193,7 +208,28 @@ export function mountFactory(host,options={}){
     if(window.AudioContext&&!audio&&s().muted!==true)audio=new AudioContext();
     const pending=factory.inventory.kit.gesture;
     if(pending&&pending.station===selected)engage(machine(),pending.key,pending);
-    hud();if(!engaged)say(matchMedia('(pointer:coarse)').matches?'Plan → Servante · Stick à gauche · Glisse à droite pour regarder':'V pour la servante · ZQSD / WASD · Clic droit pour revenir · Tab pour le curseur');
+    if(s().mentor){
+      const world=q('.v2-world');
+      world.classList.add('hs-guided');
+      mentor=createMentor(world,{waypoint:(id,key)=>hall.waypoint(id,key),get moving(){return hall.moving;}},{
+        status:mentorStatus,
+        drive(key,reachable){
+          const m=machine();
+          if(!reachable){q('.v2-bar [data-do=workpoint]').click();return;}
+          if(key==='exit')leaveShift();else use({m,key});
+          chime(410);hud();
+        }
+      });
+      if(machine().order&&!machine().order.history?.some(e=>e.kind==='aide'))
+        factory.record(machine(),'aide','Parcours guidé de distribution.');
+    }
+    hud();if(!engaged&&!mentor)say(matchMedia('(pointer:coarse)').matches?'Plan → Servante · Stick à gauche · Glisse à droite pour regarder':'V pour la servante · ZQSD / WASD · Clic droit pour revenir · Tab pour le curseur');
+  }
+  function mentorStatus(){
+    const m=machine(),info={m,id:m.id,panel,busy:!!engaged,range,red,black};
+    if(s().closed>=s().goal)return {...info,id:0,key:'exit',label:'Sortir de l’atelier'};
+    const [key,label]=nextPoint(m);
+    return {...info,key:m.order?.testing?'':key,label:fieldTask(m,key,label)};
   }
   function hud(){
     const n=factory.numberOfFaults(),m=machine(),info=s().mode==='endless'?'Endless':s().closed+' / '+s().goal+' OT';
@@ -201,6 +237,7 @@ export function mountFactory(host,options={}){
     const target=m?bay(m.id):null,dist=target?Math.round(Math.hypot(hall.pose.x-(target.x-2.28),hall.pose.z-target.z-2.25)):0;
     q('[data-goal-line]').textContent=s().mode==='mission'&&s().closed>=s().goal?'Mission accomplie · rejoindre la porte SORTIE':m?machineName(m.id)+' · '+m.operator+' · '+dist+' m'+(m.order?.retry?' · Essai interrompu · Reprendre le diagnostic':''):'';
 
+    if(mentor&&s().closed<s().goal)q('[data-goal-line]').textContent=mentorStatus().label;
     q('[data-badge]').textContent=factory.unread||'';
     const held=q('.ac-hand-meter');
     held.hidden=!handMeter||!!panel;
@@ -268,6 +305,7 @@ export function mountFactory(host,options={}){
     if(next?.[0]==='vat'&&!m.door)return ['door','Ouvrir l’armoire pour la VAT'];
     if(state.stage==='isolated'&&!state.repaired)return m.door?['cabinet','Examiner les composants et les conducteurs']:['door','Ouvrir l’armoire'];
     if(next)return [next[0],serviceObjects[next[0]][3]];
+    if(state.stage==='returned'&&!m.sim.state.armed)return ['reset','Réarmer avec S5'];
     return ['test','Essai au pupitre'];
   }
   function reportsHtml(){
@@ -351,6 +389,13 @@ export function mountFactory(host,options={}){
     if(!factory.finish())return;persist(true);recordShift(s(),factory.count);stopWorld();mode='summary';panel='';
     const verdict=s().mode==='endless'?'Fin du service continu':s().closed>=s().goal?'Mission accomplie':'Mission interrompue';
     main.innerHTML='<section class="v2-menu"><small>'+verdict+'</small><h2>'+s().points+' points</h2><p>'+esc(shiftSummary(factory.snapshot()))+' · '+duration(s().seconds)+'</p><h3>Classement sur ce navigateur</h3>'+ranking()+reportsHtml()+button('setup','Préparer un nouveau quart')+button('home','Retour à l’atelier')+'</section>';
+    if(replay&&s().closed>=s().goal){
+      const next=chapters[chapters.findIndex(c=>c.id===routeName)+1];
+      if(next){
+        const link=document.createElement('a');link.className='v2-primary';link.href='?parcours='+next.id;
+        link.textContent='Suite   ›   '+next.name;q('.v2-menu h2').after(link);
+      }
+    }
   }
   function meterBar(){
     const pins=option('','Choisir une borne')+circuit.points.map(p=>option(p.id,p.label)).join('');
@@ -416,6 +461,9 @@ export function mountFactory(host,options={}){
   }
   function meter(){
     if(!factory.inventory.available('meter')){say('Le multimètre est sur la servante.');return;}
+    if(mentor&&!panel&&e.code==='KeyE'){
+      e.preventDefault();e.stopImmediatePropagation();mentor.activate();return;
+    }
     if(panel==='hardware'&&hardwareClose?.shortcut('KeyM'))return;
     if(panel==='book'){q('.v2-panelbody').classList.toggle('measure-open');return;}
     if(panel)closePanel();
@@ -686,6 +734,9 @@ export function mountFactory(host,options={}){
     if(e.key==='Escape'){if(panel||doorTimer||handMeter){e.preventDefault();back();}return;}
     if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
     if(e.key==='Tab'&&!panel&&!e.shiftKey){e.preventDefault();hall.toggleCursor();return;}
+    if(mentor&&!panel&&e.code==='KeyE'){
+      e.preventDefault();e.stopImmediatePropagation();mentor.activate();return;
+    }
     if(panel==='hardware'&&hardwareClose?.shortcut(e.code)){e.preventDefault();return;}
     const action=belt.find(([,key])=>e.code==='Key'+key)?.[0];
     if(!action)return;
@@ -725,6 +776,7 @@ export function mountFactory(host,options={}){
         }
         say(machineName(event.machine)+' · '+event.text);if(panel==='orders'&&tabletApp!=='carnet')tickets(tabletApp);persist(true);
       }
+      if(mentor&&now-mentorAt>=80){mentor.draw();mentorAt=now;}
       if(now-hudAt>280){hud();if(panel==='book'&&probe==='potential')reader?.refreshProbes();hudAt=now;}
       if(now-saveAt>3500){persist();saveAt=now;}
     }

@@ -1,3 +1,4 @@
+import {playInduction} from './induction-run.mjs';
 import {releaseMouse} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 import {copyFile,mkdir} from 'node:fs/promises';
@@ -16,6 +17,7 @@ const hit=selector=>page.locator(selector).filter({visible:true}).first().click(
 async function rest(){await page.waitForTimeout(record?950:480);}
 try{
   await mkdir('artifacts',{recursive:true});
+  if(record)await playInduction(page,server.url,{record});
   await page.goto(server.url+'?parcours=voisine');
   await hit('.v2-primary');await releaseMouse(page);
   const world=await page.locator('.v2-world > canvas').elementHandle();

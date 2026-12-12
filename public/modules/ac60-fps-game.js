@@ -1,3 +1,4 @@
+import {mountInduction} from './ac60-induction.js';
 import {consoleDistance} from './ac60-pulpit.js';
 import {bindBack} from './ac60-play-input.js';
 import {blendCamera} from './ac60-camera.js';
@@ -65,7 +66,14 @@ function markup(){
 }
 
 export function mountAc60Mission(host,options={}){
-  for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css','ac60-immersive.css','ac60-binder.css'])style(name);
+  for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css','ac60-immersive.css','ac60-binder.css','ac60-game.css'])style(name);
+  if(options.startTitle){
+    let mounted=mountInduction(host,options,id=>{
+      mounted=mountAc60Mission(host,{...options,startTitle:false,returnToTitle:true});
+      host.querySelector('[data-fps-'+id+']').click();
+    });
+    return ()=>mounted?.();
+  }
   host.innerHTML=markup();
   const root=host.firstElementChild,q=s=>root.querySelector(s),by=s=>q('[data-fps-'+s+']');
   const lastShift=shiftSummary(readJson(factoryKey(options.profile),null));
@@ -342,7 +350,7 @@ export function mountAc60Mission(host,options={}){
   const click=(key,fn)=>on(by(key),'click',fn);
   click('factory',()=>{
     dispose();
-    restart=mountFactory(host,{...options,leave(){restart?.();restart=mountAc60Mission(host,options);}});
+    restart=mountFactory(host,{...options,leave(){restart?.();if(options.returnToTitle)history.replaceState(null,'',location.pathname);restart=mountAc60Mission(host,{...options,startTitle:!!options.returnToTitle});}});
   });
   click('play',()=>{walk();helpTime=0;});click('resume',()=>walk());click('pause',pause);
   click('schema',()=>openPanel('classeur'));click('open-tools',()=>openPanel('outils'));click('tools',()=>openPanel('outils'));

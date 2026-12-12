@@ -323,13 +323,13 @@ export function workshopWindows(box,staticSurface){
     piece(0,0,.002,w+.14,h+.14,.12,'b8bca9');
     const glass=staticSurface('fpsWindowGlass'+id);
     glass.daylight={center:[x,y,z],width:w,height:h,panes,normal:[S,0,C]};glass.glow=.22;
-    piece(0,0,.07,w,h,.025,'b2d8d1');
-    piece(0,.27*h,.092,w-.024,.45*h,.01,'bddee0');
-    piece(0,-.306*h,.091,w-.024,.384*h,.012,'a4c5ac');
+    piece(0,0,.07,w,h,.025,'ffc482');
+    piece(0,.27*h,.092,w-.024,.45*h,.01,'96d8ff');
+    piece(0,-.306*h,.091,w-.024,.384*h,.012,'ffb565');
     for(let i=0;i<panes*4;i++){
       const step=(w-.08)/(panes*4);
       const height=(.05+.14*(.5+.5*Math.sin(i*1.72)))*h;
-      piece(-w/2+.04+(i+.5)*step,-.5*h+height/2,.100,step+.003,height,.012,i%3?'86a89a':'91b09b',.012);
+      piece(-w/2+.04+(i+.5)*step,-.5*h+height/2,.100,step+.003,height,.012,i%3?'527582':'687c87',.012);
     }
     staticSurface('fpsWindowFrame'+id);
     for(const side of [-1,1]){

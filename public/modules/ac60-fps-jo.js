@@ -6,10 +6,10 @@ export const JO={
 };
 const blockedLine='J’ai appuyé sur Amener. Elle est au courant, la palette ?';
 const successLine='Ah bah voilà. Elle attendait le technicien.';
-const standardColors={ink:'293537',orange:'e6832b',gold:'ffd079',shell:'f3a347',stripes:'ffe09a',
-  teal:'326066',deep:'24494e',turquoise:'57908d',pants:'294752',seam:'446571',
+const standardColors={ink:'293537',orange:'e96819',gold:'ffd079',shell:'ffac17',stripes:'ffca31',
+  teal:'156374',deep:'13304a',turquoise:'28959b',pants:'243857',seam:'446571',
   dark:'25343c',boot:'4a342d',rubber:'342d2a',sole:'906c4d',
-  skin:'d99762',blush:'bc7653',hair:'55372c',brow:'4b352d',eye:'252b2b',white:'fff8dc'};
+  skin:'f4aa72',blush:'bc7653',hair:'572e25',brow:'392334',eye:'252b2b',white:'fff8dc'};
 const tau=Math.PI*2;
 const clamp=(v,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -86,7 +86,8 @@ export function buildFpsJo({group,box,cyl,face},uniform={}){
   cyl([0,1.225,0],[0,1.264,0],.113,c.deep,16);
   for(const s of [-1,1]){
     const a=s*.126;
-    face([[a-.021,1.217,.119],[a+.018,1.217,.119],[a+.036,1.02,.16],[a-.006,1.02,.16]],c.stripes);
+    face([[a-.021,1.217,.139],[a+.018,1.217,.139],[a+.021,1.02,.165],[a-.021,1.02,.165]],c.stripes);
+    block(a,1.131,.156,.047,.021,.015,.003,c.ink);
     block(s*.131,.978,.147,.117,.090,.032,.011,c.deep);
     tube([s*.18,.998,.165],[s*.085,.998,.165],.004,c.turquoise);
   }
@@ -108,12 +109,26 @@ export function buildFpsJo({group,box,cyl,face},uniform={}){
       ellipsoid(s*x,y,z,.005,.004,.004,c.blush,8);
     }
   }
-  ellipsoid(0,.169,.171,.037,.035,.038,c.skin);
+  ellipsoid(0,.162,.176,.041,.034,.045,'ee9767');
+  for(const s of [-1,1]){
+    ellipsoid(s*.137,.148,.135,.026,.014,.009,'f18d68');
+    // Scuffed defenders and rubber seals on the hard hat.
+    ellipsoid(s*.216,.18,-.007,.043,.081,.075,c.ink);
+    ellipsoid(s*.241,.186,-.008,.036,.067,.061,c.orange);
+    tube([s*.238,.212,0],[s*.21,.336,-.009],.013,c.ink);
+    for(let i=0;i<5;i++){
+      const x=.023+i*.021,z=.166*Math.sqrt(1-(x/.207)**2);
+      tube([s*x,.059+i*.004,z],[s*(x+.004),.069+i*.004,z+.003],.0025,c.blush);
+    }
+  }
   stroke([[-.054,.103,.17],[-.025,.094,.176],[.017,.095,.177],[.049,.111,.168]],.008,c.hair);
   group('joEyes');
   for(const s of [-1,1]){
-    ellipsoid(s*.083,0,.164,.028,.034,.012,c.eye,14);
-    ellipsoid(s*.083-.007,.011,.176,.007,.008,.003,c.white,10);
+    ellipsoid(s*.079,0,.159,.048,.048,.021,c.ink,20);
+    ellipsoid(s*.079,-.002,.163,.046,.044,.022,c.white,20);
+    ellipsoid(s*.074,-.005,.183,.026,.032,.011,c.eye,18);
+    ellipsoid(s*.074-.008,.005,.193,.008,.008,.004,c.white,10);
+    ellipsoid(s*.074+.009,-.016,.193,.0035,.0035,.002,c.white,8);
   }
   for(const s of [-1,1]){
     group(s<0?'joBrowL':'joBrowR');
@@ -123,7 +138,12 @@ export function buildFpsJo({group,box,cyl,face},uniform={}){
   profile(0,-.007,[[.30,.218,.19],[.325,.236,.205],[.376,.224,.197],[.427,.207,.185],[.473,.163,.15],[.499,.103,.096],[.507,.035,.037]],c.shell,32,.52);
   profile(0,.026,[[.294,.223,.201],[.304,.251,.235],[.319,.250,.233],[.329,.216,.19]],c.orange,32,.38);
   for(const s of [-1,1])stroke([[s*.062,.362,.185],[s*.062,.434,.143],[s*.061,.481,.091],[s*.058,.50,.006],[s*.060,.477,-.109]],.012,c.gold);
-  block(0,.365,.193,.064,.043,.016,.006,c.deep);
+  block(0,.374,.193,.077,.057,.016,.006,c.deep);
+  stroke([[.009,.397,.206],[-.012,.374,.206],[.01,.374,.206],[-.01,.352,.206]],.0048,'ffde56');
+  for(const side of [-1,1]){
+    tube([side*.15,.328,.15],[side*.115,.355,.166],.008,c.gold);
+    tube([side*.162,.328,.14],[side*.135,.35,.15],.006,c.gold);
+  }
 
   for(const s of ['L','R']){
     group('joUpper'+s);

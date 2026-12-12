@@ -17,8 +17,8 @@ function rgb(hex) {
   return colorCache.get(hex);
 }
 const c={
-  post:'9ba9ad', trim:'d2d9d9', bright:'e3e8e6', groove:'536169', frame:'48575d', dark:'29373c', rubber:'273135',
-  guard:'efb927', guardLight:'ffcd3c', mesh:'bba139', cabinet:'c4cece', edge:'87969b',
+  post:'95a8b8', trim:'d2d9d9', bright:'e3e8e6', groove:'3a5061', frame:'294257', dark:'182f40', rubber:'273135',
+  guard:'ffaf14', guardLight:'ffdb40', mesh:'e99a19', cabinet:'c4cece', edge:'87969b',
   roller:'b5c3c6', axle:'6b7b82', bolt:'aab4b4', blue:'427f9c', blueDark:'336781', blueLight:'6396ab'
 };
 export function makeModel(assembly,surroundings) {
