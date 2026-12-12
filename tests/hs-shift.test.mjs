@@ -1,0 +1,246 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  newGame, equipment, key, settingsKey, loadGame, saveGame, signContract, clockIn,
+  advanceTime, inService, work, workGoal, finish, collect, sleep, morning, numberOf
+} from '../public/modules/hs-state.js';
+import {summary} from '../public/modules/hs-wallet.js';
+
+// Seule la persistance du navigateur est remplacée. Chaque reprise passe par le
+// sérialiseur de la carrière et reconstitue la ceinture à partir des objets lus.
+function storage(t) {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const data = new Map();
+  const local = {
+    getItem: k => data.get(k) ?? null,
+    setItem: (k, value) => data.set(k, String(value))
+  };
+  Object.defineProperty(globalThis, 'localStorage', {value: local, configurable: true});
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else delete globalThis.localStorage;
+  });
+  return local;
+}
+function resume(s) {
+  assert.ok(saveGame(s));
+  const copy = loadGame();
+  assert.ok(copy);
+  return [copy, equipment(copy)];
+}
+function start() {
+  const s = newGame(), inv = equipment(s);
+  s.scene = 'walk';
+  assert.ok(signContract(s, inv, 'Alex'));
+  inv.hold(inv.object('badge'));
+  assert.ok(clockIn(s, inv));
+  return [s, inv];
+}
+
+test('Embauche · différer, signer après 17 h, garder le contrat et retrouver le badge', t => {
+  storage(t);
+  let s = newGame(), inv = equipment(s);
+  assert.equal(s.minute, 400);
+  assert.equal(sleep(s), false);
+  s.scene = 'walk';
+  assert.equal(clockIn(s, inv), false);
+  assert.equal(work(s, 'first'), false);
+  assert.ok(sleep(s));
+  assert.ok(morning(s));
+  assert.equal(s.contract, null);
+  s.minute = 1021;
+  assert.ok(signContract(s, inv, 'Camille'));
+  inv.hold(inv.object('badge'));
+  assert.equal(clockIn(s, inv), false);
+  inv.move(inv.object('badge'), 'sol/0');
+  assert.ok(sleep(s));
+  [s, inv] = resume(s);
+  assert.ok(morning(s));
+  assert.equal(signContract(s, inv, 'Autre'), false);
+  assert.deepEqual([s.contract.day, s.contract.rate, s.contract.name], [2, 3000, 'Camille']);
+  assert.equal(s.messages.length, 1);
+  assert.equal(inv.kit.items.filter(o => o.kind === 'badge').length, 1);
+  assert.equal(inv.object('badge').place, 'sol/0');
+  assert.equal(clockIn(s, inv), false);
+  inv.hold(inv.object('badge'));
+  assert.ok(clockIn(s, inv));
+  assert.equal(s.minute, 420);
+  assert.equal(clockIn(s, inv), false);
+  assert.ok(finish(s));
+  assert.deepEqual(s.envelopes, []);
+  assert.equal(collect(s, 3), false);
+  assert.equal(s.wallet.cash, 0);
+});
+
+test('Horloge · une minute en deux secondes, aucune avance durant les interruptions', () => {
+  const [s] = start();
+  for (const dt of [0, -1, 0.6, 60, NaN, Infinity, undefined]) {
+    assert.equal(advanceTime(s, dt), '');
+    assert.equal(s.minute, 420);
+  }
+  for (let i = 0; i < 4; i++) advanceTime(s, 0.5);
+  assert.equal(s.minute, 421);
+  s.minute = 1019.75;
+  for (const scene of ['pause', 'inspection', 'conversation', 'recap']) {
+    s.scene = scene;
+    assert.equal(advanceTime(s, 0.5), '');
+    assert.equal(s.minute, 1019.75);
+    assert.equal(s.shift, 'active');
+  }
+  s.scene = 'walk';
+  assert.equal(advanceTime(s, 0.5), 'closed');
+  assert.equal(s.minute, 1020);
+  assert.deepEqual(s.envelopes, []);
+  s.minute = 1379.75;
+  advanceTime(s, 0.5);
+  advanceTime(s, 0.5);
+  assert.equal(s.minute, 1380);
+  assert.equal(s.day, 1);
+  assert.equal(morning(s), false);
+});
+
+test('Fin de service · annonce unique à 16 h 30 et arrêt sans déplacement à 17 h', t => {
+  storage(t);
+  let [s, inv] = start();
+  s.minute = 989.75;
+  s.zone = 'plant';
+  s.pose = {x: 2, z: 3, yaw: 1.5};
+  assert.equal(sleep(s), false);
+  assert.equal(advanceTime(s, 0.5), 'soon');
+  [s, inv] = resume(s);
+  assert.equal(advanceTime(s, 0.5), '');
+  s.minute = 1019.75;
+  s.line.running = true;
+  assert.ok(work(s, 'first'));
+  assert.equal(advanceTime(s, 0.5), 'closed');
+  assert.equal(s.line.running, false);
+  assert.equal(s.zone, 'plant');
+  assert.deepEqual(s.pose, {x: 2, z: 3, yaw: 1.5});
+  assert.equal(inService(s), false);
+  assert.equal(work(s, 'second'), false);
+  assert.equal(finish(s), false);
+  assert.equal(clockIn(s, inv), false);
+  assert.equal(advanceTime(s, 0.5), '');
+  assert.equal(s.envelopes.length, 1);
+  assert.equal(s.wallet.cash, 0);
+  assert.match(workGoal(s, inv)[1], /enveloppe/i);
+  s.zone = 'street';
+  assert.ok(sleep(s));
+  assert.ok(morning(s));
+  s.minute = 989.75;
+  assert.ok(clockIn(s, inv));
+  assert.equal(s.minute, 989.75);
+  assert.equal(advanceTime(s, 0.5), 'soon');
+});
+
+test('Nuit · même palette, même bon, même arrêt et un seul réveil après reprise du bilan', t => {
+  storage(t);
+  let [s, inv] = start();
+  assert.ok(work(s, 'order/1/place/1'));
+  s.facts.dressed = true;
+  s.today.units = 1;
+  const line = s.line;
+  line.connected = line.incident = true;
+  line.stage = 'production';
+  line.load.push(line.stock.shift());
+  line.units = 1;
+  s.machines = {A: {state: {estop: true}}};
+  assert.ok(sleep(s));
+  assert.equal(sleep(s), false);
+  [s, inv] = resume(s);
+  assert.equal(s.scene, 'recap');
+  assert.equal(s.day, 1);
+  assert.equal(s.today.units, 1);
+  assert.match(workGoal(s, inv)[1], /bilan/i);
+  assert.equal(advanceTime(s, 0.5), '');
+  assert.ok(morning(s));
+  assert.equal(morning(s), false);
+  [s, inv] = resume(s);
+  assert.deepEqual([s.day, s.minute, s.zone, s.shift, s.earned], [2, 400, 'street', 'off', false]);
+  assert.deepEqual(s.today, {units: 0, shipped: 0});
+  assert.ok(clockIn(s, inv));
+  assert.equal(numberOf(s), '000001');
+  assert.deepEqual(s.line, line);
+  assert.equal(s.machines.A.state.estop, true);
+  assert.equal(s.line.running, false);
+  assert.equal(work(s, 'order/1/place/1'), false);
+  assert.equal(s.earned, false);
+});
+
+test('Paie · tarif signé, plusieurs gestes, enveloppe oubliée puis double retrait refusé', t => {
+  storage(t);
+  let [s, inv] = start();
+  // Une ancienne carrière peut avoir conservé un autre tarif.
+  s.contract.rate = 3150;
+  assert.ok(work(s, 'first'));
+  assert.equal(work(s, 'first'), false);
+  assert.ok(work(s, 'second'));
+  assert.equal(collect(s, 1), false);
+  assert.ok(finish(s));
+  assert.equal(s.envelopes.length, 1);
+  assert.equal(s.envelopes[0].amount, 3150);
+  assert.ok(sleep(s));
+  assert.ok(morning(s));
+  [s, inv] = resume(s);
+  assert.ok(clockIn(s, inv));
+  assert.ok(work(s, 'third'));
+  assert.ok(finish(s));
+  assert.equal(s.envelopes.length, 2);
+  assert.equal(s.wallet.cash, 0);
+  assert.ok(collect(s, 1));
+  [s, inv] = resume(s);
+  assert.equal(collect(s, 1), false);
+  assert.ok(collect(s, 2));
+  assert.equal(collect(s, 2), false);
+  assert.equal(collect(s, 3), false);
+  [s] = resume(s);
+  assert.deepEqual(s.envelopes.map(e => e.paidOn), [2, 2]);
+  assert.equal(summary(s, 1).wage, 0);
+  assert.equal(summary(s, 2).wage, 6300);
+  assert.equal(s.wallet.cash, 6300);
+  assert.equal(s.wallet.entries.length, 2);
+});
+
+test('Nouvelle commande · attendre le pointage suivant après expédition', t => {
+  storage(t);
+  let [s, inv] = start();
+  assert.ok(work(s, 'order/1/loaded'));
+  s.line.load = s.line.stock.splice(0);
+  s.line.units = s.today.units = 2;
+  s.line.stage = 'gone';
+  s.line.shipped = 1;
+  s.today.shipped = 1;
+  assert.ok(sleep(s));
+  [s, inv] = resume(s);
+  assert.ok(morning(s));
+  assert.equal(numberOf(s), '000001');
+  assert.ok(clockIn(s, inv));
+  assert.equal(numberOf(s), '000002');
+  assert.equal(s.line.shipped, 1);
+  assert.equal(s.line.units, 0);
+  assert.equal(s.line.running, false);
+  assert.equal(s.line.incident, true);
+  assert.equal(clockIn(s, inv), false);
+  assert.equal(numberOf(s), '000002');
+  assert.ok(work(s, 'order/2/place/1'));
+  assert.ok(finish(s));
+  assert.ok(collect(s, 1));
+  assert.ok(collect(s, 2));
+  assert.equal(s.wallet.cash, 6000);
+});
+
+test('Sauvegarde · isoler la carrière et signaler un refus de stockage', t => {
+  const local = storage(t);
+  const [s] = start();
+  local.setItem(settingsKey, '{"large":true}');
+  local.setItem(key, 'invalide');
+  assert.equal(loadGame(), null);
+  local.setItem(key, JSON.stringify({...s, version: 999}));
+  assert.equal(loadGame(), null);
+  assert.ok(saveGame(s));
+  assert.equal(local.getItem(settingsKey), '{"large":true}');
+  local.setItem = () => { throw new Error('Quota dépassé'); };
+  assert.ok(finish(s));
+  assert.equal(saveGame(s), false);
+  assert.equal(loadGame().shift, 'active');
+});

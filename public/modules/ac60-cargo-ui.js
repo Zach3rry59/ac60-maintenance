@@ -2,7 +2,7 @@ import {atelierIcon} from './ac60-icons.js';
 import {condition} from './ac60-cargo.js';
 
 const styles=`
-.v2 .v2-world>.v2-panel:has(.cargo){inset:0;margin:auto;box-sizing:border-box;max-height:calc(100% - 14px);width:min(810px,96%);height:fit-content;background:#132638fa;color:#f8eed5}
+.v2 .v2-world>.v2-panel:has(.cargo){inset:0;margin:auto;box-sizing:border-box;max-height:calc(100% - 14px);width:min(810px,96%);height:fit-content;background:#132638fa;color:#f8eed5;transition:none;animation:none;translate:none;transform:none}
 .cargo{display:grid;gap:10px;padding:12px;overflow:auto;overscroll-behavior:contain;font:500 14px/1.35 system-ui;color:#f9f2de;user-select:none;background:#132638}
 .cargo p,.cargo h3{margin:0}
 .cargo h3{font:800 12px system-ui;letter-spacing:.11em;text-transform:uppercase;color:#b1cccf}
@@ -58,7 +58,6 @@ export function mountCargo(host,inv,{change=()=>{},close=()=>{}}={}){
       const n=selected?.id===source.id?count:Infinity;
       if(dest.slot){
         if(!inv.assign(dest.slot,source.id))return;
-        if(!source.id&&source.slot)inv.assign(source.slot,'');
       }else if(!inv.arrange(source.id,dest.cell,n)){
         status.textContent='Choisis une case vide ou une pile de même référence et de même état.';
         return;
