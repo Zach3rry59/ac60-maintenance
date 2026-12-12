@@ -1,4 +1,4 @@
-import {playLock} from './lock-gestures.mjs';
+import {playLock,stroke} from './lock-gestures.mjs';
 import {recordGame} from './record-game.mjs';
 import {chromium} from 'playwright';
 import {serve} from './serve.mjs';
@@ -104,24 +104,20 @@ async function alertScene(kind){
   await wait(350);assert.equal((await saved()).safety.alert,null);
 }
 async function energy(op){
-  await act();
-  await page.locator('.hs-lock').waitFor();
-  if(record)await wait(550);
-  await playLock(page,op);
-  log('Geste',op);
+  await playLock(page,{saved,hit,aim,release:op==='release'});
+  log('Gestes en atelier',op);
   await wait(record?700:260);
 }
 async function autoCheck(stage){
   if(touch)await hit('[data-test-vat]');
-  else await page.mouse.click(510,322);
+  else if(stage===1)await page.mouse.click(986,121);else await page.keyboard.press('f');
   await page.waitForFunction(n=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).safety.proof===n,stage,{timeout:8500});
   log('Autotest',stage);
   await wait(record?1000:240);
 }
 async function inspect(){
-  for(const [op,k] of [['restraintA','restraint'],['cutA','separated'],['airCutA','air'],['lockA','locked'],['tag','tagged']]){
-    await energy(op);assert.ok((await saved()).safety[k],op);
-  }
+  await energy('isolate');
+  for(const k of ['restraint','separated','air','locked','tagged'])assert.ok((await saved()).safety[k],k);
   assert.equal((await saved()).safety.kit.find(o=>o.kind==='key').place,'ceinture');
   await act();assert.ok((await saved()).safety.identified);
   await act();await page.locator('.tk-case').waitFor();
@@ -129,15 +125,15 @@ async function inspect(){
   await hit('[data-kit-tool="tester"]');
   assert.equal((await saved()).safety.held,'tester');
   await wait(600);await autoCheck(1);
-  await act();await wait(1050);
+  await aim('doorA');await hit('[data-cab="doorA"]');await wait(1050);
   assert.ok((await saved()).cabinets.A.open);
-  await act();
-  await page.locator('.hs-meter[data-component="Q2"][data-station="A"]').waitFor();
+  await shot('vat');await hit('[data-cab="cab/A/Q2"]');
+  await page.locator('.hs-probes').waitFor();
   await hit('[data-port="1"]');await wait(500);await hit('[data-port="3"]');
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).safety.tested,12000);
   await wait(480);await autoCheck(2);
   assert.ok((await saved()).safety.authorized);
-  if(!(await saved()).safety.blown){
+  if((await saved()).cabinets.A.open){
     await act();await wait(1050);
     assert.ok(!(await saved()).cabinets.A.open);
   }
@@ -162,13 +158,19 @@ async function repair(){
     await alertScene('fuse');
     await shot('defaut');await snap('defaut');
     assert.ok((await saved()).safety.blown);
-    await inspect();await act();
-    await wait(1050);
+    await inspect();await act('plugA');
+    await act('doorA');await wait(1050);
     assert.ok((await saved()).cabinets.A.open);
-    await act();await hit('[data-carrier="pull"]');await wait(560);
-    await hit('[data-cell]');await hit('[data-bin]');await wait(420);
-    await hit('[data-source="insert"]');await hit('[data-cell]');await wait(480);
-    await hit('[data-carrier="shut"]');
+    const q2='[data-cab="cab/A/Q2"]';
+    await hit('[data-kit]');await hit('[data-kit-tool="meter"]');await shot('fusible');await hit(q2);
+    await hit('[data-range="Ω"]');
+    await hit('[data-port="3"]');await hit('[data-port="4"]');
+    await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).safety.checkedFuse.A?.[1],8000);
+    await page.keyboard.press('1');await wait(500);await hit(q2);
+    await stroke(page,'[data-handwork=pull]',0,50);
+    await stroke(page,'[data-handwork=remove][data-index="1"]',0,50);
+    await stroke(page,'[data-handwork=insert][data-index="1"]','[data-handwork=slot][data-index="1"]');
+    await stroke(page,'[data-handwork=shut]',0,-50);
     assert.ok(!(await saved()).safety.blown);
     await act('doorA');await wait(1100);
     assert.ok(!(await saved()).cabinets.A.open);

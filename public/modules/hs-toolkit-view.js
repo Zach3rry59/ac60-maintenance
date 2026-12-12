@@ -84,6 +84,7 @@ export function kitHands(host,s,inv,{vatGesture,meterRange}={}){
     },
     draw(cam,frame,pose,enabled,...args){
       hands.draw(cam,frame,pose,enabled,...args);
+      if(host.querySelector('.hs-probes'))return;
       const tool=heldTool(s.safety);
       if(!enabled||!tool||!parts[tool.kind]?.visible)return;
       if(tool.kind==='vat')probes(vatGesture?.(s)||{});

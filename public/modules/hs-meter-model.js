@@ -1,18 +1,30 @@
 import {AC60DiagnosticModel as circuit} from './ac60-electrical.js';
-import {device,terminalPosition} from './ac60-hardware.js';
+import {device,terminalPosition,connections} from './ac60-hardware.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
+import {terminalState} from './hs-wiring.js';
+import {poles} from './ac60-q2.js';
 import {ranges,isOhms} from './ac60-instruments.js';
 
-export function meterTerminals(component){
+// Les renvois directs reprennent un potentiel déjà calculé. Une borne de
+// réserve ou un réseau absent du modèle ne fournit jamais un faux zéro.
+function terminalNode(component,name,page,ref){
+  const node=ac60ProbeForTerminal(page,/^[IQ]0\./.test(name)?name:ref);
+  if(node)return node;
+  if(component==='XP1'||component==='Q3')return ['N','1','2'].includes(name)?'Q1_N':'Q1_L3';
+  const ends=connections(component,name);
+  if(ends.length===1)return ac60ProbeForTerminal(ends[0].page,ends[0].other);
+  return null;
+}
+export function meterTerminals(component,all=false){
   const item=device(component);
   if(!item||item.section!=='cabinet')return [];
   return item.pins.map(({name,page},i)=>{
     const ref=component+':'+name;
-    const node=ac60ProbeForTerminal(page,/^[IQ]0\./.test(name)?name:ref);
+    const node=terminalNode(component,name,page,ref);
     const p=terminalPosition(i,item.pins.length);
     if(component==='X2')p[1]+=.112;
     return {ref,name,node,p};
-  }).filter(pin=>pin.node);
+  }).filter(pin=>all||pin.node);
 }
 
 export function readMeter({s,plant,station,tool,component,mode,range,red,black}){
@@ -28,12 +40,22 @@ export function readMeter({s,plant,station,tool,component,mode,range,red,black})
   // Dans ce scénario uniquement, la paire d'entrée de Q2 représente aussi
   // l'alimentation du raccord. Le pupitre débranché reste bien hors tension.
   const supply=station==='A'&&expected&&!s.line.connected&&!s.line.isolatedA;
+  const unavailable=(key,pin)=>{
+    const end=terminalState(state,key,pin);
+    return end.cut||end.loose;
+  };
+  const disconnected=[a,b].some(({name})=>{
+    if(component==='XP1'&&(name==='phase'?['3','4']:['1','2']).some(p=>unavailable('Q3',p)))return true;
+    if(component==='Q3'&&['2','4'].includes(name)&&unavailable('Q3',String(+name-1)))return true;
+    const {cut,loose}=terminalState(state,component,name);
+    return cut||loose;
+  });
   const sample=unit=>{
     if(isOhms(unit)){
-      const h=s.safety;
       if(state.power||supply)return {status:'live'};
-      if(station!=='A'||!s.line.isolatedA||!h?.locked||!h.authorized||h.proof!==2)return {status:'unsafe'};
+      if(station==='A'&&!s.line.isolatedA)return {status:'unsafe'};
     }
+    if(disconnected)return {status:'floating'};
     if(supply)return circuit.measure(state,unit,'SRC_L2','SRC_L1');
     return circuit.measure(state,unit==='CONT'?'Ω':unit,a.node,b.node);
   };
@@ -45,5 +67,15 @@ export function readMeter({s,plant,station,tool,component,mode,range,red,black})
   }else result=sample(range);
   const valid=result.status==='value'&&Number.isFinite(result.value);
   const zero=valid&&result.unit==='V'&&result.value===0;
-  return {...base,...result,expected,zero,ok:tester?zero:valid||result.status==='open'};
+  const reading={...base,...result,expected,zero,disconnected,ok:tester?zero:valid||result.status==='open'};
+  // OL n'identifie une cartouche fondue que si les deux contacts visés
+  // correspondent à cette cartouche et que le porte-fusibles est fermé.
+  const q=state.q2;
+  if(component==='Q2'&&reading.ok&&isOhms(reading.range)&&q?.mounted&&q.closed){
+    const i=poles.findIndex(pair=>pair.includes(a.name)&&pair.includes(b.name));
+    if(i>=0&&q.fuses[i]&&(q.blown[i]?result.status==='open':valid&&result.value===0)){
+      reading.fuseIndex=i;reading.fuseOpen=!!q.blown[i];
+    }
+  }
+  return reading;
 }

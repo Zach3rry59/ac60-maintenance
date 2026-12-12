@@ -4,6 +4,7 @@ import {shiftTick,staff} from './hs-actors-shift.js';
 import {residents,neighboursTick,streetActors,neighbourLine} from './hs-actors-neighbours.js';
 import {installBreakRoom,breakSigns,breakRoom,streetDetails,animateBreakRoom} from './hs-actors-places.js';
 import {banter} from './hs-actors-banter.js';
+import {mentorReply} from './hs-mentor.js';
 import {escortIds,escortCast,finalScene,buildEscortDoor,animateEscortDoor} from './hs-escort.js';
 export {placeBubble} from './hs-actors-banter.js';
 
@@ -106,6 +107,7 @@ export function createLife({s,inv,sound=()=>{},notify=()=>{},speak=()=>{}}){
       v.conversation=null;v.silence=v.quiet=v.clock+8;
       return;
     }
+    mentorReply(s,speak);
     const fx=id=>{if(!outside())sound(id);};
     shiftTick(s,dt,pose,{jo,sound:fx,inv,invite});
     neighboursTick(s,dt,sound,pose);
@@ -135,6 +137,8 @@ export function createLife({s,inv,sound=()=>{},notify=()=>{},speak=()=>{}}){
     }else if(id==='bell'&&v.sylvie.plan.length&&v.sylvie.task!=='invite'){
       if(!s.facts.recallSylvie)sound('glass');
       s.facts.recallSylvie=true;notify('Sylvie revient à l’accueil.');
+    }else if(id==='jo'&&v.jo?.mentorBreak&&s.safety?.loan){
+      speak('jo','Là, je surveille le niveau de café. Le reste, c’est toi.');
     }else if(id==='jo'&&v.jo?.task==='beer'){
       const atShelter=v.jo.zone==='street'&&v.jo.z>5.6;
       speak('jo',atShelter?'Et devine qui c’est qui m’a formé ? Personne. J’ai eu le poste tout de suite.':'Je te raconte à l’abri du bus. Viens.');

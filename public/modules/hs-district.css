@@ -1,9 +1,10 @@
 @import "./hs-intro.css";
 @import "./hs-console.css";
 @import "./hs-finale.css";
-@import "./hs-cartridge.css";
+@import "./hs-energy.css";
+@import "./hs-handwork.css";
+@import "./hs-probes.css";
 @import "./hs-meter.css";
-@import "./hs-lock.css";
 @import "./hs-parcel.css";
 @import "./hs-talk.css";
 @import "./hs-errands.css";
@@ -54,6 +55,17 @@
 .les-layer[data-panel=talk]{background:transparent;padding:0}
 .les-layer[data-panel=guide] .les-card{grid-template-columns:1fr 1fr}.les-layer[data-panel=guide] :is(h2,p,small,button:first-of-type){grid-column:1/-1}
 .les{font:500 16px/1.35 "Segoe UI",system-ui,sans-serif;position:fixed;inset:0;overflow:hidden;isolation:isolate;color:#fdf4d7;background:#24363c;--gold:#ffbf35;--dark:#102234;--mint:#a2e8cc;user-select:none;touch-action:none}
+.hs-direct,.hs-picks{position:absolute;inset:0;pointer-events:none;z-index:8}
+.hs-picks{z-index:auto}
+.hs-direct .hs-picks button[data-cab]{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;box-shadow:none;padding:0;min-width:0;min-height:0;touch-action:none;border-radius:4px}
+.hs-picks [data-cab]:is(:focus-visible,:hover){outline:2px solid #ffc85c}
+.hs-picks [data-cab]:hover:after{content:attr(data-hint);position:absolute;pointer-events:none;background:#132837f0;color:#ffdd97;white-space:nowrap;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:5px 9px;border-radius:3px;font:600 14px/1.3 system-ui}
+.hs-probes aside small{position:absolute;bottom:calc(100% + 6px);width:max-content;max-width:220px}
+.les:has(.hs-direct.in-use) .hh-use{visibility:hidden}
+.les:has(.hs-direct.in-use) .hh-hud .hh-hint{top:3%;max-width:37%;font-size:14px;pointer-events:none}
+.les:has(.hs-direct.in-use) .les-bubble{top:22%!important;left:1.75%!important;right:auto!important;transform:none!important;max-width:24vw;pointer-events:none}
+.les:has(.hs-direct.in-use) .les-bubble::after{display:none}
+.les:has(.hs-direct:not([hidden]) .he-controls:not([hidden])) .hh-hud .hh-use{top:72%}
 .les [hidden]{display:none!important}.les button{cursor:pointer;touch-action:manipulation}.les button:focus-visible{outline:3px solid #78fcd3;outline-offset:3px}
 .les>canvas,.les-view>canvas,.les-view,.les-tint,.les-layer,.les-hud,.les-cover{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 .les.title{background:linear-gradient(140deg,#172c3c,#485157 70%,#965232)}.les.title>canvas{animation:districtFade .55s both}

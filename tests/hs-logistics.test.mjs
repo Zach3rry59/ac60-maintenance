@@ -1,3 +1,4 @@
+import {checkFuse} from './hs-gestures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newGame,equipment,clockIn,signContract,work,paySummary,finish,sleep,morning} from '../public/modules/hs-state.js';
@@ -121,6 +122,8 @@ test('Un raccord forcé ne coupe que la commande de A, une fois, même après re
   assert.ok(!t.plant.cartridge('pull'));
   Object.assign(t.s.safety,{loan:true,authorized:true,locked:true,blown:true});
   assert.ok(t.plant.cabinets.set('A',true));t.run(1);
+  for(const item of t.s.safety.kit)if(item.place==='casier 004')item.place='coffret';
+  checkFuse(t.s,t.plant);
   for(const step of ['pull','remove','insert','shut'])assert.ok(t.plant.cartridge(step));
   assert.ok(t.plant.damageA(false));
   assert.ok(t.plant.cabinets.set('A',false));t.run(1);

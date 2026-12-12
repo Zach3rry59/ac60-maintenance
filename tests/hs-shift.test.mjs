@@ -1,3 +1,4 @@
+import {padlocks,release} from './hs-gestures.mjs';
 import {placeTool,stowTool} from '../public/modules/hs-toolkit.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -288,8 +289,8 @@ function readyLot() {
   tick(55);
   assert.equal(s.line.stock.length, 4);
   assert.equal(s.earned, false);
-  use('jo', 'markerLeft', 'markerRight', 'chainA', 'restraintA', 'cutA', 'airCutA', 'lockA', 'lockA',
-      'plateA');
+  use('jo', 'markerLeft', 'markerRight', 'chainA', 'restraintA', 'cutA', 'airCutA', 'purgeA');
+  padlocks(s,safety);use('plateA');
   assert.ok(placeTool(s.safety,'tester','main'));
   const check={tool:'tester',mode:'self',station:'A',ok:true};
   assert.ok(safety.measurement(check));
@@ -300,7 +301,7 @@ function readyLot() {
   use('plugA','socketA');
   tick(1);
   assert.ok(s.line.connected && !s.machines.A.state.power);
-  use('plateA', 'lockA', 'chainA', 'case004');
+  use('plateA');release(s,safety);use('chainA','case004');
   assert.ok(s.safety.complete && !s.safety.loan);
   use('resetA');
   tick(6.5);

@@ -5,6 +5,11 @@ const scenes={
     ['sylvie','Les secours sont prévenus. Je les attends à l’entrée. La ligne restera arrêtée.'],
     ['bernard','Arrêtez de me parler du délai. Comment va le collègue ? Le reste attendra.']
   ],
+  wiring:[
+    ['jo','Clac ! Les voyants se sont éteints quand tu as remis le courant.'],
+    ['bernard','On avait quatre fils. Qui a joué au bonneteau dans mon armoire ?'],
+    ['sylvie','Je note l’arrêt. Vérifie le câblage et compare les deux cartouches.']
+  ],
   fuse:[
     ['jo','Clac. Le pupitre est noir. Regarde la fiche, on dirait mon nez après le tournoi de foot.'],
     ['bernard','On avait un raccord de travers. On a maintenant un raccord ET une cartouche à remplacer ! Qui me signe ça ?'],
@@ -13,12 +18,13 @@ const scenes={
 };
 export function openAlert(host,{s,speak,save,sound,close,opt}){
   const alert=s.safety.alert,shock=alert.kind==='shock',beats=scenes[alert.kind];
+  const station=alert.station||'A';
   host.classList.add('les-incident');
   host.innerHTML='<section role="alertdialog" aria-labelledby="incident-title"><small></small><strong id="incident-title"></strong><p aria-live="polite"></p><button type="button" data-continue></button></section>';
   const card=host.firstElementChild,[type,name,line,next]=card.children;
-  type.textContent=shock?'Accident · Décharge sur A':'Incident · Arrêt du poste A';
+  type.textContent=shock?'Accident · Décharge sur '+station:'Incident · Arrêt du poste A';
   if(!alert.step){
-    sound(alert.kind);
+    sound(shock?'shock':'fuse');
     if(!opt.reducedMotion&&!opt.reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       if(shock)host.parentElement.querySelector('.les-view')?.animate([
         {transform:'scale(1.015)'},{transform:'scale(1.035) translateY(1.2%)',offset:.17},{transform:'scale(1)'}
@@ -29,14 +35,14 @@ export function openAlert(host,{s,speak,save,sound,close,opt}){
   function show(){
     const [who,text]=beats[alert.step];
     name.textContent={jo:'Jo',bernard:'Bernard',sylvie:'Sylvie'}[who];
-    line.textContent=text;
-    speak(who,text);save();
-    next.textContent=alert.step<beats.length-1?'Suite':shock?'Rejouer depuis la mise en sécurité':'Reprendre le diagnostic';
+    line.textContent=text.replace('Décharge sur A','Décharge sur '+station);
+    speak(who,line.textContent);save();
+    next.textContent=alert.step<beats.length-1?'Suite':shock?'Reprendre · poste coupé':'Reprendre le diagnostic';
   }
   next.onclick=()=>{
     if(alert.step<beats.length-1){alert.step++;show();return;}
     s.safety.alert=null;
-    close(shock?'Reprise pédagogique · La coupure d’urgence est maintenue.':'La cause et la cartouche restent à traiter.');
+    close(shock?'Reprise pédagogique · La coupure d’urgence est maintenue.':'Reprends le diagnostic sur le poste arrêté.');
   };
   show();
   return {back(){},next(){next.click();}};

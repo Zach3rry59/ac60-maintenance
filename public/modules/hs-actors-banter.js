@@ -119,7 +119,7 @@ export function banter(s,dt,{pose,cast,world,speak,busy}){
 
 export function placeBubble({bubble,root,scene,pose,actors,lines}){
   const speaker=actors.find(a=>a.id===lines.id);
-  if(speaker&&!audible(scene.world,pose,speaker)||!speaker&&lines.ambient&&lines.id!=='player'){
+  if(speaker&&!lines.mentor&&!audible(scene.world,pose,speaker)||!speaker&&lines.ambient&&lines.id!=='player'){
     bubble.hidden=true;
     return;
   }

@@ -82,6 +82,8 @@ export function createPlant(options){
   function update(dt=0){
     const m=line.machines,l=s.line,jo=line.actor();
     hits.jo.p=[jo.x,1.32,jo.z];
+    hits.plugB.p=coupler(panels.B,+!l.isolatedB);
+    hits.plugB.label=l.isolatedB?'Remettre le raccord B':'Retirer le raccord B';
     hits.plugA.p=coupler(panels.A,l.plug);
     hits.plugA.label=l.plug&&!l.connected?'Forcer le raccord de travers':'Raccord électrique A';
     hits.socketA.hidden=l.connected;
@@ -120,7 +122,7 @@ export function createPlant(options){
     cabinets.update(dt);
   }
   update();
-  return {world,cabinets,terminal:line.terminal,cartridge:line.cartridge,isolateA:line.isolateA,damageA:line.damageA,get machines(){return line.machines;},assembly:buildHall,signs,actors,
+  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,isolateA:line.isolateA,damageA:line.damageA,get machines(){return line.machines;},assembly:buildHall,signs,actors,
     animate(parts,frame,pose){
       moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv),pose);
     },

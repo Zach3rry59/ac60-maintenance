@@ -2,7 +2,7 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers · Prologue R12 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+**Les Ateliers · Prologue R13 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -18,13 +18,17 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 | Porter une ou deux petites palettes | E, puis E ou maintien. X pose la pile, Maj + X en pose une. |
 | Ouvrir la trousse ou le carton tenu | O ou bouton dédié. Clic droit pour ranger l’outil. |
 | Ouvrir et fermer une armoire de la ligne à l’arrêt | Vise la poignée et appuie sur E, ou entraîne-la vers la droite puis vers la gauche. |
-| Autotest du VAT tenu en main | Clic gauche, F ou bouton TEST. Dans l’armoire A, E sur Q2 pour la mesure simulée. |
+| Autotest du VAT tenu en main | Clic gauche dans le vide, F ou bouton TEST. Sur un appareil, le clic sélectionne ses bornes. |
 | Lire le dossier, utiliser l’objet, le poser ou le lancer | C, U, X, F |
 | Revenir d’un niveau ou ouvrir la pause | Clic droit, Échap |
 
 **Premier service.** Au quai d’entrée, aide Jo à amener les quatre petites au stock. Rejoins-le pour le coffret A‑004. G te conduit jusqu’au prochain objet. Vise le sol de chaque côté, puis la chaîne qui vient de se tendre. La pancarte de chantier et l’étiquette des cadenas ont deux rôles distincts. Rends la trousse au support orange du casier 004 avant de partir.
 
-**Dans la trousse.** Ouvre le coffret orange près de A ou appuie sur O. Sors le multimètre, vise un composant et fais E pour régler le sélecteur et placer les deux pointes. V permet de retrouver les armoires A et B. Le VAT a son propre autotest. Ses pointes se rejoignent et le pouce appuie sur TEST. Les points de l’exercice sont dans le gros plan de Q2, derrière la porte de A. Si la cartouche a fondu, le gros plan permet aussi de manipuler les quatre vis et les fils au tournevis et à la pince. La vanne, la purge, le cadran, les cadenas et les clés se manipulent dans les vues rapprochées. Après le premier dépannage, tu peux emprunter à nouveau la trousse au casier 004 pendant le service.
+**Dans la trousse.** Appuie sur O pour prendre un outil. Ouvre la porte de A ou B et clique directement sur un appareil. La caméra reste dans l’atelier. Laisse les pointes se poser sur les deux bornes choisies. Dans la mission de la prise, le jeu utilise la paire 1 et 3 de Q2. Pour l’autotest avant et après le relevé, appuie sur F avec le VAT en main. Si la souris est capturée, Tab libère le curseur. Une paire sans mesure simulée reste indéterminée.
+
+**Sur le panneau à gauche de A.** Fais tourner le sectionneur et la vanne. Maintiens la purge pour voir l’aiguille descendre. La retenue coulisse. Tire une anse vers le bas et clique dessus avec le cadenas correspondant en main. Le trousseau au milieu se récupère à la ceinture. La clé libère le cadenas sans tourner la poignée. Remonte l’anse pour dégager la poignée. Chacun de ces gestes reste indépendant.
+
+**Dans l’armoire.** Avec le tournevis, glisse latéralement sur la vis. Avec la pince, glisse vers le bas pour couper ou vers le haut pour réparer. Sur Q2, déplace latéralement un fil desserré pour le garer. Clique sur Q2 avec le multimètre et choisis Ω pour comparer les deux cartouches du jeu. Seule la cartouche identifiée comme coupée peut être échangée. À main vide, tire le tiroir vers le bas, extrais la cartouche, glisse la neuve dans le logement puis remonte la poignée. Le clic droit remonte d’un geste. La trousse reste disponible au casier 004 pendant le service.
 
 **Si ça tourne mal.** Le pupitre noir ne renseigne pas sur le cordon qui arrive au poste. Un accident déclenche l’alerte et une reprise pédagogique. Si une pièce s’abîme, regarde-la avant de valider le remontage. Après un incident, le défaut reste présent en reprenant la partie. Le bilan explique la note du jour. Ce scénario fictif ne donne aucune habilitation.
 

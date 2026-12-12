@@ -1,6 +1,6 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 12 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 13 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
@@ -9,6 +9,8 @@ Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La [PR
 | État | Périmètre et preuves |
 | --- | --- |
 | Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
+| R13 · PC | Clic sur les pièces des deux armoires, gestes en vue normale au VAT, multimètre, tournevis et à la pince. Sectionneur, vanne, purge, retenue, anses, cadenas, clés et étiquette indépendants. Les fils et les vis gardent leur état à la reprise. Jo avertit puis va au café à la récidive en carrière. |
+| Essais R13 | 238 tests de comportement. Sur PC, reprise au prêt et restitution à 100/100. Décharge, fiche forcée, retour de puissance, diagnostic au multimètre, échange de la cartouche puis restitution à 45/100. En libre, coupe du fil 106 sous tension, alerte et réparation à la souris. Les paires sans modèle ne donnent aucune valeur exploitable. Les 26 appareils de chaque armoire partagent les gestes sur le câblage. Seul Q2 a un tiroir de cartouches jouable. |
 | R12 · PC | Introduction au 0 bis, inventaire et huit raccourcis configurables. VAT dans l’armoire, cartouche, vis et fils de Q2, retenue et chute des palettes. Pupitres A et B indépendants, flux continu, réserve de quatre petites, chargement de neuf grandes. |
 | Essais R12 | Dans Chromium, reprise au prêt, chantier à 100/100, deux paires sur un seul départ puis reprise au quai, expédition et paiement de 9 €. Le test de flux suit dix-huit petites sur neuf supports, bloque un galet en route et contrôle les positions jusqu’au départ. Le camion à neuf places reste le seul modèle. |
 | R11 · PC | Histoire et jeu libre partagent le même atelier, la trousse, les gros plans et les commandes. Le dernier matin mène à l’accueil, au départ de Bernard et à la ligne 4. La ville suivante reste hors du prologue. |

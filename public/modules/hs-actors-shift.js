@@ -161,17 +161,26 @@ function office(s,v,pose,dt,{invite,sound}){
     (passing||atTable&&(b.task==='floor'||b.task==='office'));
   v.retry=Math.max(0,(v.retry||0)-dt);
 }
-function joTime(s,v,dt,lineJo,sound,inv){
+function joTime(s,v,dt,lineJo,sound,inv,pose){
   const f=s.facts,l=s.line;
+  const mentor=s.mentor;
+  if(mentor?.pending&&mentor.day===s.day&&v.jo?.task==='coffee'&&v.jo.plan.some(p=>p.action==='sip')){
+    v.jo.mentorBreak=true;
+    mentor.pending=false;
+  }
+  // Le porteur peut s’interrompre entre deux voyages, même s’il reste du stock.
+  // Sa route reprendra au même point. On ne suspend jamais une prise en cours.
+  const pause=mentor?.pending&&mentor.day===s.day&&s.shift==='active'&&
+    v.sylvie.task!=='coffee'&&(!lineJo.busy||l.porter&&!lineJo.handTarget);
   // trip belongs to the moving feed tray. Only the porter and his physical
   // load determine whether Jo can leave, including while that tray retracts.
   const needed=l.runA&&l.stock?.length||l.runB&&!l.baseB&&!l.manualBase;
-  const safe=!lineJo.busy&&!l.joLoad?.length&&!l.joBase&&!l.carrier&&(!needed||f.beerId);
+  const safe=!l.joLoad?.length&&!l.joBase&&!l.carrier&&(pause||!lineJo.busy&&(!needed||f.beerId));
   if(!v.jo&&safe){
     const actor=employee('jo',lineJo.x,lineJo.z,lineJo.yaw);
     const home=[walk(lineJo.x,.363),walk(lineJo.x,lineJo.z),wait('idle',.38,lineJo.yaw)];
     const beer=!!f.beerId&&inv.object(f.beerId)?.place==='jo';
-    const outside=beer||s.shift==='active'&&nextSlot(v,s,'smoke',905,24);
+    const outside=beer||!pause&&s.shift==='active'&&nextSlot(v,s,'smoke',905,24);
     if(outside){
       const prop=beer?{beer:true}:{smoke:true};
       const shelter=[walk(.13,2.94),walk(3.204,5.697),walk(4.46,6.71)];
@@ -184,10 +193,16 @@ function joTime(s,v,dt,lineJo,sound,inv){
         walk(3.204,5.697),walk(.13,2.94),...backInside,...home]);
     }else if(s.shift==='active'&&v.sylvie.task!=='coffee'&&!l.joLoad?.length){
       const early=v.slots.first!==s.day&&(l.helped===s.day||s.today?.units>0);
-      if(early||nextSlot(v,s,'midAM',565)||nextSlot(v,s,'midday',716)||nextSlot(v,s,'midPM',884)){
-        if(early)v.slots.first=s.day;
+      if(nextSlot(v,s,'midAM',565)||nextSlot(v,s,'midday',716)||nextSlot(v,s,'midPM',884)||early||pause){
+        if(early||pause)v.slots.first=s.day;
         startCoffee(actor,[walk(2.47,2.927),...home]);
         actor.plan.unshift(walk(lineJo.x,.363));
+        if(pause){
+          actor.mentorBreak=true;
+          mentor.pending=false;
+          if(s.zone==='plant')actor.plan.unshift(wait('stop',1.25,Math.atan2(pose.x-actor.x,pose.z-actor.z),
+            {lookTarget:[pose.x,pose.y,pose.z]}));
+        }
       }
     }
     if(actor.plan.length)v.jo=actor;
@@ -220,7 +235,7 @@ export function shiftTick(s,dt,pose,context){
       v.jo=a;
     }
   }
-  joTime(s,v,dt,jo,sound,inv);
+  joTime(s,v,dt,jo,sound,inv,pose);
   office(s,v,pose,dt,context);
   if(v.jo?.zone==='plant'&&v.jo.z>5.5&&distance(v.jo,v.sylvie)<3.16)v.draft=13;
   v.draft=Math.max(0,(v.draft||0)-dt);

@@ -10,13 +10,37 @@ export function cabinetPoint(id,key){
   const [x,y]=cabinetLocations.get(key);
   return [panels[id]+(x-cabinetMount.x),y,-2.116];
 }
-export function cabinetPin(id,key,pin){
+function terminal(id,key,pin){
   const {pins}=device(key),index=pins.findIndex(p=>p.name===String(pin));
   if(index<0)return null;
   const [x,y]=cabinetPoint(id,key);
   const [dx,dy,dz]=terminalPosition(index,pins.length);
-  const k=cabinetMount.scale;
-  return [x+k*dx,y+k*dy,cabinetOrigin(id)[2]+k*dz];
+  // X2 has a printed centre strip flanked by two screws. Aim at the
+  // inward-facing screw, leaving the number visible above or below it.
+  const k=cabinetMount.scale,dir=key==='X2'?(dy>0?-1:1):(dy>=0?1:-1);
+  const height=key==='X2'?dy+dir*.112:dy;
+  const depth=key==='X2'?.2135:dz+(pins.length<=18?.0095:.007);
+  return {x:x+k*dx,y:y+k*height,z:cabinetOrigin(id)[2]+k*depth,dir};
+}
+export function cabinetPin(id,key,pin){
+  const p=terminal(id,key,pin);
+  return p?[p.x,p.y,p.z]:null;
+}
+export function cabinetWire(id,key,pin){
+  const p=terminal(id,key,pin);
+  if(!p)return null;
+  const reach=key==='X2'?.012:device(key).pins.length>16?.007:.014;
+  return [p.x,p.y+p.dir*reach,p.z+.001];
+}
+export function cabinetFuse(id,index){
+  if(index!==0&&index!==1)return null;
+  const [x,y]=cabinetPoint(id,'Q2');
+  return [x+(index-.5)*.35*cabinetMount.scale,y,cabinetOrigin(id)[2]+.0376];
+}
+export const carrierTravel=[0,-.075,.012];
+export function cabinetHandle(id,open){
+  const [x,y]=cabinetPoint(id,'Q2');
+  return [x,y+.016+(open?carrierTravel[1]:0),cabinetOrigin(id)[2]+.0425+(open?carrierTravel[2]:0)];
 }
 export const cabinetOpen=(s,id)=>s.cabinets?.[id]?.progress===1;
 export function doorTransform(id,fraction){

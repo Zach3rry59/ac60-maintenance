@@ -52,6 +52,7 @@ export function play(host,s,opt,menu){
   }
   function speak(id,text,opts={}){
     if(!text)return;
+    if(id==='jo'&&!opts.mentor&&lines?.mentor&&spokenUntil>playtime&&!s.safety.alert)return;
     const voice=String(id).toLowerCase(),duration=voices.speak(voice,text,opts);
     lines={id:voice,text,...opts};spokenUntil=playtime+Math.max(3.9,duration,text.length/16);
     bubble.firstElementChild.textContent=opts.name||({dede:'Dédé',momo:'Momo',sylvie:'Sylvie',jo:'Jo',bernard:'Bernard'})[voice]||id;
@@ -67,7 +68,7 @@ export function play(host,s,opt,menu){
   }
   function leave(){
     if(!save())return;
-    bench.cancel();ended=true;abort.abort();cancelAnimationFrame(raf);
+    bench.destroy();ended=true;abort.abort();cancelAnimationFrame(raf);
     clean();controls.destroy();scene.destroy();voices.destroy();audio.destroy();hud.destroy();menu();
   }
   function active(){
@@ -116,6 +117,7 @@ export function play(host,s,opt,menu){
     if(screen==='preferences')return pause();
     if(s.scene==='recap')return;
     if(screen)return close();
+    if(bench.back())return;
     if(bench.stow())return;
     if(controls.looking){toggleLook();return;}
     if(inv.at('main')){inv.stow();save();}
@@ -168,7 +170,7 @@ export function play(host,s,opt,menu){
   const safety=intervention({s,inv,plant:()=>plant,save,speak,sound,notify,work:id=>work(s,id)});
   const interaction=encounters({s,inv,options:opt,voices,sound,speak,save,notify,modal,close,changeZone,plant:()=>plant,
     rain:()=>raining(s)&&!scene.dry(controls.pose),recap:()=>dawn.sleep(recap),aim:()=>controls.aim(),help,present});
-  const bench=workbench({s,inv,plant:()=>plant,safety,modal,close,notify,save,sound,pose:()=>controls.pose,walking,incident});
+  const bench=workbench({s,inv,plant:()=>plant,safety,modal,close,notify,save,sound,pose:()=>controls.pose,walking,incident,scene:()=>scene,free(){if(controls.looking)toggleLook();}});
   function incident(){
     lines=null;bubble.hidden=true;hint='';timeout=0;
     modal('incident',host=>openAlert(host,{s,speak,save,sound,opt,close:text=>{
@@ -229,7 +231,7 @@ export function play(host,s,opt,menu){
   function changeZone(zone,keep=false,waking=false){
     const first=!scene,oldPose=keep?controls?.snapshot():null;
     route=null;
-    controls?.destroy();scene?.destroy();
+    bench.destroy();controls?.destroy();scene?.destroy();
     s.zone=zone;
     if(!plant||keep)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse});
     scene=mountScene(q('.les-view'),{s,inv,opt,plant,voices,life});
@@ -237,7 +239,7 @@ export function play(host,s,opt,menu){
       getSensitivity:()=>opt.sensitivity,toolCount:8,getTool:()=>activeBelt(s,inv)||1,canCycle:i=>beltItem(s,inv,i).available,
       captureOnClick:false,handleInteractKey:false,onLookMode:announceLook,
       onAim:t=>{if(hadAim&&!t)staleAt=performance.now();hadAim=!!t;},
-      onUse:()=>s.safety.held==='tester'?bench.self():gesture.begin('mouse'),onRelease:()=>gesture.end('mouse'),onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
+      onUse:t=>!t&&s.safety.held==='tester'?bench.self():gesture.begin('mouse'),onRelease:()=>gesture.end('mouse'),onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
     if(first&&s.pose)controls.restore(s.pose);
     else if(oldPose)controls.restore(oldPose);
     else if(!first&&!waking&&zone==='street')controls.restore({x:.7,z:-4.4,yaw:Math.PI,pitch:-.03});
@@ -246,6 +248,7 @@ export function play(host,s,opt,menu){
   }
   const waitForJo=id=>id==='estopA'&&!s.line.incident&&s.machines?.A?.state?.armed;
   function help(targetId){
+    bench.cancel();
     if(route){route=null;return;}
     const id=targetId||finalTask(s)?.[0]||nextTarget(s,inv);
     if(id==='vatSelf')return notify('VAT en main · clic gauche ou bouton TEST.');
@@ -291,7 +294,7 @@ export function play(host,s,opt,menu){
       if(route){route=null;return;}
       const labels=s.zone==='street'?
         [['Porte','door'],['Ligne 4','bus'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
-        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Coupure A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Verrou','lockA'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
+        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Coupure A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Purge A','purgeA'],['Anse électrique','bowPowerA'],['Anse air','bowAirA'],['Verrou','lockA'],['Raccord B','plugB'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
       for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
         ['Prochain objectif',()=>{close();help(id);},'goal'],
@@ -346,14 +349,7 @@ export function play(host,s,opt,menu){
   // with the free cursor must not count as a press on the instrument.
   on(root,'pointerdown',e=>{
     if(!walking()||route||e.target!==scene.canvas||e.button!==0||controls.looking)return;
-    const t=controls.aim();
-    if(vatPress(s.safety.held,e)){
-      clickTest={id:e.pointerId,x:e.clientX,y:e.clientY};return;
-    }
-    if(t&&/^door[AB]$/.test(t.id)){
-      e.preventDefault();e.stopImmediatePropagation();
-      bench.grip(e,t.id.at(-1),scene.canvas);
-    }
+    if(vatPress(s.safety.held,e))clickTest={id:e.pointerId,x:e.clientX,y:e.clientY};
   },true);
   on(window,'pointermove',e=>{if(bench.slide(e))e.stopImmediatePropagation();},true);
   for(const name of ['pointerup','pointercancel'])on(window,name,e=>{
@@ -460,6 +456,7 @@ export function play(host,s,opt,menu){
     if(['book','phone','inventory','recap','guide','kit','parcel','carrier'].includes(screen)&&drawnHand===hand)return;
     drawnHand=hand;
     const actors=scene.draw(pose,{t:elapsed,dt,talk:screen==='talk'?panel:null,dawn:dawn.state,dialog:screen});
+    bench.draw(playing&&s.zone==='plant'&&!route,controls.looking);
     q('.les-night').style.opacity=String(s.zone==='plant'?Math.max(0,Math.min(.13,(s.minute-960)/1350)):0);
     bubble.hidden=!playing||!opt.subtitles||!lines||playtime>=spokenUntil;
     if(!bubble.hidden)placeBubble({bubble,root,scene,pose,actors,lines});

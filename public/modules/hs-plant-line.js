@@ -1,3 +1,4 @@
+import {serviceAction,serviceFault} from './hs-wiring.js';
 import {manipulateQ2,ratings,leads} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {installKE50} from './ac60-installation.js';
@@ -73,6 +74,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     l=prepareLine(s);
     const touch=()=>{changed=true;};
     A=station('A',s,touch);B=station('B',s,touch);
+    if(l.isolatedB&&B.state.power)B.dispatch('power');
     if(l.isolatedA&&A.state.power)A.dispatch('power');
     line=stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count});
     changed=true;snapshot();
@@ -133,39 +135,72 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       l.isolatedA=true;
       line.hold('A');line.drop();changed=true;
     }else{
-      if(!l.isolatedA||!l.connected)return false;
-      if(!A.state.power&&!A.dispatch('power'))return false;
+      if(!l.isolatedA)return false;
+      if(l.connected&&!A.state.power&&!A.dispatch('power'))return false;
       l.isolatedA=false;
     }
     checkpoint();return true;
   }
-  function terminal(op,arg,tool){
+  function isolateB(on){
     ensure();
-    const h=s.safety,q=A.state.q2;
-    if(!['terminal','lead'].includes(op)||!h?.loan||!h.authorized||h.bent||!h.blown||!h.locked||
-       !l.isolatedA||A.state.power||!s.cabinets?.A?.open||s.cabinets.A.progress<1||heldTool(h)?.kind!==tool)
-      return {ok:false,text:'Vérifie le poste et l’outil en main.'};
-    const result=manipulateQ2(q,op,arg,tool);
-    if(result.ok){changed=true;checkpoint();}
+    if(B.state.power===on&&!B.dispatch('power'))return false;
+    l.isolatedB=on;
+    if(on)line.hold('B');
+    changed=true;checkpoint();return true;
+  }
+  function access(station){
+    const c=s.cabinets?.[station];
+    return !!(['A','B'].includes(station)&&s.safety?.loan&&!s.safety.alert&&c?.open&&c.progress===1&&!l.hands?.length);
+  }
+  function service(station,component,pin,op){
+    ensure();
+    const sim=station==='A'?A:B;
+    if(!access(station)||heldTool(s.safety)?.kind!==(op==='turn'?'driver':'pliers'))
+      return {ok:false,text:'Vérifie la porte et ton outil.'};
+    const result=serviceAction(sim,station,component,pin,op);
+    if(result.ok){
+      // A, premier raccord débranché. Les entrées représentent encore
+      // l'amont dans cet exercice, comme pour le relevé du VAT.
+      if(station==='A'&&!l.connected&&!l.isolatedA&&component==='Q2'&&['1','3'].includes(String(pin)))result.live=true;
+      line.hold(station);
+      if(component==='Q2')delete s.safety.checkedFuse?.[station];
+      changed=true;checkpoint();
+    }
     return result;
   }
-  function cartridge(op){
+  function terminal(op,arg,tool,station='A'){
     ensure();
-    const h=s.safety,q=A.state.q2;
-    if(!h?.loan||!h.authorized||h.bent||!h.blown||!h.locked||!l.isolatedA||A.state.power||
-       !s.cabinets?.A?.open||s.cabinets.A.progress<1)return false;
-    if(op==='shut'&&leads.some(w=>q.positions[w.id]!==w.pin||!q.tight[w.pin]))return false;
-    if(op==='pull'?!q.closed||!q.blown[1]:op==='remove'?q.closed||!q.blown[1]:
-       op==='insert'?q.closed||!!q.fuses[1]:op==='shut'?q.closed||!q.fuses[1]||q.blown[1]:true)return false;
-    const result=manipulateQ2(q,['pull','shut'].includes(op)?'handle':'fuse','1','hand',ratings[0]);
+    const m=(station==='A'?A:B).state;
+    if(!['terminal','lead'].includes(op)||!access(station)||m.power||heldTool(s.safety)?.kind!==tool)
+      return {ok:false,text:'Vérifie le poste et l’outil en main.'};
+    const result=manipulateQ2(m.q2,op,arg,tool);
+    if(result.ok){delete s.safety.checkedFuse?.[station];line.hold(station);changed=true;checkpoint();}
+    return result;
+  }
+  function cartridge(op,index=1,station='A'){
+    ensure();
+    const h=s.safety,m=(station==='A'?A:B).state,q=m.q2;
+    if(!access(station)||m.power||heldTool(h))return false;
+    if(op==='pull'||op==='shut'){
+      if(q.closed!==(op==='pull'))return false;
+      if(op==='shut'&&leads.some(w=>!q.positions[w.id]||!q.tight[q.positions[w.id]]))return false;
+    }else{
+      if(q.closed||![0,1].includes(index))return false;
+      if(op==='remove'){
+        if(!q.fuses[index]||!q.blown[index]||h.checkedFuse?.[station]?.[index]!==true)return false;
+      }else if(op!=='insert'||q.fuses[index])return false;
+    }
+    const result=manipulateQ2(q,['pull','shut'].includes(op)?'handle':'fuse',String(index),'hand',ratings[0]);
     if(!result.ok)return false;
-    changed=true;checkpoint();return true;
+    if(op==='remove')delete h.checkedFuse[station][index];
+    line.hold(station);changed=true;checkpoint();return true;
   }
   function damageA(on){
     ensure();
     const blown=A.state.q2.blown;
     if(on){
       if(blown[1])return false;
+      if(s.safety?.checkedFuse)delete s.safety.checkedFuse.A;
       blown[1]=true;
       A.setHiddenFaults([...A.hiddenFaults(),'q2-fuse']);
       line.hold('A');
@@ -230,7 +265,10 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
         l.plug=.01;notify('Raccord de jeu saisi. Vise l’embase électrique de A.');
       }else if(id==='socketA')l.connecting=true;
       else notify('Présente le raccord à l’embase de A.');
-    }else if(id==='plugB')notify('Raccord électrique B en place.');
+    }else if(id==='plugB'){
+      if(s.safety?.loan&&isolateB(!l.isolatedB))notify(l.isolatedB?'Raccord B retiré.':'Raccord B en place.');
+      else notify('Raccord B · demande la trousse 004.');
+    }
     else if(id==='airA'||id==='airB')notify('Air comprimé · Arrivée '+key+(key==='A'&&s.safety?.valveClosed?' isolée · '+Number(s.safety.pressure).toFixed(1)+' bar.':' en service.'));
     else if(id==='rackA'||id==='rackB'){
       const book=inv.at(id),held=inv.at('main');
@@ -250,6 +288,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       else if(!l.ticket){l.ticket=true;fact('ticket');notify('Bon n° '+count()+' validé.');}
       else notify('Bon n° '+count()+' déjà validé.');
     }else if(key==='A'&&l.isolatedA)notify('A isolée. Déconsignation requise.');
+    else if(/^(start|reset|auto|solo|send)[AB]$/.test(id)&&serviceFault(sim.state))notify(key+' · '+serviceFault(sim.state));
     else if(!sim.state.controlPowered)notify('Pupitre '+key+' éteint.');
     else if(id==='resetA'||id==='resetB'){
       if(pulse(sim,'reset')){
@@ -307,5 +346,5 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     snapshot();
   }
   ensure();
-  return {use,tick,isolateA,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
+  return {use,tick,service,isolateA,isolateB,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
 }

@@ -512,7 +512,7 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
     parts['push'+id].shift=[0,0,l['push'+id]?-.024:0];
     parts['lift'+id].shift=[0,.37*state.height,0];
     for(const d of [-1,1])parts['dog'+id+d].shift=[(1-state.dogExtension)*d*.134,0,0];
-    cable(parts,id,id==='A'?l.plug:1);
+    cable(parts,id,id==='A'?l.plug:+!l.isolatedB);
     moveCabinet(parts,s,id,state,states[id]);
   }
   const {positions,fork,truckX,bases,shuttle,shift}=cargoPose(l,m);

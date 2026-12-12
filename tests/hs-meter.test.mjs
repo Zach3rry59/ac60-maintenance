@@ -1,3 +1,4 @@
+import {checkFuse} from './hs-gestures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newGame,equipment} from '../public/modules/hs-state.js';
@@ -81,6 +82,7 @@ test('Le multimètre voit la vraie cartouche de A et laisse intacte la commande 
   assert.equal(plant.cartridge('pull'),false);
   assert.ok(plant.cabinets.set('A',true));
   s.cabinets.A.progress=1;
+  checkFuse(s,plant);
   for(const step of ['pull','remove','insert','shut'])assert.ok(plant.cartridge(step),step);
   assert.ok(plant.damageA(false));
   assert.equal(probe('A','Q2',3,4,'Ω').value,0);
@@ -89,7 +91,11 @@ test('Le multimètre voit la vraie cartouche de A et laisse intacte la commande 
 
 test('Une borne sans nœud électrique ne donne jamais une lecture',()=>{
   assert.equal(meterTerminals('Q2').length,4);
-  assert.equal(meterTerminals('Q3').length,0);
+  assert.equal(meterTerminals('Q3').length,4);
+  const {probe,plant}=setup();
+  assert.equal(Math.round(probe('B','XP1','phase','N','VAC').value),230);
+  plant.machines.B.service={'Q3:4':{cut:true}};
+  assert.equal(probe('B','XP1','phase','N','VAC').status,'floating');
   assert.equal(meterTerminals('inconnu').length,0);
   assert.equal(setup().probe('B','U1','+','PE','VDC').status,'incomplete');
 });

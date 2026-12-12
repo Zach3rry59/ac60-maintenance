@@ -50,10 +50,10 @@ point('Q2_P2','Q2 · borne 2',2,526.8,329,'Q2_P2','ac');
 point('U1_AC1','U1 · entrée droite',2,554.5,372,'U1_AC1','ac');
 point('DC_PLUS','XR2 · 111 (+24 V)',2,554.5,482);
 point('DC_ZERO','XR2 · 112 (0 V)',2,526.8,482,'M0');
-point('Q4_IN','Q4 · entrée du fusible 3–4',3,139.2,153,'KM1_L2','ac');
+point('Q4_IN','Q4 · entrée du fusible 3–4',3,139.2,153,'Q4_IN','ac');
 point('Q4_OUT','Q4 · sortie du fusible 3–4',3,139.2,199,'Q4_OUT','ac');
-point('DRIVE_N','U3 · borne N',3,111.5,346,'KM1_N','ac');
-point('DRIVE_L','U3 · borne L1',3,139.2,346,'Q4_OUT','ac');
+point('DRIVE_N','U3 · borne N',3,111.5,346,'DRIVE_N','ac');
+point('DRIVE_L','U3 · borne L1',3,139.2,346,'DRIVE_L','ac');
 const motorX=[859,886.7,914.4];
 ['U','V','W'].forEach((phase,i)=>{
   point('M3_'+phase,'X1:'+(4+i)+' · moteur M3 '+phase,3,motorX[i],491,'M3_'+phase,'ac');
@@ -132,18 +132,39 @@ const byId=new Map(faults.map(f=>[f.id,f]));
 const pins=new Map(points.map(p=>[p.id,p]));
 function ids(s) { return s.faultIds ?? (s.faultId ? [s.faultId] : []); }
 function hasFault(s,id) { return ids(s).includes(id); }
-const controlPowered=s=>!!s.power && (s.q2?suppliesU1(s.q2):!hasFault(s,'q2-fuse'));
-const safetyHealthy=s=>!s.estop && !s.openGuards?.length && !hasFault(s,'s4-contact') && !hasFault(s,'s6-contact') && !hasFault(s,'s7-contact');
+// The same physical ends drive diagnostics, meter readings and motion.
+// Existing wire faults can originate from a scenario or from either end.
+const intact=(s,...ends)=>!ends.some(key=>s.service?.[key]?.cut||s.service?.[key]?.loose);
+const wireEnds={
+  'feed-wire':['U3:LI1','MOD3:Q0.2.6'],'eject-wire':['U3:LI2','MOD3:Q0.2.7'],
+  'up-supply-wire':['MOD3:Q0.2.8','X2:34'],'down-supply-wire':['MOD3:Q0.2.9','X2:41'],
+  'up-wire':['X2:33'],'down-wire':['X2:42']
+};
+const serviceFaults=s=>Object.keys(wireEnds).filter(id=>!intact(s,...wireEnds[id]));
+const safetyEnds=['KA1:A1+','KA1:A2−','KA1:23','KA1:24','KA1:T1','KA1:T2','KA1:T3','KA1:IN1','KA1:IN2','KA1:IN3',
+  'KA1:T4','KA1:IN F/S','KM1:A1','KM1:A2','KM1:61','KM1:62','Q5:13','Q5:14','Q6:13','Q6:14',
+  ...Array.from({length:16},(_,i)=>'X2:'+(i+1))];
+const lineIntact=(s,i)=>intact(s,'KM1:'+(2*i+1),'KM1:'+(2*i+2),'XR0:'+phases[i]);
+const liftIntact=(s,i)=>lineIntact(s,i)&&intact(s,'Q6:'+(2*i-1),'Q6:'+(2*i));
+const valveIntact=(s,act)=>intact(s,'X2:63','X2:53','X2:54','MOD3:COM',...(act==='extend'?
+  ['X2:64','MOD3:Y0','MOD3:Q0.2.0']:['X2:65','MOD3:Y1','MOD3:Q0.2.1']));
+const sensorEnds=[[17,18],[19,20],[21,22],[23,24],[43,44,45],[46,47,48],[35,36],[37,38],[39,40],[]]
+  .map((pins,i)=>[...pins.map(n=>'X2:'+n),'MOD1:I0.1.'+[0,1,2,3,8,9,11,12,13,18][i]]);
+sensorEnds[9].push('KM1:53','KM1:54');
+const controlPowered=s=>!!s.power && intact(s,'U1:~ gauche','U1:~ droite','U1:+','U1:−','XR2:111','XR2:112') && (s.q2?suppliesU1(s.q2):!hasFault(s,'q2-fuse'));
+const safetyHealthy=s=>!s.estop && intact(s,...safetyEnds) && !s.openGuards?.length && !hasFault(s,'s4-contact') && !hasFault(s,'s6-contact') && !hasFault(s,'s7-contact');
 const busLive=s=>controlPowered(s) && safetyHealthy(s) && !!s.armed;
-const drivePowered=s=>busLive(s) && !hasFault(s,'q4-fuse');
+const drivePowered=s=>busLive(s) && !hasFault(s,'q4-fuse') && lineIntact(s,0) && lineIntact(s,2)
+  && intact(s,'Q4:1','Q4:2','Q4:3','Q4:4','U3:L1','U3:N');
 function limitClosed(s,act) {
   return !hasFault(s,act+'-limit') && (act==='up' ? s.height<.999 : s.height>.001);
 }
 function responds(s,act) {
-  if (!busLive(s)) return false;
-  if (act==='feed' || act==='eject') return drivePowered(s) && !hasFault(s,act+'-wire');
-  if (act==='extend' || act==='retract') return !hasFault(s,act+'-coil');
-  if (act==='up' || act==='down') return limitClosed(s,act) && s.lift!==(act==='up'?'down':'up')
+  if (!busLive(s)||!intact(s,'KA1:13','KA1:14','U2:+','U2:0 V')) return false;
+  if (act==='feed' || act==='eject') return drivePowered(s) && !hasFault(s,act+'-wire')
+    && intact(s,'U3:U','U3:V','U3:W','U3:COM','U3:AI1','U3:+5V','U3:COM analogique','R1:BN','R1:YE','R1:curseur');
+  if (act==='extend' || act==='retract') return valveIntact(s,act) && !hasFault(s,act+'-coil');
+  if (act==='up' || act==='down') return [1,2,3].every(i=>liftIntact(s,i)&&intact(s,'X1:'+(i+3))) && limitClosed(s,act) && s.lift!==(act==='up'?'down':'up')
     && !hasFault(s,act+'-coil') && !hasFault(s,act+'-wire') && !hasFault(s,act+'-supply-wire') && !hasFault(s,act+'-interlock');
   return false;
 }
@@ -158,10 +179,11 @@ function build(s) {
   const wanted=new Set([s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,s.lift,s.conveyor,s.dogs]);
   for (const ph of phases) {
     if(s.power) join('SRC_'+ph,'Q1_'+ph);
-    if(bus) join('Q1_'+ph,'KM1_'+ph);
+    if(bus&&lineIntact(s,phases.indexOf(ph))) join('Q1_'+ph,'KM1_'+ph);
   }
   if(s.q2){
     for(const lead of leads){
+      if(!intact(s,lead.remote))continue;
       const pin=s.q2.positions[lead.id];if(pin&&s.q2.tight[pin])join(lead.node,q2Nodes[pin]);
     }
     for(const [a,b] of poles)if(otherEnd(s.q2,a)===b)join(q2Nodes[a],q2Nodes[b]);
@@ -171,7 +193,7 @@ function build(s) {
   }
   if(s.reverser){
     const pair=s.reverser;
-    if(!pair.tripped&&!pair.open)for(let i=1;i<=3;i++)join('PH'+i,'KM1_L'+i);
+    if(!pair.tripped&&!pair.open)for(let i=1;i<=3;i++)if(liftIntact(s,i))join('PH'+i,'KM1_L'+i);
     contacts(pair,pair.active,join,ids(s));
     for(const id of pairIds){const p=pair[id];if(p.mounted&&!p.damaged)resistor(kmNode(id,'A1'),kmNode(id,'A2'),stock[p.ref].ohms);}
   }else{
@@ -182,22 +204,29 @@ function build(s) {
       for(let i=0;i<3;i++){join(kmNode(id,String(2*i+1)),'KM1_L'+(i+1));join(kmNode(id,String(2*i+2)),'M3_'+['U','V','W'][j?2-i:i]);}
     }
   }
-  if (!hasFault(s,'q4-fuse')) join('KM1_L2','Q4_OUT');
+  // A broken lead outside Q4 must not masquerade as an open cartridge.
+  if(intact(s,'Q4:3'))join('KM1_L2','Q4_IN');
+  if(!hasFault(s,'q4-fuse'))join('Q4_IN','Q4_OUT');
+  if(intact(s,'Q4:4','U3:L1'))join('Q4_OUT','DRIVE_L');
+  if(intact(s,'Q4:1','Q4:2','U3:N'))join('KM1_N','DRIVE_N');
   // Equivalent AC input impedances establish the line-side potential on
   // either side of an open fuse; they do not simulate electronic converters.
   resistor('U1_AC1','U1_AC2',4800);
-  resistor('Q4_OUT','KM1_N',2300);
+  resistor('DRIVE_L','DRIVE_N',2300);
   ['U','V','W'].forEach((p,i)=>{
-    resistor('M3_'+p,'M3_STAR',12);
+    if(intact(s,'X1:'+(i+4)))resistor('M3_'+p,'M3_STAR',12);
     if(!s.reverser && s.lift && bus) join('M3_'+p,'KM1_L'+((s.lift==='up'?i:2-i)+1));
   });
-  if(bus) {join('DC_PLUS','P24');join('DC_PLUS','KM1_A1');}
+  if(bus) {
+    if(intact(s,'KA1:13','KA1:14'))join('DC_PLUS','P24');
+    join('DC_PLUS','KM1_A1');
+  }
   resistor('KM1_A1','M0',240); resistor('KM1_A1','M0',120); // KM1 and YV10
   // First monitored channel (sheet 3/13). The two doors are in series before
   // S4. The left emergency stop S7 is downstream of S6.
-  if (!s.estop && !hasFault(s,'s4-contact')) join('S4_IN','S4_OUT');
-  if (!s.openGuards?.includes('S6') && !hasFault(s,'s6-contact')) join('S4_OUT','S6_OUT');
-  if (!s.openGuards?.includes('S7') && !hasFault(s,'s7-contact')) join('S6_OUT','KA1_IN1');
+  if (!s.estop && intact(s,'X2:5','X2:9') && !hasFault(s,'s4-contact')) join('S4_IN','S4_OUT');
+  if (!s.openGuards?.includes('S6') && intact(s,'X2:10') && !hasFault(s,'s6-contact')) join('S4_OUT','S6_OUT');
+  if (!s.openGuards?.includes('S7') && intact(s,'X2:13','X2:14','KA1:IN1') && !hasFault(s,'s7-contact')) join('S6_OUT','KA1_IN1');
   resistor('KA1_IN1','M0',4700);
   for (const b of lifts) {
     const n=k=>b.key+'_'+k;
@@ -223,7 +252,7 @@ function build(s) {
     X2_33:'U_LIMIT_OUT',X2_42:'D_LIMIT_OUT',KM4_21:'U_LOCK_IN',KM3_21:'D_LOCK_IN'};
   for(const [a,b] of s.wirePatches||[])if(patchNet[a]&&patchNet[b])join(patchNet[a],patchNet[b]);
   for (const v of valves) {
-    if(on && wanted.has(v.act)) join('P24',v.key+'_A');
+    if(on && wanted.has(v.act) && valveIntact(s,v.act)) join('P24',v.key+'_A');
     if(!hasFault(s,v.act+'-coil')) resistor(v.key+'_A','M0',120);
   }
   for(const [mode,node] of [['air','S8_AIR'],['hydraulic','S8_HYD']]){
@@ -233,7 +262,7 @@ function build(s) {
   const senses=[s.dogExtension>=.999,s.dogExtension>=.999,s.dogExtension<=.001,s.dogExtension<=.001,
     s.underSensor,s.exitSensor,s.height>=.999,Math.abs(s.height-.5)<.004,s.height<=.001,bus];
   sensors.forEach((n,i)=>{
-    if (senses[i] && (on || (n!=='B5'&&n!=='B6'))) join('DC_PLUS',n);
+    if (senses[i] && intact(s,...sensorEnds[i]) && (on || (n!=='B5'&&n!=='B6'))) join('DC_PLUS',n);
     resistor(n,'M0',4700);
   });
   const graph=new Map([...new Set(nodes.map(root))].map(n=>[n,new Map()]));
@@ -277,7 +306,7 @@ function build(s) {
   function fix(node,re,im=0) {real.set(root(node),re); imag.set(root(node),im);}
   fix('SRC_N',0); fix('SRC_L1',230); fix('SRC_L2',-115,-115*Math.sqrt(3)); fix('SRC_L3',-115,115*Math.sqrt(3));
   fix('M0',0);fix('DC_PLUS',on?24:0);
-  if (!s.openGuards?.some(id=>id==='S2'||id==='S3')) fix('S4_IN',on?24:0);
+  if (!s.openGuards?.some(id=>id==='S2'||id==='S3')&&intact(s,'X2:1','X2:2','X2:6','KA1:T1')) fix('S4_IN',on?24:0);
   // De-energized actuator source at rest; do not model this reference as
   // wire continuity when the ohmmeter supplies its own test current.
   if (!bus) fix('P24',0);
@@ -303,7 +332,7 @@ function build(s) {
 }
 let lastKey='',lastTable;
 function network(s) {
-  const key=[s.reverser?JSON.stringify(s.reverser):'',s.q2?JSON.stringify([s.q2.positions,s.q2.tight,s.q2.blown,s.q2.fuses,s.q2.closed,s.q2.mounted]):'',s.driveSelector,s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
+  const key=[JSON.stringify(s.service||{}),s.reverser?JSON.stringify(s.reverser):'',s.q2?JSON.stringify([s.q2.positions,s.q2.tight,s.q2.blown,s.q2.fuses,s.q2.closed,s.q2.mounted]):'',s.driveSelector,s.power,s.armed,s.estop,s.openGuards?.join(','),ids(s).join(','),JSON.stringify(s.wirePatches||[]),s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedConveyor,s.commandedDogs,s.blockedCommand,
     s.height<.001,s.height<=.001,s.height>=.999,Math.abs(s.height-.5)<.004,s.dogExtension>=.999,s.dogExtension<=.001,s.underSensor,s.exitSensor].join('|');
   if(key!==lastKey || !lastTable) {lastTable=build(s); lastKey=key;}
   return lastTable;
@@ -342,4 +371,4 @@ function potential(s,id) {
   return p.domain==='ac'?rms(...v):Math.round(v[0]*10)/10;
 }
 export const AC60DiagnosticModel = {faults,points,measure,limitClosed,coilResponds:responds,responds,controlPowered,safetyHealthy,drivePowered,
-  hasFault,fault:id=>byId.get(id),potential};
+  serviceFaults,hasFault,fault:id=>byId.get(id),potential};

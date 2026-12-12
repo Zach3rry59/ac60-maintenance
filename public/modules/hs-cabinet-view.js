@@ -1,14 +1,29 @@
-import {cabinetLocations,device,hardwareShape} from './ac60-hardware.js';
+import {cabinetLocations,connections,device,hardwareShape} from './ac60-hardware.js';
 import {cabinetMount,hardwareLayout} from './ac60-hardware-camera.js';
-import {channels,mountedLoom} from './ac60-loom.js';
+import {channels,harness,mountedLoom} from './ac60-loom.js';
 import {panels} from './hs-plant-line.js';
-import {cabinetOrigin,cabinetPoint,doorTransform} from './hs-cabinet.js';
+import {cabinetOrigin,cabinetPoint,cabinetPin,cabinetWire,cabinetFuse,cabinetHandle,carrierTravel,doorTransform} from './hs-cabinet.js';
+import {terminalState} from './hs-wiring.js';
 
 const layout=hardwareLayout('cabinet'),lanes=channels(layout),scale=cabinetMount.scale;
 const steel='b7c1bd',dark='293b40',rubber='182b30',yellow='ffbe35';
 const groupName=(id,key)=>'cab:'+id+':'+key;
 const fitted=['Q2','KM3','KM4'];
 const keyX=key=>cabinetLocations.get(key)[0]-cabinetMount.x;
+const routes=new Map();
+for(const {a,b,wire,insulation,route} of harness(layout)){
+  for(const [end,tail] of [[a,route[0]],[b,route.at(-1)]]){
+    if(end&&!routes.has(end.ref))routes.set(end.ref,{wire,insulation,tail});
+  }
+}
+const terminals=[];
+for(const key of cabinetLocations.keys()){
+  for(const {name:pin} of device(key).pins){
+    const ref=key+':'+pin;
+    const link=routes.get(ref),wired=!!link||connections(key,pin).length>0;
+    terminals.push({key,pin,ref,link,wired});
+  }
+}
 
 export function cabinetSigns(label,id){
   const [x,y]=cabinetOrigin(id),visible=groupName(id,'back');
@@ -18,13 +33,37 @@ export function cabinetSigns(label,id){
   ];
   // Print the device names directly on the same trunking used by the loom.
   for(const [i,row] of layout.rows.entries()){
-    const tag=label('',x,y+lanes[i]*scale,-2.129,.855,.028,'e8e9d8',dark,0,visible);
+    const tag=label('',x,y+lanes[i]*scale,-2.131,.855,.033,'c2cbc5',dark,0,visible);
     tag.paint=(ctx,w,h)=>{
-      ctx.font='bold '+Math.floor(h*.8)+'px Arial, sans-serif';
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#182b30';
-      for(const key of row)ctx.fillText(key,(.5+keyX(key)/tag.width)*w,h*.54,w*.124);
+      ctx.font='bold '+Math.floor(h*.87)+'px Arial, sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      for(const key of row){
+        const mid=(.5+keyX(key)/tag.width)*w;
+        ctx.fillStyle='#233940';ctx.fillRect(mid-.066*w,0,.132*w,h);
+        ctx.fillStyle='#f9f4d9';ctx.fillText(key,mid,h*.55,w*.115);
+      }
     };
     signs.push(tag);
+  }
+  // The number strips are glued to the devices, so they disappear with
+  // their socket when a removable part is lifted off the DIN rail.
+  for(const key of cabinetLocations.keys()){
+    const {pins}=device(key),strip=key==='X2';
+    if(!strip&&(!/^[QKX]/.test(key)||pins.length>16))continue;
+    const [u,v]=cabinetPoint(id,key),columns=strip?25:Math.ceil(pins.length/2);
+    for(let i=0;i<pins.length;i+=columns){
+      const row=pins.slice(i,i+columns),ax=strip?(1-i/columns)*.553*scale:(i?-.024:.024);
+      const tag=label('',u,v+ax,strip?-2.136:-2.133,strip?.78:.107,strip?.012:.0115,'f4f0d7',dark,0,fitted.includes(key)?groupName(id,key):visible);
+      tag.paint=(ctx,w,h)=>{
+        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#14232b';
+        ctx.font='bold '+Math.floor(h*.93)+'px Arial, sans-serif';
+        for(const pin of row){
+          const dx=cabinetPin(id,key,pin.name)[0]-u;
+          ctx.fillText(pin.name,(.5+dx/tag.width)*w,h*.55,w*.91/columns);
+        }
+      };
+      signs.push(tag);
+    }
   }
   return signs;
 }
@@ -72,6 +111,54 @@ export function buildShell({group,box,cyl,rod},id,x){
   box(h-.074,1.165,-2.189,.026,.037,.006,yellow);
 }
 
+// Only the final few millimetres of a conductor can change. Keep the trunk
+// in the common mesh and instance the ferrules and screw heads by colour.
+function terminals3D({group,cyl,box}){
+  const [ox,oy,oz]=cabinetOrigin('A'),templates=new Map();
+  function instance(name,style,shift,draw){
+    const part=group(name),base=templates.get(style);
+    part.shift=shift;
+    if(base){part.vertices=base.vertices;part.faces=base.faces;}
+    else{draw();templates.set(style,part);}
+  }
+  group('tails');
+  for(const {key,pin,link} of terminals){
+    if(!link)continue;
+    const [x,y,z]=cabinetWire('A',key,pin),u=x-ox;
+    const [a,b,c]=link.tail;
+    const p=[u,y,z],q=[a*scale,oy+b*scale,oz+c*scale];
+    const inset=key==='X2'||device(key).pins.length>16;
+    const bend=inset?[u,y,oz+.009]:[u+.003,y+Math.sign(q[1]-y)*.011,z-.002];
+    const r=Number(link.wire)<300?.00235:.00175;
+    cyl(q,bend,r,link.insulation,6);
+    cyl(bend,p,r,link.insulation,6);
+  }
+  for(const {key,pin,ref,link,wired} of terminals){
+    const tip=cabinetPin('A',key,pin),[x,y,z]=cabinetWire('A',key,pin);
+    const dy=y-tip[1],dense=Math.abs(dy)<.009;
+    instance('loose:'+ref,'screw'+dense,tip,()=>{
+      const r=dense?.0042:.0068;
+      cyl([0,0,-.001],[0,0,.006],r*.72,'996339',8);
+      cyl([0,0,.003],[0,0,.007],r,'e88e32',10);
+      cyl([0,0,.007],[0,0,.009],r*.8,'fff1bd',10);
+      box(0,0,.009, .0017,r*1.25,.0013,rubber);
+    });
+    if(!wired)continue;
+    const color=link?.insulation??'476472',r=dense?.0017:.0025;
+    const profile=color+':'+Math.round(dy*1000),shift=[x,y,z];
+    instance('lead:'+ref,'lead'+profile,shift,()=>{
+      cyl([0,0,0],[0,-dy*.71,-.001],r,color,6);
+      cyl([0,-dy*.38,0],[0,-dy*.67,0],r*1.32,'e6d9ac',7);
+    });
+    instance('cut:'+ref,'cut'+profile,shift,()=>{
+      const end=[.006,-dy*.13,.008];
+      cyl([0,0,0],end,r,color,6);
+      cyl(end,[.010,-dy*.25,.011],r*.79,'ff9c45',6);
+      cyl([0,-dy*.63,-.001],[-.003,-dy*.55,.005],r,'ad5c2a',6);
+    });
+  }
+}
+
 function backplate(g){
   const {group,box,cyl}=g;
   const [,y,z]=cabinetOrigin('A');
@@ -84,7 +171,12 @@ function backplate(g){
     box(d*.322,.447,-2.177,.179,.039,.043,rubber);
     for(let i=0;i<6;i++)cyl([d*(.263+i*.022),.199,-2.172],[d*(.263+i*.022),.675,-2.172],.009,i===2?'37799e':'354549',7);
   }
-  mountedLoom(g,layout,[0,y,z],scale);
+  // The generic loom includes permanently connected ferrules. Retain its
+  // buried runs only, replacing the exposed ends with the serviceable ones.
+  mountedLoom({...g,cyl(a,b,...rest){
+    if(Math.max(a[2],b[2])<z+.14*scale)cyl(a,b,...rest);
+  }},layout,[0,y,z],scale);
+  terminals3D(g);
   group('devices');
   for(const [key,[,v]] of cabinetLocations){
     if(!fitted.includes(key))hardwareShape(g,device(key),keyX(key),v,z,scale,key==='Q6');
@@ -97,16 +189,26 @@ function backplate(g){
   group('carrier');
   for(const d of [-1,1]){
     const cx=u+d*.178*scale;
-    box(cx,v+.003,z+.033,.039,.027,.011,'456e89');
+    box(cx,v+.004,z+.033,.039,.025,.011,'456e89');
     box(cx,v+.009,z+.039,.035,.011,.003,'d2ded5');
     for(let j=0;j<3;j++)box(cx,v-.007+j*.003,z+.041,.026,.001,.002,'7e9ca4');
   }
-  box(u,v+.016,z+.037,.079,.005,.011,'386278');
+  const [,hy,hz]=cabinetHandle('A',false);
+  box(u,hy,hz-.0055,.079,.008,.011,'306684');
+  box(u,hy+.002,hz,.077,.0018,.001,'89b7c7');
+  group('carrierArms');
+  const [,openY,openZ]=cabinetHandle('A',true);
+  for(const d of [-1,1]){
+    const side=u+d*.044;
+    cyl([side,v-.016,z+.026],[side,openY-.008,openZ-.008],.0035,'617e87',8);
+    cyl([side,openY-.008,openZ-.008],[side-d*.009,openY-.008,openZ-.008],.004,steel,8);
+  }
   for(const i of [0,1]){
     group('fuse'+i);
-    const cx=u+(i-.5)*.35*scale;
-    cyl([cx,v-.012,z+.032],[cx,v+.012,z+.032],.0056,'dedbc9',10);
-    for(const d of [-1,1])cyl([cx,v+d*.01,z+.032],[cx,v+d*.014,z+.032],.006,steel,10);
+    const [fx,fy,fz]=cabinetFuse('A',i),cx=fx-panels.A,cz=fz-.0056;
+    cyl([cx,fy-.012,cz],[cx,fy+.012,cz],.0056,'fffae5',12);
+    for(const d of [-1,1])cyl([cx,fy+d*.009,cz],[cx,fy+d*.014,cz],.006,'b9c9c7',12);
+    cyl([cx,fy+.003,cz],[cx,fy+.006,cz],.0058,'31897f',12);
   }
   group('breaker');
   box(keyX('Q6'),v+.006,z+.033,.084,.013,.012,'244f73');
@@ -127,7 +229,8 @@ export function buildCabinets(g){
   }});
   for(const [key,base] of models){
     const part=g.group(groupName('B',key));
-    part.faces=base.faces;part.vertices=base.vertices;part.visible=false;part.shift=[panels.B,0,0];
+    const [x,y,z]=base.shift;
+    part.faces=base.faces;part.vertices=base.vertices;part.visible=false;part.shift=[panels.B+(x-panels.A),y,z];
   }
 }
 
@@ -144,16 +247,24 @@ export function moveCabinet(parts,s,id,m,statuses){
   }
   const local=key=>parts[groupName(id,key)];
   if(!show&&!local('back').visible)return;
-  for(const key of ['back','kitLoom','devices'])local(key).visible=show;
+  for(const key of ['back','kitLoom','devices','tails'])local(key).visible=show;
   for(const [i] of lanes.entries())local('kitLid'+i).visible=show;
   const q=m.q2,pair=m.reverser;
   local('Q2').visible=local('carrier').visible=show&&!!q?.mounted;
-  local('carrier').shift=[panels[id],q?.closed?0:-.0315,q?.closed?0:.0067];
+  local('carrierArms').visible=show&&!!q?.mounted&&!q.closed;
+  local('carrier').shift=[panels[id],q?.closed?0:carrierTravel[1],q?.closed?0:carrierTravel[2]];
   for(const i of [0,1])local('fuse'+i).visible=show&&!!q?.mounted&&!q.closed&&!!q.fuses[i];
   local('breaker').visible=show;
   local('breaker').shift=[panels[id],pair?.open||pair?.tripped?-.015:0,0];
   for(const key of ['KM3','KM4']){
     local(key).visible=show&&!!pair?.[key]?.mounted;
     local(key+'Lamp').visible=local(key).visible&&pair.active===key;
+  }
+  for(const {key,pin,ref,wired} of terminals){
+    const state=show&&terminalState(m,key,pin);
+    local('loose:'+ref).visible=show&&state.loose&&(!fitted.includes(key)||local(key).visible);
+    if(!wired)continue;
+    local('lead:'+ref).visible=show&&!state.cut;
+    local('cut:'+ref).visible=show&&state.cut;
   }
 }

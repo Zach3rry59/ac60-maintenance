@@ -1,3 +1,4 @@
+import {checkFuse} from './hs-gestures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newGame,equipment} from '../public/modules/hs-state.js';
@@ -34,14 +35,15 @@ test('Q2 · un fil garé ou une vis libre survit à la reprise sans réparer A n
   assert.equal(q.tight['3'],false);
   assert.equal(q.blown[1],true);
   assert.equal(heldTool(t.h).id,'A004/pliers');
-  for(const step of ['pull','remove','insert'])assert.ok(t.plant.cartridge(step));
+  assert.ok(!t.plant.cartridge('pull'),'pince en main');
   assert.ok(!t.plant.cartridge('shut'));
   assert.ok(t.plant.terminal('lead','106','pliers')?.ok);
   assert.ok(t.fit('3'));
   assert.ok(!t.plant.cartridge('shut'));
   assert.ok(placeTool(t.h,'driver','main'));
   assert.ok(t.fit('3'));
-  assert.ok(t.plant.cartridge('shut'));
+  checkFuse(t.s,t.plant);
+  for(const step of ['pull','remove','insert','shut'])assert.ok(t.plant.cartridge(step));
   assert.deepEqual(discrepancies(q),[]);
   assert.deepEqual(discrepancies(t.plant.machines.B.q2),[]);
 });

@@ -15,7 +15,7 @@ function button(text,label,click){
   return b;
 }
 
-function selector(box,s,change){
+export function selector(box,s,change){
   paintMeter(box.querySelector('canvas'));
   const dial=box.querySelector('[data-dial]');
   const choices=ranges.map((mode,i)=>{

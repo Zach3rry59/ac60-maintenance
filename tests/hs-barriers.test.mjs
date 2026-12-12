@@ -80,22 +80,23 @@ test('Chaque cadenas garde son propre œillet quand la pose est interrompue',()=
   assert.ok(p.hsSafeLock.visible&&p.hsSafeAirLock.visible);
 });
 
-test('Poste A · l’état de Q2, la fiche et la coupure de l’équipe survivent à la reprise', () => {
+test('Poste A · la platine indique une coupure ou une fiche déformée sans révéler le fusible', () => {
   const p = setup(), s = {safety:{}};
-  const visible = () => ['Q2','Blown','Bent','BentPin','Shock'].map(k => p['hsSafe'+k].visible);
+  assert.ok(!p.hsSafeQ2&&!p.hsSafeBlown&&!barrierSigns().some(s=>s.text.includes('Q2')));
+  const visible = () => ['Bent','BentPin','Shock'].map(k => p['hsSafe'+k].visible);
   animateBarriers(p,s);
-  assert.deepEqual(visible(),[true,false,false,false,false]);
+  assert.deepEqual(visible(),[false,false,false]);
   p.plugA = {shift:[.03,.099,.01]};
   s.safety.bent=true;
   animateBarriers(p,s);
-  assert.deepEqual(visible(),[true,false,true,true,false]);
+  assert.deepEqual(visible(),[true,true,false]);
   assert.deepEqual(p.hsSafeBentPin.shift,p.plugA.shift);
   s.safety.blown=true;
   s.safety.alert={kind:'shock'};
   for (const dt of [.01,.23,.49]) {
     animateBarriers(p,structuredClone(s),null,{dt});
-    assert.deepEqual(visible(),[false,true,true,true,true]);
+    assert.deepEqual(visible(),[true,true,true]);
   }
   animateBarriers(p,{safety:{alert:{kind:'other'}}});
-  assert.deepEqual(visible(),[true,false,false,false,false]);
+  assert.deepEqual(visible(),[false,false,false]);
 });

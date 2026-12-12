@@ -1,21 +1,23 @@
 import {openKit,heldTool,stowTool} from './hs-toolkit.js';
 import {ranges} from './ac60-instruments.js';
 import {selfTest,meterRange} from './hs-meter-motion.js';
-import {showPart} from './hs-part.js';
-import {openMeter} from './hs-meter.js';
-import {openLock} from './hs-lock.js';
-import {lockStep} from './hs-lock-state.js';
+import {direct} from './hs-direct.js';
 import {isParcel} from './hs-parcel-state.js';
 import {openParcel} from './hs-parcel-view.js';
-import {openCarrier} from './hs-cartridge.js';
+
 
 // One dispatcher for the reticle, the belt and the tactile controls. Instruments
 // report a completed gesture. The intervention owns the resulting machine state.
-export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose,walking,incident}){
+export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose,walking,incident,scene,free}){
   const h=s.safety;
   let testing,drag;
   const held=()=>heldTool(h);
-  const cancel=()=>{testing?.destroy();testing=null;};
+  const view=direct({s,scene,plant,pose,free,save,sound,notify,incident,safety,grip,use(t){
+    if(!walking())return;
+    if(!use(t)&&!safety.use(t.id))plant().use(t.id);
+    save();
+  }});
+  const cancel=()=>{view.cancel();testing?.destroy();testing=null;};
   function stow(){
     cancel();
     if(!stowTool(h))return false;
@@ -36,7 +38,7 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
   }
   function self(){
     if(!walking()||testing||held()?.kind!=='vat')return;
-    testing=selfTest({s,tool:h.held,station:'A',sound,save,notify,onResult:r=>{
+    view.cancel();testing=selfTest({s,tool:h.held,station:'A',sound,save,notify,onResult:r=>{
       testing=null;
       if(!safety.measurement(r))notify('Autotest du VAT réussi · voyants et signal sonore.');
     }});
@@ -45,39 +47,6 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
     if(held()?.kind!=='meter')return;
     h.range=ranges[(ranges.indexOf(meterRange(s))+1)%ranges.length];
     sound('click');save();notify('Multimètre · '+({VDC:'V ⎓',VAC:'V ~',CONT:'Continuité',Ω:'Ω'})[h.range]+' · vise deux bornes dans l’armoire.');
-  }
-  function probe(station='A',component='Q2',mode='probe'){
-    if(!['tester','meter'].includes(h.held)||!held())return notify('Prends le VAT ou le multimètre dans la trousse.');
-    if(testing)return notify('Attends la fin de l’autotest.');
-    modal('meter',host=>openMeter(host,{s,inv,plant:plant(),station,component,mode,tool:h.held,save,close,notify,sound,onResult:r=>{
-      if(!host.isConnected)return;
-      if(safety.measurement(r)){
-        close('Q2 · Recontrôle le VAT en main au clic gauche.');
-        return true;
-      }
-      return false;
-    }}));
-  }
-  function energy(id){
-    if(!h.loan)return false;
-    h.returning=false;
-    if(h.cleared&&!h.complete&&(s.cabinets.A.open||s.cabinets.A.progress>0)){
-      notify('Ferme la porte de A avant de restituer le poste.');return true;
-    }
-    if(lockStep(h,id)==='blocked'){
-      notify(({cutA:'Puissance A déjà séparée.',airCutA:'Circuit d’air A déjà isolé.',restraintA:'Retenue A engagée.',lockA:'Cadenas et étiquette en place.'})[id]);
-      return true;
-    }
-    cancel();
-    modal('lock',host=>openLock(host,{id,s,inv,plant:plant(),save,close,notify,sound,onChange:safety.begin,onResult(){
-      if(!host.isConnected)return false;
-      const before=h.cleared;
-      safety.use(id);
-      if(before&&h.locked)return false;
-      if(h.alert)incident();else close();
-      return true;
-    }}));
-    return true;
   }
   function canSwing(id){
     if(s.cabinets[id].open)return true;
@@ -115,31 +84,20 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
     const id=t.id;
     if((id==='plugA'||id==='socketA')&&held())stow();
     if(id==='toolCase'){kit();return true;}
-    if(id==='manometer') {
-      notify('Circuit A · '+Number(h.pressure).toFixed(1).replace('.',',')+' bar · '+(h.valveClosed?'vanne fermée':'vanne ouverte'));
-      return true;
-    }
-    if(id==='airA'&&h.loan&&!h.air)return energy('airCutA');
-    if(['cutA','restraintA','airCutA','lockA'].includes(id))return energy(id);
+    if(id==='airA'&&h.loan&&!h.air)return view.energy('airCutA');
+    if(['cutA','restraintA','airCutA','lockA','manometer','bowPowerA','bowAirA','purgeA'].includes(id))return view.energy(id);
     if(/^door[AB]$/.test(id)){
-      const k=id.at(-1);
+      view.cancel();const k=id.at(-1);
       if(canSwing(k))swing(k,!s.cabinets[k].open);
       return true;
     }
     if(t.component||/^cabinet[AB]$/.test(id)){
-      const station=t.station||id.at(-1);
-      if(['tester','meter'].includes(h.held)){probe(station,t.component||'Q2');return true;}
-      if(id==='cab/A/Q2'&&h.blown&&h.authorized&&!h.bent&&h.loan){
-        if(!['driver','pliers'].includes(h.held))stow();
-        modal('carrier',host=>openCarrier(host,{s,inv,plant:plant(),save,close,sound,complete(){
-          safety.use(id);close();
-        }}));
-      }else if(t.component){
-        modal('part',host=>showPart(host,{s,t,kit,close,plant:plant()}));
-      }else notify('Vise un appareil sur le rail.');
+      if(testing)notify('Autotest en cours.');
+      else if(t.component)view.select(t);
+      else notify('Clique directement sur un appareil du rail.');
       return true;
     }
     return false;
   }
-  return {kit,dial,held,stow,cancel,self,probe,use,parcel,grip,slide,release,get testing(){return !!testing;}};
+  return {kit,dial,held,stow,cancel,self,use,draw:view.draw,back:view.back,destroy(){cancel();view.destroy();},parcel,grip,slide,release,get testing(){return !!testing;}};
 }
