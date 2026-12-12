@@ -2,7 +2,7 @@ import {rounded,lockModel,testProbe,driverModel,pliersModel,fuseModel,meterModel
 
 const cloth='126581',palm='263643',pad='415462',black='142431',stripe='ffab25',seam='7c9295';
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
-function glove(g,side,grasp){
+function glove(g,side,grasp,pointing=false){
   const at=(x,y,z)=>[x*side,y,z];
   const tube=(a,b,r,c)=>g.cyl(at(...a),at(...b),r,c,10,.035);
   const joint=(p,r,c)=>{
@@ -24,7 +24,7 @@ function glove(g,side,grasp){
   const patch=(x,y,z,w,h,d,c)=>rounded(g,x*side,y,z,w,h,d,.005,c);
   // Tapered sleeve and a knitted wrist with a reflective band.
   const arm=t=>[.045+.15*t,-.056-.26*t,.011+.185*t];
-  for(const [a,b,r,c] of [[.25,1.3,.068,cloth],[.20,.31,.069,'0e4c64'],[.32,.42,.069,stripe],[.345,.38,.070,'ffe290'],[.085,.22,.059,cloth],[.04,.105,.054,'0b364d'],[-.018,.06,.044,palm]])
+  for(const [a,b,r,c] of [[.25,1.92,.068,cloth],[.20,.31,.069,'0e4c64'],[.32,.42,.069,stripe],[.345,.38,.070,'ffe290'],[.085,.22,.059,cloth],[.04,.105,.054,'0b364d'],[-.018,.06,.044,palm]])
     tube(arm(a),arm(b),r,c);
   for(let i=0;i<5;i++)tube(arm(.004+i*.016),arm(.011+i*.016),.046,pad);
   tube([.042,-.067,.01],[.039,.014,-.012],.043,palm);
@@ -37,6 +37,12 @@ function glove(g,side,grasp){
     const y=.026-.022*i,l=[.085,.09,.08,.063][i],r=[.012,.0125,.0118,.0103][i];
     const a=[.042,y,-.021],b=[.023-l*.53,y+.004,-.025],c=[.02-l*.67,y+.002,grasp?.012:-.004],
       d=grasp?[.007-i*.002,y-.002,.031]:[-.043-i*.002,y-.003,.026];
+    if(pointing&&i===0){
+      const base=[.01,.04,-.018],middle=[-.017,.067,-.025],tip=[-.041,.087,-.044];
+      tube(a,base,.014,palm);tube(base,middle,.013,pad);tube(middle,tip,.011,black);
+      joint(base,.014,pad);joint(middle,.013,pad);joint(tip,.011,black);
+      continue;
+    }
     tube(a,b,r*1.14,palm);tube(b,c,r*1.1,pad);tube(c,d,r,black);
     joint(b,r*1.1,pad);joint(c,r*1.08,pad);joint(d,r,black);
     if(grasp)patch(-.012,y+.002,.034,.014,r*.76,.003,pad);
@@ -61,6 +67,7 @@ export function buildHands(g){
   for(const side of [-1,1])for(const closed of [0,1]){
     group('glove'+side+closed);glove(g,side,closed);
   }
+  group('press');glove(g,1,true,true);
   group('lock');lockModel(g,0,.062,-.002,.96);
   group('vat');testProbe(g,true);
   group('return');testProbe(g,false);
@@ -87,6 +94,7 @@ export function firstPerson(host,inventory){
   const meter=host.querySelector('.ac-hand-meter');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let previous='',since=-1,from=null,reach=null,walking=0,old=null,litUntil=0;
+  let tapped=null;
   function show(id,m){
     const p=parts[id];if(!p)return;
     p.visible=true;p.matrix=m;
@@ -118,7 +126,8 @@ export function firstPerson(host,inventory){
     const depth=.49,size=Math.min(1.09,cam.w/cam.h*1.46);
     const cords=[];
     const firstDial=dial!=null&&host.querySelector('[data-key=rotate][data-gripped]');
-    const pressed=host.querySelector('.hs-surface [data-key]:active');
+    const pressed=host.querySelector('.hs-surface [data-key]:active')||
+      (!reduced&&tapped&&now<tapped.until?tapped.node:null);
     const canvasRect=job||firstDial||pressed?canvas.getBoundingClientRect():null;
     for(const side of [-1,1]){
       const other=side<0,item=other?(kind==='vat'?'return':''):kind;
@@ -142,12 +151,20 @@ export function firstPerson(host,inventory){
       if(!reduced&&item!=='meter'){v+=sway;roll+=.015*walking*Math.cos(clock*7);}
       let x=u*depth/cam.fx,y=v*depth/cam.fy;
       const knob=!other&&(firstDial||pressed||job?.kind==='rotate'&&host.querySelector('.ac-rotor[data-gripped]'));
+      const pointing=knob&&['start','reset'].includes(knob.dataset.key);
       if(knob){
         const r=knob.getBoundingClientRect(),a=(firstDial?dial:job?.angle||0)*Math.PI/180;
         const radius=pressed&&!firstDial?0:Math.min(r.width*.3,40);
         x=((r.left+r.width/2-canvasRect.left+radius*Math.sin(a))/cam.w*2-1)*depth/cam.fx;
         y=(1-2*(r.top+r.height/2-canvasRect.top-radius*Math.cos(a))/cam.h)*depth/cam.fy;
         roll=-a*.64+.32;scale=phone?.49:.66;
+        if(pointing){
+          // Keep the palm clear of the display. Align the extended index tip.
+          roll=knob.dataset.key==='start'?.15:-.08;
+          x+=scale*(.041*Math.cos(roll)+.087*Math.sin(roll));
+          y-=scale*(.087*Math.cos(roll)-.041*Math.sin(roll));
+          if(knob.dataset.key==='start'){x+=.003*scale;y+=.006*scale;}
+        }else if(firstDial){x+=.021*scale;y-=.044*scale;}
       }
       const part=job&&host.querySelector('[data-engage-part="'+(other?0:job.kind==='tester'?1:0)+'"]');
       if(part&&carrying){
@@ -162,7 +179,7 @@ export function firstPerson(host,inventory){
       }
       const c=Math.cos(roll)*scale,s=Math.sin(roll)*scale;
       const matrix=[c,s,0,0,-s,c,0,0,0,0,scale,0,x,y,-depth,1];
-      show('glove'+side+(ready||knob?1:0),matrix);
+      show(pointing?'press':'glove'+side+(ready||knob?1:0),matrix);
       if(item==='meter'&&meter){
         // The interactive dial and LCD use the very same projection as the case.
         const mx=x-c*.055-s*.071,my=y-s*.055+c*.071;
@@ -183,6 +200,6 @@ export function firstPerson(host,inventory){
       }
     }
   }
-  return {draw,signal(){litUntil=performance.now()+760;},register(list){for(const p of list)if(p.viewModel)parts[p.name.slice(5)]=p;},
+  return {draw,press(node){tapped={node,until:performance.now()+165};},signal(){litUntil=performance.now()+760;},register(list){for(const p of list)if(p.viewModel)parts[p.name.slice(5)]=p;},
     take(p){if(p?.visible)reach={at:performance.now(),u:2*p.x/canvas.clientWidth-1,v:1-2*p.y/canvas.clientHeight};}};
 }

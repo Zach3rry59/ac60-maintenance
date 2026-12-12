@@ -63,7 +63,7 @@ export function teachConsole(hall,m,layer,{change,miss,sound}){
   knob.onclick=()=>controlStep(s)==='rotate'?miss('Attrape le bouton noir et glisse vers le haut jusqu’au 0.'):blocked();
   function press(){
     if(held||controlStep(s)!=='reset')return;
-    held=true;
+    held=true;hall.press(reset);
     if(sim.setControl('reset',true))sound.click();
   }
   function release(){
@@ -110,4 +110,30 @@ export function teachConsole(hall,m,layer,{change,miss,sound}){
     cancel:()=>cancelGrip(layer),
     close(){cancelGrip(layer);if(held)sim.setControl('reset',false);hall.dial(null);hall.closeInspection();layer.replaceChildren();layer.hidden=true;}
   };
+}
+
+// In WebGL the screen must be behind the player's hand. The DOM is retained
+// as an accessible hit surface and as the display for the software renderer.
+export function lessonDisplay(signs,origin){
+  const frames={};
+  for(const [id,title] of Object.entries({air:'LEVAGE   /   II',hydraulic:'LEVAGE   /   I',reset:'ATTENTE   /   S5',start:'PRÊT',watch:'EN CYCLE'})){
+    const group='lesson-'+id,ready=id==='start';
+    frames[group]={visible:false};
+    signs.push({p:[origin.x-2.285,1.582,origin.z+.867],width:.504,height:.254,visibleGroup:group,
+      paint(a,w,h){
+        const bg=a.createLinearGradient(0,0,w,h);
+        bg.addColorStop(0,'#102635');bg.addColorStop(1,'#224150');
+        a.fillStyle=bg;a.fillRect(0,0,w,h);
+        a.textAlign='left';a.fillStyle='#ddfbff';a.font='900 33px Arial';a.fillText('KE50',26,106);
+        a.font='bold 26px monospace';a.fillText(title,26,154);
+        a.fillStyle=ready?'#60f2bc':'#ffb711';a.beginPath();a.arc(130,106,7,0,Math.PI*2);a.fill();
+        a.fillStyle=ready?'#22be86':'#40606e';a.strokeStyle=ready?'#95ffcf':'#587581';a.lineWidth=4;
+        a.beginPath();a.roundRect(w*.66,h*.22,w*.27,w*.27,13);a.fill();a.stroke();
+        a.fillStyle='#fff';a.beginPath();a.moveTo(383,86);a.lineTo(450,125);a.lineTo(383,164);a.fill();
+      }});
+  }
+  return {frames,draw(s,enabled){
+    const mode=controlStep(s),id=mode==='rotate'?s.driveSelector:mode;
+    for(const [key,frame] of Object.entries(frames))frame.visible=enabled&&key==='lesson-'+id;
+  }};
 }

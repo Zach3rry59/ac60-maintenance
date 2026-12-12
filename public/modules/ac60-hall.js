@@ -1,3 +1,4 @@
+import {lessonDisplay} from './ac60-lesson-console.js';
 import {buildHands,firstPerson} from './ac60-hands.js';
 import {lockModel,testUnit,rounded} from './ac60-tool-models.js';
 import {outfitDepot,depotSigns} from './ac60-depot.js';
@@ -169,8 +170,9 @@ function fittings(g){
   for(const [x,y,r] of [[-2.53,1.40,.045],[-2.304,1.212,.055],[-2.503,1.212,.079]]){
     g.cyl([x,y,.846],[x,y,.852],r+.012,'b7c5c6',22);
     g.cyl([x,y,.852],[x,y,.854],r+.006,'203340',22);
-    rounded(g,x,y+r+.05,.863,.099,.031,.009,.006,'f5eddb');
-    for(const d of [-1,1])g.cyl([x+.044*d,y+r+.05,.867],[x+.044*d,y+r+.05,.87],.002,'6a747a',6);
+    const labelX=y===1.40?x-.112:x,labelY=y===1.40?y:y+r+.05;
+    rounded(g,labelX,labelY,.863,.099,.031,.009,.006,'f5eddb');
+    for(const d of [-1,1])g.cyl([labelX+.044*d,labelY,.867],[labelX+.044*d,labelY,.87],.002,'6a747a',6);
   }
   g.cyl([-2.08,1.07,.865],[-2.08,1.07,.91],.032,'656e6e',12);
   g.cyl([-2.08,1.07,.91],[-2.08,1.07,.914],.014,'24383a',10);
@@ -240,7 +242,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     const b=bay(m.id);world.solids.push({box:[b.x-2.80,b.x+2.88,0,2.9,b.z-.91,b.z+.74]});
     signs.push({p:offset([-.79,3.23,.86],b),width:1.6,height:.38,text:machineName(m.id),sub:m.operator,kind:'machine'});
     for(const [key,[x,y,z,label]] of Object.entries(serviceObjects))target(key,offset([x,y,z],b),label,m,key==='plate'?.19:.115);
-    for(const [x,y,text] of [[-2.53,1.495,'ARRÊT'],[-2.304,1.317,'S5'],[-2.503,1.341,'S4'],[-2.08,1.318,'Q1']]){
+    for(const [x,y,text] of [[-2.642,1.40,'ARRÊT'],[-2.304,1.317,'S5'],[-2.503,1.341,'S4'],[-2.08,1.318,'Q1']]){
       signs.push({p:offset([x,y,.869],b),width:.096,height:.03,text,visibleGroup:'front'+m.id});
     }
     const pos=operatorPoint(m);target('operator',[pos[0],1.53,pos[2]],m.operator,m,.32,2.8);
@@ -260,8 +262,10 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   const cart=mountCart(factory.inventory,target,world);
   let dial=null,shot=null,turning=null,workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
   const hands=firstPerson(host,factory.inventory);
+  const display=training?lessonDisplay(signs,bay(1)):null;
   const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);outfitDepot(g,depth);buildHands(g);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:!training});},
     populate(parts,byName){
+      if(display)Object.assign(byName,display.frames);
       const fixed=parts.filter(p=>p.viewModel||p.name.startsWith('cart:')||p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
       hands.register(fixed);cart.populate(fixed);parts.length=0;parts.push(...fixed);
       for(const m of machines){
@@ -291,6 +295,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         const seeFrame=behind(b.x,b.z)>-3.5,seeActor=behind(op[0],op[2])>-.55;
         if(near&&seeFrame){
           applyAc60Pose(g,m.sim.state,open);
+          display?.draw(m.sim.state,g.screen.visible);
           const detent=m.sim.state.driveSelector;
           const lever=g['kitS8-'+detent];
           lever.matrix=null;
@@ -615,7 +620,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     }
     return projected;
   }
-  return {cart,contact,signal:hands.signal,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
+  return {cart,contact,press:hands.press,signal:hands.signal,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
     get moving(){return route.length>0;},
     get eye(){return lastEye||controls.pose;},
     shot(value){shot=value;},dial(value){dial=value;},

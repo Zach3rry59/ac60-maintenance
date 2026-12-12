@@ -222,3 +222,7 @@
 .v2 .has-grips .ac-gesture .ac-rotor b+b{top:44px;left:105px}
 .v2 .has-grips .ac-gesture .ac-receiver{background:transparent;outline:2px dashed #ffe49f;outline-offset:1px;box-shadow:0 0 0 2px #17243399}
 .v2 .has-grips .ac-gesture .ac-receiver[data-seated=true]{outline:3px solid #80f3b2;background:#63eb9766}
+
+.hs-surface button[data-key=reset] i{display:none}
+.hs-stage.has-grips .hs-glass,.hs-stage.has-grips .hs-glass button[data-key=start]{background:transparent;border-color:transparent}
+.hs-stage.has-grips .hs-glass :is(small,b,svg){opacity:0}
