@@ -68,7 +68,14 @@ function markup(){
 export function mountAc60Mission(host,options={}){
   for(const name of ['schema-full.css','multitec-wiring.css','schema-fps-panels.css','ac60-v2.css','schema-ac60-mission.css','ac60-fps-game.css','schema-ac60-fps-jo.css','ac60-fps-probing.css','ac60-factory.css','ac60-immersive.css','ac60-binder.css','ac60-game.css'])style(name);
   if(options.startTitle){
-    let mounted=mountInduction(host,options,id=>{
+    let mounted=mountInduction(host,options,(id,lesson)=>{
+      if(id==='lesson'){
+        mounted=mountFactory(host,{...options,lesson,leave(){
+          mounted();history.replaceState(null,'',location.pathname);
+          mounted=mountAc60Mission(host,options);
+        }});
+        return;
+      }
       mounted=mountAc60Mission(host,{...options,startTitle:false,returnToTitle:true});
       host.querySelector('[data-fps-'+id+']').click();
     });

@@ -1,3 +1,4 @@
+import {engageObject} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 
 // Play from the title through the same inputs as the player, with a genuine
@@ -49,8 +50,83 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
   await tap('[data-key=reset]');await step('start');await rest(1100);
   await tap('[data-key=start]');await step('watch');
   await page.locator('.hs[data-step=report]').waitFor({timeout:90000});await rest(1250);
-  await approach();await step('win');await rest(1800);
-  assert.match(await page.locator('.hs-earned').innerText(),/1 cycle/);
-  assert.match(await page.locator('.hs-award .hs-play').getAttribute('href'),/distribution.*guide=1/);
-  console.log('Première palette terminée du titre au bilan • '+(touch?'écran tactile':'souris et clavier'));
+  await approach();await step('incident');await rest(2000);await next();
+  const world=page.locator('.hs-apprentice');
+  await world.waitFor();await rest();
+  if(interrupt){
+    await page.reload();await page.getByText('Continuer',{exact:true}).click();
+    await world.waitFor();
+    await page.keyboard.press('m');
+    await world.locator('.ac-hand-meter').waitFor();
+    await page.keyboard.press('m');
+    await world.locator('.ac-hand-meter').waitFor({state:'hidden'});
+  }
+  console.log('Intervention sur le même poste après le premier cycle.');
+  async function act(key){
+    if(process.env.TRACE_TUTORIAL)console.log(key,await page.locator('.hs-guide').innerText());
+    const button=world.locator('.hs-guide[data-target="'+key+'"]:enabled');
+    await button.waitFor();
+    const press=()=>touch?button.tap():page.keyboard.press('e');
+    if(await button.getAttribute('data-ready')==='false'){
+      await press();await world.locator('.hs-guide[data-ready=true][data-target="'+key+'"]:enabled').waitFor();
+    }
+    await rest(350);await press();
+    if(['q1','valve','prover','vat'].includes(key)){
+      const ui=world.locator('[data-engage]');
+      await ui.waitFor();await rest(450);
+      if(!touch)await engageObject(page,key);
+      else{
+        const type=await ui.getAttribute('data-engage');
+        if(type==='rotate'){
+          const text=await ui.locator('.ac-manoeuvre').innerText();
+          await ui.locator('.ac-rotor b').filter({hasText:text.includes('vers 0')?'0':'I'}).tap();
+        }else for(let i=0;i<(type==='tester'?2:1);i++)await ui.locator('[data-socket="'+i+'"]').tap();
+      }
+      await ui.waitFor({state:'detached'});
+    }
+    await page.waitForTimeout(230);
+  }
+  for(const key of ['plate','stop','load','q1','rack','q1','valve','rack','valve','vent','gauge','plate','prover','door','vat','prover','cabinet'])await act(key);
+  console.log('Consignation et vérification terminées.');
+  await tap('[data-device=Q2]');
+  const dial=world.locator('.dial-knob.hs-next');
+  await dial.waitFor();
+  const box=await dial.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+  const arc=Array.from({length:13},(_,i)=>[cx+16*Math.sin((i-6)*.14),cy-16*Math.cos((i-6)*.14)]);
+  if(touch){
+    const cdp=await page.context().newCDPSession(page);
+    for(const [i,[x,y]] of arc.entries())await cdp.send('Input.dispatchTouchEvent',{
+      type:i?'touchMove':'touchStart',touchPoints:[{x,y}]
+    });
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await cdp.detach();
+  }else{
+    await page.mouse.move(...arc[0]);await page.mouse.down();
+    for(const point of arc.slice(1))await page.mouse.move(...point);
+    await page.mouse.up();
+  }
+  assert.equal(await page.getByLabel('Calibre du multimètre').inputValue(),'Ω');
+  await tap('[data-probe-key=red]');await tap('[data-port="3"]');
+  await tap('[data-probe-key=black]');await tap('[data-port="4"]');
+  assert.match(await page.locator('.hw-instrument .hw-reading').innerText(),/OL|Circuit ouvert/);
+  await rest(1200);await tap('[data-tool=hand]');
+  for(const [item,dy] of [['handle',62],['fuse-1',56],['fuse-1',-56],['handle',-62]]){
+    const target='[data-operation="'+item+'"]';
+    await page.locator(target+'.hs-next').waitFor();await rest(500);
+    if(touch)await tap(target);
+    else{
+      const r=await page.locator(target).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+      await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+dy,{steps:10});await page.mouse.up();
+    }
+  }
+  await tap('[data-release-q2].hs-next');await tap('.work-exit [data-do=close]');
+  for(const key of ['door','valve','load','q1','q1','reset','test'])await act(key);
+  await tap('[data-do=trial]');console.log('Cycle de validation demandé.');
+  await page.locator('.hs-guide[data-target=exit]').waitFor({timeout:90000});await act('exit');
+  await page.locator('.hs-diploma').waitFor();
+  await page.waitForTimeout(360);
+  await page.screenshot({path:'artifacts/shift-'+(touch?'phone':'pc')+'.jpg',quality:90});
+  assert.match(await page.locator('.hs-record summary').first().innerText(),/avec accompagnement/);
+  await rest(1600);
+  console.log('Premier cycle, incident, consignation, mesure, réparation, essai et bilan • '+(touch?'écran tactile':'souris et clavier'));
 }

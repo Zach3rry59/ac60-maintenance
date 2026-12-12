@@ -1,7 +1,8 @@
 import {createInventory} from './ac60-inventory.js';
 import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
-import {newPair,fitContactor,kmIssues} from './ac60-contactors.js';
-import {newQ2,manipulateQ2,discrepancies} from './ac60-q2.js';
+import {installKE50} from './ac60-installation.js';
+import {fitContactor,kmIssues} from './ac60-contactors.js';
+import {manipulateQ2,discrepancies} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {createMissionSafety} from './ac60-mission-safety.js';
 import {AC60DiagnosticModel as circuit} from './ac60-electrical.js';
@@ -59,7 +60,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       return blocked(m,'Consigner et vérifier au VAT avant de manipuler.');
 
     }
-    const r=inventory.fit(m,id,op,arg,spare,()=>km?fitContactor(m.sim.state.reverser,id,op,arg,tool,spare):manipulateQ2(m.sim.state.q2,op,arg,tool,spare));
+    const r=inventory.fit(m,id,op,arg,spare,()=>km?fitContactor(m.sim.state.reverser,id,op,arg,tool,spare):manipulateQ2(m.installation.get(id).state,op,arg,tool,spare));
     if(r.ok){record(m,'montage',r.text);changed();}return r.text;
   }
   function retry(m){
@@ -87,15 +88,8 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       }
     });
     if(data?.simulation)sim.restore(data.simulation);
-    const hidden=sim.hiddenFaults();
-    if(!sim.state.q2){sim.state.q2=newQ2();sim.state.q2.blown[1]=hidden.includes('q2-fuse');}
-    if(!sim.state.reverser){
-      sim.state.reverser=newPair();
-      for(const [fault,id] of [['up-coil','KM3'],['down-coil','KM4']]){
-        sim.state.reverser[id].damaged=hidden.includes(fault)&&!data?.order?.progress?.[fault];
-      }
-    }
-    m={id,chat:data?.chat??0,operator:shift.scenario==='voisine'?(id===2?'Jo':'Inès'):operators[id-1],dialogue:data?.dialogue||{},calledBack:!!data?.calledBack,sim,order:data?.order||null,coffee:data?.coffee??(data?.order?.age>=coffeeAt?1:0),door:!!data?.door,total:data?.total||0,safety:null};
+    const installation=installKE50(id,sim,data?.order?.progress);
+    m={id,installation,chat:data?.chat??0,operator:shift.scenario==='voisine'?(id===2?'Jo':'Inès'):operators[id-1],dialogue:data?.dialogue||{},calledBack:!!data?.calledBack,sim,order:data?.order||null,coffee:data?.coffee??(data?.order?.age>=coffeeAt?1:0),door:!!data?.door,total:data?.total||0,safety:null};
     if(saved?.version===1&&m.order){
       for(const [id,n] of Object.entries(m.order.progress||{})){
         const stages=codes.get(id)?.type==='fuse'?[0,1,5,6]:[0,1,2,3,4,8,10,12];
@@ -168,6 +162,18 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       m.sim.dispatch('power');m.sim.dispatch('power');m.sim.dispatch('s8-air');
     }else if(first){if(shift.scenario!=='voisine')alarm();alarmIn=28+rng()*18;}
     changed();
+  }
+  // A chapter changes the existing installation. Keep its serial, pallet,
+  // coordinates, inventory and control state across the first incident.
+  function firstJob(){
+    const m=machines[0];
+    if(shift.scenario!=='induction'||!m?.sim.state.cycleComplete||m.sim.state.running)return false;
+    Object.assign(shift,{scenario:'q2',lesson:true,mentor:true,limit:1,goal:1,name:'Apprenti'});
+    delete m.meetingPoint;
+    alarm();
+    if(!m.order)throw Error('Incident de distribution non créé');
+    record(m,'observation','Une palette sortie. Le pupitre s’est éteint.');
+    return true;
   }
   function advance(dt){
     if(!count||dt<=0||shift.finished)return;
@@ -283,7 +289,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     const text=operatorLine(m,visibleSymptom(m));
     record(m,'observation au pupitre',text);return text;
   }
-  return {inventory,requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
+  return {firstJob,inventory,requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
     snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({dialogue:{...m.dialogue},calledBack:m.calledBack,chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};

@@ -56,7 +56,7 @@ export function mountInduction(host,options,open){
 
   function notify(text){note.hidden=false;note.textContent=text;noticeEnd=time+3.4;}
   function save(){
-    if(active==='title'||active==='win')return;
+    if(active==='title')return;
     if(!book.save({snapshot:m.sim.snapshot(),met,pose:{...hall.pose},done:!!book.intro.done}))
       notify('Sauvegarde locale indisponible.');
   }
@@ -77,10 +77,10 @@ export function mountInduction(host,options,open){
   function setStep(next){
     active=next;root.dataset.step=next;ready=false;
     pin.hide();note.hidden=true;goal.hidden=paused||!introSteps[active];
-    caption.hidden=active!=='talk';
-    q('.hs-actions').hidden=active==='title'||active==='win';
+    caption.hidden=!['talk','incident'].includes(active);
+    q('.hs-actions').hidden=active==='title';
     q('[data-release]').hidden=walking()||active==='watch';
-    hints.hidden=active==='title'||active==='win';
+    hints.hidden=active==='title';
     stage.classList.toggle('hs-walk',walking());
     if(!goal.hidden){
       goal.firstElementChild.textContent='01   /   Première palette';
@@ -100,6 +100,7 @@ export function mountInduction(host,options,open){
   function play(){
     sound.start();sound.positive();title.hidden=true;
     const saved=book.intro;
+    if(saved.shift?.lesson&&!saved.shift.finished){leave('lesson',saved);return;}
     if(saved.snapshot&&m.sim.restore(saved.snapshot)){
       met=!!saved.met;
       if(saved.pose&&['x','z','yaw','pitch'].every(k=>Number.isFinite(saved.pose[k]))&&Math.abs(saved.pose.x)<8.1&&saved.pose.z>=-3&&saved.pose.z<=6.62){
@@ -133,21 +134,18 @@ export function mountInduction(host,options,open){
     hall.setActive(false);setStep('watch');tracking=true;
     pan(watchPose,.7);
   }
-  function win(){
+  function incident(){
     if(!s.cycleComplete||!met)return;
-    m.meetingPoint[0]=-3.55;sound.win();hall.setActive(false);setStep('win');transition=null;
-    const saved=book.save({done:true});
-    overlay.hidden=false;
-    overlay.innerHTML=`<section class="hs-award">
-      <small>✓   MISSION 01   /   TERMINÉE</small>
-      <h2>Ça roule !</h2>
-      <p>« Une palette de sortie, et c’est même pas la pause. Tu vas nous donner une réputation. »</p>
-      <strong>JO   /   ÉQUIPE DU MATIN</strong>
-      <div class="hs-earned">S8 sur 0 <b>✓</b>   S5 réarmé <b>✓</b>   1 cycle <b>✓</b></div>
-      <a class="hs-play" href="?parcours=distribution&amp;guide=1">Mission 02   ›   Distribution</a>
-      <a class="hs-link" href="?">Retour au dépôt</a>
-      ${saved?'':'<p>Sauvegarde locale indisponible.</p>'}
-    </section>`;
+    sound.click();hall.setActive(false);setStep('incident');
+    pan(()=>({x:-6.55,y:1.52,z:2.99,yaw:-.32,pitch:-.13,wave:.2}));
+    caption.lastElementChild.textContent='Une palette sortie ! Et maintenant, l’écran est tout noir. J’ai rien touché. Enfin… presque.';
+    prompt('Examiner le poste');
+  }
+  function startRepair(){
+    if(!factory.firstJob())return;
+    const saved={...factory.snapshot(),player:{pose:{...hall.pose}}};
+    book.save(saved);
+    leave('lesson',saved);
   }
   function waypoint(){
     const person=active!=='walk';
@@ -165,6 +163,7 @@ export function mountInduction(host,options,open){
   }
   function act(){
     if(paused)return;
+    if(active==='incident'){startRepair();return;}
     if(active==='talk'){
       met=true;hall.pose.yaw=Math.atan2(-6.3-hall.pose.x,hall.pose.z-.88);
       walk('walk',true);return;
@@ -173,7 +172,7 @@ export function mountInduction(host,options,open){
     if(!ready){transition=null;hall.shot(null);hall.guide(1,active==='walk'?'test':'operator');sound.click();return;}
     if(active==='meet')talk();
     else if(active==='walk')operate();
-    else win();
+    else incident();
   }
   function back(){
     if(paused){pause();return;}
@@ -181,7 +180,7 @@ export function mountInduction(host,options,open){
       if(bench.cancel())return;
       bench.close();bench=null;walk('walk');return;
     }
-    if(active==='talk'){walk('meet',true);return;}
+    if(active==='talk'||active==='incident'){walk(met?'report':'meet',true);return;}
     if(active==='watch'){
       tracking=!tracking;hall.setActive(!tracking);
       if(tracking)pan(watchPose,.42);
@@ -218,13 +217,13 @@ export function mountInduction(host,options,open){
   action.onclick=()=>active==='watch'?back():act();
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0||e.pointerType==='touch'||paused)return;
-    if(active==='talk'||walking()&&stage.dataset.look!=='cursor'){
+    if(active==='talk'||active==='incident'||walking()&&stage.dataset.look!=='cursor'){
       e.stopImmediatePropagation();e.preventDefault();act();
     }
   },{capture:true,signal});
   bindBack(root,()=>active!=='title',back,signal);
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||active==='win')return;
+    if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
     if(active==='title'){
       if(e.target.closest?.('button'))return;
       if(e.code==='Enter'||e.code==='Space'){e.preventDefault();q('[data-play]').click();}
@@ -263,7 +262,7 @@ export function mountInduction(host,options,open){
     raf=requestAnimationFrame(update);
     if(document.hidden||paused)return;
     time+=dt;
-    const titleView=active==='title'||active==='win';
+    const titleView=active==='title';
     if(titleView&&now-painted<(reduced?300:33))return;
     painted=now;
     if(titleView)hall.shot(coverPose());
@@ -301,7 +300,7 @@ export function mountInduction(host,options,open){
     if(closed)return;closed=true;cancelAnimationFrame(raf);
     controller.abort();bench?.close();sound.destroy();hall.destroy();factory.destroy();root.remove();
   }
-  function leave(id){destroy();open(id);}
+  function leave(id,snapshot){destroy();open(id,snapshot);}
   paintTitle(title,book,{play,classic:()=>leave('play'),custom:()=>leave('factory')});
   raf=requestAnimationFrame(update);
   return destroy;

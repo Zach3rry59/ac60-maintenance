@@ -31,3 +31,12 @@ export async function engageObject(page,key){
   }
   await root.waitFor({state:'detached'});
 }
+
+// Go through the public title after leaving the workshop, with no route hint.
+export async function resumeShift(page,route){
+  await page.reload();
+  await page.getByRole('button',{name:'Continuer',exact:true}).click();
+  await page.waitForURL(url=>url.searchParams.get('parcours')===route);
+  await page.getByRole('button',{name:'Reprendre le quart'}).click();
+  await releaseMouse(page);
+}

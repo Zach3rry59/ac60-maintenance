@@ -1,6 +1,7 @@
 import {grip,rotary,downstreamBar} from './ac60-gestures.js';
 import {workMotion} from './ac60-view-motion.js';
 import {atelierIcon} from './ac60-icons.js';
+import {bindToolTaps} from './ac60-play-input.js';
 import {attachLeads} from './ac60-probe-leads.js';
 import {pairIds,kmLeads,stock as contactorStock} from './ac60-contactors.js';
 import {leads,poles,ratings} from './ac60-q2.js';
@@ -13,7 +14,8 @@ function action(parent,label,fn){
 }
 
 export function showHardware(host,zone,machine,{initial,initialPin,view,handMeter,follow,showFolio,repairs,repair,changeMode,onProbe,meter,perform,worldCamera,layout,workQ2,releaseQ2,remember,inventory,onChange,equipment={tool:''}}){
-  const items=devices.filter(item=>item.section===zone);
+  const docs=['kp','kh'].includes(zone),plant=machine.installation;
+  const items=docs||!plant?devices.filter(item=>item.section===zone):plant.section(zone);
   const {rows,positions,width,height}=layout;
   let zoom=1,selected=items.find(d=>d.id===initial),angle=-.085,elevation=.08,tool='',pin=selected?.pins.some(p=>p.name===initialPin)?initialPin:'',dirty=true,previous='',panX=view?.panX||0,panY=view?.panY||0,back=!!initialPin&&initial==='S8',stopped=false;
   const top=make('div','hw-top'),title=make('strong'),tools=make('div','hw-tools'),stage=make('div','hw-stage'),surface=stage,layer=make('div','hw-labels'),info=make('div','hw-info');
@@ -241,7 +243,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
               }
             }
           }else{
-            marker(id,[px,py-.105,.24],()=>choose(device(id)),'neighbour',id).classList.add('hw-nameplate');
+            marker(id,[px,py-.105,.24],()=>choose(plant?.get(id)||device(id)),'neighbour',id).classList.add('hw-nameplate');
           }
         }
       }
@@ -368,7 +370,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
     const mayProbe=selected.pins.some(p=>resolve(p));
     if((!inventory||inventory.available('meter'))&&(!bench||!implement)&&mayProbe&&(selected.id!=='S8'||back)&&!['kh','kp'].includes(zone)){info.append(probeTools);for(const [id,label] of [['','Repérage'],['red','Pointe rouge'],['black','Pointe noire']]){
       const b=action(probeTools,label,()=>{tool=id;refresh();});b.ariaLabel=b.title=label;
-      if(id)b.dataset.probeKey=id;
+      if(id){b.dataset.probeKey=id;bindToolTaps(b,7);}
       b.textContent=id==='red'?'V Ω':id==='black'?'COM':'Ranger';
       b.setAttribute('aria-pressed',String(tool===id));
     }}
@@ -454,7 +456,7 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
       if(message)info.append(make('output','hw-reading',message));
     }
     if(pin&&!implement){
-      const attached=connections(selected.id,pin,q2,pair);const p=available.find(v=>v.name===pin);
+      const attached=selected.connections?.(pin)??connections(selected.id,pin,q2,pair);const p=available.find(v=>v.name===pin);
       const label=selected.id+' · '+pin;
       info.append(make('p','hw-route',label+(tool&&!resolve(p)?' · point hors du modèle de mesure':'')+(attached.length?' — '+[...new Set(attached.map(l=>(l.wire?l.wire+' → ':'')+l.other))].join(' / '):'')));
       const destinations=new Set(),routes=make('div','hw-actions');

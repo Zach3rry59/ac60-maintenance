@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {playInduction} from './induction-run.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const base=process.env.CHECK_URL,sha=process.env.GITHUB_SHA;
 if(!base||!sha)throw Error('CHECK_URL et GITHUB_SHA sont nécessaires pour vérifier le déploiement.');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
 try {
-  const page=await browser.newPage();
+  const page=await browser.newPage({viewport:{width:1280,height:800},locale:'fr-FR'});
+  page.setDefaultTimeout(60000);
   let actual;
   for(let i=0;i<18;i++){
     const response=await page.request.get(new URL('revision.json?build='+sha+'&essai='+i,base).href);
@@ -15,6 +17,9 @@ try {
     await delay(5000);
   }
   assert.equal(actual,sha,'SHA publié sur Pages');
+  await playInduction(page,base,{interrupt:true});
+  await page.reload();
+  await page.getByText('C’est celle d’à côté',{exact:true}).waitFor();
   for(const [route,title] of [['voisine','C’est celle d’à côté'],['km3','Prise de poste'],['distribution','Prise de poste']]){
     assert.ok((await page.goto(new URL('?parcours='+route,base).href)).ok());
     assert.equal(await page.locator('.v2-menu h2').innerText(),title);
@@ -32,6 +37,6 @@ try {
     await page.waitForFunction(asset=>document.querySelector('video[src*="'+asset+'"]').currentTime>.25,name);
     await video.evaluate(element=>element.pause());
   }
-  console.log('Pages vérifié',actual,'· trois parcours, registre, comparaison et lecture de la vidéo.');
+  console.log('Pages vérifié',actual,'· tutoriel complet avec reprise, trois autres parcours, registre, comparaison et lecture de la vidéo.');
 } finally {await browser.close();}
 

@@ -2,23 +2,33 @@ import {factoryKey,readJson,shiftSummary} from './ac60-shift.js';
 
 export const chapters=[
   {id:'initiation',name:'Première palette',detail:'Tutoriel avec Jo'},
-  {id:'distribution',name:'Le coup de la panne',detail:'Distribution • 1 machine'},
   {id:'voisine',name:'C’est celle d’à côté',detail:'Diagnostic • 2 machines'},
-  {id:'km3',name:'Ça ne monte plus',detail:'Levage • 1 machine'}
+  {id:'km3',name:'Ça ne monte plus',detail:'Levage • 1 machine'},
+  {id:'distribution',name:'Le coup de la panne',detail:'Entraînement • Q2'}
 ];
 
 export function career(profile){
   const prefix=factoryKey(profile)+':',key=prefix+'initiation';
-  const save=value=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}};
-  const intro=readJson(key,{})||{};
+  const save=value=>{try{localStorage.setItem(key,JSON.stringify({...value,savedAt:Date.now()}));return true;}catch{return false;}};
+  const saves=new Map(chapters.map(({id})=>[id,readJson(prefix+id,null)]));
+  const intro=saves.get('initiation')||{};
   function result(id){
-    if(id==='initiation')return intro.done?'done':intro.snapshot?'active':'';
-    const shift=readJson(prefix+id,null)?.shift;
+    if(id==='initiation'){
+      if(intro.shift?.lesson)return intro.shift.finished&&intro.shift.closed>=1?'done':'active';
+      return intro.snapshot?'active':'';
+    }
+    const shift=saves.get(id)?.shift;
     return !shift?'':!shift.finished?'active':shift.closed>=shift.goal?'done':'';
   }
   const done=chapters.map(c=>result(c.id)==='done');
-  const pending=chapters.findIndex(c=>result(c.id)==='active');
-  const current=!done[0]?0:pending>=0?pending:done.indexOf(false);
+  // A chapter entered through a direct link is resumable even before the tutorial.
+  let pending=-1,last=-1;
+  for(const [index,{id}] of chapters.entries()){
+    if(result(id)!=='active')continue;
+    const time=Number(saves.get(id)?.savedAt)||0;
+    if(time>last){pending=index;last=time;}
+  }
+  const current=pending>=0?pending:done.slice(0,3).indexOf(false);
   return {summary:shiftSummary(readJson(factoryKey(profile),null)),save,intro,result,done,index:current===-1?0:current};
 }
 
@@ -72,10 +82,10 @@ export function paintTitle(screen,book,{play,classic,custom}){
   function show(n){
     index=(n+chapters.length)%chapters.length;
     const c=chapters[index],state=book.result(c.id);
-    q('small').textContent='0'+(index+1)+'   /   '+c.detail;
+    q('small').textContent=(c.id==='distribution'?'TP':'0'+(index+1))+'   /   '+c.detail;
     q('strong').textContent=c.name+(state==='done'?'  ✓':'');
     q('[data-play] span').textContent=state==='done'?'Rejouer':state==='active'?'Continuer':index?'Jouer':'Jouer le tutoriel';
-    q('[data-play]').onclick=()=>index?location.assign('?parcours='+c.id+(index===1?'&guide=1':'')):play();
+    q('[data-play]').onclick=()=>index?location.assign('?parcours='+c.id+(c.id==='distribution'?'&guide=1':'')):play();
   }
   show(new URLSearchParams(location.search).get('parcours')==='initiation'?0:book.index);
   q('[data-prev]').onclick=()=>show(index-1);

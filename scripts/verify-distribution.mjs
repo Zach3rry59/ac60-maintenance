@@ -1,4 +1,4 @@
-import {releaseMouse,engageObject} from './shift-controls.mjs';
+import {resumeShift,releaseMouse,engageObject} from './shift-controls.mjs';
 import {playContactor} from './contact-workflow.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -78,7 +78,7 @@ try{
   // Fit a physically possible wrong terminal. The phase-to-phase path contains the 3–4 fuse.
   await detach('1');await attach('4','107');await native();
   assert.ok(await page.locator('[data-ac60-conductor="107"][data-to="Q2:4"]').count());await pulse();await backToPart();await trial();
-  await act('home');await page.reload();await click('.v2-primary');await releaseMouse(page);await isolate();
+  await act('home');await resumeShift(page,'distribution');await isolate();
   await measure('Ω',/Circuit ouvert|OL/);await detach('4');await attach('1','107');await tool('pliers');await attach('4','120');
   await measure('Ω',/Circuit ouvert|OL/);await changeFuse();await measure('Ω',/0 Ω/);await native();
   assert.ok(await page.locator('[data-ac60-conductor="120"][data-from="Q2:4"]').count());await pulse();await backToPart();await trial();

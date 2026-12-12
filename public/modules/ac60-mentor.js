@@ -47,7 +47,7 @@ function diagnose(root,m,{range,red,black}){
     if(black!==q2Nodes[4])return pin('black',4,'noire');
     return ['Refais la mesure sur 3 et 4','[data-probe-key="red"]'];
   }
-  if(held!=='hand')return [hasOpen&&q.blown[1]?'OL sur 3–4. Passe à la main.':'Sélectionne la main',tool('hand')];
+  if(held!=='hand')return [hasOpen&&q.blown[1]?'OL = circuit ouvert sur 3–4. Prends la main.':'Sélectionne la main',tool('hand')];
   if(!q.mounted||!q.latched)return ['Repose et fixe Q2 au rail','[data-operation="'+(q.mounted?'latch':'holder')+'"]'];
   const issues=discrepancies(q);
   if(issues.some(t=>t.includes('Fil ')||t.includes('Connexion')))return ['Contrôle les fils de Q2 sur le folio 1','[data-do=book]'];
@@ -93,7 +93,7 @@ export function createMentor(world,hall,{status,drive}){
   }
   function draw(){
     const data=status(),{m,panel,busy,key,label}=data;
-    pin.hide();
+    pin.hide();dock.dataset.target=key||'';
     dock.disabled=!!panel||busy||!key||hall.moving;
     if(busy)return show();
     if(panel==='hardware')return show(...diagnose(world,m,data));
@@ -103,6 +103,7 @@ export function createMentor(world,hall,{status,drive}){
     if(!key)return show(label);
     if(hall.moving)return show('En route…');
     const {p,reachable}=next(data);
+    dock.dataset.ready=String(!!reachable);
     if(p)pin.point(p,points[key]||label,20);
     const mode=matchMedia('(pointer:coarse)').matches?'':'E   /   ';
     show(mode+(reachable?label:'Me guider'));

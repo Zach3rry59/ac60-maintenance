@@ -16,10 +16,14 @@ export function bindBack(root,active,back,signal){
 
 // Android can omit the synthetic click immediately following a captured
 // rotation. Resolve short toolbar taps at touchend and cancel that click.
-export function bindToolTaps(bar){
+export function bindToolTaps(bar,threshold=12){
   let press=null;
   bar.addEventListener('touchstart',e=>{
     press=e.touches.length===1?e.touches[0]:null;
+  },{passive:true});
+  bar.addEventListener('touchmove',e=>{
+    const point=e.touches[0];
+    if(press&&(!point||Math.hypot(point.clientX-press.clientX,point.clientY-press.clientY)>threshold))press=null;
   },{passive:true});
   bar.addEventListener('touchcancel',()=>{press=null;});
   bar.addEventListener('touchend',e=>{
@@ -27,6 +31,6 @@ export function bindToolTaps(bar){
     const button=e.target.closest('button');
     if(!from||!to||!button||from.identifier!==to.identifier||!e.cancelable)return;
     e.preventDefault();
-    if(Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)<=12)button.click();
+    if(Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)<=threshold)button.click();
   },{passive:false});
 }
