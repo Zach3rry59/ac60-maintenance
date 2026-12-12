@@ -5,7 +5,7 @@ import {createSimulation} from './ac60-simulation.js';
 import {createFpsRenderer} from './ac60-fps-renderer.js';
 import {buildFpsRoom,updateFpsRoom} from './ac60-fps-room.js';
 import {buildFpsJo,animateFpsJo} from './ac60-fps-jo.js';
-import {bindBack} from './ac60-play-input.js';
+import {bindBack,bindToolTaps} from './ac60-play-input.js';
 import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
 import {mountAc60NativeSheet} from './ac60-native-sheet.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
@@ -178,6 +178,7 @@ export function mountFactory(host,options={}){
   function enter(){
     cover?.();cover=null;mode='hall';panel='';main.innerHTML='<div class="v2-world"><canvas tabindex="0" aria-label="Atelier 3D partagé"></canvas><div class="v2-picks"></div><div class="v2-cross">+</div><div class="v2-hud"><strong data-status></strong><span data-goal-line></span><span data-carried></span></div><div class="v2-focus"></div><div class="v2-stick"><i></i></div><button class="v2-use" data-do="use">E · agir</button><div class="v2-workspace" hidden></div><aside class="v2-panel" hidden></aside></div>'+
       '<nav class="v2-bar" aria-label="Équipement">'+equipmentBar+'</nav>';
+    bindToolTaps(q('.v2-bar'));
     const held=document.createElement('div');held.className='ac-hand-meter';held.hidden=true;
     held.innerHTML='<small>AC60   /   TRMS</small><output>— — —</output><button type="button" data-do="dial" aria-label="Tourner le sélecteur">VDC</button><div><i>V Ω</i><i>COM</i></div>';
     q('.v2-world').append(held);
