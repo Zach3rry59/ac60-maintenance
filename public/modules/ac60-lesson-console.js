@@ -1,9 +1,10 @@
+import {mountGlass,manualKeys} from './ac60-pulpit.js';
 import {selectorModes} from './ac60-selector.js';
 import {grip,cancelGrip} from './ac60-gestures.js';
 
 export function controlStep(s){
   if(s.cycleComplete)return 'report';
-  if(s.running)return 'watch';
+  if(s.running&&s.auto!==false)return 'watch';
   if(s.driveSelector!=='electric')return 'rotate';
   return s.armed?'start':'reset';
 }
@@ -11,16 +12,14 @@ export function controlStep(s){
 // Every clickable surface is projected from the cabinet model. The real
 // lever rotates continuously in WebGL, only the detent operates the contact.
 export function teachConsole(hall,m,layer,{change,miss,sound}){
-  layer.innerHTML=`<div class="hs-glass">
-      <small>KE50 <span>●</span></small><b></b>
-      <button aria-label="Lancer le cycle" data-key="start"><svg viewBox="0 0 32 32"><path d="M7 3L29 16L7 29Z"/></svg></button>
-    </div>
-    <button data-key="reset" aria-label="Appuyer sur le bouton bleu S5"><i>S5</i></button>
+  layer.innerHTML=`    <button data-key="reset" aria-label="Appuyer sur le bouton bleu S5"><i>S5</i></button>
     <button data-key="rotate" aria-label="Tourner S8 vers le haut">
       <i>S8</i><span>0</span><em>II</em><em>I</em>
       <svg viewBox="0 0 120 120"><path d="M8 32Q23 3 55 5M44 -2L56 5L46 15"/></svg>
     </button>`;
-  const get=s=>layer.querySelector(s),glass=get('.hs-glass');
+  const get=s=>layer.querySelector(s);
+  const display=mountGlass(layer,m,{lesson:true,notify:text=>controlStep(s)==='rotate'?blocked():miss(text),action:launch});
+  const glass=display.face;
   const knob=get('[data-key=rotate]'),reset=get('[data-key=reset]'),start=get('[data-key=start]');
   const sim=m.sim,s=sim.state;
   const detent=()=>48*(selectorModes.findIndex(([mode])=>mode===s.driveSelector)-1);
@@ -31,7 +30,6 @@ export function teachConsole(hall,m,layer,{change,miss,sound}){
     for(const node of [knob,reset,start])node.classList.toggle('expected',node.dataset.key===stage);
     knob.classList.toggle('from-right',s.driveSelector==='hydraulic');
     glass.dataset.ready=String(s.armed);
-    get('.hs-glass b').textContent=({rotate:'LEVAGE   /   '+(s.driveSelector==='hydraulic'?'I':'II'),reset:'ATTENTE   /   S5',start:'PRÊT',watch:'EN CYCLE'})[stage]||'';
     change(stage);
   }
   function blocked(){
@@ -79,15 +77,16 @@ export function teachConsole(hall,m,layer,{change,miss,sound}){
     if(controlStep(s)==='reset'){press();release();}
     else if(e.detail===0||controlStep(s)==='rotate')blocked();
   };
-  start.onclick=()=>{
+  function launch(){
     if(controlStep(s)!=='start')return blocked();
     if(sim.dispatch('cycle')){sound.positive();show();}
     else miss(s.phaseLabel);
-  };
+  }
+  reset.onpointermove=e=>{if(held&&!reset.contains(document.elementFromPoint(e.clientX,e.clientY)))release();};
+  window.addEventListener('blur',release);
   const set=(el,x,y,w,h=w)=>Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   function draw(project){
-    const a=project([-2.537,1.709,.862]),b=project([-2.033,1.455,.862]);
-    set(glass,a.x,a.y,b.x-a.x,b.y-a.y);
+    display.draw(project);
     for(const [el,x,y,z,r] of [[knob,-2.53,1.04,.883,.065],[reset,-2.304,1.212,.866,.068]]){
       const p=project([x,y,z]),q=project([x+r,y,z]);
       set(el,p.x,p.y,Math.max(46,2*(q.x-p.x)));
@@ -107,33 +106,36 @@ export function teachConsole(hall,m,layer,{change,miss,sound}){
         else if(controlStep(s)==='reset')reset.click();else if(!start.disabled)start.click();
       }
     },
-    cancel:()=>cancelGrip(layer),
-    close(){cancelGrip(layer);if(held)sim.setControl('reset',false);hall.dial(null);hall.closeInspection();layer.replaceChildren();layer.hidden=true;}
+    cancel(){display.release();release();cancelGrip(layer);},
+    close(){window.removeEventListener('blur',release);display.release();cancelGrip(layer);if(held)sim.setControl('reset',false);hall.dial(null);hall.closeInspection();layer.replaceChildren();layer.hidden=true;}
   };
 }
 
-// In WebGL the screen must be behind the player's hand. The DOM is retained
-// as an accessible hit surface and as the display for the software renderer.
+// At a distance the renderer uses a low-resolution version of the same
+// glass. The live, projected surface takes over when the post is reachable.
 export function lessonDisplay(signs,origin,prefix='lesson-'){
   const frames={};
-  for(const [id,title] of Object.entries({air:'LEVAGE   /   II',hydraulic:'LEVAGE   /   I',reset:'ATTENTE   /   S5',start:'PRÊT',watch:'EN CYCLE'})){
-    const group=prefix+id,ready=id==='start';
+  for(const [id,title] of Object.entries({air:'S8 demandé / II',hydraulic:'S8 demandé / I',reset:'Réarmer avec S5',start:'Prêt',watch:'En cycle',fault:'Défaut'})){
+    const group=prefix+id;
     frames[group]={visible:false};
     signs.push({p:[origin.x-2.285,1.582,origin.z+.867],width:.504,height:.254,visibleGroup:group,
       paint(a,w,h){
-        const bg=a.createLinearGradient(0,0,w,h);
-        bg.addColorStop(0,'#102635');bg.addColorStop(1,'#224150');
-        a.fillStyle=bg;a.fillRect(0,0,w,h);
-        a.textAlign='left';a.fillStyle='#ddfbff';a.font='900 33px Arial';a.fillText('KE50',26,106);
-        a.font='bold 26px monospace';a.fillText(title,26,154);
-        a.fillStyle=ready?'#60f2bc':'#ffb711';a.beginPath();a.arc(130,106,7,0,Math.PI*2);a.fill();
-        a.fillStyle=ready?'#22be86':'#40606e';a.strokeStyle=ready?'#95ffcf':'#587581';a.lineWidth=4;
-        a.beginPath();a.roundRect(w*.66,h*.22,w*.27,w*.27,13);a.fill();a.stroke();
-        a.fillStyle='#fff';a.beginPath();a.moveTo(383,86);a.lineTo(450,125);a.lineTo(383,164);a.fill();
+        a.fillStyle='#102c38';a.fillRect(0,0,w,h);
+        a.textAlign='left';a.fillStyle='#e3f7ef';a.font='bold 22px Arial';
+        a.fillText('AC60 · KE50 électrique',14,29);
+        a.fillStyle='#bae6e0';a.font='bold 19px Arial';
+        a.fillText('Conduite     Manuel     État     Défauts',14,69);
+        a.fillStyle=id==='start'?'#6defcb':id==='fault'?'#ff9b80':'#ffd170';
+        a.font='bold 24px Arial';a.fillText(title,14,112);
+        a.textAlign='center';a.font='bold 19px Arial';
+        for(const [i,[,label]] of manualKeys.entries()){
+          const x=10+i%3*165,y=133+Math.floor(i/3)*53;
+          a.fillStyle='#285264';a.fillRect(x,y,160,48);a.fillStyle='#e0f7f6';a.fillText(label,x+80,y+30);
+        }
       }});
   }
   return {frames,draw(s,enabled){
-    const mode=controlStep(s),id=mode==='rotate'?s.driveSelector:mode==='report'?(s.armed?'start':'reset'):mode;
-    for(const [key,frame] of Object.entries(frames))frame.visible=enabled&&key===prefix+id;
+    const mode=controlStep(s),id=s.estop||s.blockedCommand||!s.safetyHealthy?'fault':mode==='rotate'?s.driveSelector:mode==='report'?(s.armed?'start':'reset'):mode;
+    for(const [key,frame] of Object.entries(frames))frame.visible=enabled&&s.power&&s.controlPowered&&key===prefix+id;
   }};
 }

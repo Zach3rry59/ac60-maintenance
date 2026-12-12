@@ -33,10 +33,33 @@ const measure=async(range,expected)=>{
   await tool('');await page.getByLabel('Calibre du multimètre').selectOption(range);
   await page.getByRole('button',{name:'Pointe rouge',exact:true}).click();await port('3');
   await page.getByRole('button',{name:'Pointe noire',exact:true}).click();await port('4');
-  assert.match(await page.locator('.hw-reading').innerText(),expected);await pulse();
+  await page.locator('[data-hardware][data-measured=true]').waitFor();
+  assert.match(await page.locator('.hw-instrument .hw-reading').innerText(),expected);await pulse();
 };
+async function automaticMeasurement(){
+  await page.getByLabel('Calibre du multimètre').selectOption('VAC');
+  for(const key of ['bar','m']){
+    if(key==='bar')await tool('');else await page.keyboard.press(key);
+    const lcd=page.locator('.hw-instrument .hw-reading');
+    assert.equal(await page.locator('[data-hardware]').getAttribute('data-held-tool'),'red');
+    await port('3');
+    assert.equal(await page.locator('[data-port="3"]').getAttribute('data-contact'),'red');
+    assert.doesNotMatch(await lcd.innerText(),/400 V/);
+    await port('4');
+    await page.locator('[data-hardware][data-measured=true]').waitFor();
+    assert.equal(await page.locator('[data-port="4"]').getAttribute('data-contact'),'black');
+    assert.match(await lcd.innerText(),/400 V/);
+    await port('4');
+    assert.equal(await page.locator('[data-port="4"]').getAttribute('data-contact'),'');
+    assert.doesNotMatch(await lcd.innerText(),/400 V/);
+  }
+}
 async function isolate(){
-  for(const key of ['plate','stop','load','q1','lock-q1','valve','lock-valve','vent','gauge','plate','prover','door','vat','prover']){
+  for(const key of ['plate','stop','rack','load','q1','lock-q1','valve','lock-valve','vent','gauge','plate','prover','door','vat','prover']){
+    if(key==='prover'){
+      if(!await page.locator('.ac-quick [data-kind=vat][aria-pressed=true]').count())await page.keyboard.press('5');
+      await page.keyboard.press('f');await engageObject(page,key,mobile);continue;
+    }
     if(!key.startsWith('lock-')){await use(key);continue;}
     if(key==='lock-q1'&&!(await page.locator('[data-carried]').innerText()).includes('C01'))await takeLocks(page);
     const dest=key.slice(5);
@@ -48,7 +71,7 @@ async function isolate(){
 }
 async function trial(){
   await tool('hand');await click('[data-release-q2]');await act('close');
-  for(const key of ['door','valve','load','q1','q1'])await use(key);
+  for(const key of ['door','valve','load','rack','q1','q1'])await use(key);
   await use('reset',false);await use('test',false);await act('trial');await pulse();
 }
 async function native(){
@@ -63,7 +86,7 @@ try{
   else{await page.goto((server?.url||process.env.CHECK_URL).split('?')[0]+'?parcours=distribution');
   await click('.v2-primary');await releaseMouse(page);await act('orders');await click('[data-guide="1"]');
   await page.waitForTimeout(200);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));
-  await use('door',false);await click('[data-device=Q2]');await measure('VAC',/400 V/);
+  await use('door',false);await click('[data-device=Q2]');await automaticMeasurement();await measure('VAC',/400 V/);
   await act('orders');await click('[data-tablet-app=carnet]');await page.locator('textarea').fill('400 V aux bornes 3–4 de Q2. Contrôler la continuité de la cartouche hors énergie.');await act('close');
   await use('door',false);await isolate();await measure('Ω',/Circuit ouvert|OL/);await changeFuse();
   // First functional test with a parked, insulated load end.
