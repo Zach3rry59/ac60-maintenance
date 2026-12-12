@@ -33,7 +33,12 @@ const outside={'s4-contact':[-2.5,1.22,.91],'s6-contact':[2.7,1.32,1.01],'s7-con
 export function componentPosition(id){return outside[id]||cabinetLocations.get(deviceMap[id]);}
 export function operatorPoint(m){
   if(m.meetingPoint)return m.meetingPoint;
-  const b=bay(m.id),start=offset(JO.position,b),queue=[coffee[0]-1.6+(m.id%3)*.65,0,coffee[2]-.65-Math.floor((m.id-1)/3)*.5];
+  // Keep the sight line from the service aisle to the padlock rack clear.
+  // The operator steps back to the console only for the demonstration.
+  const stance=[serviceObjects.rack[0]-.70,0,1.52];
+  const reach=m.gesture||0;
+  stance[0]+=reach*(JO.position[0]-stance[0]);
+  const b=bay(m.id),start=offset(stance,b),queue=[coffee[0]-1.6+(m.id%3)*.65,0,coffee[2]-.65-Math.floor((m.id-1)/3)*.5];
   const path=[start,[start[0],0,b.z+2.25],[0,0,b.z+2.25],[0,0,3.8],[queue[0],0,3.8],queue];
   const lengths=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[2]-path[i][2]));
   let d=m.coffee*lengths.reduce((a,b)=>a+b,0);

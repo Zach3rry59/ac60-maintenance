@@ -3,7 +3,20 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {serve} from '../scripts/serve.mjs';
 import {createFactory} from '../public/modules/ac60-factory.js';
-import {bay,operatorPoint} from '../public/modules/ac60-hall.js';
+import {bay,operatorPoint,serviceObjects} from '../public/modules/ac60-hall.js';
+
+test('Depuis le couloir, chaque opérateur laisse le râtelier et le VAT visibles',()=>{
+  for(let id=1;id<=10;id++){
+    const [x,,z]=operatorPoint({id,coffee:0});
+    const post=bay(id);
+    assert.ok(x> -8.05&&x<8.05);
+    assert.ok(z>post.z+.9&&z<post.z+2.25);
+    for(const key of ['rack','prover','q1']){
+      const [localX]=serviceObjects[key];
+      assert.ok(Math.abs(post.x+localX-x)>.58,key+' au poste '+id);
+    }
+  }
+});
 
 test('Plafond progressif, objectif fini, endless et reprise du quart',()=>{
   for(const mode of ['mission','endless']){

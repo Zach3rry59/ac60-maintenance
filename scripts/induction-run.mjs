@@ -82,6 +82,9 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
     if(await button.getAttribute('data-ready')==='false'){
       await press();await world.locator('.hs-guide[data-ready=true][data-target="'+key+'"]:enabled').waitFor();
     }
+    if(key==='rack'){
+      await page.screenshot({path:'artifacts/rack-'+(touch?'phone':'pc')+'.jpg',quality:90});
+    }
     await rest(350);await press();
     if(['q1','valve','prover','vat'].includes(key)){
       const ui=world.locator('[data-engage]');

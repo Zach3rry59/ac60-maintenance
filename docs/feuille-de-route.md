@@ -26,6 +26,8 @@ Le parcours d’entrée va de la rencontre avec Jo au premier dépannage réussi
 
 [Correction 691d559](https://github.com/Zach3rry59/ac60-maintenance/commit/691d5592513b2d672127f08cbe3c8aee4497df35) · Après un essai à la souris, le sélecteur conserve aussi le cran I. Revenir au pupitre montre le réglage choisi. Le refus explique pourquoi la machine attend le cran 0. Une réplique d’ambiance reste dans la tablette si le joueur attend le résultat de son geste.
 
+La relecture du film a montré Jo entre la caméra et le râtelier. Sa position de repos laisse maintenant le cadenas et le testeur visibles. Le guidage conserve une seule étiquette sur la cible. Le test du hall vérifie le dégagement sur dix postes, et le parcours de la première mission produit une vue du râtelier sur PC et en format téléphone.
+
 Le protocole `node scripts/profile-workshop.mjs hors-service` compte les images WebGL soumises pendant 30 secondes par situation sur le quart personnalisé en 1 280 × 800. Même navigateur Chromium 159 et trois défauts actifs pour les deux séries. L’intervalle p95 est celui entre les images du jeu. Le test du hall alterne marche avant et arrière. Le test du détail fait tourner la vue de Q2. Les relevés décrivent ce PC et ne mesurent ni un téléphone ni une classe entière.
 
 | Postes | Hall B → nouveau, i/s | Détail B → nouveau, i/s | P95 du nouveau rendu, hall / détail |

@@ -136,6 +136,7 @@
 .v2 .hs-guided:has(.v2-workspace:not([hidden]),.v2-panel:not([hidden])) .hs-guide{bottom:auto;top:11.5%;width:fit-content;max-width:80%;text-align:center;white-space:normal}
 .v2 .hs-guided .hs-next{outline:3px solid #ffc530!important;outline-offset:2px;box-shadow:0 0 11px 3px #ffae007a!important}
 .v2 .hs-guided .hs-pin{z-index:3}
+.v2 .hs-guided .v2-picks .next-object:not(.detail-pick)::after{display:none}
 .v2:has(.hs-guided) .uf-toast{max-width:min(360px,40vw);top:8%;pointer-events:none}
 @media(max-width:720px),(pointer:coarse){
  .v2 .v2-world>.v2-hud{padding:7px 11px;max-width:68vw;left:10px;top:12px}
