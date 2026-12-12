@@ -10,7 +10,7 @@ import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
 const folios=new Map(diagramSources.map(f=>[f.page,f.title]));
 folios.set(1,'Couverture électrique');folios.set(15,'Couverture pneumatique');
 const points=new Map(AC60DiagnosticModel.points.filter(p=>missionDefinition.probeIds.includes(p.id)).map(p=>[p.id,p]));
-const labels={preparation:'Les instruments attendent la préparation du chantier sur la tablette.',live:'Circuit alimenté · mesure en Ω bloquée',unsafe:'Mesure en Ω bloquée · terminer la consignation du poste et la VAT.',incomplete:'Choisir les deux pointes',mixed:'Références incompatibles',floating:'Potentiel indéterminé',open:'Circuit ouvert',unavailable:'Point de mesure indisponible'};
+const labels={preparation:'Les instruments attendent la préparation du chantier sur la tablette.',live:'Circuit alimenté · mesure en Ω bloquée',unsafe:'Mesure en Ω bloquée · terminer la consignation du poste et la VAT.',incomplete:'Choisir les deux pointes',mixed:'Références incompatibles',floating:'Potentiel indéterminé',open:'OL',unavailable:'Point de mesure indisponible'};
 export const pointLabel=id=>points.get(id)?.label||'—';
 export const valueLabel=r=>r?.status==='value'?Number(r.value).toLocaleString('fr-FR')+' '+r.unit:labels[r?.status]||'—';
 const printed=p=>p===1||p===15?'Couverture':p<15?'Élec. '+(p-1)+'/13':'Pneu. '+(p-15)+'/2';

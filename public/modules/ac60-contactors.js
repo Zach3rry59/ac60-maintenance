@@ -9,7 +9,7 @@ export const stock={
 const wires={KM3:['216','220','217','221','218','206','1003','112','1005','1006'],KM4:['216','206','217','221','218','220','1006','112','1002','1003']};
 export const kmPins=['1','2','3','4','5','6','A1','A2','21','22'];
 export const kmLeads=Object.fromEntries(pairIds.map(id=>[id,kmPins.map((pin,i)=>({pin,id:wires[id][i]}))]));
-export function newPair(){return {KM3:{...terminals(kmLeads.KM3),ref:'24 DC',damaged:false,bin:false},KM4:{...terminals(kmLeads.KM4),ref:'24 DC',damaged:false,bin:false},active:'',tripped:false,events:[]};}
+export function newPair(){return {KM3:{...terminals(kmLeads.KM3),ref:'24 DC',damaged:false,bin:false},KM4:{...terminals(kmLeads.KM4),ref:'24 DC',damaged:false,bin:false},active:'',open:false,tab:false,tripped:false,events:[]};}
 export function fitContactor(pair,id,op,arg,tool,spare){
  const part=pair[id],common=fitTerminal(part,id,kmLeads[id],op,arg,tool);if(common)return common;
  const ok=text=>({ok:true,text}),no=text=>({ok:false,text});
@@ -32,7 +32,7 @@ export function kmIssues(pair){
   if(p.damaged)out.push(id+' · bobine coupée');
   if(p.ref!=='24 DC')out.push(id+' · référence '+p.ref);
   for(const l of kmLeads[id]){const k=p.positions[l.id];if(k!==l.pin)out.push(id+' · '+l.id+' '+(k?'sur '+k:'au parking')+' (folio '+l.pin+')');if(k&&!p.tight[k])out.push(id+':'+k+' desserrée');}
- }if(pair.tripped)out.push('Q6 déclenché');return out;
+ }if(pair.tripped)out.push('Q6 déclenché');if(pair.open)out.push('Q6 ouvert');return out;
 }
 export const wireNets={216:'PH1',217:'PH2',218:'PH3',220:'M3_U',221:'M3_V',206:'M3_W',1002:'U_LIMIT_OUT',1005:'D_LIMIT_OUT',1003:'NET1003',1006:'NET1006',112:'M0'};
 export function kmNode(id,pin){return id+'_'+pin;}
@@ -64,7 +64,7 @@ export function liftResponse(s,request){
  const id=excited[0],joined=continuity(pair,id);
  if(!joined(supply,kmNode(id,'A1'))||!joined('M0',kmNode(id,'A2')))return {active:'',motion:''};
  if(stock[pair[id].ref].volts===12)return {active:'',motion:'',burn:id};
- if(pair.tripped)return {active:id,motion:''};
+ if(pair.tripped||pair.open)return {active:id,motion:''};
  const phases=['PH1','PH2','PH3'];
  if(phases.some((a,i)=>phases.slice(i+1).some(b=>joined(a,b))))return {active:id,motion:'',trip:true};
  const seq=['M3_U','M3_V','M3_W'].map(m=>phases.findIndex(p=>joined(m,p))).join('');

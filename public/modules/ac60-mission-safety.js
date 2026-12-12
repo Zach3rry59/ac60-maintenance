@@ -36,7 +36,7 @@ function restored(saved){
   const valid=saved?.version===1&&Number.isInteger(saved.next)&&saved.next>=0&&saved.next<=steps.length;
   if(!valid)return initial();
   const s=initial(),done=id=>saved.next>steps.findIndex(([k])=>k===id);
-  return {...s,inHand:['Q1','0V11'].includes(saved.inHand)?saved.inHand:'',next:saved.next,stage:!saved.next?'service':!done('prove-after')?'intervention':
+  return {...s,tips:saved.next===11?saved.tips:undefined,inHand:['Q1','0V11'].includes(saved.inHand)?saved.inHand:'',next:saved.next,stage:!saved.next?'service':!done('prove-after')?'intervention':
     !done('clear')?'isolated':!done('return')?'restoring':'returned',
     unsafeAttempts:Math.max(0,Number.isInteger(saved.unsafeAttempts)?saved.unsafeAttempts:0),
     lastUnsafe:typeof saved.lastUnsafe==='string'?saved.lastUnsafe.slice(0,400):'',
@@ -175,14 +175,14 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
       case 'check-air':
         if(state.residualAir||!state.airLocked||!state.loadSecured)return refuse('Pression ou mouvement résiduel à contrôler.');
         message='Le contrôle simulé confirme une pression aval nulle et la retenue de la charge.';break;
-      case 'prove-before':message='Le VAT bipolaire dédié répond sur son unité de vérification simulée.';break;
+      case 'prove-before':delete state.tips;message=scope==='factory'?'Autotest du VAT réussi. Les pointes sont prêtes.':'Le VAT bipolaire dédié répond sur son unité de vérification simulée.';break;
       case 'vat':
         if(!vatAtWork())return refuse('La VAT n’a pas confirmé l’absence de tension au point de travail.');
         message=(scope==='factory'?'VAT simulée sur les points de travail de l’ordre. ':'VAT simulée sur la commande et la zone KM3. ')+
           'Aucune tension de service détectée entre les points de travail contrôlés. Recontrôler le VAT.';break;
       case 'prove-after':
         if(!vatAtWork())return refuse('L’état électrique a changé. Vérifier la consignation.');
-        state.vatVerified=true;state.stage='isolated';message='Le VAT répond au contrôle après usage. Intervention autorisée sur la zone identifiée du jeu.';break;
+        delete state.tips;state.vatVerified=true;state.stage='isolated';message='Le VAT répond au contrôle après usage. Intervention autorisée sur la zone identifiée du jeu.';break;
       case 'clear':
         if(!state.repaired)return refuse('La remise en état et la fermeture de l’armoire restent à valider.');
         state.stage='restoring';state.vatVerified=false;

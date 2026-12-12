@@ -69,7 +69,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     state.drivePowered = electrical.drivePowered(state);
     if(state.reverser&&!state.lift&&!state.blockedCommand)state.reverser.active='';
     const pair=state.reverser;
-    if(pair&&!pair.tripped&&!pair.active&&state.armed&&state.controlPowered&&state.safetyHealthy&&restingPhaseShort(pair)){
+    if(pair&&!pair.tripped&&!pair.open&&!pair.active&&state.armed&&state.controlPowered&&state.safetyHealthy&&restingPhaseShort(pair)){
       pair.tripped=true;pair.events.push('Q6 déclenché sur liaison entre phases par un contact fermé au repos.');
     }
     const blocked = state.blockedCommand;
@@ -316,7 +316,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
       return refuse('Ce poste est équipé du KE50. Ramenez S8 au centre pour le levage.');
     if (action === "restart") {
       initialize(state.faultIds);
-      if (hidden.length||state.reverser?.tripped) state.armed = false;
+      if (hidden.length||state.reverser?.tripped||state.reverser?.open) state.armed = false;
       applyWiringFaults(wiring?.ids || []);
       log("Simulation réinitialisée", exercise ? "La machine retrouve la situation de départ de l’exercice." : "Deux palettes en magasin. L’élévateur est en bas et le convoyeur est libre.");
       return true;
@@ -373,7 +373,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     if (!state.controlPowered) return refuse("Le pupitre reste éteint. La commande ne répond pas.");
     if (state.estop) return refuse("Déverrouillez d’abord l’arrêt d’urgence S4.");
     if (action === "reset") {
-      if(state.reverser?.tripped)return refuse('Réarmement indisponible. Le contact 13–14 de Q6 est ouvert.');
+      if(state.reverser?.tripped||state.reverser?.open)return refuse('Réarmement indisponible. Le contact 13–14 de Q6 est ouvert.');
       if (state.armed) return refuse("La chaîne de sécurité est déjà réarmée.");
       if (!state.safetyHealthy) return refuse("Le réarmement ne tient pas. La puissance reste coupée.");
       state.armed = true;

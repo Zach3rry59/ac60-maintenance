@@ -66,7 +66,7 @@ export function manipulateQ2(q,op,arg,tool,spare){
   if(op==='handle'){q.closed=!q.closed;return done(q.closed?'Porte-fusibles fermé.':'Porte-fusibles ouvert.');}
   if(op==='fuse'&&['0','1'].includes(arg)){
     const i=Number(arg),pole=poles[i].join('–');if(q.closed)return deny('Ouvre le tiroir pour accéder aux cartouches.');
-    if(q.fuses[i]){q.fuses[i]='';q.blown[i]=false;return done('Cartouche '+pole+' déposée au bac.');}
+    if(q.fuses[i]){q.fuses[i]='';q.blown[i]=false;return done('Cartouche '+pole+' extraite.');}
     if(!ratings.includes(spare))return deny('Choisis une cartouche de même encombrement au magasin.');
     q.fuses[i]=spare;q.blown[i]=false;return done('Cartouche 10 × 38 · '+spare+' montée sur '+pole+'.');
   }

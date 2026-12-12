@@ -27,7 +27,10 @@ for(const [i,p] of equipment.entries())test('Diagnostic et remise en service · 
   for(const id of isolate)assert.equal(m.safety.act(id).ok,true,id);
   assert.equal(f.measure(m,'Ω',p.a,p.b).status,'open');
   if(p.id==='q2-fuse'){
-    for(const [op,arg] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']])f.physical(m,op,arg,'hand','1 A aM');
+    for(const [op,arg] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']]){
+      if(op==='fuse'&&!m.sim.state.q2.fuses[arg])f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref==='1 A aM').id);
+      f.physical(m,op,arg,'hand','1 A aM');
+    }
     f.finishWork(m);
   }else if(['up-coil','down-coil'].includes(p.id)){
     const id=p.id==='up-coil'?'KM3':'KM4';

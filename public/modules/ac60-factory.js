@@ -1,5 +1,6 @@
 import {createInventory} from './ac60-inventory.js';
 import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
+import {equipmentForFault} from './ac60-condition.js';
 import {installKE50} from './ac60-installation.js';
 import {fitContactor,kmIssues} from './ac60-contactors.js';
 import {manipulateQ2,discrepancies} from './ac60-q2.js';
@@ -56,6 +57,8 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     const state=m.sim.state;
     if(!m.safety.canRepair())return blocked(m,'Consignation et VAT requises.');
     if([state.q2,state.reverser.KM3,state.reverser.KM4].some(p=>!p.mounted||!p.latched))return 'Refixer les appareils du chantier sur le rail.';
+    if(Object.values(m.ducts).some(Boolean))return 'Remets les caches des goulottes avant l’essai.';
+    if(state.reverser.open)return 'Q6 est resté ouvert.';
     const r=m.safety.repair(()=>true);
     if(r.ok){
       for(const id of m.order?.defects||[]){
@@ -101,7 +104,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     });
     if(data?.simulation)sim.restore(data.simulation);
     const installation=installKE50(id,sim,data?.order?.progress);
-    m={id,installation,chat:data?.chat??0,operator:shift.scenario==='voisine'?(id===2?'Jo':'Inès'):operators[id-1],dialogue:data?.dialogue||{},calledBack:!!data?.calledBack,sim,order:data?.order||null,coffee:data?.coffee??(data?.order?.age>=coffeeAt?1:0),door:!!data?.door,total:data?.total||0,safety:null};
+    m={id,installation,ducts:data?.ducts||{},chat:data?.chat??0,operator:shift.scenario==='voisine'?(id===2?'Jo':'Inès'):operators[id-1],dialogue:data?.dialogue||{},calledBack:!!data?.calledBack,sim,order:data?.order||null,coffee:data?.coffee??(data?.order?.age>=coffeeAt?1:0),door:!!data?.door,total:data?.total||0,safety:null};
     if(saved?.version===1&&m.order){
       for(const [id,n] of Object.entries(m.order.progress||{})){
         const stages=codes.get(id)?.type==='fuse'?[0,1,5,6]:[0,1,2,3,4,8,10,12];
@@ -142,15 +145,15 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     const pool=equipment.filter(p=>!m.order?.defects.includes(p.id)&&!(m.order&&p.id==='q2-fuse'));
     const chosen=[shift.scenario==='km3'?'up-coil':['q2','voisine'].includes(shift.scenario)?'q2-fuse':pick(pool,rng).id];
     const failed=chosen[0];
-    if(failed==='q2-fuse')m.sim.state.q2.blown[1]=true;
-    if(failed==='up-coil'||failed==='down-coil')m.sim.state.reverser[failed==='up-coil'?'KM3':'KM4'].damaged=true;
+    const owner=m.installation.get(equipmentForFault(failed));
+    if(!owner?.condition.inject(failed))throw Error('Défaut sans appareil installé · '+failed);
     if(m.order){
       if(failed==='up-coil'||failed==='down-coil')m.order.physical=failed==='up-coil'?'KM3':'KM4';
-      m.order.defects.push(failed);m.sim.setHiddenFaults([...m.sim.hiddenFaults(),failed]);m.sim.dispatch('reset');
+      m.order.defects.push(failed);m.sim.dispatch('reset');
       log(m,'incident',m.operator+' · '+codes.get(chosen[0]).symptom);return;
     }
     m.safety.destroy();
-    m.sim.setHiddenFaults(chosen);m.sim.dispatch('reset');
+    m.sim.dispatch('reset');
     m.safety=createMissionSafety({simulation:m.sim,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
     const symptom=codes.get(chosen[0]).symptom;
     m.order={id:'OT-'+String(serial+1).padStart(4,'0'),age:0,symptom,physical:failed==='up-coil'?'KM3':failed==='down-coil'?'KM4':null,damageCount:m.sim.state.reverser?.events.length||0,tripCount:m.sim.state.q2?.trips.length||0,defects:chosen,progress:{},testing:false,remarks:0,measurements:[]};
@@ -236,7 +239,8 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   }
   // Sampling the screen cannot create log entries or repeat penalties.
   function sample(m,mode,a,b){
-    return mode==='Ω'&&!m.safety.canRepair()?{status:'unsafe'}:circuit.measure(m.sim.state,mode,a,b);
+    const unit=mode==='CONT'?'Ω':mode;
+    return unit==='Ω'&&!m.safety.canRepair()?{status:'unsafe'}:circuit.measure(m.sim.state,unit,a,b);
   }
   function measure(m,mode,a,b){
     const result=sample(m,mode,a,b);
@@ -269,7 +273,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       message=repaired?'Défaut corrigé sur '+part.name+'.':'Pièce contrôlée et remontée. Le défaut persiste ailleurs.';
     }
     // A partly dismantled healthy component must also be reassembled.
-    if(!m.sim.hiddenFaults().length&&Object.entries(o.progress).every(([key,v])=>v===(codes.get(key).type==='fuse'?6:12))){
+    if(!m.sim.hiddenFaults().length&&!Object.values(m.ducts).some(Boolean)&&!m.sim.state.reverser.open&&Object.entries(o.progress).every(([key,v])=>v===(codes.get(key).type==='fuse'?6:12))){
       m.safety.repair(()=>true);message='Travaux terminés. Remets le poste en service puis réalise l’essai.';
     }
     record(m,'montage',part.name+' · '+message);changed();return message;
@@ -310,6 +314,6 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   }
   return {firstJob,inventory,meetOperator,requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
-    snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({dialogue:{...m.dialogue},calledBack:m.calledBack,chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
+    snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({ducts:m.ducts,dialogue:{...m.dialogue},calledBack:m.calledBack,chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};
 }

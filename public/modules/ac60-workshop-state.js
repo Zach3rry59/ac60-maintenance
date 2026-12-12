@@ -132,7 +132,7 @@ export function ac60Observation(id,state,page,pin=''){
   }
   if(id==='Q1')return yes(on,'Fermé','Ouvert');
   const faults=new Set(state.faultIds||[]),control=AC60DiagnosticModel.controlPowered(state);
-  if(id==='Q6'&&state.reverser)return pin?yes(!state.reverser.tripped,'Fermé','Ouvert'):yes(state.reverser.tripped,'Déclenché','Armé');
+  if(id==='Q6'&&state.reverser)return state.reverser.open?'Ouvert':pin?yes(!state.reverser.tripped,'Fermé','Ouvert'):yes(state.reverser.tripped,'Déclenché','Armé');
   if(id==='S5')return yes(state.heldControls?.includes('reset'),'Fermé','Ouvert');
   if(id==='H1')return yes(control,'Allumé','Éteint');
   if(id==='H2')return yes(control&&!armed,'Allumé','Éteint');

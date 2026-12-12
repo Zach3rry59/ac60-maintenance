@@ -30,7 +30,9 @@ test('Q2 · essai en défaut, fusion conditionnée par le montage et conservatio
   }
   assert.equal(f.measure(m,'Ω','Q2_IN','Q2_OUT').status,'open');
   const op=(op,arg,tool,part)=>f.physical(m,op,arg,tool,part);
-  op('handle','','hand');op('fuse','1','hand');op('fuse','1','hand','1 A aM');op('handle','','hand');
+  op('handle','','hand');op('fuse','1','hand');
+  f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref==='1 A aM').id);
+  op('fuse','1','hand','1 A aM');op('handle','','hand');
   for(const p of ['4','1']){op('terminal',p,'driver');op('terminal',p,'pliers');}
   op('terminal','4','pliers');op('terminal','4','driver');
   assert.equal(q.positions['107'],'4');assert.equal(q.positions['120'],'');
@@ -48,7 +50,9 @@ test('Q2 · essai en défaut, fusion conditionnée par le montage et conservatio
   op('terminal','4','driver');op('terminal','4','pliers');op('terminal','1','pliers');op('terminal','1','driver');
   op('lead','120','pliers');op('terminal','4','pliers');op('terminal','4','driver');
   assert.equal(f.measure(m,'Ω','Q2_IN','Q2_OUT').status,'open');
-  op('handle','','hand');op('fuse','1','hand');op('fuse','1','hand','1 A aM');op('handle','','hand');
+  op('handle','','hand');op('fuse','1','hand');
+  f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref==='1 A aM').id);
+  op('fuse','1','hand','1 A aM');op('handle','','hand');
   f.finishWork(m);for(const id of restore)assert.ok(f.stage(m,id).ok,id);
   assert.equal(m.sim.dispatch('reset'),true);assert.match(f.test(m),/Essai en cours/);
   for(let i=0;i<400;i++)f.advance(.1);

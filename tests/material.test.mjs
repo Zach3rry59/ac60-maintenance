@@ -25,7 +25,10 @@ test('Mention en autonomie conditionnée par la sécurité spontanée, les aides
   if(route==='rappel')f.physical(m,'terminal','3','driver');
   if(route==='aide')f.record(m,'aide','Potentiels affichés');
   secure(f,m);const data=save(f);f.destroy();f=createFactory({saved:data});m=f.machines[0];
-  for(const [op,a] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']])f.physical(m,op,a,'hand','1 A aM');
+  for(const [op,a] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']]){
+    if(op==='fuse'&&!m.sim.state.q2.fuses[a])f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref==='1 A aM').id);
+    f.physical(m,op,a,'hand','1 A aM');
+  }
   f.finishWork(m);restore.forEach(k=>assert.ok(f.stage(m,k).ok));m.sim.dispatch('reset');f.test(m);
   for(let i=0;i<400;i++)f.advance(.1);const r=f.shift.reports[0];assert.equal(r.autonomous,route==='autonome');assert.equal(r.assisted,route!=='autonome');assert.equal(r.marks['prise de notes'],0);f.destroy();
  }
@@ -86,7 +89,10 @@ test('Q2 laisse fonctionner le cycle au calibre 2 A et réserve la clôture au m
  const f=createFactory();f.configure(1,{scenario:'q2',goal:1,limit:1});const m=f.machines[0];
  for(const ref of ['2 A aM','1 A aM']){
    if(m.order.retry)f.retry(m);secure(f,m);
-   for(const [op,arg] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']])f.physical(m,op,arg,'hand',ref);
+   for(const [op,arg] of [['handle',''],['fuse','1'],['fuse','1'],['handle','']]){
+     if(op==='fuse'&&!m.sim.state.q2.fuses[arg])f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref===ref).id);
+     f.physical(m,op,arg,'hand',ref);
+   }
    f.finishWork(m);restore.forEach(k=>assert.ok(f.stage(m,k).ok));assert.ok(m.sim.dispatch('reset'));f.test(m);
    for(let i=0;i<400;i++)f.advance(.1);
    if(ref==='2 A aM'){assert.ok(m.sim.state.cycleComplete);assert.ok(m.order.retry);assert.equal(f.shift.closed,0);assert.ok(m.order.history.some(e=>e.kind==='écart'&&e.text.includes('2 A')));}

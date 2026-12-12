@@ -238,7 +238,7 @@ export function mountAc60NativeSheet(host,entry,ctx){
   function render(){
     const s=getState();
     const compact=paper.clientWidth>0&&paper.clientWidth<540&&!ctx.print;
-    const sig=compact+JSON.stringify(s&&[s.driveSelector,s.power,s.armed,s.running,s.reverser?.active,s.reverser?.tripped,s.estop,s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedDogs,s.commandedConveyor,s.height>=.999,s.height<=.001,Math.abs(s.height-.5)<.004,
+    const sig=compact+JSON.stringify(s&&[s.driveSelector,s.power,s.armed,s.running,s.reverser?.active,s.reverser?.tripped,s.reverser?.open,s.estop,s.lift,s.conveyor,s.dogs,s.commandedLift,s.commandedDogs,s.commandedConveyor,s.height>=.999,s.height<=.001,Math.abs(s.height-.5)<.004,
       page===16?Math.round(s.dogExtension*100):null,s.dogExtension>=.999,s.dogExtension<=.001,s.underSensor,s.exitSensor,s.openGuards,s.heldControls,s.auto,s.cycleType,s.faultIds]);
     if(sig===signature)return;signature=sig;
     const offsets=Array.from(paper.querySelectorAll('.acn-drawing-scroll'),f=>[f.scrollLeft,f.scrollTop]);

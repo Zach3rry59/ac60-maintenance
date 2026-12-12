@@ -53,7 +53,7 @@ function power(options,state){
     t(1280,25,'Table de transfert','dp-section'));
   graphicPoles(sh,'Q4','Sectionneur porte-fusibles bipolaire',xs4,fuseY,'fuse',false,'6 A','10 × 38 aM');
   graphicPoles(sh,'Q5','Disjoncteur moteur de pompe',xs5,fuseY,'breaker',false,'1,8–2,5 A','réglage 1,9 A');
-  graphicPoles(sh,'Q6','Disjoncteur moteur de levage',xs6,fuseY,'breaker',!!state?.reverser?.tripped,state?.reverser?.tripped?'Déclenché':'0,75 A','');
+  graphicPoles(sh,'Q6','Disjoncteur moteur de levage',xs6,fuseY,'breaker',!!(state?.reverser?.tripped||state?.reverser?.open),state?.reverser?.tripped?'Déclenché':state?.reverser?.open?'Ouvert':'0,75 A','');
   graphicPoles(sh,'Q8','Porte-fusibles, départ optionnel',xs8,fuseY,'fuse',false,'6 A','10 × 38 aM');
   for(let i=0;i<3;i++){
     const net=125+i,y=railY[i+1],pole=String(i*2+1);
@@ -239,7 +239,7 @@ function safety(options,state){
   add(t(795,315,'Boucle de réarmement','dp-section')+t(898,364,'Bouchon','dp-note','middle'));
   if(!simple)add(t(886,418,'XF1 ↔ XM1 · 3-17 / 3-10','dp-note','middle'));
   const reset=[['S5','13','14','Réarmement bleu',false,ac60Observation('S5',state,4)==='Fermé'],
-    ['Q5','13','14','Aux. pompe · 2-11',false,true],['Q6','13','14','Aux. levage · 2-15',false,!state?.reverser?.tripped],
+    ['Q5','13','14','Aux. pompe · 2-11',false,true],['Q6','13','14','Aux. levage · 2-15',false,!state?.reverser?.tripped&&!state?.reverser?.open],
     ['KM1','61','62','Retour contacteur · 3-14',true,!active]];
   let tail=xf10;
   reset.forEach(([id,a,b,name,nc,closed],i)=>{
