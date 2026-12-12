@@ -1,7 +1,7 @@
 // Partir de la première palette de verify-prologue. Le panier, son paiement
 // et les deux reprises suivants sont entièrement joués avec les commandes.
 import {chromium} from 'playwright';
-import {readFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {serve} from './serve.mjs';
@@ -112,10 +112,11 @@ export async function verifyShops(page,{touch=false,record=false,startClip}={}){
   const ticket=paid.equipment.kit.items.find(o=>o.id===box.ticket);
   assert.equal(ticket.box,box.id);
   assert.deepEqual([...ticket.lines].sort(),ids(goods));
+  if(process.argv.includes('--save-carton'))await writeFile('artifacts/r10-carton.json',JSON.stringify(paid));
   await resume();
   assert.equal(items(await saved(page),'main')[0].id,box.id);
   const unpack=q('.les-utility [data-unpack]');
-  if(touch && await unpack.isVisible())await click(unpack);
+  if(touch)await click(unpack);
   else await page.keyboard.press('KeyO');
   await q('[data-close-parcel]').waitFor();
   await click(q('[data-article=soda]').first());

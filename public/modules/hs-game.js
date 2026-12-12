@@ -291,7 +291,7 @@ export function play(host,s,opt,menu){
   }
   on(window,'keydown',onKey,true);
   on(window,'keyup',e=>gesture.end(e.code),true);
-  let pressing=null,clickTest=null;
+  let pressing=null,clickTest=null,useClick=false;
   // Normal view and captured view share the same self-test. A swipe to aim
   // with the free cursor must not count as a press on the instrument.
   on(root,'pointerdown',e=>{
@@ -314,14 +314,19 @@ export function play(host,s,opt,menu){
     }
   },true);
   on(root,'pointerdown',e=>{
-    if(!walking()||!e.target.closest?.('.hh-use')||e.button!==0||pressing!==null)return;
+    // The HUD disappears on press. Chromium can then deliver the same
+    // finger's click to a different button under it in the new panel.
+    useClick=!!e.target.closest?.('.hh-use');
+    if(!walking()||!useClick||e.button!==0||pressing!==null)return;
     e.preventDefault();pressing=e.pointerId;
     gesture.begin('use-button');
   },true);
   const releaseButton=e=>{if(e.pointerId===pressing){pressing=null;gesture.end('use-button');}};
   on(window,'pointerup',releaseButton,true);on(window,'pointercancel',releaseButton,true);
   on(root,'click',e=>{
-    if(e.detail&&e.target.closest?.('.hh-use')){e.preventDefault();e.stopImmediatePropagation();}
+    if(e.detail&&(useClick||e.target.closest?.('.hh-use'))){
+      useClick=false;e.preventDefault();e.stopImmediatePropagation();
+    }
   },true);
   on(root,'contextmenu',e=>{e.preventDefault();back();});
   on(root,'pointerdown',e=>{
