@@ -22,6 +22,20 @@ Le parcours d’entrée va de la rencontre avec Jo au premier dépannage réussi
 - Chaque poste possède son propre jeu de composants KE50. Les bornes de référence peuvent être partagées. Le modèle dynamique détaillé reste partiel. Les variantes documentaires et la simulation d’un organe sont distinguées dans le [guide des appareils](../public/guide-appareils.md).
 - Une observation en classe reste nécessaire pour juger la compréhension et le plaisir de poursuivre. Les mesures de la phase B ci-dessous appartiennent à cette ancienne version.
 
+### Contrôle de jeu et de fluidité
+
+[Correction 691d559](https://github.com/Zach3rry59/ac60-maintenance/commit/691d5592513b2d672127f08cbe3c8aee4497df35) · Après un essai à la souris, le sélecteur conserve aussi le cran I. Revenir au pupitre montre le réglage choisi. Le refus explique pourquoi la machine attend le cran 0. Une réplique d’ambiance reste dans la tablette si le joueur attend le résultat de son geste.
+
+Le protocole `node scripts/profile-workshop.mjs hors-service` compte les images WebGL soumises pendant 30 secondes par situation sur le quart personnalisé en 1 280 × 800. Même navigateur Chromium 159 et trois défauts actifs pour les deux séries. L’intervalle p95 est celui entre les images du jeu. Le test du hall alterne marche avant et arrière. Le test du détail fait tourner la vue de Q2. Les relevés décrivent ce PC et ne mesurent ni un téléphone ni une classe entière.
+
+| Postes | Hall B → nouveau, i/s | Détail B → nouveau, i/s | P95 du nouveau rendu, hall / détail |
+| --- | --- | --- | --- |
+| 1 | 59,7 → 59,9 | 124,7 → 124,6 | 17,4 / 9,4 ms |
+| 5 | 60,0 → 60,0 | 124,9 → 124,9 | 17,1 / 9,4 ms |
+| 10 | 60,0 → 60,0 | 124,8 → 124,9 | 17,0 / 9,2 ms |
+
+[Mesures de B](../public/mesures-phase-b.json) · [Mesures du rendu de Première palette](../public/mesures-premiere-palette.json). Les mesures portent sur le rendu de 563b5fe. Les ajustements suivants concernent le pupitre et les notifications. La cadence moyenne est stable, avec une légère hausse des intervalles p95. D’autres tests ont tourné en parallèle sur une partie des relevés.
+
 ## Périmètres techniques
 
 A et B restent des références de non-régression. Les principes de C qui concernent les appareils et la persistance s’appliquent aux travaux en cours. L’achèvement exhaustif de C et les versions suivantes restent à planifier.
