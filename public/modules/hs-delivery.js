@@ -2,7 +2,7 @@ import {planIssue,issueGoal,reportUnresolved} from './hs-line-issues.js';
 import {joAway} from './hs-actors-availability.js';
 import {walkFps,behindSolid} from './ac60-fps-controls.js';
 
-export const capacity=4;
+export const capacity=9;
 export const floorSlots=12;
 export const deliveredAt=12;
 export const truckGoneAt=20;
@@ -10,8 +10,23 @@ export const handCount=s=>s.line.hands?.length||0;
 export const readyCount=l=>l.output.length+l.manifest.length;
 export const packet=l=>l.deliveries.find(p=>p.ids.length&&p.t>=deliveredAt);
 export const inboundTruck=l=>l.deliveries.find(p=>p.t<truckGoneAt);
-export const inletFree=l=>!l.inlet&&!l.inA&&!l.buffer&&!(l.joFeed&&l.joLoad.length)&&!l.fork&&!l.inB&&
+export const inletFree=l=>!l.inlet&&!(l.joFeed&&l.joLoad.length)&&!l.fallen?.length&&l.jam!=='inlet'&&
   l.stage!=='loading'&&l.stage!=='truck';
+export const inletSignal=l=>!!l.inlet&&l.inletProgress>=.08&&l.inletProgress<.49;
+export const shipping=l=>l.stage==='loading'||l.stage==='truck';
+function continuous(l){
+  if(l.stream)return l;
+  l.stream=1;
+  l.runA=!!l.running&&!shipping(l);
+  l.runB=!!l.running&&!l.pausedB;
+  l.stackA=[];l.raiseA=0;l.lowerA=0;l.fallen=[];l.fallTime=1;l.drops=0;
+  l.jam=null;l.baseTransfer=0;
+  const legacy=slot=>'socle/'+l.order+'/reprise/'+slot;
+  l.baseB=l.inB||l.fork||l.load.length?legacy('B'):null;
+  l.outputBases=l.output.map((_,i)=>legacy('sortie'+i));
+  l.manifestBases=l.manifest.map((_,i)=>legacy('camion'+i));
+  return l;
+}
 const count=n=>n+' petite'+(n>1?'s':'')+' palette'+(n>1?'s':'');
 
 // Each physical ID is owned by just one of these places. R7 stored a whole
@@ -24,7 +39,7 @@ export function prepareLine(s){
     l.inletProgress=l.inlet&&l.stage==='production'?l.progress||0:0;
     if(l.inletProgress)l.progress=0;
   }
-  if(l.logistics)return l;
+  if(l.logistics)return continuous(l);
   l.logistics=1;
   l.hands=[];l.floor=[];l.momo=[];l.momoSerial=0;
   l.joLoad=l.carrier?[l.carrier]:[];l.joFeed=!!l.carrier;l.carrier=null;
@@ -38,7 +53,7 @@ export function prepareLine(s){
     (l.stage==='truck'?l.manifest:l.output).push(l.load.splice(0));
     l.pickup='out/'+l.order;l.units=0;
   }
-  return l;
+  return continuous(l);
 }
 
 export function arrival(s){
@@ -53,15 +68,28 @@ export function arrival(s){
   l.deliveries=l.deliveries.filter(p=>p.ids.length||p.t<truckGoneAt);
   l.deliveries.push({day,id,t:first?-3:0,minute,open:false,ids:[1,2,3,4].map(n=>id+'/'+n)});
   l.arrived=day;l.catchUp=Math.min(behind,70);
-  planIssue(s);
+  if(s.mode!=='free')planIssue(s);
   if(l.stage==='gone')l.stage='idle';
   return true;
+}
+
+// Libre keeps a single service clock. The replenishment truck still drives
+// to the same dock and its numbered package must be physically unloaded.
+export function restock(s){
+  const l=prepareLine(s);
+  if(s.mode!=='free'||s.shift!=='active')return 'Réapprovisionnement au prochain service.';
+  if(inboundTruck(l)||packet(l))return 'Un camion ou un paquet attend déjà au quai d’entrée.';
+  if(l.stock.length>=8||l.output.length>=capacity)return 'Fais de la place avant la prochaine livraison.';
+  l.resupply=(l.resupply||0)+1;
+  const id='libre/'+l.resupply;
+  l.deliveries=[{id,day:s.day,minute:s.minute,t:0,open:false,ids:[1,2,3,4].map(n=>id+'/'+n)}];
+  return 'Livraison demandée · Quatre petites palettes en route.';
 }
 
 export function closeLine(s){
   const l=prepareLine(s);
   reportUnresolved(s);
-  l.running=false;
+  l.runA=l.runB=l.running=false;
   l.connecting=false;
   l.catchUp=0;
 }
@@ -159,9 +187,11 @@ export function lineGoal(s,inv){
   if(s.shift!=='active'||!s.facts.dressed)return null;
   if(s.zone==='street')return goal('door','Les Ateliers','Retourne à l’usine.');
   if(handCount(s)&&l.connected&&joAway(s)&&inletFree(l)&&!l.skew)
-    return goal('inletA','Jo est occupé','Présente une petite palette au plateau de A.'+(handCount(s)>1?' Dépose la seconde au stock.':''));
+    return goal('inletA','Jo est occupé','Présente une petite palette sur le convoyeur A.'+(handCount(s)>1?' Dépose la seconde au stock.':''));
   if(handCount(s))return goal('palletStock','En mains · '+handCount(s)+'/2','Dépose ta charge au stock. X pour poser au sol.');
-  if(l.stage==='loading'||l.stage==='truck'){
+  if(l.fallen.length)return goal('fallenA','Chute de palettes','Vise la pile tombée au pied de A pour la récupérer.');
+  if(l.jam)return goal(l.jam,'Convoyeur bloqué',l.jam==='inlet'?'Vise le galet au début du convoyeur A.':'Inspecte le galet sous QUA-1.');
+  if(shipping(l)){
     if(!l.running&&inv.at('beam'))return goal('sign','Zone de réception','Un objet gêne la reprise du transfert.');
     if(b?.estop)return goal('estopB','Quai arrêté','Vérifie le bouton rouge du poste B.');
     if(!b?.armed)return goal('resetB','Reprise au quai','Vérifie les commandes du poste B.');
@@ -189,11 +219,13 @@ export function lineGoal(s,inv){
   if(!a?.armed)return goal('resetA','Préparation','Consulte le pupitre A et prépare le poste.');
   if(b?.estop)return goal('estopB','B à l’arrêt','Examine le bouton rouge du poste B.');
   if(!b?.armed)return goal('resetB','Reprise de B','Vérifie les commandes du poste B.');
-  if(l.pausedB)return goal('startB','Reprise de B','Reprends le lot sur B.');
+  if(l.pausedB||l.runA&&!l.runB)return goal('startB','Reprise de B','Reprends le lot sur B.');
+  if(l.runB&&!l.runA&&!l.buffer&&!l.inB&&!l.fork)return goal('startA','B en attente','Relance le poste A pour acheminer les palettes.');
+  if(l.runB&&!l.baseB&&!l.joBase&&joAway(s))return goal('baseRack','B attend un support','Amène une grande palette de la réserve.');
   if(l.running&&joAway(s)&&l.stock.length&&inletFree(l))
-    return goal('palletStock','Jo est occupé','Prends une palette au stock et présente-la au plateau A.');
+    return goal('palletStock','Jo est occupé','Prends une palette au stock et présente-la sur le convoyeur A.');
   if(l.running)return goal('startA','On palettise des palettes',l.passed?'Suis la palette jusqu’au quai. Le pointage reste disponible.':'Suis la première palette jusqu’au poste B.');
-  if(!l.inA&&!l.inlet&&!l.inB&&!l.buffer&&!l.fork&&!l.stock.length&&!l.joLoad.length){
+  if(!l.stackA.length&&!l.inA&&!l.inlet&&!l.inB&&!l.buffer&&!l.fork&&!l.stock.length&&!l.joLoad.length){
     const ground=l.floor.find(p=>p.zone===s.zone);
     if(ground)return goal('floorLoad/'+ground.ids[0],'Une palette au sol','Reprends la pile pour alimenter le stock.');
     return goal('clock',l.shipped?'Commande expédiée':'Stock épuisé','Pointe pour finir ou apporte d’autres palettes.');

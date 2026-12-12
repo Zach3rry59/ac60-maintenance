@@ -21,8 +21,8 @@ const decimal=n=>(n>0?Math.max(.1,n):0).toFixed(1).replace('.',',');
 
 // The panel is attached to the existing workshop layer. All world changes
 // happen on the same kit objects used by the first-person view.
-export function openLock(host,{s,id,inv,save,close,sound,onResult}){
-  const h=s.safety,logic=createLock(s,id,onResult);
+export function openLock(host,{s,id,inv,save,close,sound,onResult,onChange}){
+  const h=s.safety,logic=createLock(s,id,onResult,onChange);
   const panel=document.createElement('section'),abort=new AbortController();
   panel.className='hs-lock';
   panel.setAttribute('role','dialog');
@@ -282,6 +282,9 @@ export function openLock(host,{s,id,inv,save,close,sound,onResult}){
     if(active)active.classList.add('hl-active');
     const target=stage==='fit'&&locks.includes(selected)&&!fitted(h,selected);
     note(target?'Vise l’œillet '+toolLabel[selected]+'.':instructions[stage]);
+    if(stage==='fit'&&!h.separated&&!h.valveClosed)note('Les poignées ouvertes masquent les œillets. Reviens à la platine.');
+    if(stage==='fit'&&fitted(h,'air')&&!h.separated)note('Cadenas air posé. L’œillet orange est encore masqué.');
+    if(stage==='fit'&&fitted(h,'power')&&!h.valveClosed)note('Cadenas électrique posé. L’œillet bleu est encore masqué.');
     if(stage==='blocked'&&s.line.hands?.length)note('Pose ta charge avant de travailler.',true);
     if(active)active.focus({preventScroll:true});
   }

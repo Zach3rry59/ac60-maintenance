@@ -22,7 +22,7 @@ export function barrierSigns(){
     plate('bar',-6.22,.67,-1.923,.07,.032,'f5f0d7',ink),
     plate('0',-6.304,.68,-1.923,.031,.033,'f5f0d7',ink),
     plate('6',-6.12,.776,-1.923,.031,.033,'f5f0d7',ink),
-    plate('X-A',-5.29,.835,-2.015,.217,.06,yellow,ink),
+    plate('RETENUE',-5.895,.882,-1.976,.219,.06,yellow,ink),
     plate('RETOUR 004',-6.042,.933,2.2,.371,.095,orange,ink,'hsSafeReturn',Math.PI/2),
     plate('PRÊT 004',-6.043,.934,2.2,.272,.087,ink,ivory,'hsSafeCaseRack',Math.PI/2),
     plate('PRÊT 004',-6.219,.379,-1.759,.272,.087,ink,ivory,'hsSafeCaseA')
@@ -164,12 +164,11 @@ function panel(g){
   group('hsSafeTag');
   rod([-6.169,1.125,-1.904],[-6.087,1.153,-1.91],.006,ink);
   box(-6.003,1.081,-1.916,.22,.161,.021,ivory);
-  group('hsSafeSockets');
-  box(-5.29,.938,-2.057,.363,.281,.065,iron);
-  for(const x of [-5.367,-5.213]){
-    disc(x,.95,-2.027,.058,.041,yellow);
-    disc(x,.95,-1.987,.034,.01,ink);
-  }
+  box(-5.895,.755,-1.986,.215,.106,.039,iron);
+  box(-5.895,.755,-1.961,.183,.034,.016,ink);
+  group('hsSafeRestraint');
+  box(0,0,0,.071,.104,.049,yellow);
+  for(const x of [-.013,0,.013])box(x,0,.026,.004,.072,.005,iron);
 }
 
 export function buildBarriers(g){
@@ -193,7 +192,7 @@ export function animateBarriers(parts,s,pose,frame={}){
   for(let i=0;i<2;i++){
     const placed=!!b.posts?.[i];
     parts['hsSafePost'+i].visible=placed;
-    parts['hsSafeTarget'+i].visible=loan&&!placed;
+    parts['hsSafeTarget'+i].visible=loan&&!placed&&!b.notice;
   }
   parts.hsSafeChain.visible=!!(b.posts?.[0]&&b.posts?.[1]);
   parts.hsSafeChainSign.visible=b.notice==='chain'&&parts.hsSafeChain.visible;
@@ -203,6 +202,7 @@ export function animateBarriers(parts,s,pose,frame={}){
   parts.hsSafeCaseA.visible=loan;
   turn(parts.hsSafePower,-6.43,b.separated,frame);
   turn(parts.hsSafeAir,-6,b.valveClosed||b.air,frame);
+  parts.hsSafeRestraint.shift=[b.restraint?-5.84:-5.95,.755,-1.93];
   const placed=(k,site)=>b.kit?.some(o=>o.id==='A004/'+k&&o.place===site);
   parts.hsSafeLock.visible=b.kit?!!placed('power','coupure A'):!!b.locked;
   parts.hsSafeAirLock.visible=b.kit?!!placed('air','air A'):!!b.locked;

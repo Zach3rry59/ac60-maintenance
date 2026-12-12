@@ -36,20 +36,21 @@ test('La poignée ne valide pas une séparation refusée par le poste',()=>{
   assert.equal(cut.step(),'cut');
   assert.equal(cut.use('cut').ok,false);
   assert.ok(!s.safety.separated);
-  assert.equal(lockStep(s.safety,'airCutA'),'blocked');
-  for(const block of [{running:true},{running:false,hands:['P1']}]){
-    Object.assign(s.line,block);
-    assert.equal(cut.step(),'blocked');
-  }
+  assert.equal(lockStep(s.safety,'airCutA'),'valve');
+  Object.assign(s.safety,{complete:true,cleared:true});s.line.running=true;
+  assert.equal(cut.step(),'cut');
+  assert.equal(lockStep(s.safety,'restraintA'),'retain');
+  s.line.hands=['P1'];
+  assert.equal(cut.step(),'blocked');
 });
 test('Pression retenue vanne fermée, purge partielle et lecture indépendante sur le cadran',()=>{
   const s=borrowed();
   s.safety.separated=true;s.line.isolatedA=true;
   let calls=0;
   const air=createLock(s,'airCutA',()=>++calls);
-  assert.equal(air.step(),'retain');
-  assert.ok(!air.use('valve').ok&&!air.vent(3));
-  assert.ok(air.use('retain').ok);
+  assert.equal(air.step(),'valve');
+  assert.ok(!air.use('retain').ok);
+  assert.equal(s.safety.restraint,false);
   assert.ok(!air.vent(3));
   assert.ok(air.use('valve').ok);
   assert.equal(pressure(s.safety),6);
@@ -66,7 +67,7 @@ test('Pression retenue vanne fermée, purge partielle et lecture indépendante s
   assert.equal(pressure(copy.safety),0);
   assert.equal(needleAngle(pressure(copy.safety)),-135);
   assert.equal(calls,0);
-  assert.equal(lockStep(copy.safety,'lockA'),'blocked');
+  assert.equal(lockStep(copy.safety,'lockA'),'fit');
   assert.equal(again.step(),'gauge');
   assert.ok(again.use('gauge').finished);
   assert.equal(calls,1);
@@ -128,4 +129,22 @@ test('Étiquette, clé requise et reprise en serrure avant de libérer le second
   allow=true;
   assert.ok(again.use('turn').finished);
   for(const key of ['power','air','tag'])assert.equal(kitItem(copy.safety,key).place,'coffret');
+});
+
+test('Le cadenas air peut précéder la coupure électrique, chaque œillet suit sa poignée',()=>{
+  const s=borrowed(),h=s.safety;
+  const panel=createLock(s,'lockA',()=>true);
+  assert.ok(panel.use('take','power').ok);
+  assert.ok(!panel.use('place','power').ok);
+  const air=createLock(s,'airCutA',()=>true);
+  assert.ok(air.use('valve').ok);
+  seat(panel,'air');
+  assert.equal(panel.step(),'fit');
+  assert.ok(!h.separated&&!h.restraint&&fitted(h,'air'));
+  const restraint=createLock(s,'restraintA',()=>{h.restraint=true;});
+  assert.ok(restraint.use('retain').finished);
+  assert.ok(h.restraint&&!h.separated);
+  h.separated=true;
+  seat(panel,'power');
+  assert.equal(panel.step(),'keep');
 });

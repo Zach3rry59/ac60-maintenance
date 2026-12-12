@@ -165,7 +165,8 @@ function joTime(s,v,dt,lineJo,sound,inv){
   const f=s.facts,l=s.line;
   // trip belongs to the moving feed tray. Only the porter and his physical
   // load determine whether Jo can leave, including while that tray retracts.
-  const safe=!lineJo.busy&&!l.joLoad?.length&&!l.carrier;
+  const needed=l.runA&&l.stock?.length||l.runB&&!l.baseB&&!l.manualBase;
+  const safe=!lineJo.busy&&!l.joLoad?.length&&!l.joBase&&!l.carrier&&(!needed||f.beerId);
   if(!v.jo&&safe){
     const actor=employee('jo',lineJo.x,lineJo.z,lineJo.yaw);
     const home=[walk(lineJo.x,.363),walk(lineJo.x,lineJo.z),wait('idle',.38,lineJo.yaw)];
@@ -212,7 +213,7 @@ export function shiftTick(s,dt,pose,context){
   const v=s.life,{jo,sound,inv}=context;
   if(v.day!==s.day){
     v.day=s.day;v.officeSeen=false;v.officeReady=false;v.cups=0;
-    if(!v.jo&&!jo.busy&&!s.line.joLoad?.length&&s.contract){
+    if(!v.jo&&!jo.busy&&!s.line.joLoad?.length&&!s.line.joBase&&s.contract){
       const a=employee('jo',-2.332,5.537,.53,'street');
       assign(a,'roof',[wait('inspect',5.25,.53,{lookTarget:[-1.802,1.39,6.596]}),
         walk(-1.6,3.71),...backInside,walk(jo.x,jo.z),wait('idle',.44,jo.yaw)]);

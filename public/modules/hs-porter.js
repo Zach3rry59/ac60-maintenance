@@ -4,7 +4,43 @@ import {joAway} from './hs-actors-availability.js';
 export const entrance=[6.23,.76],rack=[2.63,-1.82],feed=[-3.35,-1.85];
 const stand=[-2.85,-.87,0],store=[rack[0],rack[1]+.65,Math.PI];
 const pick=[entrance[0]-.67,entrance[1],Math.PI/2],supply=[feed[0],feed[1]+.65,Math.PI];
-const destination={inbound:pick,open:pick,stock:store,collect:store,feed:supply,return:stand};
+export const baseRack=[4.88,-1.64],baseDock=[3.35,-3.48];
+const basePick=[baseRack[0],baseRack[1]+.65,Math.PI];
+const destination={inbound:pick,open:pick,stock:store,collect:store,feed:supply,return:stand,basePick};
+const slideTime=3.24;
+function ease(v){
+  const k=Math.max(0,Math.min(1,v));
+  return k*k*(3-2*k);
+}
+// The magazine brings up a new stack only after the third base has cleared it.
+export function reserveCount(l){
+  const n=l.baseSerial||0;
+  return n&&n%3===0&&(l.joBase||l.manualBase)?0:3-n%3;
+}
+function takeBase(l){
+  l.baseSerial=(l.baseSerial||0)+1;
+  return 'socle/'+l.baseSerial;
+}
+const rackHeight=n=>.8+.14*n;
+const stockTop=l=>.92+.14*Math.min(6,Math.max(0,l.stock.length-1));
+const baseFree=l=>!l.baseB&&!l.baseTransfer&&!l.joBase&&!l.manualBase;
+export function stageBase(s){
+  const l=s.line;
+  if(!baseFree(l))return 'Une grande palette est déjà en place ou en mouvement.';
+  l.manualBase={id:takeBase(l),time:0};
+  return 'Grande palette engagée sur les rouleaux de B.';
+}
+// Jo steps sideways facing the line, lowers the base, then lets the rollers
+// handle the final metre. A manual push uses this same path and reservation.
+export function basePose(l){
+  if(!l.joBase&&!l.manualBase)return null;
+  const t=l.manualBase?.time??l.porter.hold;
+  const lift=ease(t/.4),step=ease((t-.36)/1.16),release=ease((t-1.52)/.51);
+  const x=baseRack[0]+(3.60-baseRack[0])*step+(baseDock[0]-3.60)*ease((t-2.64)/.6);
+  const y=rackHeight(reserveCount(l))*(1-lift)+1.15*(lift-release)+.8*release;
+  const z=baseRack[1]+(baseDock[1]-baseRack[1])*ease((t-1.7)/(slideTime-1.7));
+  return {x,y,z,yaw:0};
+}
 const limited=(v,max)=>Math.min(max,Math.max(-max,v));
 const travelSpeed=1.58;
 function point(p,[x,z,yaw],dt,loaded){
@@ -13,7 +49,12 @@ function point(p,[x,z,yaw],dt,loaded){
   const turn=Math.atan2(Math.sin(da),Math.cos(da));
   p.yaw+=limited(turn,dt*4.8);
   p.walk=0;
-  if(d<.09)return Math.abs(turn)<.09;
+  if(d<.09){
+    p.x=x;p.z=z;
+    if(Math.abs(turn)>=.09)return false;
+    p.yaw=yaw;
+    return true;
+  }
   if(Math.abs(turn)<.9){
     const step=Math.min(d,dt*(loaded?1.19:travelSpeed));
     p.x+=dx*step/d;p.z+=dz*step/d;p.walk=1;
@@ -45,11 +86,25 @@ export function porterPose(l){
   const p=l.porter;
   if(!p)return null;
   const {x,z,yaw,goal}=p;
-  const actor={id:'jo',x,y:0,z,yaw,walk:p.walk,busy:!!goal||!!l.joLoad.length};
-  if(l.joLoad.length||p.hold>0&&['inbound','collect'].includes(goal)){
+  const actor={id:'jo',x,y:0,z,yaw,walk:p.walk,busy:!!goal||!!l.joLoad.length||!!l.joBase};
+  if(l.joBase||goal==='basePick'&&p.hold>0){
+    const base=basePose(l);
+    const y=base?.y??rackHeight(reserveCount(l)-1);
+    actor.gesture='carry';
+    actor.progress=base?1-ease((p.hold-2.09)/.34):ease(p.hold/.46);
+    actor.handTarget=[x,y,Math.max(z-.75,base?.z??baseRack[1])];
+    if(base)actor.lookTarget=[base.x,y,base.z];
+  }else if(l.joLoad.length||p.hold>0&&['inbound','collect'].includes(goal)){
     actor.gesture='carry';
     actor.progress=l.joLoad.length?1:Math.min(1,p.hold/.46);
-    const offset=.63,height=.99+.07*(l.joLoad.length>1);
+    const offset=.65;
+    let height=.99+.07*(l.joLoad.length>1);
+    if(goal==='collect'&&p.hold)height=stockTop(l);
+    if(p.pickup){
+      const {time,top}=p.pickup;
+      height=top+.09*ease(time/.26)+(height-top-.09)*ease((time-.54)/.49);
+    }
+    if(goal==='feed')height+=.05*ease(p.hold/.68);
     actor.handTarget=[x+Math.sin(yaw)*offset,height,z+Math.cos(yaw)*offset];
   }else if(goal==='open'&&p.hold){
     actor.gesture='press';actor.progress=Math.min(1,p.hold/.4);actor.handTarget=[entrance[0]-.29,1.14,entrance[1]];
@@ -78,34 +133,51 @@ function truck(s,dt,{sound,notify,checkpoint}){
 export function porterStep(s,dt,callbacks){
   const l=s.line,{say,sound,checkpoint}=callbacks;
   truck(s,dt,callbacks);
+  if(l.manualBase){
+    l.manualBase.time+=dt;
+    if(l.manualBase.time>=slideTime){
+      l.baseB=l.manualBase.id;l.manualBase=null;sound('step');checkpoint();
+    }
+  }
   if(joAway(s)||l.jo>0&&l.jo<6.12)return;
   const parcel=packet(l);
   const forgotten=recoverable(s);
-  if(s.facts.beerId&&!l.joLoad.length){
+  if(s.facts.beerId&&!l.joLoad.length&&!l.joBase){
     if(l.porter)Object.assign(l.porter,{goal:null,walk:0,hold:0,path:[]});
     return;
   }
-  if(!l.porter&&!parcel&&!forgotten&&!l.joLoad.length&&(!l.running||!l.stock.length||l.stage!=='production'))return;
+  const staged=Number(!!l.inA)+Number(!!l.buffer)+Number(!!l.inB)+(l.stackA?.length||0);
+  const quota=l.halfStop?1:l.lastLot?2-l.load.length:Infinity;
+  const canFeed=(l.runA??l.running)&&l.stage==='production'&&!l.inlet&&!l.skew&&staged<quota;
+  const needsBase=l.runB&&l.stage==='production'&&baseFree(l);
+  if(!l.porter&&!parcel&&!forgotten&&!l.joLoad.length&&!l.joBase&&!needsBase&&!(canFeed&&l.stock.length))return;
   const p=l.porter??={x:stand[0],z:stand[1],yaw:0,walk:0,goal:null,hold:0};
-  const staged=l.load.length+Number(!!l.inB);
-  const canFeed=l.running&&l.stage==='production'&&!l.inA&&!l.inlet&&!l.buffer&&staged<(l.halfStop?1:2);
   const choose=()=>{
     if(l.joLoad.length)return route(p,l.joFeed&&!l.inlet?'feed':'stock');
+    if(needsBase)return route(p,'basePick');
+    if(canFeed&&l.stock.length)return route(p,'collect');
     if(parcel)return route(p,parcel.open?'inbound':'open');
-    if(canFeed&&l.stock.length&&!l.skew)return route(p,'collect');
     if(forgotten)return retrieve(p,forgotten);
     if(!l.incident)return route(p,'return');
     p.goal=null;p.walk=0;p.hold=0;
   };
-  if(!p.goal)choose();
+  if(!p.goal||p.goal==='return'&&(needsBase||canFeed&&l.stock.length))choose();
   if(!p.goal)return;
   if(p.goal==='recover'&&p.recover!==forgotten?.ids[0]){
     p.goal='surprised';p.hold=0;p.walk=0;p.path=[];
   }else if((p.goal==='inbound'||p.goal==='open')&&!parcel){
     p.goal='surprised';p.hold=0;p.walk=0;p.path=[];
     if(l.hands.length)l.shared=s.day;
-  }else if(p.goal==='collect'&&(!canFeed||!l.stock.length)){
+  }else if((p.goal==='collect'&&(!canFeed||!l.stock.length))||(p.goal==='basePick'&&!needsBase)){
     p.goal=null;p.walk=0;p.hold=0;
+    return;
+  }
+  if(p.pickup){
+    // Step back before lowering the pallet to keep it clear of the stack.
+    const t=p.pickup.time+=dt;
+    p.z=store[1]+(-.4-store[1])*ease((t-.18)/.77);
+    p.walk=+(t>.18&&t<.95);
+    if(t>=1.03)delete p.pickup;
     return;
   }
   if(p.path.length){
@@ -113,9 +185,23 @@ export function porterStep(s,dt,callbacks){
     return;
   }
   p.walk=0;p.hold+=dt;
-  const wait={recover:1.05,open:1.55,inbound:1.06,stock:.68,done:1.8,surprised:1.12,collect:.56,feed:.74,return:0};
+  if(p.goal==='basePlace'){
+    const base=basePose(l);
+    p.walk=+(p.hold>.36&&p.hold<1.52);
+    p.x=Math.max(3.60,base.x);
+    p.z=basePick[1]-.30*ease((p.hold-1.7)/.6);
+  }
+  const wait={basePick:.56,basePlace:slideTime,recover:1.05,open:1.55,inbound:1.06,stock:.68,done:1.8,surprised:1.12,collect:.56,feed:.74,return:0};
   if(p.hold<wait[p.goal])return;
   switch(p.goal){
+    case 'basePick':
+      l.joBase=takeBase(l);
+      p.goal='basePlace';p.hold=0;sound('step');
+      break;
+    case 'basePlace':
+      l.baseB=l.joBase;l.joBase=null;
+      p.goal=null;p.hold=0;sound('step');
+      break;
     case 'open':
       if(openPacket(s,parcel))sound('paper');
       route(p,'inbound');break;
@@ -134,7 +220,7 @@ export function porterStep(s,dt,callbacks){
     case 'stock':
       if(l.plan?.kind==='skew'&&!l.joFeed&&!l.skew&&!s.facts.beerId){
         l.skew=l.joLoad.at(-1);
-        l.running=false;
+        l.running=l.runA=l.runB=false;
       }
       l.stored??=[];
       for(const id of l.joLoad)if(!l.stored.includes(id))l.stored.push(id);
@@ -149,13 +235,14 @@ export function porterStep(s,dt,callbacks){
       break;
     case 'collect':
       if(l.stock.length){
+        p.pickup={time:0,top:stockTop(l)};
         l.joLoad.push(l.stock.shift());l.joFeed=true;
         route(p,'feed');
       }else p.goal=null;
       break;
     case 'feed':
-      if(l.inlet||l.inA){route(p,'stock');break;}
-      l.inlet=l.joLoad.shift();l.joFeed=false;l.trip=0;
+      if(l.inlet){route(p,'stock');break;}
+      l.inlet=l.joLoad.shift();l.joFeed=false;l.trip=0;l.inletProgress=0;
       p.goal=null;p.hold=0;sound('step');
       break;
     case 'done':

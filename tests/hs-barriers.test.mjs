@@ -40,7 +40,10 @@ test('Poste A · un seul coffret, un repère par plot et une pancarte unique', (
 test('Poste A · commandes, verrou, étiquette et manomètre lisent la partie sans la modifier', () => {
   const p = setup(), s = {safety:{}};
   animateBarriers(p,s);
-  assert.ok(!p.hsSafeVAT&&!p.hsSafeProof);
+  assert.ok(!p.hsSafeVAT&&!p.hsSafeProof&&!p.hsSafeSockets);
+  const restraint=p.hsSafeRestraint.shift;
+  s.safety.restraint=true;animateBarriers(p,s);
+  assert.notDeepEqual(p.hsSafeRestraint.shift,restraint);
   assert.ok(!barrierSigns().some(s=>s.text.includes('VAT')));
   const initialPressure=p.hsSafeNeedle.matrix;
   assert.equal(p.hsSafeLock.visible,false);

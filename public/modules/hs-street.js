@@ -4,7 +4,7 @@ import {buildBus,animateBus} from './hs-bus.js';
 import * as shops from './hs-street-shops.js';
 import {standing,mobile,joStop,buildWakeProps,wakeProps} from './hs-street-dawn.js';
 export {joIntro,streetView} from './hs-street-dawn.js';
-import {shelter,stopSigns} from './hs-street-home.js';
+import {shelter,stopSigns,tin} from './hs-street-home.js';
 import {factory,worksSigns,showBalance} from './hs-street-works.js';
 import {district,roadSigns,streetWear} from './hs-street-road.js';
 
@@ -14,7 +14,7 @@ import {buildRepairs,repairs} from './hs-street-repairs.js';
 export {isSheltered} from './hs-street-weather.js';
 
 export const streetPoints={
-  home:[-1.8,.65,6.65],bed:[-1.8,.32,6.75],tin:[-.87,.16,6.52],phone:mobile,roof:[-1.8,1.48,6.49],
+  home:[-1.8,.65,6.65],bed:[-1.8,.32,6.75],tin:[tin[0],.16,tin[2]],phone:mobile,roof:[-1.8,1.48,6.49],
   bus:[4.35,1.45,7.49],door:[.7,1.26,-5.8],poster:[-1.3,1.6,-5.58],jo:joStop,
   parcel:[-13.75,1.19,-9.41],momoYard:[-4.95,.49,-4.58],
   momo:[-7,0,-10.28],dede:[-13,0,-10.28],momoCounter:[-7,1,-9.6],dedeCounter:[-13,1,-9.6],
@@ -108,7 +108,7 @@ export function animateStreet(parts,frame={},pose=streetWorld.spawn){
   p.hsTin.shift=frame.tinShift||[0,0,0];
   const fall=(t%1.374)/.524;
   const drop=frame.drop===undefined
-    ? rain&&!reduced&&fall<1?[tarp?-3.127:-.87,1.376-(tarp?1.32:1.115)*fall*fall,6.52]:null
+    ? rain&&!reduced&&fall<1?[tarp?-3.127:tin[0],1.376-(tarp?1.32:1.376-tin[1])*fall*fall,tarp?6.52:tin[2]]:null
     :frame.drop;
   p.hsDrop.visible=!!drop;
   if(drop)p.hsDrop.shift=drop;

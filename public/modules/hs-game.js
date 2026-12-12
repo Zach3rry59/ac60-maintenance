@@ -1,3 +1,5 @@
+import {beltItem,useBelt,activeBelt} from './hs-belt.js';
+import {openConsole,freeRoller} from './hs-console.js';
 import {readyForFinale,nextScene,finalTask,playScene,endScreen} from './hs-finale.js';
 import {vatPress} from './ac60-vat-action.js';
 import {workbench} from './hs-workbench.js';
@@ -195,6 +197,12 @@ export function play(host,s,opt,menu){
     if(s.mode==='free'&&id==='clock')return notify('Jeu libre · pas de pointage.');
     if(s.mode==='free'&&id==='exit'&&!s.safety.loan)return changeZone('street');
     scene.hands.take(scene.renderer.project(t.p));sound('click');
+    if((id==='startA'||id==='startB')&&plant.machines[id.at(-1)].controlPowered&&!handCount(s)){
+      return modal('console',host=>openConsole(host,{id,s,inv,plant,close,sound}));
+    }
+    if(id===s.line.jam&&!handCount(s)){
+      return modal('roller',host=>freeRoller(host,{id,plant,close,sound}));
+    }
     if(t.item){
       if(t.item.ground?.zone!==s.zone)return;
       if(inv.at('main'))return notify('Range d’abord ton objet.');
@@ -226,7 +234,7 @@ export function play(host,s,opt,menu){
     if(!plant||keep)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse});
     scene=mountScene(q('.les-view'),{s,inv,opt,plant,voices,life});
     controls=createFpsControls({surface:scene.canvas,stick,stickKnob:stick.firstElementChild,world:scene.world,
-      getSensitivity:()=>opt.sensitivity,toolCount:8,getTool:()=>inv.kit.active||1,canCycle:i=>inv.quick(i).available,
+      getSensitivity:()=>opt.sensitivity,toolCount:8,getTool:()=>activeBelt(s,inv)||1,canCycle:i=>beltItem(s,inv,i).available,
       captureOnClick:false,handleInteractKey:false,onLookMode:announceLook,
       onAim:t=>{if(hadAim&&!t)staleAt=performance.now();hadAim=!!t;},
       onUse:()=>s.safety.held==='tester'?bench.self():gesture.begin('mouse'),onRelease:()=>gesture.end('mouse'),onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
@@ -275,15 +283,15 @@ export function play(host,s,opt,menu){
       openKit:bench.kit,openParcel:bench.parcel,freeHand:bench.stow}));
     else if(key==='slot'){
       if(handCount(s))return notify('En mains · pose les palettes avant de changer d’outil.');
-      if(inv.quick(index).available)bench.stow();
-      if(!inv.equipSlot(index))notify(inv.quick(index).label+' · I pour organiser tes cases.');
+      bench.cancel();
+      if(!useBelt(s,inv,index))notify(beltItem(s,inv,index).label+' · I pour organiser tes cases.');
       else {sound('click');save();}
     }else if(key==='help'){
       const id=finalTask(s)?.[0]||nextTarget(s,inv);
       if(route){route=null;return;}
       const labels=s.zone==='street'?
         [['Porte','door'],['Ligne 4','bus'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
-        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Coupure A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Verrou','lockA'],['Plaque A','plateA'],['Bornier X-A','testA'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
+        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Coupure A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Verrou','lockA'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
       for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
         ['Prochain objectif',()=>{close();help(id);},'goal'],
@@ -421,7 +429,7 @@ export function play(host,s,opt,menu){
       if(walked>.81){walked=0;sound('step');}
       const count=s.line.passed;
       plant.tick(dt,s.zone==='plant'?pose:null);
-      if(!count&&s.line.passed){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
+      if(!count&&s.line.passed&&s.mode!=='free'){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
       const normal=s.mode!=='free'&&!s.finale;
       if(normal)tickErrands(s,inv,speak);
       const event=normal?advanceTime(s,dt):'';

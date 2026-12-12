@@ -21,7 +21,7 @@ function setup(){
     assert.ok(placeTool(h,key,'main'));
   }
   function probe(station,component,a,b,range){
-    return readMeter({s,plant,station,tool:range?'meter':'tester',mode:component==='X-A'?'raccord':'probe',
+    return readMeter({s,plant,station,tool:range?'meter':'tester',mode:'probe',
       component,range,red:component+':'+a,black:component+':'+b});
   }
   return {s,h,plant,equip,probe,opts,sounds,results};
@@ -51,14 +51,16 @@ test('Le VAT ne répond que dans la main, après contact, et le bip ne vaut pas 
 test('Le cordon en amont et le pupitre éteint ont des lectures distinctes',()=>{
   const {plant,probe}=setup();
   assert.equal(plant.machines.A.power,false);
-  assert.equal(probe('A','Q2',1,3,'VAC').value,0);
-  const cord=probe('A','X-A',1,2);
+  assert.equal(meterTerminals('X-A').length,0);
+  assert.equal(probe('A','Q2',1,3,'VAC').value,400);
+  assert.equal(probe('A','Q2',2,4,'VAC').value,0);
+  const cord=probe('A','Q2',1,3);
   assert.equal(cord.value,400);assert.equal(cord.ok,false);
-  assert.equal(probe('A','X-A',1,2,'VDC').value,0);
-  assert.equal(probe('B','X-A',1,2).status,'incomplete');
-  assert.equal(probe('A','X-A',1,1).status,'incomplete');
+  assert.equal(probe('A','Q2',1,3,'VDC').value,0);
+  assert.equal(probe('B','Q2',1,3).value,400);
+  assert.equal(probe('A','Q2',1,1).status,'incomplete');
   plant.isolateA(true);
-  const isolated=probe('A','X-A',2,1);
+  const isolated=probe('A','Q2',3,1);
   assert.ok(isolated.ok&&isolated.zero&&isolated.expected);
   assert.equal(probe('B','Q2',1,3,'VAC').value,400);
 });

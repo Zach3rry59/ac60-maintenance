@@ -28,7 +28,7 @@ export function readInstallation(s,inv,site=dock()){
     cell:sig.detected?'1 · Allumé':'0 · Éteint',
     input:presence(sig.input),
     order:m&&!m.controlPowered?'Hors tension':m?.estop?'Arrêt d’urgence':m&&!m.armed?'À réarmer':
-      sending?(l.running?'En cours':'Interrompu'):l.pausedB?'Reprise requise':l.running?'Regroupement':
+      sending?(l.running?'En cours':'Interrompu'):l.pausedB?'Reprise requise':l.runB?'Regroupement':
       !ready?'Attente du lot':!(l.dock>=1)?'Attente camion':sig.input?'Voie bloquée':!l.ticket?'Bon à valider':'Ordre requis',
     buffer:l.buffer?'Occupé':'Libre',stack:l.inB&&!l.fork?'En cycle':'En attente',
     fork:phases[forkStep(l.fork)],slots:pair.length+' / 2',

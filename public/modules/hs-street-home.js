@@ -1,5 +1,7 @@
 import {ink,iron,rust,lamp,wood,brass,placard} from './hs-street-kit.js';
 const back=Math.PI;
+// Clear both the crate and the cardboard post. The lip is also the impact point.
+export const tin=[-.92,.26,6.38];
 function caravan(ctx,w,h){
   ctx.fillStyle='#87a39c';ctx.fillRect(0,.52*h,w,h*.48);
   ctx.fillStyle='#fff0c1';ctx.fillRect(w*.27,h*.59,w*.46,h*.28);
@@ -84,10 +86,11 @@ function bed(k){
   group('hsWall');
   for(let i=0;i<4;i++)board(-1.778,.248+i*.303,8.086,1.87,.293,.026,i*.009,'b17c42');
   group('hsTin');
-  cyl([-.87,.022,6.52],[-.87,.249,6.52],.108,'a4aba0',14);
-  for(let i=0;i<5;i++)cyl([-.87,.05+i*.039,6.52],[-.87,.061+i*.039,6.52],.111,i===2?rust:'647774',14);
-  cyl([-.87,.244,6.52],[-.87,.257,6.52],.116,'d3c7ac',14);
-  cyl([-.87,.257,6.52],[-.87,.258,6.52],.099,'476067',14,.65);
+  const [tx,,tz]=tin;
+  cyl([tx,.022,tz],[tx,.249,tz],.108,'a4aba0',14);
+  for(let i=0;i<5;i++)cyl([tx,.05+i*.039,tz],[tx,.061+i*.039,tz],.111,i===2?rust:'647774',14);
+  cyl([tx,.244,tz],[tx,.257,tz],.116,'d3c7ac',14);
+  cyl([tx,.257,tz],[tx,.258,tz],.099,'476067',14,.65);
   group('hsWet');
   for(let i=0;i<5;i++)blot(-1.219+.281*rng(),.154,6.792+.221*rng(),.26,.19,'463628');
   group('hsRoof');

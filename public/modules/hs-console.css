@@ -1,0 +1,27 @@
+.les .hs-control{width:min(790px,96vw);margin:auto;color:#f5f8ee;background:linear-gradient(120deg,#22363d,#12212d);border:1px solid #728891;border-radius:12px;box-shadow:0 12px 64px #01081188,inset 0 2px #c6d6d125;padding:20px;font:600 15px/1.2 system-ui}
+.hs-control header,.hs-control footer,.hmi-state,.hmi-lights,.hmi-data{display:flex;align-items:center;gap:14px}
+.hs-control header{margin:0 0 16px}.hs-control header b{font:900 italic 30px/.95 Arial,sans-serif;letter-spacing:-.08em;color:#142332;background:#ffb951;padding:10px 12px 10px 8px;border-radius:5px}
+.hs-control small,.hs-control code{display:block;color:#abc5cc;font:600 12px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.hs-control code{margin-left:auto}.hs-control h2{color:#f5f7ea;font:bold 24px/1.2 system-ui;margin:1px 0}.hs-control h3{margin:0;font:700 16px system-ui}
+.hs-control button{color:#eaf1f3;background:linear-gradient(#385261,#2b4252);border:1px solid #6f899475;box-shadow:0 3px #0f1b22,inset 0 1px #fff1;border-radius:6px;padding:12px 14px;min-height:38px;text-align:left;font:700 16px/1.15 system-ui;cursor:pointer}
+.hs-control button:hover,.hs-control button:focus-visible{outline:2px solid #ffe3a2;filter:brightness(1.13)}
+.hs-control button:active{transform:translateY(2px);box-shadow:none}.hs-control button.go{background:linear-gradient(#298476,#14645a);border-color:#5ac8af99}
+.hs-control button.slow{color:#fbd09a}.hs-control button small{margin-top:5px;letter-spacing:0;font:500 13px/1.1 system-ui;color:#d4e5e9}
+.hs-control button[data-close]{font-size:23px;padding:6px 12px}.hmi-state,.hmi-data,.hmi-grid aside{background:#0b1c25;border:1px solid #364d57;border-radius:6px;padding:12px 15px}
+.hmi-state{display:grid;grid-template-columns:1fr 1fr}.hmi-state .io,.hmi-lights .io{display:flex;gap:8px;align-items:center}
+.hs-control .io:before{content:"";height:9px;width:9px;background:#48606c;border-radius:50%}
+.hs-control .lit:before{background:#6df0ab;box-shadow:0 0 10px #43ed9990}
+.hmi-grid{display:grid;grid-template-columns:minmax(0,1fr) 212px;gap:16px;margin:12px 0 8px}.hmi-grid main{padding:0;margin:0;display:block;min-width:0;background:none}
+.hmi-data,.hmi-lights,.hs-control footer{justify-content:space-between}.hmi-data strong{font:700 24px/1.25 Consolas,monospace;color:#ffcb78}
+.hmi-lights{font-size:13px;color:#c3d6d7;gap:4px;padding:16px 4px}.hmi-keys{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.hmi-grid aside{display:flex;flex-direction:column;gap:9px}.hmi-grid aside button{text-align:center;font-size:14px;padding:8px}
+.hmi-grid em{font-style:normal;float:right;color:#ffd595}.hmi-grid p{font-size:13px;margin:0;padding:2px;color:#d1dee4;text-align:center}
+.hmi-grid .truck{text-align:center;margin:auto}.hmi-grid .truck small{font-size:10px;letter-spacing:.18em}
+.hmi-grid .truck>div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border:3px solid #648799;border-bottom:1px dashed #648799;border-radius:6px 6px 0 0;padding:5px;margin:5px 0}
+.hmi-grid i{background:#1d3440;color:#7f9da3;border-radius:3px;width:36px;font:700 14px/32px Consolas,monospace}
+.hmi-grid .queued{background:#6f5334;color:#ffdc81}.hmi-grid .sent{background:#237865;color:#ceffe8}.hmi-grid .next{background:#ffc870;color:#5d3520}
+.hs-control footer{padding-top:8px;color:#bad3da;font-size:13px}.hs-control footer button{font-size:13px;padding:6px 10px}
+.les-layer[data-panel=roller] .hs-control{width:min(550px,96vw)}.hmi-fix{text-align:center}.hmi-rolls{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:15px;max-width:320px;margin:16px auto;padding:10px 20px 115px;background:#0e1c25;border:4px solid #455b65;border-radius:6px;overflow:hidden}
+.hmi-rolls>div{height:142px;background:linear-gradient(90deg,#374857,#a6b6b8 24%,#c9dada 36%,#829497 56%,#586168 69%,#273947);box-shadow:0 0 0 5px #273a45;border-radius:6px}
+.hs-control .hmi-rolls button{touch-action:none;position:absolute;top:56px;left:calc(33.3% - 13px);width:36px;height:80px;text-align:center;padding:0;background:repeating-linear-gradient(45deg,#ff9a43,#ff9a43 9px,#e97a2a 9px,#e97a2a 18px);color:#152532;font:bold 23px system-ui;cursor:grab}
+@media(max-width:680px){.les .hs-control{padding:10px}.hmi-grid{grid-template-columns:1fr}.hmi-grid .truck{display:none}.hs-control code{display:none}.hs-control header div{flex:1}.hmi-keys button{padding:9px}.hmi-lights{flex-wrap:wrap}.hmi-data{gap:4px}.hmi-data strong{font-size:19px}}

@@ -4,6 +4,7 @@ import {mountBank} from './hs-bank.js';
 import {workGoal,numberOf,message} from './hs-state.js';
 import {errandGoal,errandReply} from './hs-errands-state.js';
 import {hasPhone,hasBadge} from './hs-personal.js';
+import {prepareBelt,beltItem,beltName,miniature} from './hs-belt.js';
 import {heldTool} from './hs-toolkit.js';
 import {handCount,requestTruck} from './hs-delivery.js';
 import {paySummary,rate,premium} from './hs-pay.js';
@@ -110,7 +111,7 @@ export function createHUD(host,{s,inv,options,action}){
     expand.setAttribute('aria-expanded',String(on));
   }
   openBelt(false);
-  const slots=inv.kit.slots.map((_,i)=>button('',()=>{openBelt(false);action('slot',i+1);},'hh-plate hh-slot'));
+  const slots=inv.kit.slots.map((_,i)=>button('',()=>{openBelt(false);if(!inv.kit.slots[i])action('inventory');else action('slot',i+1);},'hh-plate hh-slot'));
   belt.append(...slots);
   const hotkey=(label,name)=>{
     const b=button(label,()=>action(name),'hh-plate hh-key',icon(name),make('span','',label),make('kbd','',key(options[name])));
@@ -181,7 +182,8 @@ export function createHUD(host,{s,inv,options,action}){
     }
     // L'interface de marche reste montée pendant les lectures et la pause.
     // Les cases reflètent aussi une dépose ou un fractionnement hors de cette vue.
-    const stamp=inv.kit.active+'|'+inv.kit.slots.join('|')+'|'+inv.kit.slots.map(id=>{
+    prepareBelt(s,inv);
+    const stamp=[load,s.safety?.loan,s.safety?.held,s.safety?.kit?.map(o=>o.place).join('/'),inv.kit.active].join('|')+'|'+inv.kit.slots.join('|')+'|'+inv.kit.slots.map(id=>{
       const o=inv.object(id);
       return o?[o.place,o.kind,o.ref,o.pouch,o.count,inv.stack(id).length].join('/'):'';
     }).join('|');
@@ -189,13 +191,17 @@ export function createHUD(host,{s,inv,options,action}){
     lastSlots=stamp;
     expand.replaceChildren(icon(hand?.kind||'hand'),icon('chevron'));
     slots.forEach((b,i)=>{
-      const item=inv.quick(i+1);
+      const item=beltItem(s,inv,i+1);
       const name=(i+1)+' · '+item.label+' '+item.detail;
       b.title=name;
       b.setAttribute('aria-label',name);
       b.setAttribute('aria-pressed',String(item.active));
       b.classList.toggle('hh-away',!item.available);
-      b.replaceChildren(make('small','',String(i+1)),icon(item.kind),make('b','',item.detail));
+      b.dataset.empty=String(!item.id);
+      const label=make('span','hh-label',beltName(item));
+      const art=item.id?miniature(item.kind,item.id):make('span','hh-plus','+');
+      art.classList.add('hh-preview');
+      b.replaceChildren(make('small','',String(i+1)),art,label,make('b','',item.detail));
     });
   }
   update({});

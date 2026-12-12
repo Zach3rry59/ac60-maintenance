@@ -3,13 +3,15 @@ import {mushroom} from './ac60-mechanisms.js';
 import {currentIssue} from './hs-line-issues.js';
 import {mountSigns,buildMount,animateMount} from './hs-quai-view.js';
 import {buildReceiving,moveReceiving,receivingSigns} from './hs-receiving-view.js';
-import {capacity,readyCount,packet} from './hs-delivery.js';
+import {capacity,readyCount,packet,inletSignal} from './hs-delivery.js';
 import {pallet} from './hs-load-view.js';
-import {entrance} from './hs-porter.js';
-import {panels,stations,beltZ,stockX,stockZ,feedZ,coupler,clamp,cargoPose} from './hs-plant-line.js';
+import {entrance,baseRack,reserveCount} from './hs-porter.js';
+import {panels,stations,beltZ,stockX,stockZ,coupler,clamp,dockX} from './hs-plant-line.js';
+import {alignX,cargoPose,shelfY,shelfZ,truckSlot} from './hs-flow-view.js';
 
+const unitLimit=2*capacity+16;
 const dark='203235',iron='465557',alum='a5ada6',white='eee6ce',yellow='f2b533',teal='21645e',rust='994634',blue='387fa8',wood='ae754a';
-const text={emergency:'ARRÊT D’URGENCE\nS4 verrouillé',reset:'À L’ARRÊT\nRéarmement S5',standby:'PRÊT',jo:'PRÊT · Jo au pupitre',feed:'Attente chargement',running:'Dépilage en cours',full:'Tampon occupé',
+const text={emergency:'ARRÊT D’URGENCE\nS4 verrouillé',reset:'À L’ARRÊT\nRéarmement S5',standby:'PRÊT',jo:'PRÊT · Jo au pupitre',feed:'Attente chargement',running:'Dépilage en cours',full:'Mise en réserve',
   call:'Lot prêt · Appeler Sylvie',queue:'Sortie pleine · Appeler Sylvie',wait:'Attente palette A',transfer:'Regroupement',blocked:'Expédition en attente\nZone de réception occupée',dock:'Attente camion',send:'Quai libre',ticket:'Valider le bon',loaded:'Chargement',gone:'Commande expédiée',
   input1:'ENTRÉES · QUA-1\nPrésence = 1',input0:'ENTRÉES · QUA-1\nPrésence = 0',paused:'À L’ARRÊT'};
 const states={A:['emergency','reset','standby','jo','feed','running','full'],B:['emergency','reset','wait','transfer','blocked','dock','send','ticket','loaded','gone','input1','input0','paused','call','queue']};
@@ -38,8 +40,9 @@ export function plantSigns(s){
     label('A   DÉPILAGE',-3.95,2.47,-2.46,2.57,.41,teal),
     label('B   REGROUPEMENT',.17,2.47,-2.46,2.65,.41,teal),
     label('QUAI   01',4.72,2.71,-2.38,2.08,.44,rust),
-    label('ADAPTATION MAISON',2.24,2.1,-2.75,1.67,.2,yellow,dark),
+    label('TRANSFERT   B',2.24,2.1,-2.75,1.67,.2,yellow,dark),
     label('STOCK',stockX,.58,-1.38,.72,.21),
+    label('SUPPORTS   B',baseRack[0],.656,baseRack[1]+.421,1.099,.123,teal),
     ...mountSigns(label),
     label('MAINTENANCE',.41,1.523,-2.119,.56,.108,teal),
     label('SIGNALÉ',.41,1.221,-2.096,.295,.073,'a05120',white,0,'repairTag'),
@@ -55,7 +58,7 @@ export function plantSigns(s){
       label('ÉLECTRIQUE',x-.64,1.432,-2.09,.382,.085,rust),
       label('S5   RÉARMER',x-.15,1,-2.087,.303,.072,blue,white,0,'closed'+id),label('S4   ARRÊT',x+.21,1,-2.087,.302,.072,rust,white,0,'closed'+id),
       label('DOSSIER',x+.155,.526,-2.069,.311,.078,dark,white,0,'closed'+id),
-      label(a?'DÉPART CYCLE':'REPRISE',x-(a?0:.138),1.441,-2.067,a?.668:.385,.132,'167357','f6ffe9',0,'on'+id));
+      label(a?'COMMANDES A':'PUPITRE B',x-(a?0:.138),1.441,-2.067,a?.668:.385,.132,'167357','f6ffe9',0,'on'+id));
     if(!a)badges.push(label('ENTRÉES',x+.212,1.441,-2.066,.262,.132,'2a5b88','f4ffff',0,'onB'),
       label('EXPÉDIER',x-.138,1.441,-2.061,.385,.132,'176952',white,0,'shipping'));
     for(const k of states[id])badges.push(label(text[k],x,1.641,-2.066,.68,.193,['emergency','blocked'].includes(k)?'a52f24':'162f3c','fff1ce',0,id+k));
@@ -283,28 +286,94 @@ function dock(g){
     cyl([x,.552,beltZ-.445],[x,.552,beltZ+.445],.051,i%2?alum:iron,8);
   }
   for(const x of [-2.26,-1.34,-.16])for(const d of [-1,1])box(x,.232,beltZ+.443*d,.085,.464,.091,iron);
-  box(stations.A,.817,feedZ-.28,.85,.176,1.257,teal);
+  // A · the feed rollers meet the raised pallet at 0.97 m.
   for(const d of [-1,1]){
-    box(stations.A+d*.379,.432,feedZ+.284,.074,.864,.074,dark);
+    box(stations.A+d*.368,.87,-2.14,.076,.16,1.42,teal);
+    for(const z of [-1.56,-2.74])box(stations.A+d*.368,.417,z,.072,.834,.072,iron);
     box(stockX+d*.328,.408,stockZ,.074,.816,.779,dark);
-    box(2.22,2.056,beltZ+d*.533,3.54,.145,.096,yellow);
-    box(3.9,.997,beltZ+d*.533,.11,1.994,.087,iron);
-    box(4.46,.658,beltZ+d*.533,3.641,.141,.109,iron);
+    box(d<0?1.57:2.04,2.056,beltZ+d*.533,d<0?2.10:3.04,.145,.096,yellow);
+    box(2.49,.997,beltZ+d*.533,.11,1.994,.087,iron);
   }
+  box(stations.A,.699,-1.49,.755,.224,.082,teal);
+  for(let i=0;i<11;i++){
+    const z=-1.52-i*.135;
+    cyl([stations.A-.34,.92,z],[stations.A+.34,.92,z],.05,i%2?iron:alum,9);
+  }
+  group('feedDetector');
+  for(const d of [-1,1]){
+    const x=stations.A+d*.378;
+    box(x,.98,-1.58,.061,.284,.064,iron);
+    box(x,1.058,-1.58,.079,.095,.135,dark);
+    box(x-d*.043,1.052,-1.58,.01,.067,.062,d<0?'fbefa6':'ae2926');
+  }
+  group('feedEye');
+  box(-2.972,1.083,-1.501,.048,.045,.02,yellow);
+  group('feedFault');
+  box(-2.972,1.083,-1.501,.052,.054,.023,'fc3321');
+  group('feedStop');
+  for(const d of [-1,1])box(stations.A+d*.182,1.005,-2.316,.088,.117,.037,yellow);
+  group('retainerA');
+  for(const d of [-1,1]){
+    box(stations.A+d*.35,1.166,beltZ,.213,.053,.74,yellow);
+    box(stations.A+d*.445,1.31,beltZ,.049,.309,.74,iron);
+  }
+  group('transfers');
   box(stockX,.8,stockZ,.756,.097,.832,teal);
   box(stockX,.538,stockZ+.399,.71,.256,.052,dark);
-  for(let i=0;i<16;i++){
-    const x=2.76+i*.22;
-    cyl([x,.665,beltZ-.52],[x,.665,beltZ+.52],.065,alum,8);
+  // A separate low stand for Jo's empty large pallets.
+  const [rackX,rackZ]=baseRack;
+  box(rackX,.656,rackZ,1.233,.148,.833,teal);
+  for(const d of [-1,1])box(rackX+d*.507,.299,rackZ,.113,.598,.783,iron);
+  for(let i=0;i<3;i++){group('spareBase'+i);pallet(g,true);}
+  group('loader');
+  for(let i=0;i<7;i++){
+    const z=-2.21-.115*i;
+    cyl([2.994,.681,z],[4.209,.681,z],.049,i%2?alum:iron,8);
   }
-  for(const x of [3.39,4.52,5.75,6.6])box(x,.534,-2.29,.091,1.067,.091,yellow);
-  box(4.97,.846,-2.29,3.264,.073,.064,yellow);
-  box(4.97,.328,-2.29,3.264,.078,.073,yellow);
+  for(const d of [-1,1]){
+    box(3.60+d*.614,.598,-2.562,.044,.17,.803,teal);
+    box(3.60+d*.614,.288,-2.207,.069,.576,.068,dark);
+    const x=dockX+d*.672;
+    for(const z of [shelfZ+.411,shelfZ-.411])box(x,1.88,z,.079,3.76,.074,iron);
+    box(x,3.756,shelfZ,.104,.123,.93,yellow);
+    box(x,.34,shelfZ,.103,.123,.93,yellow);
+    box(x,1.89,shelfZ+.50,.055,3.713,.094,alum);
+  }
   for(let i=0;i<capacity;i++){
-    const u=3.35+1.23*i;
-    box(u,.656,beltZ-1.23,1.19,.144,.86,iron);
-    for(const d of [-1,1])box(u+.537*d,.349,beltZ-1.23,.063,.688,.796,yellow);
+    const y=shelfY(i);
+    for(const d of [-1,1]){
+      box(dockX+d*.565,y-.102,shelfZ,.174,.064,.925,teal);
+      box(dockX+d*.565,y-.102,shelfZ+.467,.17,.064,.011,yellow);
+    }
+    box(dockX,y-.052,shelfZ-.432,1.31,.112,.045,iron);
   }
+  // The travelling fork fits between the fixed rails on every level.
+  group('carrier');
+  for(const d of [-1,1]){
+    box(d*.334,-.103,0,.148,.065,.768,yellow);
+    box(d*.334,-.13,0,.081,.017,.737,iron);
+  }
+  group('outRollers');
+  for(let i=0;i<16;i++){
+    const x=4.025+i*.143;
+    const w=x<4.86?.504:1.266;
+    cyl([x,.674,beltZ-w],[x,.674,beltZ+w],.056,i%2?alum:iron,9);
+  }
+  for(const d of [-1,1]){
+    box(4.414,.579,beltZ+d*.531,1,.144,.078,teal);
+    box(5.562,.579,beltZ+d*1.292,1.347,.151,.078,teal);
+    for(const x of [4.966,6.148])box(x,.273,beltZ+d*1.222,.088,.546,.079,iron);
+    box(alignX+d*.386,.721,beltZ,.078,.022,2.512,dark);
+  }
+  for(const x of [4.185,5.63,6.32])box(x,.49,-2.132,.084,.98,.088,yellow);
+  for(const y of [.387,.813])box(5.25,y,-2.132,2.123,.067,.066,yellow);
+  box(4.268,.873,-2.215,.063,.563,.095,iron);
+  box(4.18,1.10,-2.21,.194,.08,.071,iron);
+  box(4.085,1.104,-2.18,.207,.184,.146,dark);
+  group('loadingFault');
+  box(4.085,1.107,-2.096,.125,.095,.034,'fc3723');
+  group('loadingEye');
+  box(4.085,1.107,-2.096,.105,.072,.034,'90eebe');
   group('intercom');
   box(.41,.725,-2.327,.082,1.45,.113,iron);
   box(.41,1.495,-2.208,.588,.173,.162,iron);
@@ -333,25 +402,38 @@ function dock(g){
     box(0,-.071,d*.313,.295,.052,.334,yellow);
   }
   for(let i=0;i<=capacity;i++){group('big'+i);pallet(g,true);}
-  for(let i=1;i<=26;i++){group('unit'+i);pallet(g);}
+  for(let i=1;i<=unitLimit;i++){group('unit'+i);pallet(g);}
   for(let i=0;i<4;i++){group('arrival'+i);pallet(g);}
   group('truck');
-  box(8.49,.649,beltZ,4.57,.156,2.19,iron);
-  box(8.42,2.571,beltZ,4.13,.134,2.2,'eadfc4');
-  box(8.42,1.617,beltZ-1.024,4.12,1.88,.113,rust);
-  box(10.43,1.617,beltZ,.111,1.88,2.13,white);
-  for(const x of [6.377,10.43])box(x,1.617,beltZ+1.025,.112,1.88,.109,rust);
-  box(8.39,2.392,beltZ+1.03,4.133,.239,.116,rust);
-  box(11.37,1.217,beltZ,1.842,1.751,1.99,'a64932');
-  box(11.458,1.724,beltZ+.017,1.617,.593,2.027,'243f48');
-  box(11.37,2.06,beltZ,1.97,.092,2.09,rust);
-  box(11.281,1.755,beltZ+1.032,.081,.65,.065,rust);
-  for(const x of [7.31,9.857,11.72])for(const d of [-1,1]){
-    cyl([x,.392,beltZ+d*.774],[x,.392,beltZ+d*1.07],.387,dark,14);
-    cyl([x,.392,beltZ+d*1.068],[x,.392,beltZ+d*1.092],.188,alum,12);
+  box(8.309,.596,beltZ,4.117,.179,2.733,iron);
+  box(8.309,.701,beltZ,4.116,.056,2.695,'987149');
+  box(8.318,2.571,beltZ,4.13,.134,2.743,'eadfc4');
+  box(8.318,1.617,beltZ-1.339,4.12,1.88,.085,rust);
+  box(10.347,1.617,beltZ,.111,1.88,2.69,white);
+  // Nine guides flush with the bed. The side curtain is rolled up.
+  for(let i=0;i<capacity;i++){
+    const [x,,z]=truckSlot(i);
+    for(const d of [-1,1])box(x,.732,z+d*.408,1.237,.006,.02,'f8d679');
+    box(x+.62,.733,z,.021,.007,.81,'dfb63a');
   }
-  group('shutter');box(6.323,0,beltZ,.068,1,2.027,white);
-  for(let i=-4;i<=4;i++)box(6.276,i*.108,beltZ,.033,.019,2.026,alum);
+  for(const x of [6.286,10.347])box(x,1.617,beltZ+1.339,.106,1.88,.088,rust);
+  box(8.318,2.392,beltZ+1.339,4.133,.239,.116,rust);
+  box(8.317,.636,beltZ+1.367,4.105,.121,.038,'d9d2b7');
+  for(let i=0;i<9;i++)box(6.43+.447*i,.638,beltZ+1.39,.212,.064,.012,i%2?rust:yellow);
+  for(const z of [-1.25,1.25])box(6.242,.573,beltZ+z,.05,.101,.138,'f0582d');
+  box(11.37,1.217,beltZ,1.842,1.751,2.328,'a64932');
+  box(11.458,1.724,beltZ+.017,1.617,.593,2.337,'243f48');
+  box(11.37,2.06,beltZ,1.97,.092,2.404,rust);
+  box(11.281,1.755,beltZ+1.193,.081,.65,.065,rust);
+  box(11.509,1.278,beltZ+1.185,.259,.044,.052,dark);
+  box(11.922,1.735,beltZ+1.25,.182,.241,.124,iron);
+  box(12.285,.585,beltZ,.184,.198,2.371,alum);
+  for(const x of [7.31,9.857,11.72])for(const d of [-1,1]){
+    cyl([x,.392,beltZ+d*.774],[x,.392,beltZ+d*1.249],.387,dark,14);
+    cyl([x,.392,beltZ+d*1.246],[x,.392,beltZ+d*1.271],.188,alum,12);
+  }
+  group('shutter');box(6.279,0,beltZ,.068,1,2.587,white);
+  for(let i=-4;i<=4;i++)box(6.227,i*.108,beltZ,.033,.019,2.585,alum);
   group('shipping');group('validated');
 }
 export function buildHall(g){
@@ -366,7 +448,7 @@ function panelState(id,m,l,occupied){
   if(!m.controlPowered)return '';
   if(m.estop)return 'emergency';
   if(!m.armed)return 'reset';
-  if(id==='A')return !l.incident?'jo':!l.running||l.stage!=='production'?'standby':l.buffer?'full':l.inA?'running':'feed';
+  if(id==='A')return !l.incident?'jo':!l.runA||l.stage!=='production'?'standby':l.raiseA||l.buffer&&!l.inA?'full':l.inA?'running':'feed';
   if(l.inputs)return 'input'+Number(occupied);
   if(l.stage==='gone')return 'gone';
   if(l.pausedB)return 'paused';
@@ -433,18 +515,33 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
     cable(parts,id,id==='A'?l.plug:1);
     moveCabinet(parts,s,id,state,states[id]);
   }
-  const {positions,fork,truckX,bases}=cargoPose(l,m);
+  const {positions,fork,truckX,bases,shuttle,shift}=cargoPose(l,m);
+  const spares=reserveCount(l);
+  for(let i=0;i<3;i++){
+    const part=parts['spareBase'+i];
+    part.visible=i<spares;
+    part.shift=[baseRack[0],.80+.14*i,baseRack[1]];
+  }
+  parts.carrier.shift=shuttle;
+  parts.retainerA.shift=[0,.14*shift,0];
+  parts.feedEye.visible=inletSignal(l)&&l.jam!=='inlet';
+  parts.feedStop.shift=[0,l.jam==='inlet'?0:-.15,0];
+  parts.feedFault.visible=l.jam==='inlet';
+  parts.loadingFault.visible=l.jam==='loading';
+  parts.loadingEye.visible=occupied&&l.jam!=='loading';
+  parts.feedFault.glow=parts.loadingFault.glow=.9;
+  parts.feedEye.glow=parts.loadingEye.glow=.46;
   let i=0;
   for(const p of positions.values()){
     const part=parts['unit'+(++i)];
     if(!part)break;
     part.visible=true;part.matrix=transform(p.x,p.y,p.z,p.yaw);
   }
-  while(i<26)parts['unit'+(++i)].visible=false;
+  while(i<unitLimit)parts['unit'+(++i)].visible=false;
   for(let k=0;k<=capacity;k++){
     const base=parts['big'+k];
     base.visible=!!bases[k];
-    if(base.visible)base.shift=bases[k];
+    if(base.visible)base.matrix=transform(...bases[k]);
   }
   parts.fork.shift=fork;
   parts.truck.shift=[truckX,0,0];parts.truck.visible=l.dock>0&&l.stage!=='gone';

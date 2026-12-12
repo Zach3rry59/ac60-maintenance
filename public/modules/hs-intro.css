@@ -1,0 +1,25 @@
+.les-intro{
+  position:absolute;inset:0;pointer-events:none;z-index:13;
+  background:linear-gradient(to bottom,#04070a var(--bars),transparent var(--bars) calc(100% - var(--bars)),#04070a calc(100% - var(--bars))),
+    radial-gradient(ellipse at 50% 45%,transparent 42%,#04142550),rgb(2 3 5 / var(--black));
+}
+.les-intro header{
+  position:absolute;bottom:22%;left:7%;color:#fff3d4;
+  text-shadow:0 2px 6px #030e17,0 5px 26px #030e17;
+  font:900 clamp(32px,8.2vmin,96px)/1.1 'Segoe UI',system-ui,sans-serif;
+  letter-spacing:-.043em;
+}
+.les-intro small{
+  display:flex;align-items:center;gap:1em;font:800 clamp(12px,2.1vmin,24px)/1.7 system-ui;
+  letter-spacing:.19em;white-space:pre;color:#ffdb8d;
+}
+.les-intro small::before{content:'';width:2.9em;height:3px;background:currentColor}
+.les-intro p{
+  position:absolute;left:50%;bottom:4%;margin:0;transform:translateX(-50%);
+  color:#fff9e0;font:650 clamp(15px,3vmin,36px)/1.23 system-ui;
+  width:max-content;max-width:90%;text-align:center;text-shadow:0 2px 3px #000,0 0 6px #000;
+}
+.les-intro p b{color:#ffcb60;font-size:.81em;letter-spacing:.13em;margin-right:.56em}
+.les.large .les-intro p{font-size:clamp(20px,3.8vmin,42px)}
+.les:has(.les-intro) .les-skip{top:max(1.7%,env(safe-area-inset-top));right:2%;background:#030d14bf;border-color:#cddce853}
+.les:has(.les-intro) .les-skip:hover{background:#ffcf77;color:#1b2731}

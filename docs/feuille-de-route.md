@@ -1,6 +1,6 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 11 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 12 · 12 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
@@ -9,6 +9,8 @@ Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La [PR
 | État | Périmètre et preuves |
 | --- | --- |
 | Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
+| R12 · PC | Introduction au 0 bis, inventaire et huit raccourcis configurables. VAT dans l’armoire, cartouche, vis et fils de Q2, retenue et chute des palettes. Pupitres A et B indépendants, flux continu, réserve de quatre petites, chargement de neuf grandes. |
+| Essais R12 | Dans Chromium, reprise au prêt, chantier à 100/100, deux paires sur un seul départ puis reprise au quai, expédition et paiement de 9 €. Le test de flux suit dix-huit petites sur neuf supports, bloque un galet en route et contrôle les positions jusqu’au départ. Le camion à neuf places reste le seul modèle. |
 | R11 · PC | Histoire et jeu libre partagent le même atelier, la trousse, les gros plans et les commandes. Le dernier matin mène à l’accueil, au départ de Bernard et à la ligne 4. La ville suivante reste hors du prologue. |
 | Carrière R10 | Trousse 004 et sélection en main, portes mobiles des deux postes, mesures sur les bornes modélisées, purge et manomètre, geste de pose des cadenas, clés conservées et échange de cartouche sur A. Commerces avec panier, paiement et déballage article par article. |
 | Essais R10 | Reprise d’une partie de la révision 9, ouverture de A, mesure sur Q2 et reprise avec le multimètre. Glissement de la porte B au toucher émulé. Décharge puis raccord forcé, retour à la platine, cartouche remplacée et bilan de 45/100. |

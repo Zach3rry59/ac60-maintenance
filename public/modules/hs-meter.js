@@ -64,9 +64,9 @@ export function openMeter(host,options){
   }
   if(mode==='self')return selfTest(options);
 
-  const component=mode==='raccord'?'X-A':options.component||'Q2';
+  const component=options.component||'Q2';
   const pins=meterTerminals(component);
-  if(pins.length<2||mode==='raccord'&&station!=='A'){
+  if(pins.length<2){
     close('Pas de paire mesurable sur ce repère du jeu.');return false;
   }
   const pair=probePair(),targets=new Map();
@@ -82,7 +82,8 @@ export function openMeter(host,options){
   host.replaceChildren(section);
   const q=selector=>section.querySelector(selector);
   q('header b').textContent='Poste '+station+' · '+component;
-  q('header span').textContent=tester?'VAT bipolaire':'Multimètre';
+  const supply=station==='A'&&component==='Q2';
+  q('header span').textContent=supply?'Jeu uniquement · 1 et 3 représentent l’alimentation du raccord':tester?'VAT bipolaire':'Multimètre';
   q('[data-close]').onclick=()=>close();
   const result=q('output'),hint=q('footer span'),stage=q('.hs-mstage');
   const buttons=colors.map((color,i)=>{
@@ -167,7 +168,9 @@ export function openMeter(host,options){
     }
     section.dataset.live=String(active||reading.status==='live');
     result.textContent=tester?(active?'Tension détectée':reading.zero?'Aucun signal':'Indéterminé'):displayReading(reading,reading.range);
-    hint.textContent=tester&&reading.zero?'Aucun voyant de tension sur cette paire.':
+    hint.textContent=tester&&supply&&reading.zero&&!reading.expected?'Cette paire ne représente pas le raccord. Vise 1 et 3.':
+      tester&&supply&&reading.zero&&!s.safety.proof?'Retire les pointes et fais l’autotest en main.':
+      tester&&reading.zero?'Aucun voyant de tension sur cette paire.':
       active?'Présence de tension sur cette paire.':reading.status==='value'||reading.status==='open'?
       reading.red+' / '+reading.black+' · '+labels[reading.range]:valueLabel(reading);
     emitted=now+360;

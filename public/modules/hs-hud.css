@@ -102,7 +102,7 @@
   .hh button:not(:disabled):hover { filter:brightness(1.2) }
   .hh button.hh-plate:hover { border-color:var(--gold) }
 }
-@media(max-width:1360px) {
+@media(max-width:1640px) {
   .hh-key span { display:none }
   .hh-key { padding-inline:.65em }
   .hh-hud .hh-cash:has(.hh-due:not(:empty)) .hh-caption { display:none }
@@ -280,4 +280,40 @@
 @keyframes hh-enter { from { opacity:.5; translate:0 10px } }
 @media(prefers-reduced-motion:no-preference) {
   .hh:not(.hh-still) :is(.hh-device,.hh-group,.hh-delta,.hh-hint) { animation:hh-enter .16s ease-out }
+}
+
+
+/* La gravure du chiffre, le contenu et l'onglet actif restent à la même place. */
+.hh-slot .hh-preview { width:82%; height:78%; object-fit:contain; filter:drop-shadow(0 2px 1px #0008) }
+.hh-slot .hh-plus { width:auto; height:auto; color:#bcd1ca90; font-size:20px }
+.hh-slot .hh-label { display:none }
+.hh-slot.hh-away .hh-preview { filter:grayscale(.85); opacity:.58 }
+@media(min-width:1021px) and (pointer:fine) {
+  .hh-hud { --slot:clamp(66px,5.75vw,86px) }
+  .hh-belt { gap:4px; background:#0e191de8; border:1px solid #718181; padding:4px;
+    box-shadow:0 4px 0 #07101599,0 8px 18px #13191659; border-radius:10px }
+  .hh-hud .hh-slot { width:clamp(61px,6.65vw,102px); border:2px solid #506062; display:grid;
+    grid-template-rows:minmax(0,1fr) 16px; grid-template-columns:100%; justify-items:center; gap:0;
+    padding:3px 1px 2px; box-shadow:inset 0 1px #afc4ba24;
+    background:radial-gradient(ellipse at 50% 80%,#465659,#203135) }
+  .hh-slot .hh-label { display:block; font:700 clamp(11px,.88vw,14px)/1.2 var(--type);
+    max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .hh-hud .hh-slot small { top:0; left:0; padding:3px 5px 4px; background:#0e191deb;
+    font:800 12px/1 system-ui; border-radius:2px 0 5px 0; z-index:1; color:#fff }
+  .hh-slot b:not(:empty) { right:1px; bottom:20px }
+  .hh-hud .hh-slot[data-empty=true] { border:1px dashed #516367; background:#19272bb0; display:flex }
+  .hh-hud .hh-slot .hh-preview:not(.hh-plus) { width:95%; height:100%; margin-left:6px; min-height:0 }
+  .hh-hud .hh-slot[aria-pressed=true] { border-color:#ffcd55; box-shadow:0 0 0 2px #221b0b,0 3px 0 1px #ffc642;
+    background:radial-gradient(ellipse at 50% 95%,#a36d21,#412f1b); translate:0 -6px }
+  .hh-slot[aria-pressed=true] small { background:#ffcd55; color:#121f22; text-shadow:none }
+  .hh-slot[aria-pressed=true] .hh-label { color:#ffe7a7 }
+  .hh-hud .hh-slot:hover { border-color:#fff1b1 }
+  .hh-held:not(:empty) { bottom:calc(var(--bottom) + var(--slot) + 22px); border-left:4px solid var(--gold) }
+  .hh-hud .hh-key { height:54px }
+  .hh-hud.hh-large .hh-key span { display:none }
+  .hh-hud .hh-cash { bottom:calc(var(--bottom) + 66px) }
+}
+@media(min-width:1021px) and (max-width:1240px) {
+  .hh-hud .hh-gauge i { width:24px }
+  .hh-hud .hh-slot { width:6.25vw }
 }

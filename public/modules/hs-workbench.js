@@ -4,7 +4,7 @@ import {selfTest,meterRange} from './hs-meter-motion.js';
 import {showPart} from './hs-part.js';
 import {openMeter} from './hs-meter.js';
 import {openLock} from './hs-lock.js';
-import {safetyGoal} from './hs-intervention.js';
+import {lockStep} from './hs-lock-state.js';
 import {isParcel} from './hs-parcel-state.js';
 import {openParcel} from './hs-parcel-view.js';
 import {openCarrier} from './hs-cartridge.js';
@@ -52,23 +52,24 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
     modal('meter',host=>openMeter(host,{s,inv,plant:plant(),station,component,mode,tool:h.held,save,close,notify,sound,onResult:r=>{
       if(!host.isConnected)return;
       if(safety.measurement(r)){
-        close('X-A · Autotest du VAT à refaire.');
+        close('Q2 · Recontrôle le VAT en main au clic gauche.');
         return true;
       }
       return false;
     }}));
   }
   function energy(id){
-    if(!h.loan||h.complete)return false;
+    if(!h.loan)return false;
     h.returning=false;
-    const goal=safetyGoal(s,inv);
-    if(goal?.id!==id&&!(id==='cutA'&&!h.separated))return false;
-    if(id==='cutA'&&s.line.running){notify('Le poste est en marche.');return true;}
-    if(h.cleared&&(s.cabinets.A.open||s.cabinets.A.progress>0)){
+    if(h.cleared&&!h.complete&&(s.cabinets.A.open||s.cabinets.A.progress>0)){
       notify('Ferme la porte de A avant de restituer le poste.');return true;
     }
+    if(lockStep(h,id)==='blocked'){
+      notify(({cutA:'Puissance A déjà séparée.',airCutA:'Circuit d’air A déjà isolé.',restraintA:'Retenue A engagée.',lockA:'Cadenas et étiquette en place.'})[id]);
+      return true;
+    }
     cancel();
-    modal('lock',host=>openLock(host,{id,s,inv,plant:plant(),save,close,notify,sound,onResult(){
+    modal('lock',host=>openLock(host,{id,s,inv,plant:plant(),save,close,notify,sound,onChange:safety.begin,onResult(){
       if(!host.isConnected)return false;
       const before=h.cleared;
       safety.use(id);
@@ -81,7 +82,7 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
   function canSwing(id){
     if(s.cabinets[id].open)return true;
     if(id==='A'&&s.line.jo>0&&s.line.jo<6.12){notify('Attends que Jo libère le pupitre.');return false;}
-    if(s.line.running||plant().machines[id].running){notify('Armoire '+id+' · ligne en mouvement.');return false;}
+    if(plant().machines[id].running){notify('Armoire '+id+' · poste en mouvement.');return false;}
     if(s.line.hands.length){notify('Pose les palettes avant de saisir la poignée.');return false;}
     return true;
   }
@@ -114,13 +115,12 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
     const id=t.id;
     if((id==='plugA'||id==='socketA')&&held())stow();
     if(id==='toolCase'){kit();return true;}
-    if(id==='testA'){probe('A','X-A','raccord');return true;}
     if(id==='manometer') {
       notify('Circuit A · '+Number(h.pressure).toFixed(1).replace('.',',')+' bar · '+(h.valveClosed?'vanne fermée':'vanne ouverte'));
       return true;
     }
-    if(id==='airA'&&h.loan&&h.separated&&!h.air)return energy('airCutA');
-    if(['cutA','airCutA','lockA'].includes(id))return energy(id);
+    if(id==='airA'&&h.loan&&!h.air)return energy('airCutA');
+    if(['cutA','restraintA','airCutA','lockA'].includes(id))return energy(id);
     if(/^door[AB]$/.test(id)){
       const k=id.at(-1);
       if(canSwing(k))swing(k,!s.cabinets[k].open);
@@ -130,8 +130,8 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
       const station=t.station||id.at(-1);
       if(['tester','meter'].includes(h.held)){probe(station,t.component||'Q2');return true;}
       if(id==='cab/A/Q2'&&h.blown&&h.authorized&&!h.bent&&h.loan){
-        stow();
-        modal('carrier',host=>openCarrier(host,{plant:plant(),save,close,sound,complete(){
+        if(!['driver','pliers'].includes(h.held))stow();
+        modal('carrier',host=>openCarrier(host,{s,inv,plant:plant(),save,close,sound,complete(){
           safety.use(id);close();
         }}));
       }else if(t.component){

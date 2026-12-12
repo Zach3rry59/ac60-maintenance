@@ -8,17 +8,16 @@ export const fitted=(h,key)=>Object.hasOwn(mounts,key)&&kitItem(h,key)?.place===
 export const pressure=h=>h.pressure??(h.air?0:6);
 
 export function lockStep(h,id){
-  if(!h.loan||h.complete||h.alert)return 'blocked';
+  if(!h.loan||h.alert)return 'blocked';
   if(id==='cutA')return h.separated?'blocked':'cut';
-  if(!h.separated)return 'blocked';
+  if(id==='restraintA')return h.restraint?'blocked':'retain';
   if(id==='airCutA'){
     if(h.air)return 'blocked';
-    if(!h.restraint)return 'retain';
     if(!h.valveClosed)return 'valve';
     return pressure(h)>0?'purge':'gauge';
   }
-  if(id!=='lockA'||!h.air||pressure(h)!==0)return 'blocked';
-  if(h.cleared){
+  if(id!=='lockA')return 'blocked';
+  if(h.cleared&&!h.complete){
     if(!h.locked)return 'blocked';
     if(fitted(h,'tag'))return 'untag';
     if(kitItem(h,'keys')?.place==='serrure A')return 'turn';
@@ -28,10 +27,10 @@ export function lockStep(h,id){
   return locks.every(key=>fitted(h,key))?'keep':'fit';
 }
 
-export function createLock(s,id,onResult){
+export function createLock(s,id,onResult,onChange=()=>{}){
   const h=s.safety;
-  const step=()=>s.line.running||s.line.hands?.length||
-    h.cleared&&(s.cabinets?.A?.open||s.cabinets?.A?.progress>0)?'blocked':lockStep(h,id);
+  const step=()=>s.line.hands?.length||
+    h.cleared&&!h.complete&&(s.cabinets?.A?.open||s.cabinets?.A?.progress>0)?'blocked':lockStep(h,id);
   const refused=message=>({ok:false,message});
   const done=()=>onResult(id)===false?refused('Le poste reste à l’arrêt. Vérifie le chantier.'):{ok:true,finished:true};
   const ok={ok:true};
@@ -40,8 +39,8 @@ export function createLock(s,id,onResult){
     const stage=step();
     if(stage==='blocked')return refused('Geste indisponible sur ce poste.');
     if(stage==='cut'&&action==='cut')return done();
-    if(stage==='retain'&&action==='retain'){h.restraint=true;return ok;}
-    if(stage==='valve'&&action==='valve'){h.valveClosed=true;h.pressure=6;return ok;}
+    if(stage==='retain'&&action==='retain')return done();
+    if(stage==='valve'&&action==='valve'){onChange();h.valveClosed=true;h.pressure=6;return ok;}
     if(action==='gauge'){
       if(stage==='gauge')return done();
       return refused('Le cadran indique '+pressure(h).toFixed(1).replace('.',',')+' bar.');
@@ -55,6 +54,8 @@ export function createLock(s,id,onResult){
     if(stage==='fit'&&action==='place'&&locks.includes(key)){
       if(fitted(h,key))return refused('Cet œillet est déjà occupé.');
       if(!held(key))return refused('L’anse ne correspond pas à cet œillet.');
+      if(key==='power'?!h.separated:!h.valveClosed)
+        return refused(key==='power'?'L’œillet est masqué en position marche.':'La vanne ouverte masque l’œillet du cadenas bleu.');
       placeTool(h,key,mounts[key]);
       return ok;
     }

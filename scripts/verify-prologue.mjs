@@ -119,7 +119,7 @@ async function autoCheck(stage){
   await wait(record?1000:240);
 }
 async function inspect(){
-  for(const [op,k] of [['cutA','separated'],['airCutA','air'],['lockA','locked'],['tag','tagged']]){
+  for(const [op,k] of [['restraintA','restraint'],['cutA','separated'],['airCutA','air'],['lockA','locked'],['tag','tagged']]){
     await energy(op);assert.ok((await saved()).safety[k],op);
   }
   assert.equal((await saved()).safety.kit.find(o=>o.kind==='key').place,'ceinture');
@@ -129,10 +129,18 @@ async function inspect(){
   await hit('[data-kit-tool="tester"]');
   assert.equal((await saved()).safety.held,'tester');
   await wait(600);await autoCheck(1);
-  await act();await hit('[data-port="1"]');await wait(500);await hit('[data-port="2"]');
+  await act();await wait(1050);
+  assert.ok((await saved()).cabinets.A.open);
+  await act();
+  await page.locator('.hs-meter[data-component="Q2"][data-station="A"]').waitFor();
+  await hit('[data-port="1"]');await wait(500);await hit('[data-port="3"]');
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).safety.tested,12000);
   await wait(480);await autoCheck(2);
   assert.ok((await saved()).safety.authorized);
+  if(!(await saved()).safety.blown){
+    await act();await wait(1050);
+    assert.ok(!(await saved()).cabinets.A.open);
+  }
 }
 async function repair(){
   if(!(await saved()).safety.loan)await act('jo');
@@ -154,7 +162,7 @@ async function repair(){
     await alertScene('fuse');
     await shot('defaut');await snap('defaut');
     assert.ok((await saved()).safety.blown);
-    await inspect();await act();await act();
+    await inspect();await act();
     await wait(1050);
     assert.ok((await saved()).cabinets.A.open);
     await act();await hit('[data-carrier="pull"]');await wait(560);
@@ -176,7 +184,7 @@ async function repair(){
 async function produce(){
   await act();await aim();await snap('jo');
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.jo>=6.1,40000);
-  log('Arrêt de Jo');await act();await act();await act();
+  log('Arrêt de Jo');await act();await act();await act();await hit('[data-hmi=startA]');
   assert.equal((await saved()).line.running,true);
   await snap('cycle');log('Cycle démarré');
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.passed>=1,180000);
@@ -185,14 +193,15 @@ async function produce(){
 async function deliver(){
   const waitPairs=async n=>page.waitForFunction(count=>{
     const {line:l}=JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']);
-    return l.output.length===count&&!l.running;
+    return l.output.length>=count&&(count===1||!l.running);
   },n,{timeout:280000});
   if(!(await saved()).line.output.length){
     await aim('startB');await waitPairs(1);
     log('Première paire');await shot('paire');
   }
   if((await saved()).line.output.length===1){
-    await act('startA');assert.ok((await saved()).line.running);
+    if(!(await saved()).line.running){await act('startA');await hit('[data-hmi=startA]');}
+    assert.ok((await saved()).line.running);
     await aim('startB');await waitPairs(2);
     log('Deux paires');await shot('quai');
   }
@@ -201,7 +210,7 @@ async function deliver(){
   await snap('camion');if(touch)await hit('.hh-close');else await page.keyboard.press('t');
   await act();await act('sign');await act('hanger');
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.dock===1);
-  await act('startB');await aim('sensor');
+  await act('startB');await hit('[data-hmi=sendB]');await aim('sensor');
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.shipped===2,120000);
   await shot('depart');log('Deux paires expédiées');
 }

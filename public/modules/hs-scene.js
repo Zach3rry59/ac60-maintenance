@@ -109,7 +109,7 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
           }else if(part.visible)part.shift=target.p;
         }
       }
-      hands.draw(cam,f,pose,!['cinema','ending'].includes(f.dialog)&&!f.invitation&&!s.line.hands.length&&s.scene==='walk'&&!f.dawn?.busy&&!f.workbench&&!f.measuring,false);
+      hands.draw(cam,f,pose,!f.dropView&&!['cinema','ending'].includes(f.dialog)&&!f.invitation&&!s.line.hands.length&&s.scene==='walk'&&!f.dawn?.busy&&!f.workbench&&!f.measuring,false);
     }
   });
   const targets=Object.fromEntries(world.targets.map(t=>[t.id,t]));
@@ -134,7 +134,9 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
     // The pair have left their desks. The player's stored pose stays at the door.
     f.invitation=!outside&&talk?.scene==='invitation';
     const portrait=canvas.clientWidth<canvas.clientHeight;
-    const camera=s.finale?.stage==='escort'?looking(-4.85,1.95,10.10,[-1.60,1.20,8.50]):
+    f.dropView=!outside&&!dialog&&!opt.reduced&&s.line.fallen?.length&&s.line.fallTime<1;
+    const camera=f.dropView?looking(-2.01,1.67,1.54,[-3.35,1.17-.83*s.line.fallTime,-2.14]):
+      s.finale?.stage==='escort'?looking(-4.85,1.95,10.10,[-1.60,1.20,8.50]):
       outside&&['aboard','end'].includes(s.finale?.stage)?busCamera(s.finale):
       outside?streetView(f,s,pose):f.invitation?
       looking(-2,1.52,portrait?10.28:9.78,[-2,1.19,7.94]):pose;

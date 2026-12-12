@@ -17,7 +17,7 @@ export function actionFor(s,inv,target,guiding=false){
   }
   const {id}=target;
   const action={kind:target.item?'pick':'use',id,label:target.label,target};
-  if(s.safety?.loan&&s.safety.held&&(target.item||/^(inbound|palletStock|rack[AB]|wrap|floorLoad\/|sign|hanger|coffee|cupboard)/.test(id)))
+  if(s.safety?.loan&&s.safety.held&&(target.item||/^(inbound|palletStock|inletA|baseRack|fallenA|rack[AB]|wrap|floorLoad\/|sign|hanger|coffee|cupboard)/.test(id)))
     return {kind:'blocked',label:'Range ton outil · clic droit ou O'};
   if(id==='clock'){
     if(s.shift==='active'){

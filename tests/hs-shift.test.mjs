@@ -224,7 +224,7 @@ test('Nouvelle commande · le départ libère la suite sans recréer de stock au
   requestTruck(s);
   first.tick(6);
   first.use('ticket', 'sign', 'hanger', 'startB');
-  first.tick(13);
+  first.tick(15);
   assert.equal(s.line.stage, 'gone');
   assert.equal(numberOf(s), '000002');
   assert.equal(s.today.shipped, 1);
@@ -288,13 +288,15 @@ function readyLot() {
   tick(55);
   assert.equal(s.line.stock.length, 4);
   assert.equal(s.earned, false);
-  use('jo', 'markerLeft', 'markerRight', 'chainA', 'cutA', 'airCutA', 'lockA', 'lockA',
+  use('jo', 'markerLeft', 'markerRight', 'chainA', 'restraintA', 'cutA', 'airCutA', 'lockA', 'lockA',
       'plateA');
   assert.ok(placeTool(s.safety,'tester','main'));
   const check={tool:'tester',mode:'self',station:'A',ok:true};
   assert.ok(safety.measurement(check));
-  assert.ok(safety.measurement({...check,mode:'raccord',expected:true,zero:true}));
+  Object.assign(s.cabinets.A,{open:true,progress:1});
+  assert.ok(safety.measurement({...check,mode:'probe',component:'Q2',expected:true,zero:true}));
   assert.ok(safety.measurement(check));stowTool(s.safety);
+  Object.assign(s.cabinets.A,{open:false,progress:0});
   use('plugA','socketA');
   tick(1);
   assert.ok(s.line.connected && !s.machines.A.state.power);
@@ -302,8 +304,8 @@ function readyLot() {
   assert.ok(s.safety.complete && !s.safety.loan);
   use('resetA');
   tick(6.5);
-  use('estopA', 'resetA', 'startA');
-  tick(85);
+  use('estopA', 'resetA', 'startA', 'lastB');
+  tick(110);
   assert.equal(s.line.stage, 'ready');
   return {s, inv, use, tick};
 }
@@ -330,7 +332,7 @@ test('Le pointage de la commande suivante conserve les deux S4 et la demande de 
   requestTruck(first.s);
   first.tick(6);
   first.use('ticket', 'sign', 'hanger', 'startB');
-  first.tick(13);
+  first.tick(15);
   assert.equal(first.s.line.stage, 'gone');
   first.use('estopA', 'estopB');
   assert.ok(finish(first.s));
@@ -357,8 +359,8 @@ test('Le pointage de la commande suivante conserve les deux S4 et la demande de 
   use('skew');
   assert.equal(s.line.pausedB, true);
   assert.equal(nextTarget(s, inv), 'startB');
-  use('startB', 'startA');
-  tick(85);
+  use('startB', 'startA', 'lastB');
+  tick(110);
   assert.deepEqual(s.line.output, [['in/1/3', 'in/1/4']]);
   assert.deepEqual(s.line.stock, ['in/2/1', 'in/2/2', 'in/2/3', 'in/2/4']);
   assert.equal(s.line.stage, 'ready');

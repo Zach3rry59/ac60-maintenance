@@ -1,13 +1,14 @@
-import {manipulateQ2,ratings} from './ac60-q2.js';
+import {manipulateQ2,ratings,leads} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {installKE50} from './ac60-installation.js';
 import {createMissionSafety} from './ac60-mission-safety.js';
 import {fpsDirection,behindSolid} from './ac60-fps-controls.js';
 
-import {prepareLine,capacity,handCount,inletFree,packet,openPacket,takeLoad,takeGround,storeLoad} from './hs-delivery.js';
+import {prepareLine,inletSignal,restock,handCount,inletFree,packet,openPacket,takeLoad,takeGround,storeLoad} from './hs-delivery.js';
 import {stepIssues,inspectIssue,currentIssue} from './hs-line-issues.js';
-import {recordShipment} from './hs-pay.js';
-import {porterPose,porterStep} from './hs-porter.js';
+import {heldTool} from './hs-toolkit.js';
+import {stream,ready} from './hs-stream.js';
+import {porterPose,porterStep,stageBase} from './hs-porter.js';
 import {joAway} from './hs-actors-availability.js';
 import {dockSignal,useMount} from './hs-quai.js';
 
@@ -21,7 +22,6 @@ export const cap=(x,pressed)=>[x+.215,1.18,pressed?-2.024:-1.986];
 export const screen=x=>[x,1.452,-2.085];
 export const coupler=(x,p)=>[x-.64-.14*(1-p),.71+.53*p,-1.993+.13*Math.sin(p*Math.PI)];
 const standby=[-2.85,0,-.87],press=[-3.98,0,-1.65];
-const ready=m=>m.controlPowered&&m.power&&m.safetyHealthy&&m.armed&&!m.estop&&!m.openGuards.length;
 export const joContact=3.55;
 
 function joGesture(l){
@@ -44,7 +44,7 @@ export function joActor(s){
   return porterPose(l)||{...joGesture(l),busy:l.jo>0&&l.jo<6.12};
 }
 
-export function cargoX(l){return mix(dockX,7.19,l.stage==='loading'?ease(l.progress):l.received?1:0);}
+export {cargoPose,cargoX} from './hs-flow-view.js';
 export function dockOccupied(l,inv){return dockSignal(l,inv).input;}
 
 function station(id,s,dirty){
@@ -61,7 +61,7 @@ function station(id,s,dirty){
 }
 
 export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=>true},world){
-  let l,A,B,changed;
+  let l,A,B,changed,line;
   function snapshot(){
     if(changed){
       s.machines={A:A.snapshot(),B:B.snapshot()};
@@ -74,6 +74,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     const touch=()=>{changed=true;};
     A=station('A',s,touch);B=station('B',s,touch);
     if(l.isolatedA&&A.state.power)A.dispatch('power');
+    line=stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count});
     changed=true;snapshot();
   }
   function pulse(sim,action){
@@ -86,8 +87,6 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
   const jo=text=>speak('jo',text);
   const count=()=>String(l.order).padStart(6,'0');
   const fact=name=>work('order/'+l.order+'/'+s.day+'/'+name);
-  const stop=()=>{l.running=false;};
-  const interrupted=()=>l.pausedB||!ready(B.state);
   const sight=pose=>{
     if(!pose||s.zone!=='plant')return false;
     const eye=[pose.x,pose.y,pose.z],dir=fpsDirection(pose),p=cap(panels.A,false);
@@ -99,8 +98,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     if(byJo&&sim.state.estop)return;
     if(sim.state.estop&&(!active()||id==='A'&&l.jo>=joContact&&l.jo<4.18))return notify('S4 verrouillé. Attends que la commande soit libre.');
     if(!pulse(sim,'estop'))return;
-    if((id==='A'&&l.stage==='production')||(id==='B'&&l.stage!=='production'))stop();
-    if(id==='B')l.pausedB=true;
+    line.hold(id);
     if(!byJo)notify(sim.state.estop?'Arrêt d’urgence '+id+' enclenché.':'S4 libéré. Réarmement S5 requis.');
   }
   function incident(dt,pose){
@@ -123,42 +121,6 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     }
     if(prev<4.27&&l.jo>=4.27)jo('D’accord. Celui-là, je le connaissais dans l’autre sens.');
   }
-  function command(id){
-    const shipping=['loading','truck'].includes(l.stage);
-    if(id==='A'){
-      if(l.skew)return notify('Stock · La pile dépasse des repères.');
-      if(currentIssue(l)?.phase==='service')return notify('B indisponible · Intervention en cours.');
-      if(!l.incident)return notify('Jo va te montrer le départ. Garde le pupitre en vue.');
-      if(shipping)return notify('Attends le départ du camion avant de reprendre sur A.');
-      if(l.output.length>=capacity)return notify('Les quatre supports sont pleins. Demande le camion à Sylvie.');
-      if(l.running){
-        l.halfStop=!l.halfStop;
-        return notify(l.halfStop?'Pause prévue après la palette en cours.':'Fin de la paire demandée.');
-      }
-      if(!l.inA&&!l.inlet&&!l.inB&&!l.fork&&!l.buffer&&!l.stock.length&&!l.joLoad.length)
-        return notify('Le stock est vide. Apporte une petite palette.');
-      if(l.inA&&!A.state.running&&!pulse(A,'cycle'))return notify('A · Cycle indisponible.');
-      l.stage='production';l.running=true;l.halfStop=false;
-      fact('start/'+l.passed);notify('Départ reçu. Suis la palette jusqu’à B.');
-      return;
-    }
-    if(!shipping&&(l.running||!l.output.length)){
-      if(!l.pausedB)return notify(l.output.length?'Termine la palette en cours sur B.':'B attend la palette de A.');
-      if(l.inB&&!l.fork&&!B.state.running&&!pulse(B,'cycle'))return notify('B · Cycle indisponible.');
-      l.pausedB=false;return notify('B prêt à reprendre le lot.');
-    }
-    if(l.running)return notify('Expédition en cours.');
-    if(!l.pickup)return notify('Demande le camion à Sylvie à l’accueil ou sur T.');
-    if(l.dock<1)return notify('Arrivée du camion en cours.');
-    if(!shipping){
-      if(dockOccupied(l,inv))return notify('Expédition en attente · Zone de réception occupée.');
-      if(!l.ticket)return notify('Valide le bon de commande sur le pupitre B.');
-      l.stage='loading';l.progress=0;l.received=false;
-    }else if(l.stage==='loading'&&dockSignal(l,inv).source&&dockSignal(l,inv).source!=='lot')
-      return notify('Quai occupé. Vérifie la zone de réception.');
-    l.pausedB=false;l.running=true;
-    fact('send');notify('Transfert autorisé.');
-  }
   function inspect(id){
     const text=inspectIssue(s,inv,B,id,work);
     if(!text)return false;
@@ -169,7 +131,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     if(on){
       if(A.state.power&&!A.dispatch('power'))return false;
       l.isolatedA=true;
-      if(l.stage==='production')stop();
+      line.hold('A');line.drop();changed=true;
     }else{
       if(!l.isolatedA||!l.connected)return false;
       if(!A.state.power&&!A.dispatch('power'))return false;
@@ -177,11 +139,22 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     }
     checkpoint();return true;
   }
+  function terminal(op,arg,tool){
+    ensure();
+    const h=s.safety,q=A.state.q2;
+    if(!['terminal','lead'].includes(op)||!h?.loan||!h.authorized||h.bent||!h.blown||!h.locked||
+       !l.isolatedA||A.state.power||!s.cabinets?.A?.open||s.cabinets.A.progress<1||heldTool(h)?.kind!==tool)
+      return {ok:false,text:'Vérifie le poste et l’outil en main.'};
+    const result=manipulateQ2(q,op,arg,tool);
+    if(result.ok){changed=true;checkpoint();}
+    return result;
+  }
   function cartridge(op){
     ensure();
     const h=s.safety,q=A.state.q2;
     if(!h?.loan||!h.authorized||h.bent||!h.blown||!h.locked||!l.isolatedA||A.state.power||
        !s.cabinets?.A?.open||s.cabinets.A.progress<1)return false;
+    if(op==='shut'&&leads.some(w=>q.positions[w.id]!==w.pin||!q.tight[w.pin]))return false;
     if(op==='pull'?!q.closed||!q.blown[1]:op==='remove'?q.closed||!q.blown[1]:
        op==='insert'?q.closed||!!q.fuses[1]:op==='shut'?q.closed||!q.fuses[1]||q.blown[1]:true)return false;
     const result=manipulateQ2(q,['pull','shut'].includes(op)?'handle':'fuse','1','hand',ratings[0]);
@@ -195,7 +168,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       if(blown[1])return false;
       blown[1]=true;
       A.setHiddenFaults([...A.hiddenFaults(),'q2-fuse']);
-      if(l.stage==='production')stop();
+      line.hold('A');
     }else{
       if(!l.isolatedA||A.state.power||!A.state.q2.closed||!A.state.q2.fuses[1]||blown[1])return false;
       blown[1]=false;
@@ -206,7 +179,8 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
   }
   function use(id){
     ensure();
-    if(!canUse(id))return;
+    if(id==='autoB'&&!canUse('startA'))return;
+    if(!canUse(/^(solo|auto|send)[AB]$/.test(id)?'start'+id.at(-1):id))return;
     const key=id.at(-1),sim=key==='A'?A:B;
     if(id==='estopA'||id==='estopB')emergency(key);
     else if(id.startsWith('floorLoad/')){
@@ -214,7 +188,20 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     }
     else if(!active())notify('Service pointé et tenue de travail requis.');
     else if(!handCount(s)&&currentIssue(l)&&inspect(id))return true;
-    else if(id==='inbound'||id==='palletStock'||id==='inletA'){
+    else if(id==='readA')notify('ENT-1 · Présence = '+Number(inletSignal(l)));
+    else if(id==='restock')notify(restock(s));
+    else if(id==='fallenA'){
+      if(!l.fallen.length||l.fallTime<1||l.runA||handCount(s)>=2||inv.at('main'))return notify('Libère tes mains et attends l’arrêt de la pile.');
+      notify(takeLoad(s,l.fallen));
+    }else if(id==='inlet'||id==='loading'){
+      if(id===l.jam){
+        if(l[id==='inlet'?'runA':'runB'])return notify('Attends l’arrêt du convoyeur.');
+        l.jam=null;work('galet/'+id+'/'+s.day);sound('click');
+        notify('Cale retirée · Galet libre. Redonne le départ au pupitre '+(id==='inlet'?'A.':'B.'));
+      }else notify(id==='inlet'?'ENT-1 · Présence = '+Number(inletSignal(l)):'Convoyeur de chargement · Galet libre.');
+    }else if(id==='baseRack'){
+      notify(handCount(s)||inv.at('main')?'Libère tes deux mains.':stageBase(s));
+    }else if(id==='inbound'||id==='palletStock'||id==='inletA'){
       const d=packet(l);
       if(inv.at('main'))notify('Range d’abord ton objet. Les palettes se portent à deux mains.');
       else if(id==='inbound'){
@@ -223,12 +210,16 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
         else notify(takeLoad(s,d.ids));
       }else if(id==='palletStock'&&l.skew&&!handCount(s))notify('Une palette dépasse. Examine la pile de plus près.');
       else if(id==='palletStock')notify(storeLoad(s,work));
-      else if(!handCount(s))notify('Plateau d’entrée de A · Présente une petite palette.');
-      else if(!inletFree(l))
-        notify('Plateau occupé ou en mouvement. Dépose la charge au stock.');
+      else if(!handCount(s))notify('Convoyeur d’entrée de A · Présente une petite palette.');
+      else if(!inletFree(l)){
+        if(l.runA&&l.inlet&&!l.jam&&inletSignal(l)){
+          line.hold('A');l.jam='inlet';sound('stop');
+          notify('Deux charges sur la même entrée ! Galet bloqué · Pose ta charge avant de dégager ENT-1.');
+        }else notify('Convoyeur occupé. Dépose la charge au stock.');
+      }
       else{
         l.inlet=l.hands.shift();l.trip=0;work('feed/'+l.inlet);
-        notify('Une palette sur le plateau. '+(l.running?'Écarte-toi.':'Départ sur le pupitre A.'));
+        notify('Une palette sur le convoyeur. '+(l.running?'Écarte-toi.':'Départ sur le pupitre A.'));
       }
     }else if(handCount(s))notify('Pose les palettes au stock ou avec X pour libérer tes mains.');
     else if(id==='plugA'||id==='socketA'){
@@ -266,97 +257,16 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
         if(key==='A'&&l.incident)fact('reset');
         notify('Poste '+key+' réarmé. Aucun mouvement.');
       }else notify(sim.state.estop?'S4 verrouillé. Réarmement impossible.':sim.state.armed?'Déjà réarmé.':'Vérifie les sécurités du poste.');
-    }else if(id==='startA'||id==='startB'){
-      if(!ready(sim.state))notify(sim.state.estop?'S4 verrouillé. Départ impossible.':'Commande bloquée. Vérifie le réarmement S5.');
-      else command(key);
+    }else if(/^(start|auto|solo|hold|last|finish|send)[AB]$/.test(id))line.command(id,key);
+    else if(id==='faultA'||id==='faultB'){
+      if(l.jam)return notify('Une panne est déjà en cours.');
+      l.nextJam=l.nextJam?null:key==='A'?'inlet':'loading';
+      notify(l.nextJam?'Exercice · Un galet se bloquera au prochain passage.':'Exercice annulé.');
     }else return false;
     checkpoint();return true;
   }
 
 
-  function replenish(dt){
-    if(!l.inlet)return;
-    l.trip=Math.min(1,l.trip+dt);
-    if(l.trip===1){
-      l.inletProgress=Math.min(1,l.inletProgress+dt/1.76);
-      if(l.inletProgress===1){
-        l.inA=l.inlet;l.inlet=null;l.inletProgress=0;l.trip=0;
-        A.state.stack=1;changed=true;
-        if(!pulse(A,'cycle'))stop();
-        checkpoint();
-      }
-    }
-  }
-  function upstream(dt){
-    if(!l.inA){
-      if(!l.buffer)replenish(dt);
-      return;
-    }
-    if(!A.state.running)return;
-    const rolling=!!A.state.conveyor;
-    A.tick(dt);
-    if(!rolling&&A.state.conveyor)sound('rollers');
-    if(A.state.cycleComplete){
-      l.buffer=l.inA;l.inA=null;
-      s.today.units++;l.passed=(l.passed||0)+1;
-      if(l.passed===1)notify('Première palette réussie. Tu peux finir ton service à la pointeuse.');
-      checkpoint();
-    }
-  }
-  function downstream(dt){
-    if(interrupted())return;
-    if(l.buffer&&!l.inB&&!l.fork){
-      if(!B.presentPallet())return;
-      l.inB=l.buffer;l.buffer=null;
-
-      if(!pulse(B,'cycle'))l.pausedB=true;
-      checkpoint();
-    }
-    if(l.inB&&B.state.running){
-      B.tick(dt);
-      if(B.state.cycleComplete)l.fork=.001;
-    }
-    if(!l.fork)return;
-    const before=l.fork;
-    l.fork=Math.min(1,l.fork+dt/5.6);
-    if(before<.68&&l.fork>=.68){
-      B.state.stack=0;changed=true;l.load.push(l.inB);l.inB=null;
-      sound('rollers');
-    }
-    if(l.fork===1){
-      l.fork=0;l.units=l.load.length;
-      if(l.units===2){
-        l.output.push(l.load.splice(0));l.units=0;
-        l.stage='ready';l.formed=true;stop();l.ticket=false;
-        notify(l.output.length===capacity?'Sortie pleine. Appelle Sylvie sur T.':'Lot prêt. Relance A pour la suite ou appelle Sylvie sur T.');
-      }else if(l.halfStop||!l.inA&&!l.inlet&&!l.buffer&&!l.stock.length&&!l.joLoad.length){
-        stop();l.halfStop=false;notify('Une petite sur B. Reprends sur A quand tu veux.');
-      }
-      checkpoint();
-    }
-  }
-  function dispatchLot(dt){
-    if(interrupted())return;
-    if(l.stage==='loading'){
-      l.progress=Math.min(1,l.progress+dt/5);
-      if(l.progress===1){
-        l.manifest.push(l.output.shift());l.progress=0;
-        if(!l.output.length){l.stage='truck';l.received=true;sound('truck');}
-        checkpoint();
-      }
-    }else if(l.stage==='truck'){
-      l.progress=Math.min(1,l.progress+dt/6.5);
-      if(l.progress===1){
-        const ids=l.manifest.flat();
-        recordShipment(s,ids);
-        l.shipped+=l.manifest.length;s.today.shipped+=l.manifest.length;
-        notify('Bon n° '+count()+' · '+ids.length+' petites expédiées.');
-        l.order++;l.stage='gone';l.pickup=null;l.dock=0;l.manifest=[];
-        l.received=false;l.ticket=false;l.blocked=false;l.progress=0;
-        stop();checkpoint();
-      }
-    }
-  }
   function tick(dt,pose=s.pose){
     ensure();
     if(s.shift!=='active'||s.minute>=1020||!s.contract||s.scene!=='walk'||!Number.isFinite(dt)||dt<=0||dt>.5)return;
@@ -379,9 +289,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       }
     }
     incident(dt,pose);
-    if(l.running&&l.stage==='production'&&ready(A.state)&&(l.jo===0||l.jo>=6.12)){
-      upstream(dt);downstream(dt);
-    }
+
     if(l.pickup&&l.dock<1){
       if(!l.dock)sound('truck');
       l.dock=Math.min(1,l.dock+dt/5.25);
@@ -395,48 +303,9 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
         checkpoint();
       }
     }
-    if(l.running&&['loading','truck'].includes(l.stage))dispatchLot(dt);
+    line.tick(dt);
     snapshot();
   }
   ensure();
-  return {use,tick,isolateA,damageA,cartridge,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
-}
-
-export function cargoPose(l,m){
-  const positions=new Map(),assign=(id,x,y,z,yaw=0)=>{if(id)positions.set(id,{x,y,z,yaw});};
-  l.stock.forEach((id,i)=>{
-    const skew=id===l.skew;
-    assign(id,stockX+(skew?.23:0),.92+.14*Math.min(6,l.stock.length-i-1),stockZ+(skew?.21:0),skew?-.41:0);
-  });
-  if(l.joLoad.length){
-    const actor=porterPose(l);
-    const [x,y,z]=actor?.handTarget||[stockX,1.04,stockZ];
-    l.joLoad.forEach((id,i)=>assign(id,x,y+i*.14,z,(actor?.yaw??0)-Math.PI));
-  }
-  assign(l.inlet,stations.A,1.04,mix(feedZ,beltZ,ease(l.inletProgress||0)));
-  const mid=(stations.A+stations.B)/2,base=.67,lift=.37;
-  const a=m.A,b=m.B;
-  assign(l.inA,mix(stations.A,mid,a.position/1.6),a.carried?base+lift*a.height:base+lift,beltZ);
-  assign(l.buffer,mid,base,beltZ);
-  const x=cargoX(l),forkSlot=dockX+(l.units>0?.3:-.3);
-  const top=1.04+.21*ease(l.fork/.13)-.31*ease((l.fork-.53)/.15);
-  const fork=[mix(stations.B,forkSlot,ease((l.fork-.13)/.4)-ease((l.fork-.72)/.28)),top,beltZ];
-  if(l.inB){
-    if(l.fork)assign(l.inB,...fork);
-    else assign(l.inB,mix(stations.B,mid,b.position),b.carried?base+lift*b.height:base+lift,beltZ);
-  }
-  const truckX=mix(13.5,0,ease(l.dock))+mix(0,19,ease((l.progress-.27)/.73))*Number(l.stage==='truck'||l.stage==='gone');
-  const bases=[];
-  const place=(pair,x,y,z)=>{
-    bases.push([x,y,z]);
-    pair.forEach((id,i)=>assign(id,x+(i?.3:-.3),y+.14,z));
-  };
-  place(l.load,dockX,.8,beltZ);
-  l.output.forEach((pair,i)=>{
-    const loading=l.stage==='loading'&&!i;
-    const k=loading?ease(l.progress):0;
-    place(pair,loading?x:dockX+1.23*i,.8,mix(beltZ-1.23,beltZ,Math.min(1,k*8)));
-  });
-  l.manifest.forEach((pair,i)=>place(pair,7.19+truckX+(i%2)*1.23,.8+Math.floor(i/2)*.28,beltZ));
-  return {positions,fork,truckX,bases};
+  return {use,tick,isolateA,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
 }

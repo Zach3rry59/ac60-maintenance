@@ -149,7 +149,16 @@ export function morning(s){
 export const numberOf=s=>String(s.line.order).padStart(6,'0');
 export function workGoal(s,inv){
   if(s.finale)return finalTask(s)?.slice(1)||[s.finale.stage==='end'?'Fin du prologue':'Le dernier matin','Ligne 4 · Le Canal'];
-  if(s.mode==='free'&&s.safety?.complete)return ['Jeu libre',s.zone==='plant'?'Explore les postes A et B. O ouvre la trousse.':'Explore le quartier ou retourne à l’usine.'];
+  if(s.mode==='free'&&s.safety?.complete){
+    if(s.zone==='street')return ['Jeu libre','Explore le quartier ou retourne à l’usine.'];
+    const l=s.line;
+    if(l.jam||l.fallen.length||l.pickup||l.pausedB||l.runB&&!l.runA||l.runA&&!l.runB){
+      const goal=lineGoal(s,inv);
+      if(goal)return [goal.title,goal.text];
+    }
+    if(l.running)return ['Production · '+l.output.length+' / 9','Pile A · '+l.stackA.length+' / 4     Support B · '+l.load.length+' / 2'];
+    return ['Jeu libre',l.output?.length?'T pour appeler Sylvie ou pupitre A pour une autre livraison.':'V → Poste A pour lancer la ligne. O ouvre la trousse.'];
+  }
   const f=s.facts;
   if(s.scene==='recap')return ['Fin de journée','Retrouve le bilan de ton service.'];
   const assist=safetyGoal(s,inv);

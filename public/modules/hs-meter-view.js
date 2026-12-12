@@ -25,20 +25,6 @@ function closeUp(g,item,pins){
       cyl([x,y*1.48,.04],[x,y*1.68,.04],.017,'eee7cd',12);
       cyl([x,y*1.26,.04],[x,y*1.44,.04],.017,'226c75',12);
     }
-  }else{
-    group('component');
-    box(0,0,-.057,1,.65,.078,'73837e');
-    box(0,0,-.012,.363,.281,.065,'48565b');
-    for(const {p:[x,y]} of pins){
-      cyl([x,y,.018],[x,y,.068],.058,'f9b336',26);
-      cyl([x,y,.068],[x,y,.078],.034,'162634',26);
-      cyl([x,y,.077],[x,y,.08],.013,'ac9a67',16);
-    }
-    for(const x of [-.157,.157])for(const y of [-.11,.11]){
-      cyl([x,y,.02],[x,y,.027],.011,'b5c3c4',10);
-      box(x,y,.028,.012,.002,.001,'445459');
-    }
-    box(0,-.103,.022,.216,.038,.004,'e7b152');
   }
   buildHands(g);
 }
@@ -53,11 +39,10 @@ export function paintMeter(canvas){
 }
 
 export function inspectMeter(root,{s,component,pins,targets,inspect=false}){
-  const item=device(component),canvas=root.querySelector('canvas'),cord=component==='X-A';
+  const item=device(component),canvas=root.querySelector('canvas');
   const hands=firstPerson(root,{kit:{},at:()=>heldTool(s.safety)});
   const renderer=createFpsRenderer(canvas,{
     quality:()=>'high',assembly:g=>closeUp(g,item,pins),populate:parts=>hands.register(parts),
-    signs:cord?[{text:'X-A',p:[0,-.103,.025],width:.108,height:.035,bg:'#e7b152',fg:'#182933'}]:[],
     animate(parts,f,pose,state,cam){
       for(const pin of pins){
         const el=targets.get(pin.ref),p=cam.project(pin.p);
@@ -73,12 +58,12 @@ export function inspectMeter(root,{s,component,pins,targets,inspect=false}){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     const lens=fpsProjection({x:0,y:0,z:0,pitch:0,yaw:0},w,h);
-    const width=cord?.47:wide?Math.min(6.34,w*.233/42):1.06;
-    const height=cord?.4:wide?1.89:1.04;
+    const width=wide?Math.min(6.34,w*.233/42):1.06;
+    const height=wide?1.89:1.04;
     const distance=Math.max(lens.fx*width,lens.fy*height)/2;
     limit=wide?Math.max(0,3.18-distance/lens.fx):0;
     x=Math.min(limit,Math.max(-limit,x));
-    renderer.draw({x,y:cord?0:wide?.06:0,z:(cord?.08:.213)+distance,yaw:0,pitch:0},{},{idle:true});
+    renderer.draw({x,y:wide?.06:0,z:.213+distance,yaw:0,pitch:0},{},{idle:true});
   }
   return {draw,signal:hands.signal,destroy:renderer.destroy,
     scroll(direction){x=Math.min(limit,Math.max(-limit,x+direction*1.25));}};

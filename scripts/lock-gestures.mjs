@@ -12,8 +12,9 @@ export async function playLock(page,operation){
   if(operation==='cutA'){
     if(touch)await hit(lock('cut').locator('[data-zero]'));
     else await lock('cut').press('ArrowLeft');
-  }else if(operation==='airCutA'){
+  }else if(operation==='restraintA'){
     await hit(lock('retain'));
+  }else if(operation==='airCutA'){
     await page.locator('.hs-lock[data-step="valve"]').waitFor();
     await hit(lock('valve').locator('[data-zero]'));
     await page.locator('.hs-lock[data-step="purge"]').waitFor();

@@ -50,7 +50,7 @@ function shift(s=newGame()){
   return {s,l:s.line,plant,inv,use,run,until,start,resume,aim,said};
 }
 const ids=l=>[...l.deliveries.flatMap(d=>d.ids),...l.stock,...l.joLoad,...l.hands,...l.floor.flatMap(p=>p.ids),
-  l.inlet,l.inA,l.inB,l.buffer,...l.load,...l.output.flat(),...l.manifest.flat()].filter(Boolean).sort();
+  l.inlet,l.inA,l.inB,l.buffer,...l.stackA,...l.fallen,...l.load,...l.output.flat(),...l.manifest.flat()].filter(Boolean).sort();
 test('Le chauffeur dépose quatre petites. Jo seul fait deux voyages sans donner le fixe',()=>{
   let t=shift();t.run(10);
   const parts=Object.fromEntries(makeModel(t.plant.assembly).parts.map(p=>[p.name,p]));
@@ -130,26 +130,26 @@ test('Un raccord forcé ne coupe que la commande de A, une fois, même après re
   assert.deepEqual(t.s.machines.B,normalB);
 });
 test('Deux paires puis deux achats doubles sur la même ligne. Quatre supports, une demande, huit primes',()=>{
-  let t=shift();t.run(55);t.start();t.run(100);
-  assert.equal(t.l.output.length,1);assert.equal(t.l.stock.length,2);
+  let t=shift();t.run(55);t.start();t.until(()=>!t.l.running,200);
+  assert.equal(t.l.output.length,2);assert.equal(t.l.stock.length,0);
   assert.equal(t.l.pickup,null);assert.equal(t.l.dock,0);
   for(let i=0;i<4;i++)buyPallet(t.s);
   for(let i=0;i<2;i++){takeMomo(t.s);t.use('palletStock');}
-  for(let i=0;i<3;i++){t.use('startA');t.run(100);}
+  t.use('startA');t.until(()=>!t.l.running,200);
   assert.equal(t.l.output.length,4);assert.equal(t.l.stock.length,0);
-  t.use('startA');assert.equal(t.l.running,false);
+  t.use('startA');t.run(15);assert.equal(t.l.running,false);
   requestTruck(t.s);requestTruck(t.s);t.run(6);
   t.use('ticket','startB');assert.equal(t.l.stage,'ready');
   t.use('sign','hanger');t.run(1);assert.ok(!t.l.running);
-  t.use('startB');t.run(7);t=t.resume();assert.equal(t.l.manifest.length,1);
-  t.run(15);assert.equal(t.l.stage,'truck');assert.equal(paySummary(t.s).total,500);
+  t.use('startB');t.run(8);t=t.resume();assert.equal(t.l.manifest.length,1);
+  t.run(22);assert.equal(t.l.stage,'truck');assert.equal(paySummary(t.s).total,500);
   t=t.resume();t.run(6);assert.equal(t.l.shipped,4);assert.equal(paySummary(t.s).total,1300);
   t=t.resume();requestTruck(t.s);t.use('startB');t.run(12);
   assert.equal(t.l.shipped,4);assert.equal(new Set(t.s.payroll.departures.map(e=>e.id)).size,8);
 });
 test('Trois palettes traitées, une expédition et deux reports. Six partent le lendemain',()=>{
-  let t=shift();t.run(55);t.start();t.run(100);
-  t.use('startA','startA');t.run(100);
+  let t=shift();t.run(55);t.start();t.use('lastB');t.until(()=>!t.l.running);
+  t.use('startA','finishB');t.until(()=>!t.l.running);
   assert.equal(t.l.stock.length,1);assert.equal(t.l.load.length,1);assert.equal(t.l.passed,3);
   requestTruck(t.s);t.run(6);t.use('ticket','sign','hanger','startB');t.run(15);
   assert.equal(t.l.shipped,1);assert.equal(t.l.load.length,1);assert.equal(t.l.stock.length,1);
@@ -159,9 +159,9 @@ test('Trois palettes traitées, une expédition et deux reports. Six partent le 
   assert.equal(t.l.stock.length,5);assert.ok(!t.l.running);assert.equal(t.l.load.length,1);
   assert.equal(currentIssue(t.l).kind,'q2');
   t=solve(t);
-  for(let n=0;n<3;n++){t.use('startA');t.run(100);}
+  t.use('startA');t.until(()=>!t.l.running,300);
   assert.equal(t.l.output.length,3);
-  requestTruck(t.s);t.run(6);t.use('ticket','startB');t.run(25);finish(t.s);
+  requestTruck(t.s);t.run(6);t.use('ticket','startB');t.run(29);finish(t.s);
   assert.equal(t.s.envelopes[1].amount,1100);assert.equal(t.s.payroll.departures.length,8);
 });
 
@@ -204,7 +204,7 @@ function solve(t){
     t.run(4);assert.equal(currentIssue(t.l).phase,'return');assert.ok(!t.plant.machines.B.power);
     target('serviceB');assert.ok(t.plant.machines.B.power&&!t.plant.machines.B.armed);
     assert.ok(!t.l.running);
-    t.use('resetB','startB');assert.ok(!t.l.running&&!t.l.pausedB);
+    t.use('resetB','startB');assert.ok(t.l.runB&&!t.l.runA&&!t.l.pausedB);
   }
   assert.ok(!currentIssue(t.l));
   assert.equal(t.s.today.diagnosis.score,['order','skew','scrap'].includes(kind)?100:90);
@@ -218,7 +218,7 @@ function next(t,late=false){
   return t;
 }
 function afterTutorial(){
-  const t=shift();t.run(55);t.start();t.run(100);
+  const t=shift();t.run(55);t.start();t.use('lastB');t.until(()=>!t.l.running);
   requestTruck(t.s);t.run(6);t.use('ticket','sign','hanger','startB');t.run(15);
   assert.equal(t.l.shipped,1);
   return t;
@@ -236,10 +236,11 @@ test('Quatorze services reproductibles, six manifestations résolues sans achat 
     sequence.push(e.kind);t=t.resume();
     assert.deepEqual(currentIssue(t.l),e);
     t=solve(t);
-    t.use('startA');t.run(100);t.use('startA');t.run(100);
-    assert.equal(t.l.output.length,2);
-    requestTruck(t.s);t.run(6);t.use('ticket','startB');t.run(18);
-    assert.equal(t.l.shipped,1+(i+1)*2);
+    t.use('startA');t.until(()=>!t.l.running,300);
+    // Le premier quart de reprise traite également le reliquat de deux petites.
+    assert.equal(t.l.output.length,i===0?3:2);
+    requestTruck(t.s);t.run(6);t.use('ticket','startB');t.run(29);
+    assert.equal(t.l.shipped,2+(i+1)*2);
   }
   assert.deepEqual([...new Set(sequence)].sort(),['cell','link','order','q2','scrap','skew']);
 });
@@ -285,7 +286,7 @@ test('Une bière promise pendant le trajet attend le dépôt, sans nouvelle pris
 });
 
 test('Sans Jo, la dépose guidée sur A reste immobile pendant le départ du lot précédent',()=>{
-  let t=shift();t.run(55);t.start();t.run(100);
+  let t=shift();t.run(55);t.start();t.use('lastB');t.until(()=>!t.l.running);
   t.s.life={jo:{activity:'coffee'}};
   t.use('palletStock');
   assert.equal(lineGoal(t.s,t.inv).id,'inletA');

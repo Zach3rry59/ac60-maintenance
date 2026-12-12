@@ -178,7 +178,7 @@ export function inspectIssue(s,inv,B,id,work){
   if(e.kind!=='q2'&&dockSignal(l,inv).physical)return 'Un objet coupe encore le faisceau. Vérifie d’abord la zone.';
   if(B.state.power&&!B.dispatch('power'))return 'Prise en charge impossible. Le poste reste indisponible.';
   e.phase='service';e.remaining=12;
-  l.pausedB=true;l.running=false;
+  l.pausedB=true;l.runB=false;l.running=!!l.runA;
   work(tag(e.id)+'/report');
   return 'Intervenant habilité prévenu. B hors service pendant la prise en charge.';
 }

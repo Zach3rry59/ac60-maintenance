@@ -25,7 +25,7 @@ function start(s=game()){
     for(let i=0;i<Math.round(seconds*20);i++){
       plant.tick(.05,view);
       const l=s.line;
-      const holders=[...l.stock,...l.joLoad,l.inlet,l.inA,l.buffer,l.inB,...l.load,...l.output.flat(),...l.manifest.flat()].filter(Boolean);
+      const holders=[...l.stock,...l.joLoad,...l.stackA,...l.fallen,l.inlet,l.inA,l.buffer,l.inB,...l.load,...l.output.flat(),...l.manifest.flat()].filter(Boolean);
       assert.deepEqual(holders.sort(),l.stage==='gone'?[]:[l.order+'-1',l.order+'-2']);
       const {positions}=cargoPose(l,{A:s.machines.A.state,B:s.machines.B.state});
       assert.deepEqual([...positions.keys()].sort(),holders);
@@ -78,32 +78,34 @@ test('Le joueur devance Jo, les dossiers se déplacent même entre les mauvais s
   const r=t.reload();assert.equal(r.inv.at('rackB').id,'document/1');assert.equal(r.inv.at('rackA'),undefined);
 });
 
-test('B indisponible garde la première palette au tampon. La reprise franchit deux quarts et un seul départ',()=>{
-  let t=start();t.produce();t.use('estopB');t.run(41);
+test('B indisponible laisse A constituer la réserve. La reprise franchit deux quarts et un seul départ',()=>{
+  let t=start();t.produce();t.use('estopB');t.run(60);
   assert.ok(t.s.line.running&&t.s.machines.A.state.controlPowered);
-  assert.equal(t.s.line.buffer,'1-1');assert.equal(t.s.line.stock.length,1);
-  t.use('estopB','resetB');t.run(2);assert.equal(t.s.line.buffer,'1-1');
-  t.use('startB');t.run(12);assert.ok(t.s.line.fork);
+  assert.deepEqual(t.s.line.stackA,['1-1','1-2']);assert.equal(t.s.line.stock.length,0);
+  t.use('estopB','resetB');t.run(2);assert.equal(t.s.line.stackA.length,2);
+  t.use('startB');
+  for(let n=0;n<450&&!t.s.line.fork;n++)t.run(.1);
+  assert.ok(t.s.line.fork);
   t=t.reload();t.run(9);assert.equal(t.s.line.units,1);
-  t.s.line.running=false;t.s.shift='closed';
+  t.s.line.runA=t.s.line.runB=t.s.line.running=false;t.s.shift='closed';
   const stopped=JSON.stringify(t.s.line);
   t=t.reload();t.run(4);t.s.shift='active';t.run(4);assert.equal(JSON.stringify(t.s.line),stopped);
   t.use('startA');t.run(50);
-  assert.deepEqual(t.s.line.output,[['1-1','1-2']]);
+  assert.deepEqual(t.s.line.output,[['1-2','1-1']]);
   assert.equal(t.s.line.dock,0);
   requestTruck(t.s);t.run(6);
   assert.ok(t.s.line.blocked&&dockOccupied(t.s.line,t.inv));
   t.use('ticket','startB');assert.equal(t.s.line.stage,'ready');
   t.use('sign','hanger');t.run(4);assert.equal(t.s.line.stage,'ready');
   assert.equal(dockOccupied(t.s.line,t.inv),false);
-  t.use('startB');t.run(1.9);assert.equal(dockOccupied(t.s.line,t.inv),true);
-  t=t.reload();t.run(4);assert.equal(t.s.line.stage,'truck');
-  t.s.line.running=false;t.run(9);assert.equal(t.s.line.shipped,0);
+  t.use('startB');t.run(2.65);assert.equal(dockOccupied(t.s.line,t.inv),true);
+  t=t.reload();t.run(5);assert.equal(t.s.line.stage,'truck');
+  t.use('holdB');t.run(9);assert.equal(t.s.line.shipped,0);
   t.use('startB');t.run(11);t.use('startB');t.run(11);
   assert.equal(t.s.line.shipped,1);
   assert.equal(t.s.today.shipped,1);
   assert.equal(t.inv.at('hanger')?.id,'sign');
-  t.s.line=fresh(2);t.s.machines=null;t.run(1);t.use('startA');t.run(82);
+  t.s.line=fresh(2);t.s.machines=null;t.run(1);t.use('startA');t.run(105);
   requestTruck(t.s);t.run(6);
   assert.equal(t.s.line.blocked,false);
   assert.equal(t.inv.at('hanger').id,'sign');
@@ -115,11 +117,13 @@ test('La géométrie des commandes et des deux palettes reste pilotée par les m
   const model=makeModel(plant.assembly),parts=Object.fromEntries(model.parts.map(p=>[p.name,p]));
   for(const sign of plant.signs)if(sign.visibleGroup)assert.ok(parts[sign.visibleGroup]);
   plant.animate(parts,{},pose);assert.ok(parts.onB.visible&&!parts.onA.visible&&parts.carton.visible);
-  produce();run(7);plant.animate(parts,{},pose);
+  produce();
+  for(let n=0;n<260&&!s.line.joLoad.length;n++)run(.1);
+  assert.ok(s.line.baseB);run(.2);plant.animate(parts,{},pose);
   assert.ok(parts.onA.visible);
   const jo=plant.actors().find(a=>a.id==='jo');
   assert.deepEqual(parts.unit2.matrix.slice(12,15),jo.handTarget);
-  run(80);requestTruck(s);run(6);plant.animate(parts,{},pose);
+  run(91);requestTruck(s);run(6);plant.animate(parts,{},pose);
   assert.equal(s.line.stage,'ready');assert.equal(parts.Bblocked.visible,true);
   assert.ok(Math.abs(parts.unit1.matrix[12]-parts.unit2.matrix[12])>=.59);
   assert.equal(parts.unit1.matrix[14],parts.unit2.matrix[14]);

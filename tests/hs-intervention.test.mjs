@@ -1,7 +1,7 @@
 import {placeTool,heldTool,stowTool} from '../public/modules/hs-toolkit.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newGame,equipment,signContract,clockIn,work,finish} from '../public/modules/hs-state.js';
+import {newGame,newFreeGame,equipment,signContract,clockIn,work,finish} from '../public/modules/hs-state.js';
 import {attachBadge} from '../public/modules/hs-personal.js';
 import {createPlant} from '../public/modules/hs-plant.js';
 import {intervention,installSafety,safetyGoal} from '../public/modules/hs-intervention.js';
@@ -38,7 +38,7 @@ function setup(s=newGame()){
   return {s,inv,safety,plant,use};
 }
 function checkSupply(t,finish=true){
-  for(const id of ['cutA','airCutA','lockA','lockA','plateA']){
+  for(const id of ['restraintA','cutA','airCutA','lockA','lockA','plateA']){
     assert.equal(safetyGoal(t.s,t.inv)?.id,id);t.use(id);
   }
   const h=t.s.safety;
@@ -55,14 +55,18 @@ function checkSupply(t,finish=true){
   assert.equal(heldTool(h).id,'A004/tester');
   assert.equal(safetyGoal(t.s,t.inv)?.id,'vatSelf');
   assert.ok(t.safety.measurement(self));
-  assert.equal(safetyGoal(t.s,t.inv)?.id,'testA');
-  t.use('testA');
-  const contact={...self,mode:'raccord',expected:true,zero:true};
+  assert.ok(!t.plant.world.targets.some(x=>x.id==='testA'));
+  assert.equal(safetyGoal(t.s,t.inv)?.id,'doorA');
+  const contact={...self,mode:'probe',component:'Q2',expected:true,zero:true};
+  assert.ok(!t.safety.measurement(contact));
+  t.use('doorA');
+  assert.equal(safetyGoal(t.s,t.inv)?.id,'cab/A/Q2');
+  assert.ok(!t.safety.measurement({...contact,component:'Q3'}));
   assert.ok(!t.safety.measurement({...contact,zero:false}));
   assert.ok(!t.safety.measurement({...contact,station:'B'}));
   assert.ok(t.safety.measurement(contact));
   assert.equal(h.authorized||false,false);
-  if(finish){assert.ok(t.safety.measurement(self));stowTool(h);}
+  if(finish){assert.ok(t.safety.measurement(self));stowTool(h);if(!h.blown)t.use('doorA');}
 }
 for(const shortcut of [false,true])test('Jo · '+(shortcut?'pancarte sur A':'plots et chaîne')+' · raccord hors énergie, reprise et restitution',()=>{
   let t=setup();
@@ -77,6 +81,7 @@ for(const shortcut of [false,true])test('Jo · '+(shortcut?'pancarte sur A':'plo
   assert.ok(t.safety.measurement({mode:'self',tool:'tester',station:'A',ok:true}));
   stowTool(t.s.safety);
   assert.ok(t.s.safety.authorized);
+  assert.equal(safetyGoal(t.s,t.inv)?.id,'doorA');t.use('doorA');
   t.use('plugA');
   for(let i=0;i<12;i++)t.plant.tick(.05,null);
   t.use('socketA');
@@ -99,9 +104,9 @@ for(const shortcut of [false,true])test('Jo · '+(shortcut?'pancarte sur A':'plo
 });
 test('Absence de contrôle ou sortie interrompue · prêt et coupure restent attachés à A',()=>{
   let t=setup();
-  t.use('jo');t.use('noticeA');t.use('cutA');t.use('airCutA');t.use('lockA');
+  t.use('jo');t.use('noticeA');t.use('restraintA');t.use('cutA');t.use('airCutA');t.use('lockA');
   t.plant.use('plugA');assert.ok(t.s.line.plug);assert.ok(t.s.safety.unverified);
-  t.use('testA');assert.ok(!t.s.safety.authorized);
+  assert.ok(!t.s.safety.authorized);
   t.use('case004');
   t=setup(structuredClone(t.s));
   assert.ok(t.s.safety.locked&&t.s.line.isolatedA&&!t.s.safety.loan);
@@ -134,7 +139,7 @@ test('Fiche forcée · protection de A seulement à la remise en énergie, repri
   assert.deepEqual(t.plant.machines.B.q2.blown,[false,false]);
   t=setup(structuredClone(t.s));assert.ok(t.plant.machines.A.q2.blown.some(Boolean));t.s.safety.alert=null;
   secure();t.use('plugA');assert.equal(t.s.safety.bent,false);
-  assert.equal(safetyGoal(t.s,t.inv).id,'doorA');t.use('doorA');
+  assert.ok(t.s.cabinets.A.open);
   assert.equal(safetyGoal(t.s,t.inv).id,'cab/A/Q2');
   assert.ok(!t.plant.cartridge('insert'));
   assert.ok(t.plant.cartridge('pull'));assert.ok(t.plant.cartridge('remove'));
@@ -148,4 +153,46 @@ test('Fiche forcée · protection de A seulement à la remise en énergie, repri
   t.use('plugA');wait();t.use('socketA');wait();t.use('plateA');t.use('lockA');t.use('chainA');
   assert.equal(t.s.today.diagnosis.score,75);assert.equal(t.s.line.running,false);
   assert.ok(t.s.safety.complete&&t.plant.machines.A.power);assert.equal(t.s.safety.history.length,1);
+});
+
+test('Poste A déjà en service · coupure en marche, contrôle avant verrouillage et reprise',()=>{
+  let t=setup(newFreeGame());
+  assert.ok(t.s.safety.complete&&t.s.safety.loan&&t.s.line.connected);
+  t.s.line.running=true;
+  t.use('cutA');
+  assert.ok(t.s.line.isolatedA&&!t.s.safety.restraint&&!t.s.safety.complete);
+  t.use('plateA');
+  t.use('doorA');
+  assert.ok(placeTool(t.s.safety,'tester','main'));
+  const self={tool:'tester',mode:'self',station:'A',ok:true};
+  assert.ok(t.safety.measurement(self));
+  assert.ok(t.safety.measurement({...self,mode:'probe',component:'Q2',expected:true,zero:true}));
+  assert.ok(t.safety.measurement(self));
+  assert.ok(!t.s.safety.authorized);
+  stowTool(t.s.safety);t.use('doorA');
+  t=setup(structuredClone(t.s));
+  for(const id of ['airCutA','lockA','lockA','markerRight','markerLeft','chainA','restraintA'])t.use(id);
+  assert.ok(t.s.safety.authorized);
+  for(const id of ['plateA','lockA','chainA'])t.use(id);
+  assert.ok(t.s.safety.complete&&t.plant.machines.A.power);
+  assert.equal(t.s.today.diagnosis.score,100);
+  t.use('case004');t.use('borrow004');t.use('restraintA');
+  assert.ok(t.s.safety.restraint&&!t.s.safety.complete&&!t.s.line.isolatedA);
+});
+
+test('Jo signale la chute transmise par la ligne et le malus persiste à la reprise',()=>{
+  const s=newFreeGame(),inv=equipment(s),dialog=[];
+  const station={isolateA(on){
+    assert.ok(on&&!s.safety.restraint);
+    s.line.isolatedA=true;s.line.drops=1;return true;
+  }};
+  const safety=intervention({s,inv,plant:()=>station,notify(){},save(){},sound(){},
+    speak:(id,line)=>dialog.push([id,line])});
+  safety.use('cutA');
+  assert.equal(s.today.diagnosis.score,40);
+  assert.match(s.today.diagnosis.note,/chute de palettes −20/);
+  assert.ok(dialog.some(([id,line])=>id==='jo'&&line.includes('pile')));
+  const again=setup(structuredClone(s));
+  again.use('noticeA');
+  assert.equal(again.s.today.diagnosis.score,25);
 });
