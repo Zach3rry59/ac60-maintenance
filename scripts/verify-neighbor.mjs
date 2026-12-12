@@ -37,7 +37,7 @@ try{
   await cart('handle');await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w');
   await page.waitForTimeout(240);await page.mouse.click(615,380,{button:'right'});
   await cart('drawer1');await hit('[data-item="C01"]');await hit('[data-item="C02"]');
-  await cart('item1');await pause();await hit('[data-item="C02"]');await cart('item2');
+  await cart('item1');await pause();await hit('[data-item="C02"]');await cart('item2');await pause();await hit('[data-item="C02"]');
   await cart('drawer1');await pause();
   console.log('Servante stationnée, deux cadenas sortis, dépose et reprise sur le plateau.');
   await visit(1,true);await at(1,'operator');
@@ -45,7 +45,8 @@ try{
   await pause();await hit('.fps-jo-bubble');
   await visit(1);
   assert.match(await page.locator('[data-carried]').innerText(),/C01/);
-  await at(1,'rack');assert.match(await page.locator('.uf-toast').innerText(),/en main/);
+  assert.match(await page.locator('[data-carried]').innerText(),/C02/);
+  assert.equal(await page.locator('[data-object=rack]').count(),0);
   await act('orders');await hit('[data-guide="2"]');await travel();
   await visit(2,true);await at(2,'operator');
   assert.match(await page.locator('.fps-jo-bubble:visible').innerText(),/Jo.*appuyé/is);

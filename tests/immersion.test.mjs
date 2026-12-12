@@ -1,3 +1,4 @@
+import {prepareLocks} from '../scripts/test-equipment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -88,7 +89,8 @@ test('Q2 · glisser les pointes et le fil, tourner la vis et reprendre la partie
     const key='ac60:usine:v1:formation',f=createFactory();
     f.configure(1,{scenario:'q2',mode:'mission',limit:1,goal:1});
     const m=f.machines[0];
-    for(const action of ['begin','stop','secure-load','separate','lock-electric','separate-air','lock-air','vent','check-air','identify','prove-before','vat','prove-after'])
+    prepareLocks(f);
+  for(const action of ['begin','stop','secure-load','separate','lock-electric','separate-air','lock-air','vent','check-air','identify','prove-before','vat','prove-after'])
       assert.ok(f.stage(m,action).ok,action);
     m.door=true;
     await page.goto(server.url);

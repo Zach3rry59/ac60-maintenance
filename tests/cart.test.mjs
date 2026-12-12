@@ -36,6 +36,39 @@ test('Servante unique, clé personnelle, plateau et migration sur deux postes',(
   legacy.destroy();
 });
 
+test('Aucune réserve au poste, deux prises, un seul objet en main et reprise des six raccourcis',()=>{
+  const f=createFactory();f.configure(2,{scenario:'voisine'});
+  const inv=f.inventory,post=f.machines[1];
+  for(const id of ['begin','stop','secure-load','separate'])assert.ok(f.stage(post,id).ok);
+  assert.equal(f.stage(post,'lock-electric').ok,false);
+  assert.equal(post.safety.state.electricLocked,false);
+  assert.equal(inv.transfer('C01','main'),false);
+  assert.equal(inv.equip('lock'),false);
+  assert.equal(inv.transfer('C03','main'),false);
+  inv.kit.cart.drawer=1;
+  for(const id of ['C01','C02'])assert.equal(inv.transfer(id,'main'),true);
+  assert.equal(inv.at('main').id,'C02');
+  assert.equal(inv.object('C01').place,'ceinture');
+  assert.ok(inv.equip('lock'));assert.equal(inv.at('main').id,'C01');
+  assert.equal(f.stage(post,'lock-electric').ok,true);
+  assert.equal(inv.mounted(post,'Q1').id,'C01');
+  assert.ok(inv.equip('vat'));assert.equal(inv.kit.active,5);
+  assert.ok(inv.transfer('vat','plateau/0'));assert.equal(inv.equip('vat'),false);
+  const old=JSON.parse(JSON.stringify(f.snapshot()));f.destroy();
+  old.shift.equipment.kit.slots=['hand','pliers','driver','meter'];
+  const g=createFactory({saved:old}),kit=g.inventory;
+  assert.deepEqual(kit.kit.slots,['hand','pliers','driver','meter','vat','lock']);
+  assert.equal(kit.at('plateau/0').id,'vat');
+  assert.ok(kit.transfer('vat','main'));assert.equal(kit.kit.active,5);
+  assert.ok(kit.equip('lock'));assert.equal(kit.kit.active,6);
+  assert.equal(kit.at('main').id,'C02');
+  kit.restockLocks();
+  assert.equal(kit.at('tiroir/1').id,'C03');
+  assert.equal(kit.mounted(g.machines[1],'Q1').id,'C01');
+  assert.equal(kit.kit.items.filter(o=>o.place==='main').length,1);
+  g.destroy();
+});
+
 test('Les roulettes restent dans le hall et le guidage contourne la servante',()=>{
   const world={bounds:[-8,8,-3,7],solids:[{box:[-7,-1,0,3,-.9,.75]}]};
   const cart={x:-4,z:3};moveCart(cart,0,-12,world);

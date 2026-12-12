@@ -1,3 +1,4 @@
+import {prepareLocks} from '../scripts/test-equipment.mjs';
 import {releaseMouse} from './shift-controls.mjs';
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
@@ -14,7 +15,8 @@ for(const count of [1,5,10]){
  const factory=createFactory({rng:()=>0});factory.configure(count,{mode:'endless',limit:3});
  for(let i=0;i<1000;i++)factory.advance(.1);
  const first=factory.machines[0];first.sim.state.q2=newQ2();first.sim.state.q2.blown[1]=true;first.order.defects[0]='q2-fuse';first.sim.setHiddenFaults(first.order.defects);
- for(const id of 'begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' '))factory.stage(first,id);
+ prepareLocks(factory);
+  for(const id of 'begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' '))factory.stage(first,id);
  if(km){first.order.physical='KM3';first.order.defects[0]='up-coil';first.sim.state.reverser=newPair();first.sim.state.q2=null;first.sim.setHiddenFaults(first.order.defects);}
  const activeDefects=factory.machines.reduce((n,m)=>n+m.sim.hiddenFaults().length,0);
  const snap=factory.snapshot();factory.destroy();

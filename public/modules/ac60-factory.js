@@ -50,9 +50,6 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     record(m,'rappel de sécurité',text);changed();return text;
   }
   function stage(m,id){
-    // Standalone scenario runner supplies its own locks. The interactive
-    // path checks possession before calling stage.
-    if(id.startsWith('lock-')&&!bag.padlock&&m.safety.state.next===(id==='lock-air'?6:4))inventory.rack();
     const r=inventory.lockOperation(m,id,()=>m.safety.act(id));if(r.ok&&id==='begin'&&m.order)m.order.firstIsolation??=m.safety.state.spontaneous;record(m,r.ok?'sécurité':'refus',r.message);return r;
   }
   function finishWork(m){

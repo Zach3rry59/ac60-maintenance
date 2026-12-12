@@ -246,9 +246,9 @@ function makeGpu(gl,parts,boards){
     for(let i=0;remove;i++,remove>>>=1)if(remove&1)gl.disableVertexAttribArray(i);
     previousMask=mask;
   }
-  function geometry(p,shadowOnly){
+  function geometry(p,shadowOnly,viewModel=false){
     for(const part of parts){
-      if(!part.visible||!part.count||(shadowOnly&&!part.caster))continue;
+      if(!!part.viewModel!==viewModel||!part.visible||!part.count||(shadowOnly&&!part.caster))continue;
       gl.uniformMatrix4fv(p.uModel,false,part.matrix||ID);gl.uniform3fv(p.uShift,part.shift||ORIGIN);
       if(!shadowOnly){gl.uniform1f(p.uGlow,(part.glow||0)+(part.inspectGlow||0));gl.uniform3fv(p.uTint,part.tint||WHITE);}
       gl.drawArrays(gl.TRIANGLES,part.start,part.count);
@@ -275,6 +275,14 @@ function makeGpu(gl,parts,boards){
       if(!b.visible||dot(b.normal,cam.eye.map((v,k)=>v-b.p[k]))<0)return;
       gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.drawArrays(gl.TRIANGLE_STRIP,i*4,4);
     });
+    // Independent camera-space depth avoids slicing a carried tool into a door.
+    if(cam.viewMatrix&&parts.some(p=>p.viewModel&&p.visible)){
+      gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(geo.p);
+      format(mesh,[[0,3,0],[geo.aNormal,3,12],[geo.aColor,3,24],[geo.aSheen,1,36]],40);
+      gl.uniformMatrix4fv(geo.uCamera,false,cam.viewMatrix);
+      gl.uniform3fv(geo.uEye,ORIGIN);gl.uniform1f(geo.uHasShadow,0);
+      gl.bindTexture(gl.TEXTURE_2D,shadow);geometry(geo,false,true);
+    }
   }
   function destroy(){
     textures.forEach(t=>gl.deleteTexture(t));gl.deleteTexture(shadow);gl.deleteRenderbuffer(zbuf);gl.deleteFramebuffer(fbo);
@@ -318,7 +326,7 @@ function makeSoftware(canvas,parts,boards){
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);ctx.fillStyle='#c9d0c5';ctx.fillRect(0,0,w,h);
     const screen=v=>[(1+v[0]*fx/v[2])*w/2,(1-v[1]*fy/v[2])*h/2];
     for(const part of parts){
-      if(!part.visible)continue;
+      if(!part.visible||part.viewModel)continue;
       // The room is convex. Its broad enclosing planes go behind the
       // contents even when a wall runs very close beside the camera.
       const list=part.name==='fpsFloor'||part.name==='fpsWalls'?background:drawList;
@@ -421,7 +429,8 @@ export function createFpsRenderer(canvas,{buildWorld,assembly,geometryKey,animat
       byName.cabinetShell.visible=!open;
       byName.resetCap.shift=state.heldControls?.includes('reset')?[0,0,-.026]:ORIGIN;
     }
-    animate?.(byName,frame,pose,state);
+    if(populate)cam.viewMatrix=fpsProjection({x:0,y:0,z:0,pitch:0,yaw:0},w,h).matrix;
+    animate?.(byName,frame,pose,state,cam);
     for(const b of boards)b.visible=!b.group||!!byName[b.group]?.visible;
     driver?.draw(cam,now);globalThis.ac60FrameSample?.(canvas,performance.now());
   }

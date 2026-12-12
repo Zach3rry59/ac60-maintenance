@@ -82,13 +82,13 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
     if(await button.getAttribute('data-ready')==='false'){
       await press();await world.locator('.hs-guide[data-ready=true][data-target="'+key+'"]:enabled').waitFor();
     }
-    if(key==='rack'){
-      await page.screenshot({path:'artifacts/rack-'+(touch?'phone':'pc')+'.jpg',quality:90});
-    }
     await rest(350);await press();
     if(['q1','valve','prover','vat'].includes(key)){
       const ui=world.locator('[data-engage]');
       await ui.waitFor();await rest(450);
+      if(key==='prover'||await ui.getAttribute('data-engage')==='lock'){
+        await page.screenshot({path:'artifacts/grip-'+key+'-'+(touch?'phone':'pc')+'.jpg',quality:90});
+      }
       if(!touch)await engageObject(page,key);
       else{
         const type=await ui.getAttribute('data-engage');
@@ -101,7 +101,28 @@ export async function playInduction(page,url,{touch=false,record=false,interrupt
     }
     await page.waitForTimeout(230);
   }
-  for(const key of ['plate','stop','load','q1','rack','q1','valve','rack','valve','vent','gauge','plate','prover','door','vat','prover','cabinet'])await act(key);
+  for(const key of ['plate','stop','load','q1','cart'])await act(key);
+  await world.locator('[data-item=C01]').waitFor();
+  await rest(600);
+  await page.screenshot({path:'artifacts/cart-'+(touch?'phone':'pc')+'.jpg',quality:90});
+  for(const id of ['C01','C02']){
+    if(touch)await tap('[data-item='+id+']');
+    else{
+      await world.locator('.hs-guide[data-ready=true][data-target=cart]:enabled').waitFor();
+      await page.keyboard.press('e');
+    }
+    await world.locator('[data-item='+id+']').waitFor({state:'hidden'});
+    await rest(460);
+  }
+  await world.locator('[data-item=C02]').waitFor({state:'hidden'});
+  assert.match(await world.locator('[data-carried]').innerText(),/C02.*C01/);
+  for(const key of ['q1','valve','valve','vent','gauge','plate'])await act(key);
+  await world.locator('.hs-guide[data-target="equip-vat"]').waitFor();
+  if(touch)await tap('.ac-quick [data-slot="5"]');else await page.keyboard.press('5');
+  await world.locator('.ac-quick [data-kind=vat][aria-pressed=true]').waitFor();
+  await rest(650);
+  await page.screenshot({path:'artifacts/vat-'+(touch?'phone':'pc')+'.jpg',quality:90});
+  for(const key of ['prover','door','vat','prover','cabinet'])await act(key);
   console.log('Consignation et vérification terminées.');
   await tap('[data-device=Q2]');
   const dial=world.locator('.dial-knob.hs-next');

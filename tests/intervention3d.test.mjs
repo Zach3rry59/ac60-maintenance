@@ -1,4 +1,4 @@
-import {releaseMouse,engageObject} from '../scripts/shift-controls.mjs';
+import {releaseMouse,engageObject,takeLocks} from '../scripts/shift-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -23,7 +23,7 @@ test('Quart complet sur le matériel 3D, cadenas et score après passage par la 
     const go=async()=>{await act('directions');await act('workpoint');await page.waitForTimeout(140);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));};
     const touch=async(k,guide=false)=>{if(guide)await go();await at(k).click();await engageObject(page,k);};
     await touch('plate');await touch('stop');await touch('load',true);await touch('q1',true);
-    await touch('rack',true);await touch('q1',true);await touch('valve',true);await touch('rack',true);
+    await takeLocks(page);await touch('q1',true);await touch('valve',true);
     await touch('valve',true);await touch('vent');await touch('gauge');await touch('plate',true);await touch('prover');
     await touch('door');await touch('vat');await touch('prover');await touch('part/Q4');
     for(const action of ['piece','piece','bin','spare','piece','piece'])await page.locator('[data-gesture="'+action+'"]').click();

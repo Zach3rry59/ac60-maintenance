@@ -1,3 +1,4 @@
+import {lockModel,rounded,meterModel,driverModel,pliersModel,testProbe} from './ac60-tool-models.js';
 import {homeCart} from './ac60-inventory.js';
 
 const dark='233941',steel='bacac8',paint='c94b34';
@@ -5,12 +6,11 @@ const clamp=(v,n)=>Math.max(-n,Math.min(v,n));
 const topSlot=i=>[(i-1.5)*.216,1.005,.014];
 const traySlot=(i,n)=>[(i-(n-1)/2)*Math.min(.172,.82/n),.035,.058];
 const drawerY=i=>.967-.206*i;
-const type=o=>o.kind==='lock'?'lock':o.kind==='part'&&o.ref.includes('aM')?'fuse':o.kind==='part'?'device':'kit';
+const tools=['meter','vat','driver','pliers'];
+const type=o=>tools.includes(o.kind)?o.kind:o.kind==='lock'?'lock':o.kind==='part'&&o.ref.includes('aM')?'fuse':o.kind==='part'?'device':'kit';
 function contents(g,name){
   if(name==='lock'){
-    g.box(0,0,0,.115,.052,.11,'e34637');g.box(0,.028,0,.084,.006,.043,'f8dfac');
-    for(const x of [-.035,.035])g.rod([x,0,-.04],[x,0,-.105],.009,steel);
-    g.rod([-.035,0,-.105],[.035,0,-.105],.009,steel);
+    lockModel(g,0,0,0,1.14,true);
   }else if(name==='fuse'){
     g.cyl([0,0,-.084],[0,0,.084],.027,'f5f0d7',14);
     for(const dir of [-1,1])g.cyl([0,0,dir*.061],[0,0,dir*.09],.029,steel,14);
@@ -24,12 +24,14 @@ function contents(g,name){
 }
 export function cartMesh(g){
   g.group('cart:body');
-  g.box(0,.543,0,.955,.706,.548,paint);g.box(0,.512,.272,.893,.667,.03,dark);
+  rounded(g,0,.543,0,.955,.706,.548,.036,paint);g.box(0,.512,.272,.893,.667,.03,dark);
   g.box(0,.195,0,1.014,.078,.602,dark);
   for(const x of [-.398,.398])for(const z of [-.212,.212]){
     g.box(x,.139,z,.044,.08,.088,steel);
     g.cyl([x-.034,.083,z],[x+.034,.083,z],.081,'192933',16);
     g.cyl([x-.038,.083,z],[x+.038,.083,z],.045,steel,12);
+    g.cyl([x-.046,.083,z],[x+.046,.083,z],.019,'667782',6);
+    for(const d of [-1,1])g.box(x+d*.041,.12,z,.007,.102,.049,'81999d');
   }
   g.box(0,.91,0,1.05,.072,.645,dark);g.box(0,.952,0,.973,.024,.57,'526568');
   for(const d of [-1,1]){
@@ -38,14 +40,59 @@ export function cartMesh(g){
     g.rod([.44,.853,d*.206],[.634,.853,d*.206],.022,steel);
   }
   g.rod([.634,.853,-.21],[.634,.853,.21],.032,'e5b448');
+  for(let i=0;i<16;i++)g.cyl([.634,.853,-.187+i*.024],[.634,.853,-.18+i*.024],.033,dark,10);
+  for(const d of [-1,1]){
+    for(const y of [.23,.86])g.cyl([d*.478,y,.321],[d*.478,y,.327],.013,steel,6);
+    for(let i=0;i<8;i++)g.box(d*.478,.712-i*.03,0,.005,.009,.32,'982c26');
+    g.box(d*.496,.953,0,.025,.048,.61,'122127');
+    g.box(d*.48,.6,.324,.008,.37,.003,'e47857');
+  }
+  for(let i=0;i<4;i++){
+    const [x]=topSlot(i);
+    rounded(g,x,.971,0,.206,.014,.47,.006,'293d47');
+    for(let j=0;j<12;j++)g.box(x,.979,-.20+.036*j,.184,.004,.006,'435258');
+  }
   for(const i of [1,2,3]){
     g.group('cart:tray'+i);const y=drawerY(i);
     g.box(0,y-.071,.016,.868,.033,.518,dark);
+    g.box(0,y-.028,.021,.862,.055,.519,'40505a');
+    for(const d of [-1,1]){
+      g.box(d*.427,y+.003,.018,.009,.075,.518,'657984');
+      g.box(d*.442,y-.009,.018,.009,.029,.527,'859499');
+      g.cyl([d*.402,y-.04,.326],[d*.402,y-.04,.331],.009,steel,6);
+    }
+    if(i===1){
+      for(const d of [-1,1]){
+        g.box(d*.086,y+.004,.036,.142,.009,.25,'192835');
+        g.box(d*.086,y+.01,.182,.128,.004,.013,'f2b854');
+      }
+    }
     for(const d of [-1,1])g.box(d*.439,y-.013,.012,.017,.127,.53,steel);
     g.box(0,y,.307,.884,.192,.041,paint);
     g.box(0,y+.045,.333,.856,.051,.035,dark);
     g.box(0,y+.054,.354,.836,.016,.016,steel);
     g.box(-.33,y-.031,.332,.158,.048,.016,'f3e7c6');
+    for(let j=0;j<i;j++)g.box(-.392+j*.018,y-.03,.341,.012,.03,.004,dark);
+    for(const a of [-1,1])g.box(-.305,y-.03+a*.007,.341,.074,.005,.004,dark);
+    g.box(0,y+.024,.354,.72,.01,.004,i===1?'ffcb5b':'978587');
+  }
+  // A tool exists once on the top surface, wherever the player left it.
+  for(const id of tools){
+    g.group('cart:tool-'+id);
+    if(id==='vat'){
+      // Two probes laid side by side in the same recess, joined by the cord.
+      const probe=(x,main)=>{
+        const shift=([a,b,c])=>[a+x,b,c];
+        testProbe({
+          face:(points,...rest)=>g.face(points.map(shift),...rest),
+          cyl:(a,b,...rest)=>g.cyl(shift(a),shift(b),...rest),
+          box:(a,b,c,...rest)=>g.box(a+x,b,c,...rest)
+        },main);
+      };
+      probe(-.043,false);probe(.043,true);
+      for(const d of [-1,1])g.rod([d*.043,-.102,0],[d*.023,-.163,0],.004,dark);
+      g.rod([-.023,-.163,0],[.023,-.163,0],.004,dark);
+    }else ({meter:meterModel,driver:driverModel,pliers:pliersModel})[id](g);
   }
   for(const t of ['device','kit','lock','fuse'])for(let i=0;i<10;i++){
     g.group('cart:'+t+i);contents(g,t);
@@ -88,7 +135,7 @@ export function mountCart(inventory,target,world){
       return matchMedia('(pointer:coarse)').matches?'Avance ou recule · reprends la poignée pour stationner.':'ZQSD · pousse ou tire la servante. Clic droit pour la stationner.';
     }
     const drawer=Number(t.key.split('drawer')[1]);
-    if(drawer){cart.drawer=cart.drawer===drawer?0:drawer;return cart.drawer?t.label:'Tiroir fermé.';}
+    if(drawer){if(drawer===1)inventory.restockLocks();cart.drawer=cart.drawer===drawer?0:drawer;return cart.drawer?t.label:'Tiroir fermé.';}
     if(t.item){
       const o=inventory.object(t.item);
       if(inventory.transfer(t.item,'main'))return o.ref+' en main.';
@@ -128,6 +175,15 @@ export function mountCart(inventory,target,world){
     for(const [name,part] of Object.entries(parts)){
       const i=Number(name.slice(-1)),tray=name.startsWith('tray');
       let origin=[cart.x,0,cart.z],angle=0;
+      if(name.startsWith('tool-')){
+        const item=inventory.object(name.slice(5));
+        part.visible=!!item?.place.startsWith('plateau/');
+        if(part.visible){
+          const pos=point(topSlot(Number(item.place.slice(-1))));
+          part.matrix=[c,0,-s,0,-s,0,-c,0,0,1,0,0,...pos,1];
+        }
+        continue;
+      }
       if(name!=='body'&&!tray){
         const t=picks.get('item'+i),o=inventory.object(t.item);
         part.visible=!!o&&name===type(o)+i;if(!part.visible)continue;
@@ -141,7 +197,17 @@ export function mountCart(inventory,target,world){
     const [x,,z]=point([0,0,narrow?1.98:1.55]);
     return {end:[x,z],look:point([narrow?.135:0,.66,0])};
   }
-  return {update,animate,follow,release,approach,use,get attached(){return attached;},
+  function pickup(key){
+    if(key==='cart-vat')return [...picks.values()].find(t=>t.item==='vat');
+    const lock=[...picks.values()].find(t=>{
+      if(!t.item)return false;
+      const item=inventory.object(t.item);
+      return item?.kind==='lock'&&!inventory.carried(item);
+    });
+    if(lock)return lock;
+    return picks.get('drawer'+(cart.drawer||1));
+  }
+  return {update,animate,follow,release,approach,use,pickup,get attached(){return attached;},
     populate(fixed){parts=Object.fromEntries(fixed.filter(p=>p.name.startsWith('cart:')).map(p=>[p.name.slice(5),p]));},
     rescue(p){release();Object.assign(cart,homeCart,{drawer:0});if(Math.hypot(cart.x-p.x,cart.z-p.z)<1.2)cart.x=1.55;footprint();}};
 }

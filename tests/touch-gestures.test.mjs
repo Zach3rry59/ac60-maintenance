@@ -17,7 +17,7 @@ const act=id=>tap('[data-do='+id+']');
 const settle=async()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ac60:usine:v1:formation:voisine')));
 const travel=async()=>{await wait(300);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));};
-const hit=async key=>{await tap('[data-object="'+key+'"]');await wait(250);await tap('[data-object="'+key+'"]');await wait(250);};
+const hit=async key=>{await tap('[data-object="'+key+'"]');await wait(250);};
 async function drag(s,from,to){
  await sel(s).waitFor();await settle();
  const r=await sel(s).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
@@ -37,6 +37,14 @@ try{
  await page.reload();await tap('.v2-primary');await wait(450);await settle();
  assert.equal((await lock()).place,'plateau/1');await hit('cart/item1');await wait(350);
  assert.equal((await lock()).place,'main');
+ await tap('.ac-quick [data-slot="5"]');await settle();
+ assert.equal((await saved()).shift.equipment.kit.items.find(o=>o.place==='main').id,'vat');
+ await hit('cart/item0');
+ assert.equal((await saved()).shift.equipment.kit.items.find(o=>o.id==='vat').place,'plateau/0');
+ await tap('.ac-quick [data-slot="5"]');await settle();
+ assert.match(await page.locator('.uf-toast').innerText(),/servante/);
+ await hit('cart/item0');await tap('.ac-quick [data-slot="6"]');await settle();
+ assert.equal((await saved()).shift.equipment.kit.items.find(o=>o.place==='main').kind,'lock');
  await act('directions');await tap('[data-guide="1"]');await travel();await settle();
  await tap('[data-object=q1]');await settle();
  await drag('[data-rotate=q1]',[38,0],[0,-40]);assert.equal((await saved()).machines[0].simulation.state.power,false);

@@ -1,4 +1,4 @@
-import {resumeShift,releaseMouse,engageObject} from './shift-controls.mjs';
+import {resumeShift,releaseMouse,engageObject,takeLocks} from './shift-controls.mjs';
 import {playContactor} from './contact-workflow.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -38,12 +38,9 @@ const measure=async(range,expected)=>{
 async function isolate(){
   for(const key of ['plate','stop','load','q1','lock-q1','valve','lock-valve','vent','gauge','plate','prover','door','vat','prover']){
     if(!key.startsWith('lock-')){await use(key);continue;}
-    await guide();
-    // Only the first intervention needs the rack. Released locks stay on the belt.
+    if(key==='lock-q1'&&!(await page.locator('[data-carried]').innerText()).includes('C01'))await takeLocks(page);
     const dest=key.slice(5);
-    if(await page.locator(at('rack')+'.next-object').count()){
-      await use('rack',false);await guide();
-    }
+    await guide();
     await click(at(dest));
     await page.locator('[data-engage=lock]').waitFor();await engageObject(page,dest);
   }

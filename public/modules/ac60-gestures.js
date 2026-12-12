@@ -71,14 +71,20 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
   const hint=el('output','ac-manoeuvre');
   base.append(point,hint);host.append(base);
   const title=key==='q1'?'Q1':key==='valve'?'0V11':key==='vat'?'Point de travail':'Unité de contrôle';
-  let keys=[],next,closed=false,frame=0;
+  let keys=[],next,closed=false,frame=0,spacing=34,finishTimer=0;
+  const alignContacts=[];
   const add=(cls,label,run,text='')=>{
     const b=el('button',cls,text);b.ariaLabel=b.title=label;b.onclick=run;b.type='button';point.append(b);return b;
   };
   function align(){
     if(closed)return;
     const p=aim(),w=base.clientWidth,h=base.clientHeight;
-    if(p){point.style.left=clamp(p.x,110,w-110)+'px';point.style.top=clamp(p.y,124,h-187)+'px';}
+    if(p){
+      point.style.left=clamp(p.x,110,w-110)+'px';point.style.top=clamp(p.y,124,h-187)+'px';
+      if(p.spacing&&p.spacing!==spacing){
+        spacing=p.spacing;alignContacts.forEach(update=>update());
+      }
+    }
     frame=requestAnimationFrame(align);
   }
   function done(){if(!closed){click(kind);commit();}}
@@ -112,15 +118,20 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
       const apply=()=>{
         if(job.pins.includes(i)||closed)return;
         job.pins.push(i);click('contact');update();seat();save();
-        if(job.pins.length===n)done();
+        if(job.pins.length===n){
+          if(tester){
+            led.textContent=key==='prover'?'TEST • 2/2':'VAT • 2/2';
+            finishTimer=setTimeout(done,280);
+          }else done();
+        }
       };
       const target=add('ac-receiver','Contact '+(i+1),apply);
-      target.dataset.socket=i;target.style.left=sign*34+'px';
+      target.dataset.socket=i;target.style.left=sign*spacing+'px';
       const part=add('ac-grip-part '+kind,label+(tester?' '+(i+1):''),apply,tester?'':job.lock);
       part.dataset.engagePart=i;part.style.left=(sign||1)*82+'px';
       function seat(){
         part.classList.toggle('seated',job.pins.includes(i));
-        part.style.translate=job.pins.includes(i)?((sign*34-(sign||1)*82)+'px -95px'):'';
+        part.style.translate=job.pins.includes(i)?((sign*spacing-(sign||1)*82)+'px -95px'):'';
         target.dataset.seated=String(job.pins.includes(i));
       }
       grip(part,{move(x,y){part.style.translate=x+'px '+y+'px';},cancel:seat,finish(e){
@@ -128,11 +139,15 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
         if(Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<34)apply();
         else{seat();feedback('Vise le contact cerclé sur '+title+'.');}
       }});
+      alignContacts.push(()=>{
+        target.style.left=sign*spacing+'px';
+        if(job.pins.includes(i))seat();
+      });
       seat();keys.push(apply);
     }
-    update();next=()=>keys.find((_,i)=>!job.pins.includes(i))?.();
+    update();if(job.pins.length===n)finishTimer=setTimeout(done,280);next=()=>keys.find((_,i)=>!job.pins.includes(i))?.();
   }
   const leave=el('button','ac-leave','↩');leave.dataset.do='back';leave.ariaLabel='Relâcher';base.append(leave);
   align();
-  return {next:()=>next(),destroy(){closed=true;cancelAnimationFrame(frame);base.remove();}};
+  return {next:()=>next(),destroy(){closed=true;clearTimeout(finishTimer);cancelAnimationFrame(frame);base.remove();}};
 }

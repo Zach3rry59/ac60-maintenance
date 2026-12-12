@@ -9,14 +9,21 @@ const carried=o=>o.place==='main'||o.place==='ceinture';
 export function createInventory(bag){
   const legacy=bag.padlock;
   const kit=bag.kit??={cart:{...homeCart,drawer:0},slots:['hand','meter','driver','pliers'],active:1,items:[],serial:0};
+  // The four custom shortcuts survive migration. The two safety tools stay put.
+  kit.slots.splice(4,Infinity,'vat','lock');
   const items=kit.items;
   const add=(id,kind,place,ref='',angle=0)=>{const o={id,kind,place,ref,angle};items.push(o);return o;};
   const at=place=>items.find(o=>o.place===place);
   const object=id=>items.find(o=>o.id===id);
   const locks=()=>items.filter(o=>o.kind==='lock'&&carried(o));
   const move=(o,place,angle=0)=>{o.place=place;o.angle=angle;return o;};
-  const stow=()=>{const held=at('main');if(held)move(held,'ceinture');};
-  const hold=o=>{stow();return move(o,'main');};
+  const stow=()=>{const held=at('main');if(held)move(held,'ceinture');kit.active=1;};
+  const hold=o=>{
+    stow();
+    const slot=kit.slots.indexOf(o.kind);
+    kit.active=slot>=0?slot+1:1;
+    return move(o,'main');
+  };
   if(!items.length){
     for(const key of ['meter','driver','pliers','vat','notes','book','tablet'])add(key,key,'ceinture',toolNames[key]);
     for(const kind of ['Balise','Signalisation','Tapis','EPI'])add(kind,'gear','tiroir/2',kind);
@@ -42,12 +49,14 @@ export function createInventory(bag){
       const p=state.reverser[id];mount(id,p.ref,p.mounted?'':p.inHand?'main':'bac');
     }
   }
-  function rack(){
-    bag.tool='';
-    const held=at('main');
-    if(held?.kind==='lock')return move(held,'réserve');
-    const lock=items.find(o=>o.kind==='lock'&&o.place==='réserve');
-    if(lock)return hold(lock);
+  function restockLocks(){
+    // There are 24 numbered locks. Refill the drawer only with unused ones.
+    const available=items.filter(o=>o.kind==='lock'&&(o.place==='tiroir/1'||o.place.startsWith('plateau/')||carried(o)));
+    for(let i=available.length;i<2;i++){
+      const spare=items.find(o=>o.kind==='lock'&&o.place==='réserve');
+      if(!spare)break;
+      move(spare,'tiroir/1');
+    }
   }
   function transfer(id,place){
     const o=object(id);
@@ -58,7 +67,7 @@ export function createInventory(bag){
     }
     if(!carried(o))return false;
     if(place.startsWith('plateau/')&&at(place))return false;
-    if(/^plateau\/[0-3]$/.test(place)&&!at(place)){move(o,place,o.angle);if(bag.tool===o.kind)bag.tool='';return true;}
+    if(/^plateau\/[0-3]$/.test(place)&&!at(place)){move(o,place,o.angle);if(bag.tool===o.kind)bag.tool='';if(!at('main'))kit.active=1;return true;}
     if(kit.cart.drawer&&place==='tiroir/'+kit.cart.drawer&&items.filter(o=>o.place===place).length<6){
       move(o,place);return true;
     }
@@ -71,7 +80,10 @@ export function createInventory(bag){
     const o=placing?(at('main')?.kind==='lock'?at('main'):locks()[0]):at(dest);
     if(!o||object('K'+o.id)?.place!=='anneau')return {ok:false,message:placing?'Prends un cadenas personnel.':'Clé du cadenas absente.'};
     const result=run();
-    if(result.ok)move(o,placing?dest:'ceinture');
+    if(result.ok){
+      if(o.place==='main')kit.active=1;
+      move(o,placing?dest:'ceinture');
+    }
     return result;
   }
   // Validate stock before mutating the electrical model. A failed operation
@@ -110,11 +122,11 @@ export function createInventory(bag){
   }
   function equip(kind){
     if(kind==='hand'){if(at('main')?.kind!=='part')stow();bag.tool='hand';return true;}
-    const o=kind==='lock'?locks()[0]:object(kind);
+    const o=kind==='lock'?(locks().find(lock=>lock.place!=='main')||locks()[0]):object(kind);
     if(!o||!carried(o))return false;
     hold(o);bag.tool=['driver','pliers'].includes(kind)?kind:'';return true;
   }
   Object.defineProperty(bag,'padlock',{configurable:true,enumerable:true,get:()=>locks().length>0});
-  return {kit,ensure,at,object,locks,move,hold,stow,transfer,rack,lockOperation,fit,equip,carried,
+  return {kit,ensure,at,object,locks,move,hold,stow,transfer,restockLocks,lockOperation,fit,equip,carried,
     mounted:(m,name)=>at(slot(m,name)),available:kind=>!!object(kind)&&carried(object(kind))};
 }

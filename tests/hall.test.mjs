@@ -26,13 +26,14 @@ test('Inès distingue la pause entre deux cycles d’un arrêt demandé sur le p
   f.destroy();
 });
 
-test('Depuis le couloir, chaque opérateur laisse le râtelier et le VAT visibles',()=>{
+test('Depuis le couloir, chaque opérateur laisse les commandes et le testeur visibles',()=>{
   for(let id=1;id<=10;id++){
     const [x,,z]=operatorPoint({id,coffee:0});
     const post=bay(id);
     assert.ok(x> -8.05&&x<8.05);
     assert.ok(z>post.z+.9&&z<post.z+2.25);
-    for(const key of ['rack','prover','q1']){
+    assert.equal(serviceObjects.rack,undefined);
+    for(const key of ['prover','q1']){
       const [localX]=serviceObjects[key];
       assert.ok(Math.abs(post.x+localX-x)>.58,key+' au poste '+id);
     }

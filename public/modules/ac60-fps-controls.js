@@ -86,7 +86,7 @@ export function walkFps(pose,dx,dz,world){
 
 /** Mount on the viewing surface; panels call suspend()/resume() to keep
  * their own mouse, keyboard and scroll. Caller owns the render loop. */
-export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,onLookMode=()=>{},getAimCamera,getTool,getSensitivity=()=>1,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
+export function createFpsControls({surface,stick,stickKnob,world,allowPointerLock=true,onLookMode=()=>{},getAimCamera,getTool,toolCount=4,canCycle=()=>true,getSensitivity=()=>1,onUse=()=>{},onRelease=()=>{},onPause=()=>{},onTool=()=>{},onAim=()=>{}}){
   const doc=surface.ownerDocument,win=doc.defaultView;
   const pose={...world.spawn},keys=new Map();
   const cleanup=[];
@@ -118,7 +118,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     const target=heldUse;heldUse=null;onRelease(target);
   }
   function setTool(slot){
-    if(!Number.isInteger(slot)||slot<1||slot>4)return;
+    if(!Number.isInteger(slot)||slot<1||slot>toolCount)return;
     tool=slot;onTool(slot);
   }
   function look(dx,dy,sensitivity){
@@ -193,7 +193,7 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     const key=e.key.toLowerCase(),move=physicalKeys[e.code]||letterKeys[key];
     if(e.code==='ShiftLeft'||e.code==='ShiftRight'){keys.set(e.code,'fast');return;}
     if(move){e.preventDefault();keys.set(e.code||key,move);return;}
-    if(key==='escape'||key==='e'||e.code==='KeyE'||/^Digit[1-4]$/.test(e.code)||/^[1-4]$/.test(key)){
+    if(key==='escape'||key==='e'||e.code==='KeyE'||/^Digit[1-6]$/.test(e.code)||/^[1-6]$/.test(key)){
       e.preventDefault();if(e.repeat)return;
       if(key==='escape')pause();
       else if(key==='e'||e.code==='KeyE')interact();
@@ -212,7 +212,10 @@ export function createFpsControls({surface,stick,stickKnob,world,allowPointerLoc
     if(!e.deltaY||e.timeStamp<wheelGate)return;
     wheelGate=e.timeStamp+145;
     const current=getTool?getTool():tool;
-    setTool((current-1+Math.sign(e.deltaY)+4)%4+1);
+    for(let n=1;n<=toolCount;n++){
+      const candidate=(current-1+n*Math.sign(e.deltaY)+toolCount)%toolCount+1;
+      if(canCycle(candidate)){setTool(candidate);break;}
+    }
   },{passive:false});
   function startThumb(e,el){
     if(thumb)return;

@@ -4,7 +4,7 @@ import {discrepancies,q2Nodes} from './ac60-q2.js';
 // Instructions are derived from observable operations. They never write the
 // safety state, move a lead, synthesize a measurement or close the work order.
 const points={
-  exit:'Sortie',cabinet:'Platine',rack:'Cadenas',plate:'Plaque',stop:'Arrêt',load:'Retenue',
+  exit:'Sortie',cabinet:'Platine',cart:'Servante','cart-vat':'VAT sur le plateau',plate:'Plaque',stop:'Arrêt',load:'Retenue',
   q1:'Q1',valve:'Vanne',vent:'Purge',gauge:'Manomètre',prover:'Test VAT',
   door:'Poignée',vat:'VAT',reset:'S5',test:'Pupitre'
 };
@@ -19,7 +19,7 @@ export function fieldTask(m,key,label){
   const st=m.safety.state;
   if(m.order?.testing)return 'Observe le cycle';
   if(m.order?.retry)return 'Reprends la consignation';
-  if(key==='rack')return 'Prends un cadenas';
+  if(key==='cart'||key==='cart-vat')return label;
   if(key==='door'&&!m.door)return 'Ouvre la porte';
   if(key==='cabinet')return 'Examine la platine';
   if(key==='reset')return 'Réarme avec S5';
@@ -81,6 +81,7 @@ export function createMentor(world,hall,{status,drive}){
     }
   }
   function next(data){
+    if(data.key==='equip-vat')return {reachable:true};
     const {id,key}=data,p=hall.waypoint(id,key);
     const reachable=p?.reachable&&p.visible&&p.clear;
     return {p,reachable};
@@ -106,7 +107,7 @@ export function createMentor(world,hall,{status,drive}){
     dock.dataset.ready=String(!!reachable);
     if(p)pin.point(p,points[key]||label,20);
     const mode=matchMedia('(pointer:coarse)').matches?'':'E   /   ';
-    show(mode+(reachable?label:'Me guider'));
+    show(mode+(reachable?label:key.startsWith('cart')?'Rejoins la servante':'Me guider'),key==='equip-vat'?'[data-slot="5"]':'');
   }
   return {draw,activate};
 }

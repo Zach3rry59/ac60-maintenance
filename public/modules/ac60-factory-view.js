@@ -187,7 +187,10 @@ export function mountFactory(host,options={}){
   function quick(slot){
     if(panel||engaged)return;
     const inv=factory.inventory,kit=inv.kit,kind=kit.slots[slot-1];
-    if(!inv.equip(kind)){say('Récupère cet objet sur la servante.');return;}
+    if(!inv.equip(kind)){
+      say(kind==='lock'?'Prends un cadenas dans le tiroir du haut de la servante.':'Récupère cet objet sur la servante.');
+      return;
+    }
     kit.active=slot;
     handMeter=kind==='meter';
     if(kind==='tablet'||kind==='notes')tickets(kind==='notes'?'carnet':'');
@@ -206,10 +209,11 @@ export function mountFactory(host,options={}){
     rotary(dial,{start:(scales.indexOf(range)-1)*46,min:-46,max:46,
       commit:v=>{range=scales[Math.round(v/46)+1];result='';chime(340);hud();persist();}});
     const belt=document.createElement('nav');belt.className='ac-quick';belt.ariaLabel='Outils rapides';
-    for(let i=1;i<=4;i++){const b=document.createElement('button');b.dataset.slot=i;b.onclick=()=>quick(i);belt.append(b);}
-    q('.v2-world').append(belt);
-    hall=createHall(q('.v2-world'),factory,{saved:session.pose,onUse:use,onTool:quick,report:msg=>{if(factory.inventory.at('main')?.kind!=='meter')handMeter=false;chime(295);say(msg);persist();hud();}});eventSeq=factory.events.at(-1)?.seq||0;
+    for(let i=1;i<=factory.inventory.kit.slots.length;i++){const b=document.createElement('button');b.dataset.slot=i;b.onclick=()=>quick(i);belt.append(b);}
+    bindToolTaps(belt);q('.v2-world').append(belt);
+    hall=createHall(q('.v2-world'),factory,{saved:session.pose,onUse:use,onTool:quick,report:msg=>{handMeter=factory.inventory.at('main')?.kind==='meter';chime(295);say(msg);persist();hud();}});eventSeq=factory.events.at(-1)?.seq||0;
     if(window.AudioContext&&!audio&&s().muted!==true)audio=new AudioContext();
+    handMeter=factory.inventory.at('main')?.kind==='meter';
     const pending=factory.inventory.kit.gesture;
     if(pending&&pending.station===selected)engage(machine(),pending.key,pending);
     if(s().mentor){
@@ -221,6 +225,8 @@ export function mountFactory(host,options={}){
         drive(key,reachable){
           const m=machine();
           if(!reachable){q('.v2-bar [data-do=workpoint]').click();return;}
+          if(key==='cart'||key==='cart-vat'){hall.collect(key);return;}
+          if(key==='equip-vat'){quick(5);return;}
           if(key==='exit')return leaveShift();
           use({m,key});
           chime(410);hud();
@@ -235,6 +241,8 @@ export function mountFactory(host,options={}){
     const m=machine(),info={m,id:m.id,panel,busy:!!engaged,range,red,black};
     if(s().closed>=s().goal)return {...info,id:0,key:'exit',label:'Sortir de l’atelier'};
     const [key,label]=nextPoint(m);
+    if(key==='prover'&&factory.inventory.at('main')?.kind!=='vat'&&factory.inventory.available('vat'))
+      return {...info,key:'equip-vat',label:'Sors le VAT · 5'};
     return {...info,key:m.order?.testing?'':key,label:fieldTask(m,key,label)};
   }
   function hud(){
@@ -269,10 +277,16 @@ export function mountFactory(host,options={}){
       const i=+slot.dataset.slot,kind=kit.slots[i-1];
       if(slot.dataset.kind!==kind){
         slot.dataset.kind=kind;
-        slot.innerHTML='<kbd>'+i+'</kbd>'+atelierIcon(({vat:'meter',notes:'book',tablet:'panels',lock:'hand'})[kind]||kind);
+        slot.innerHTML='<kbd>'+i+'</kbd>'+atelierIcon(({notes:'book',tablet:'panels'})[kind]||kind)+'<small></small>';
         slot.title=slot.ariaLabel=toolNames[kind];
       }
-      slot.setAttribute('aria-pressed',String(i===kit.active));
+      const count=inv.locks().length,active=heldItem?.kind||'hand';
+      const label=kind==='lock'?(count?'× '+count:'0'):kind==='vat'?'VAT':'';
+      const detail=slot.querySelector('small');
+      if(detail.textContent!==label)detail.textContent=label;
+      slot.classList.toggle('empty',kind==='lock'?!count:kind==='vat'&&!inv.available(kind));
+      slot.setAttribute('aria-pressed',String((active===kind||kind==='hand'&&['part','gear'].includes(active))&&
+        (!heldItem||i===kit.active||!kit.slots.includes(active))));
     }
     q('[data-carried]').textContent=[heldItem?.ref,inv.locks().filter(o=>o!==heldItem).map(o=>o.id).join(' · ')].filter(Boolean).join('   ');
   }
@@ -309,7 +323,16 @@ export function mountFactory(host,options={}){
     if(m?.order?.retry)return ['plate','Reprendre le diagnostic ou consigner à nouveau'];
     if(!m)return ['plate','Identifier le poste'];
     const state=m.safety.state,next=phases[state.next];
-    if(next?.[1]?.startsWith('lock-')&&!s().equipment.padlock)return ['rack','Prendre un cadenas au râtelier'];
+    if(next?.[1]?.startsWith('lock-')){
+      const inv=factory.inventory,count=inv.locks().length;
+      if(count<(next[1]==='lock-electric'&&!state.airLocked?2:1)){
+        const drawer=inv.kit.cart.drawer;
+        const tray=inv.kit.items.some(o=>o.kind==='lock'&&o.place.startsWith('plateau/'));
+        return ['cart',tray?'Reprends le cadenas sur le plateau':!drawer?'Ouvre le tiroir du haut':
+          drawer!==1?'Referme le tiroir':count?'Prends le second cadenas':'Prends un cadenas'];
+      }
+    }
+    if(['prover','vat'].includes(next?.[0])&&!factory.inventory.available('vat'))return ['cart-vat','Reprends le VAT'];
     if(next?.[0]==='vat'&&!m.door)return ['door','Ouvrir l’armoire pour la VAT'];
     if(state.stage==='isolated'&&!state.repaired)return m.door?['cabinet','Examiner les composants et les conducteurs']:['door','Ouvrir l’armoire'];
     if(next)return [next[0],serviceObjects[next[0]][3]];
@@ -369,7 +392,7 @@ export function mountFactory(host,options={}){
       label.append(select);section.append(document.createElement('br'),label);
       const look=document.createElement('label'),slider=document.createElement('input');
       look.textContent='Sensibilité du regard ';slider.type='range';slider.min='.45';slider.max='2';slider.step='.05';slider.value=s().sensitivity||1;
-      for(const [i,kind] of factory.inventory.kit.slots.entries()){
+      for(const [i,kind] of factory.inventory.kit.slots.slice(0,4).entries()){
         const row=document.createElement('label'),pick=document.createElement('select');
         row.textContent='Raccourci '+(i+1)+' ';
         for(const [value,title] of Object.entries(toolNames))pick.add(new Option(title,value));
@@ -582,19 +605,21 @@ export function mountFactory(host,options={}){
     const locked=key==='q1'?st.electricLocked:st.airLocked;
     if(kind==='rotate'&&locked){say('Poignée condamnée.');return;}
     if(kind==='tester'&&!inv.available('vat')){say('Récupère le VAT sur la servante.');return;}
-    if(kind==='lock'&&!inv.locks().length){say('Prends un cadenas sur la servante ou au râtelier.');return;}
+    if(kind==='lock'&&!inv.locks().length){say('Prends un cadenas dans le tiroir du haut de la servante.');return;}
     const lock=kind==='lock'?(inv.at('main')?.kind==='lock'?inv.at('main'):inv.locks()[0]):inv.mounted(m,key==='q1'?'Q1':'0V11');
     if(kind==='lock'){handMeter=false;inv.hold(lock);}
     if(kind==='tester'){handMeter=false;inv.equip('vat');}
     const job=inv.kit.gesture=pending?.kind===kind&&pending.start===start?pending:
       {station:m.id,key,kind,start,angle:start,lock:lock?.id,pins:[]};
-    toast.hidden=true;hall.setActive(false);
-    engaged=mountGesture(q('.v2-world'),job,{machine:m,aim:()=>hall.project(m,key),
+    toast.hidden=true;hall.setActive(false);hud();
+    engaged=mountGesture(q('.v2-world'),job,{machine:m,aim:()=>hall.contact(job),
       save:persist,feedback:say,click:k=>chime(k==='rotate'?260:k==='contact'?820:490),
       commit(){
         disengage();
         use({m,key,committed:true});
-        if(kind==='tester'){inv.stow();persist();}
+        if(kind==='tester'&&key==='prover')hall.signal();
+        if(action==='prove-after'){inv.stow();persist();}
+        hud();
       }});
     persist();
   }
@@ -640,12 +665,6 @@ export function mountFactory(host,options={}){
     if(key==='test'){pulpit(m);return;}
     if(key==='reset'){say(m.sim.dispatch('reset')?'S5 · Réarmé.':'Réarmement refusé.');persist();return;}
     const bag=s().equipment;
-    if(key==='rack'){
-      handMeter=false;
-      const lock=factory.inventory.rack();
-      const msg=lock?.place==='main'?'Cadenas '+lock.id+' en main.':lock?'Cadenas rangé au râtelier.':'Râtelier vide.';
-      factory.record(m,'matériel',msg);say(msg);persist();return;
-    }
     if(key==='protection'){
       const gear=inv.kit.items.find(o=>o.place==='porté'&&o.station===m.id||o.place==='poste/'+m.id+'/protection/'+o.id);
       if(gear){inv.hold(gear);say(gear.ref+' en main.');persist();}
@@ -654,7 +673,7 @@ export function mountFactory(host,options={}){
     const emergency={s4:'estop',s6:'estop-right',s7:'estop-left'}[key];
     if(emergency){m.sim.dispatch(emergency);say(m.sim.state.phaseLabel);persist();return;}
     if(next?.[0]===key){
-      if(lock&&!bag.padlock){say('Prends le cadenas sur le râtelier.');return;}
+      if(lock&&!bag.padlock){say('Prends un cadenas dans le tiroir du haut de la servante.');return;}
       const r=factory.stage(m,next[1]);
 
       say(r.message);persist();return;
@@ -733,6 +752,11 @@ export function mountFactory(host,options={}){
     if(act==='workpoint'){
       factory.record(machine(),'aide','Guidage vers le prochain geste.');
       const m=machine(),[key]=nextPoint(m);
+      if(key==='cart'||key==='cart-vat'){
+        closePanel();hall.guide(0,'cart');
+        say(key==='cart'?'Les cadenas sont sur la servante.':'Reprends le VAT sur le plateau.');
+        return;
+      }
       closePanel();hall.highlight(selected,key);hall.guide(selected,key);say(machineName(selected)+' · '+serviceObjects[key][3]);
     }
     if(act==='guide-cart'||act==='recover-cart'){

@@ -1,3 +1,4 @@
+import {prepareLocks} from '../scripts/test-equipment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFactory} from '../public/modules/ac60-factory.js';
@@ -5,7 +6,7 @@ import {newPair,kmLeads,fitContactor,liftResponse,contacts,actualTerminal,kmIssu
 import {AC60DiagnosticModel as circuit} from '../public/modules/ac60-electrical.js';
 const isolation='begin stop secure-load separate lock-electric separate-air lock-air vent check-air identify prove-before vat prove-after'.split(' ');
 const restore='clear air-return release-load unlock return'.split(' ');
-const secure=(f,m)=>isolation.forEach(k=>assert.ok(f.stage(m,k).ok,k));
+const secure=(f,m)=>{prepareLocks(f);isolation.forEach(k=>assert.ok(f.stage(m,k).ok,k));};
 const save=f=>JSON.parse(JSON.stringify(f.snapshot()));
 test('Q2 laisse KM3 inachevé et préserve le deuxième poste, y compris dans une ancienne sauvegarde incohérente',()=>{
  const f=createFactory({rng:()=>0});f.configure(2,{scenario:'q2',goal:2,limit:2});f.advance(45);

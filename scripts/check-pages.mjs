@@ -9,6 +9,9 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 try {
   const page=await browser.newPage({viewport:{width:1280,height:800},locale:'fr-FR'});
   page.setDefaultTimeout(60000);
+  page.on('pageerror',err=>console.error('Erreur navigateur',err.message));
+  page.on('requestfailed',req=>console.error('Ressource indisponible',req.url(),req.failure()?.errorText));
+  page.on('response',resp=>{if(resp.status()>=400)console.error('HTTP',resp.status(),resp.url());});
   let actual;
   for(let i=0;i<18;i++){
     const response=await page.request.get(new URL('revision.json?build='+sha+'&essai='+i,base).href);
@@ -19,7 +22,12 @@ try {
   assert.equal(actual,sha,'SHA publié sur Pages');
   await playInduction(page,base,{interrupt:true});
   await page.reload();
-  await page.getByText('C’est celle d’à côté',{exact:true}).waitFor();
+  const chapter=page.locator('.hs-chapter strong');
+  await chapter.waitFor();
+  assert.equal(await chapter.innerText(),'C’est celle d’à côté');
+  await page.locator('[data-play]').click();
+  await page.locator('.v2-menu.story-card').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('parcours'),'voisine');
   for(const [route,title] of [['voisine','C’est celle d’à côté'],['km3','Prise de poste'],['distribution','Prise de poste']]){
     assert.ok((await page.goto(new URL('?parcours='+route,base).href)).ok());
     assert.equal(await page.locator('.v2-menu h2').innerText(),title);

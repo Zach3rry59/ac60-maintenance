@@ -40,3 +40,13 @@ export async function resumeShift(page,route){
   await page.getByRole('button',{name:'Reprendre le quart'}).click();
   await releaseMouse(page);
 }
+
+export async function takeLocks(page){
+  const hit=s=>page.locator(s).filter({visible:true}).first().click();
+  await hit('[data-do=directions]');await hit('[data-do=guide-cart]');
+  await page.waitForTimeout(210);
+  await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));
+  await hit('[data-object="cart/drawer1"]');
+  for(const id of ['C01','C02'])await hit('[data-item="'+id+'"]');
+  await hit('[data-object="cart/drawer1"]');
+}

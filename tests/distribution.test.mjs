@@ -1,3 +1,4 @@
+import {prepareLocks} from '../scripts/test-equipment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFactory} from '../public/modules/ac60-factory.js';
@@ -21,7 +22,12 @@ test('Q2 · montage, quatre fils, clip, magasin et caractéristiques',()=>{
 test('Q2 · essai en défaut, fusion conditionnée par le montage et conservation après reprise',()=>{
   let f=createFactory();f.configure(1,{scenario:'q2',goal:1,limit:1});
   let m=f.machines[0],q=m.sim.state.q2;
-  for(const id of isolate)assert.ok(f.stage(m,id).ok,id);
+  prepareLocks(f);
+  for(const id of isolate){
+    const step=f.stage(m,id);
+    assert.ok(step.ok,id);
+    assert.doesNotMatch(step.message,/zone KM3/);
+  }
   assert.equal(f.measure(m,'Ω','Q2_IN','Q2_OUT').status,'open');
   const op=(op,arg,tool,part)=>f.physical(m,op,arg,tool,part);
   op('handle','','hand');op('fuse','1','hand');op('fuse','1','hand','1 A aM');op('handle','','hand');
@@ -33,7 +39,12 @@ test('Q2 · essai en défaut, fusion conditionnée par le montage et conservatio
   assert.match(f.test(m),/sans mouvement/);f.advance(.1);
   const saved=JSON.parse(JSON.stringify(f.snapshot()));f.destroy();f=createFactory({saved});m=f.machines[0];q=m.sim.state.q2;
   assert.equal(q.blown[1],true);assert.equal(q.positions['107'],'4');f.retry(m);
-  for(const id of isolate)assert.ok(f.stage(m,id).ok,id);
+  prepareLocks(f);
+  for(const id of isolate){
+    const step=f.stage(m,id);
+    assert.ok(step.ok,id);
+    assert.doesNotMatch(step.message,/zone KM3/);
+  }
   op('terminal','4','driver');op('terminal','4','pliers');op('terminal','1','pliers');op('terminal','1','driver');
   op('lead','120','pliers');op('terminal','4','pliers');op('terminal','4','driver');
   assert.equal(f.measure(m,'Ω','Q2_IN','Q2_OUT').status,'open');

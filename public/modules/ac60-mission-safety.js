@@ -100,7 +100,7 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
     }
   }
   function feedback(ok,message){
-    state.message=message;draw();onChange({...state});
+    message=formatStep(message);state.message=message;draw();onChange({...state});
     return {ok,message};
   }
   function refuse(message){
@@ -178,7 +178,8 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
       case 'prove-before':message='Le VAT bipolaire dédié répond sur son unité de vérification simulée.';break;
       case 'vat':
         if(!vatAtWork())return refuse('La VAT n’a pas confirmé l’absence de tension au point de travail.');
-        message='VAT simulée sur la commande et la zone KM3. Aucune tension de service détectée entre les points de travail contrôlés. Recontrôler le VAT.';break;
+        message=(scope==='factory'?'VAT simulée sur les points de travail de l’ordre. ':'VAT simulée sur la commande et la zone KM3. ')+
+          'Aucune tension de service détectée entre les points de travail contrôlés. Recontrôler le VAT.';break;
       case 'prove-after':
         if(!vatAtWork())return refuse('L’état électrique a changé. Vérifier la consignation.');
         state.vatVerified=true;state.stage='isolated';message='Le VAT répond au contrôle après usage. Intervention autorisée sur la zone identifiée du jeu.';break;

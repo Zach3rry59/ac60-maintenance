@@ -1,3 +1,5 @@
+import {buildHands,firstPerson} from './ac60-hands.js';
+import {lockModel,testUnit,rounded} from './ac60-tool-models.js';
 import {outfitDepot,depotSigns} from './ac60-depot.js';
 import {grip} from './ac60-gestures.js';
 import {cartMesh,mountCart,planWalk} from './ac60-cart.js';
@@ -23,9 +25,9 @@ export const serviceObjects={
   cabinet:[-2.27,1.84,.85,'Examiner la platine électrique'],air:[.77,1.60,1.03,'Distribution pneumatique'],
   field:[1.65,.78,1.04,'Inspecter le convoyeur et les capteurs'],s8:[-2.53,1.04,.87,'S8 · Hydraulique / Électrique / Pneumatique'],
   plate:[-2.29,1.94,.83,'Plaque AC60'],stop:[-2.53,1.40,.91,'Arrêt normal'],s4:[-2.503,1.212,.943,'S4 · arrêt d’urgence'],s6:[2.7,1.32,1.09,'S6 · arrêt d’urgence'],s7:[-1.58,1.35,1.09,'S7 · arrêt d’urgence'],door:[-1.91,1.21,.86,'Poignée de l’armoire'],
-  load:[-.75,.97,1.04,'Retenue mécanique'],q1:[-2.08,1.22,.9,'Q1 · sectionneur'],rack:[-3.18,1.54,.9,'Râtelier à cadenas'],
+  load:[-.75,.97,1.04,'Retenue mécanique'],q1:[-2.08,1.22,.9,'Q1 · sectionneur'],
   valve:[.55,1.15,1.07,'0V11 · vanne d’isolement'],vent:[.82,1.02,1.07,'Échappement'],gauge:[.77,1.38,1.07,'Manomètre aval'],
-  prover:[-3.17,1.12,.91,'Unité de contrôle VAT'],vat:[-2.28,.74,.85,'Bornes de vérification'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
+  prover:[-1.58,1.045,1.097,'Unité de contrôle VAT'],vat:[-2.28,.74,.85,'Bornes de vérification'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
   protection:[-2.65,1.952,.86,'Reprendre la protection'],test:[-2.3,1.57,.9,'Écran · essai de cycle']
 };
 const deviceMap={'feed-wire':'U3','eject-wire':'U3','up-wire':'X2','down-wire':'X2','up-supply-wire':'X2','down-supply-wire':'X2','up-coil':'KM3','down-coil':'KM4','up-interlock':'KM4','down-interlock':'KM3','q2-fuse':'Q2','q4-fuse':'Q4'};
@@ -33,9 +35,9 @@ const outside={'s4-contact':[-2.5,1.22,.91],'s6-contact':[2.7,1.32,1.01],'s7-con
 export function componentPosition(id){return outside[id]||cabinetLocations.get(deviceMap[id]);}
 export function operatorPoint(m,atPost=false){
   if(m.meetingPoint)return m.meetingPoint;
-  // Keep the sight line from the service aisle to the padlock rack clear.
+  // Keep the cabinet clear from the service aisle.
   // The operator steps back to the console only for the demonstration.
-  const stance=[serviceObjects.rack[0]-.70,0,1.52];
+  const stance=[-3.88,0,1.52];
   const reach=m.gesture||0;
   stance[0]+=reach*(JO.position[0]-stance[0]);
   const b=bay(m.id),start=offset(stance,b),queue=[coffee[0]-1.6+(m.id%3)*.65,0,coffee[2]-.65-Math.floor((m.id-1)/3)*.5];
@@ -152,27 +154,61 @@ function fittings(g){
 
   for(const id of ['s6','s7']){
     const [x,y,z]=serviceObjects[id];g.group('kit'+id);
-    g.cyl([x,y,z-.045],[x,y,z+.035],.071,'db3e30',14);
+    g.box(x,y-.16,z-.107,.067,.35,.056,'758892');
+    g.box(x,y-.305,z-.107,.093,.041,.086,'465664');
+    rounded(g,x,y,z-.077,.192,.192,.09,.019,'f4b52e');
+    for(const [a,b,r,c] of [[-.034,-.021,.078,'283648'],[-.021,.012,.043,'82222b'],[.01,.035,.067,'b12a2c'],[.035,.042,.062,'e33d2b']])
+      g.cyl([x,y,z+a],[x,y,z+b],r,c,24);
+    for(const i of [-1,1])for(const j of [-1,1])g.cyl([x+i*.078,y+j*.078,z-.036],[x+i*.078,y+j*.078,z-.028],.007,'8b774d',6);
   }
   g.group('kitTag');g.box(-2.65,1.952,.86,.206,.139,.014,'ebae3c');
   for(const x of [-2.71,-2.65,-2.59])g.box(x,1.952,.869,.029,.116,.008,'303a44');
   g.group('kitStop');g.cyl([-2.53,1.40,.85],[-2.53,1.40,.90],.045,'343d43',12);
-  g.group('kitFixed');g.box(-3.17,1.29,.74,.53,.85,.16,'718781');
-  g.box(-3.17,1.12,.85,.35,.17,.08,'d0a840');
-  g.box(-3.17,1.12,.899,.292,.11,.024,'283e46');
-  for(const x of [-3.23,-3.11]){
-    g.cyl([x,1.12,.91],[x,1.12,.926],.037,'a1afad',16);
-    g.cyl([x,1.12,.926],[x,1.12,.931],.023,'131f24',16);
+  g.group('kitClosed');
+  // A pair of hinges, the bezel, button collars and engraved indicator marks.
+  for(const [x,y,r] of [[-2.53,1.40,.045],[-2.304,1.212,.055],[-2.503,1.212,.079]]){
+    g.cyl([x,y,.846],[x,y,.852],r+.012,'b7c5c6',22);
+    g.cyl([x,y,.852],[x,y,.854],r+.006,'203340',22);
+    rounded(g,x,y+r+.05,.863,.099,.031,.009,.006,'f5eddb');
+    for(const d of [-1,1])g.cyl([x+.044*d,y+r+.05,.867],[x+.044*d,y+r+.05,.87],.002,'6a747a',6);
   }
-  for(let i=0;i<9;i++){
-    const a=-2+i*.5;
-    g.rod([.77+.076*Math.sin(a),1.38+.076*Math.cos(a),1.094],[.77+.096*Math.sin(a),1.38+.096*Math.cos(a),1.094],.003,'394649');
+  g.cyl([-2.08,1.07,.865],[-2.08,1.07,.91],.032,'656e6e',12);
+  g.cyl([-2.08,1.07,.91],[-2.08,1.07,.914],.014,'24383a',10);
+  for(const x of [-2.665,-1.938])for(const y of [1.459,1.814])
+    g.cyl([x,y,.87],[x,y,.882],.009,'627584',8);
+  rounded(g,-1.916,1.211,.863,.06,.237,.018,.012,'28343f');
+  for(const y of [1.123,1.299])g.rod([-1.916,y,.86],[-1.916,y,.931],.016,'87949e');
+  g.cyl([-1.916,1.12,.93],[-1.916,1.301,.93],.019,'354651',14);
+  g.group('kitTerminals');
+  rounded(g,-2.28,.74,.827,.238,.084,.031,.007,'25353d');
+  for(const sign of [-1,1]){
+    const x=-2.28+.055*sign;
+    g.cyl([x,.74,.841],[x,.74,.854],.026,'c3c6b7',16);
+    g.cyl([x,.74,.854],[x,.74,.861],.018,'19212c',16);
+    g.cyl([x,.74,.861],[x,.74,.865],.009,'d5a255',8);
   }
-  g.box(.68,1.11,.94,.52,.78,.13,'546a70');
+  g.group('kitFixed');
+  g.box(-1.58,1.045,.93,.108,.115,.22,'667a80');
+  testUnit(g,-1.58,1.045,1.04);
+  for(let i=0;i<33;i++){
+    const a=-2+i*.125;
+    g.rod([.77+(i%4?.086:.072)*Math.sin(a),1.38+(i%4?.086:.072)*Math.cos(a),1.094],[.77+.096*Math.sin(a),1.38+.096*Math.cos(a),1.094],.003,'394649');
+  }
+  rounded(g,.68,1.11,.94,.52,.78,.13,.024,'546a70');
+  for(const x of [.459,.906])for(const y of [.769,1.459])
+    g.cyl([x,y,.995],[x,y,1.013],.013,'bccbc8',6);
+  for(const i of [-1,1]){
+    const a=.55+i*.114;
+    g.cyl([a,1.13,1.03],[a+i*.043,1.13,1.03],.043,'d5af60',6);
+    g.cyl([a+i*.043,1.13,1.03],[a+i*.066,1.13,1.03],.032,'232f37',14);
+  }
+  g.cyl([.77,1.38,1.016],[.77,1.38,1.082],.121,'253540',28);
+  g.cyl([.77,1.38,1.08],[.77,1.38,1.089],.116,'b4bfbb',28);
+  g.cyl([.77,1.38,1.093],[.77,1.38,1.106],.014,'132f40',12);
+  for(let i=0;i<6;i++)g.cyl([.81,1.01,1.09+i*.006],[.81,1.01,1.095+i*.006],.032-i*.001,i%2?'c99752':'715939',14);
   g.box(-.75,.9,1.0,.38,.07,.15,'69746c');
-  for(const [x,y,z] of [[-2.08,1.07,.91],[.55,1.03,1.10]]){
-    g.cyl([x,y,z-.02],[x,y,z],.032,'656e6e',12);g.cyl([x,y,z],[x,y,z+.004],.014,'24383a',10);
-  }
+  g.cyl([.55,1.03,1.0],[.55,1.03,1.10],.032,'656e6e',12);
+  g.cyl([.55,1.03,1.10],[.55,1.03,1.104],.014,'24383a',10);
   g.box(.55,1.13,1.03,.22,.11,.08,'b49b48');g.box(.81,1.01,1.05,.10,.08,.08,'b68555');
   g.cyl([.77,1.38,1.0],[.77,1.38,1.09],.107,'e7e5cd',18);
   for(const [id,p] of Object.entries(outside)){if(['s4-contact','s6-contact','s7-contact'].includes(id))continue;
@@ -182,8 +218,8 @@ function fittings(g){
   g.group('kitGauge');g.rod([.77,1.38,1.10],[.833,1.421,1.10],.009,'2e3738');
   g.group('kitGaugeZero');g.rod([.77,1.38,1.10],[.702,1.349,1.10],.009,'2e3738');
   g.group('kitChock');g.box(-.75,.97,1.03,.33,.13,.17,'f1bc35');
-  for(const [id,x,y,z] of [['Q1',-2.08,1.07,.91],['Air',.55,1.03,1.10],['Rack',-3.17,1.52,.88]]){
-    g.group('kitLock'+id);g.box(x,y,z,.11,.105,.05,'ce4437');g.rod([x-.035,y+.04,z],[x-.035,y+.10,z],.011,'d5dad6');g.rod([x-.035,y+.10,z],[x+.035,y+.10,z],.011,'d5dad6');g.rod([x+.035,y+.1,z],[x+.035,y+.04,z],.011,'d5dad6');
+  for(const [id,x,y,z] of [['Q1',-2.08,1.07,.91],['Air',.55,1.03,1.10]]){
+    g.group('kitLock'+id);lockModel(g,x,y,z,.95);
   }
   g.group('kitDoorOpen');g.box(.46,0,0,.92,1.36,.04,'a9b7ac');
   g.cyl([.27,.20,.02],[.27,.20,.07],.045,'343d43',12);
@@ -204,6 +240,9 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     const b=bay(m.id);world.solids.push({box:[b.x-2.80,b.x+2.88,0,2.9,b.z-.91,b.z+.74]});
     signs.push({p:offset([-.79,3.23,.86],b),width:1.6,height:.38,text:machineName(m.id),sub:m.operator,kind:'machine'});
     for(const [key,[x,y,z,label]] of Object.entries(serviceObjects))target(key,offset([x,y,z],b),label,m,key==='plate'?.19:.115);
+    for(const [x,y,text] of [[-2.53,1.495,'ARRÊT'],[-2.304,1.317,'S5'],[-2.503,1.341,'S4'],[-2.08,1.318,'Q1']]){
+      signs.push({p:offset([x,y,.869],b),width:.096,height:.03,text,visibleGroup:'front'+m.id});
+    }
     const pos=operatorPoint(m);target('operator',[pos[0],1.53,pos[2]],m.operator,m,.32,2.8);
     const seen=new Set();
     for(const part of equipment){
@@ -220,17 +259,24 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   if(space){actorSpace();world.solids.push(space);}
   const cart=mountCart(factory.inventory,target,world);
   let dial=null,shot=null,turning=null,workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
-  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);outfitDepot(g,depth);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:!training});},
-    populate(parts){
-      const fixed=parts.filter(p=>p.name.startsWith('cart:')||p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
-      cart.populate(fixed);parts.length=0;parts.push(...fixed);
+  const hands=firstPerson(host,factory.inventory);
+  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);outfitDepot(g,depth);buildHands(g);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:!training});},
+    populate(parts,byName){
+      const fixed=parts.filter(p=>p.viewModel||p.name.startsWith('cart:')||p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
+      hands.register(fixed);cart.populate(fixed);parts.length=0;parts.push(...fixed);
       for(const m of machines){
         const group={};for(const p of model){const clone={...p,shift:[0,0,0],caster:p.caster&&!p.name.startsWith('detail:')};if(['joBody','joHelmet','farJo'].includes(p.name))clone.tint=[[1,1,1],[.52,.88,1],[1,.65,.76]][(m.id-1)%3];
           group[p.name]=clone;parts.push(clone);}
+        byName['front'+m.id]=group.kitClosed;
         groups.push(group);
       }
     },
-    animate(_,frame,camera){
+    animate(_,frame,camera,state,cam){
+      const visible=canvas.dataset.renderer==='webgl'&&(training?
+        ['meet','walk','report','rotate','reset','start'].includes(host.closest('[data-step]')?.dataset.step):
+        !!(!suspended||factory.inventory.kit.gesture||host.querySelector('[data-hardware]')));
+      host.classList.toggle('has-grips',visible);
+      hands.draw(cam,frame,camera,visible,cart.attached,dial);
       cart.animate();
       for(const [i,m] of machines.entries()){
         const g=groups[i],b=bay(m.id),s=m.safety.state,open=m.door,op=operatorPoint(m);
@@ -265,7 +311,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         }
         if(workView?.machine===m&&workView.zone==='air')g.kitAir.visible=false;
         g.kitTag.visible=factory.inventory.kit.items.some(o=>o.kind==='gear'&&(o.place==='porté'&&o.station===m.id||o.place==='poste/'+m.id+'/protection/'+o.id));
-        g.kitStop.visible=!open;g.cabinetShell.visible=!open;const swing=doorAngles.get(m.id)??Number(open);
+        g.kitClosed.visible=!open;g.kitTerminals.visible=open;g.kitStop.visible=!open;g.cabinetShell.visible=!open;const swing=doorAngles.get(m.id)??Number(open);
         const progress=swing+clamp(Number(open)-swing,-frame.dt*5,frame.dt*5);
         doorAngles.set(m.id,progress);g.kitDoorOpen.visible=progress>.001;
         const a=-progress*1.52,c=Math.cos(a),sn=Math.sin(a);
@@ -275,7 +321,9 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         if(m.sim.state.estop){g.kitDoorS4.matrix[12]-=sn*.035;g.kitDoorS4.matrix[14]-=c*.035;}
         g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
         g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;g.kitGauge.visible=s.residualAir;g.kitGaugeZero.visible=!s.residualAir;g.kitLockQ1.visible=s.electricLocked;
-        const active=turning?.m===m?turning:null;
+        g.kitLockQ1.matrix=progress>0?[c,0,-sn,0,0,1,0,0,sn,0,c,0,-2.8+2.8*c-.85*sn,0,.85-2.8*sn-.85*c,1]:null;
+        const job=factory.inventory.kit.gesture;
+        const active=turning?.m===m?turning:job?.station===m.id&&job.kind==='rotate'?{air:job.key==='valve',a:job.angle,start:job.start}:null;
         g.switchOn.matrix=g.switchOff.matrix=g.kitValve.matrix=g.kitValveShut.matrix=null;
         if(active){
           const {air,a,start}=active;
@@ -284,7 +332,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
           const c=Math.cos(angle),sn=Math.sin(angle);
           part.matrix=[c,-sn,0,0,sn,c,0,0,0,0,1,0,x-c*x-sn*y,y+sn*x-c*y,0,1];
         }
-        g.kitLockAir.visible=s.airLocked;g.kitLockRack.visible=!s.airLocked||!s.electricLocked;g.kitChock.visible=s.loadSecured;
+        g.kitLockAir.visible=s.airLocked;g.kitChock.visible=s.loadSecured;
         const stride=training&&m.sim.state.running&&op[0]>-6.86?Math.sin(frame.t*10):m.coffee>0&&m.coffee<1?Math.sin(frame.t*8):0;
         if(actorNear&&seeActor)animateFpsJo(g,{age:frame.t+i,playerYaw:Math.atan2(camera.x-op[0],camera.z-op[2]),turn:m.gesture||0,reach:m.gesture||0,depth:m.gesture||0,shrug:m.order?.remarks===1?.65:0,wave:training?(shot?.wave??0):m.order&&!m.coffee?.2:0,happy:training?.54:0});
 
@@ -339,13 +387,17 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   }
   function useTarget(t){
     if(training)return;
-    if(t.cart){report(cart.use(t,controls.pose));return;}
+    if(t.cart){hands.take(renderer.project(t.p));report(cart.use(t,controls.pose));return;}
     if(cart.attached){cart.release();report('Servante stationnée.');return;}
     onUse(t);
   }
   const controls=createFpsControls({surface:canvas,stick,stickKnob:stick.firstElementChild,world,onLookMode(mode){host.dataset.look=mode;hover=touched=null;},
     getSensitivity:()=>factory.shift.sensitivity||1,
-    getTool:()=>factory.inventory.kit.active,onTool,onUse:t=>{if(!route.length)useTarget(t);},onAim:t=>aim=t,onPause(){
+    canCycle(slot){
+      const inv=factory.inventory,kind=inv.kit.slots[slot-1];
+      return kind==='hand'||(kind==='lock'?inv.locks().length>0:inv.available(kind));
+    },
+    toolCount:factory.inventory.kit.slots.length,getTool:()=>factory.inventory.kit.active,onTool,onUse:t=>{if(!route.length)useTarget(t);},onAim:t=>aim=t,onPause(){
       if(!suspended){preferLook=false;controls.resume({lock:false});}
     }});
   if(training) setActive(false);else controls.resume({lock:preferLook});if(saved)controls.restore(saved);
@@ -381,7 +433,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     button.onpointerenter=()=>hover=t;button.onpointerleave=()=>{if(hover===t)hover=null;};
     button.onclick=e=>{
       if(suspended||t.hidden||controls.looking)return;
-      if(e.pointerType==='touch'&&guideTarget!==t&&touched!==t&&!['s4','s6','s7','q1','valve','prover','vat'].includes(t.key)){
+      if(e.pointerType==='touch'&&!t.cart&&guideTarget!==t&&touched!==t&&!['s4','s6','s7','q1','valve','prover','vat'].includes(t.key)){
         touched=t;return;
       }
       touched=null;useTarget(t);
@@ -478,6 +530,13 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
       if(t<1)camera=blendCamera(returnFlight.pose,camera,t);
       else returnFlight=null;
     }
+    const action=factory.inventory.kit.gesture;
+    if(action&&action.kind!=='rotate'){
+      const point=gesturePoint(action);
+      const dx=point[0]-p.x,dz=p.z-point[2];
+      const yaw=Math.atan2(dx,dz),pitch=Math.atan2(point[1]-p.y,Math.hypot(dx,dz));
+      camera={...p,yaw,pitch:pitch-.12};
+    }
     if(shot)camera=shot;
     lastEye={...camera};
     renderer.draw(camera,{}, {t:time,dt,idle:suspended&&!inspected});
@@ -543,18 +602,34 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         returnFlight={pose:lastEye,start:performance.now()};
     }
   });
-  return {cart,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
+  function gesturePoint(job){
+    const mount=job.key==='q1'?[-2.08,1.07,.91]:[.55,1.03,1.10];
+    const point=job.kind==='lock'||job.kind==='key'?mount:serviceObjects[job.key];
+    return offset(point,bay(job.station));
+  }
+  function contact(job){
+    const p=gesturePoint(job),projected=renderer.project(p);
+    if(job.kind==='tester'){
+      const right=renderer.project([p[0]+.055,p[1],p[2]]);
+      projected.spacing=clamp(right.x-projected.x,22,54);
+    }
+    return projected;
+  }
+  return {cart,contact,signal:hands.signal,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
     get moving(){return route.length>0;},
     get eye(){return lastEye||controls.pose;},
     shot(value){shot=value;},dial(value){dial=value;},
+    collect(key){
+      const t=cart.pickup(key);if(t&&!t.hidden&&!t.disabled)useTarget(t);
+    },
     waypoint(id,key){
-      const t=world.targets.find(item=>item.key===key&&(item.m?.id||0)===id);
+      const t=key==='cart'||key==='cart-vat'?cart.pickup(key):world.targets.find(item=>item.key===key&&(item.m?.id||0)===id);
       if(!t||!lastEye)return null;
       const p=controls.pose,point=key==='operator'?operatorPoint(t.m).map((v,i)=>i===1?1.54:v):t.p;
       const d=Math.hypot(point[0]-p.x,point[2]-p.z);
       const angle=Math.atan2(point[0]-p.x,p.z-point[2])-p.yaw;
-      const clear=!behindSolid([p.x,p.y,p.z],{p:point,r:t.r},Math.hypot(d,p.y-point[1]),world);
-      return {...renderer.project(point),distance:d,side:Math.sin(angle),clear,reachable:training?clear&&d<2.1&&p.z>1.08:!t.hidden};
+      const clear=t.cart||!behindSolid([p.x,p.y,p.z],{p:point,r:t.r},Math.hypot(d,p.y-point[1]),world);
+      return {...renderer.project(point),distance:d,side:Math.sin(angle),clear,reachable:training?clear&&d<2.1&&p.z>1.08:!t.hidden&&!t.disabled};
     },
     focus(m,surface,render,frame){
       const b=bay(m.id);surface.hidden=true;
