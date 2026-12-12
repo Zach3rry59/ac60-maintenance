@@ -2,8 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {serve} from '../scripts/serve.mjs';
-import {createFactory} from '../public/modules/ac60-factory.js';
+import {createFactory,operatorSituation} from '../public/modules/ac60-factory.js';
 import {bay,operatorPoint,serviceObjects} from '../public/modules/ac60-hall.js';
+
+test('Inès distingue la pause entre deux cycles d’un arrêt demandé sur le poste sain',()=>{
+  const f=createFactory();f.configure(2,{scenario:'voisine'});
+  const [healthy,incident]=f.machines;
+  let intervals=0;
+  for(let i=0;i<800;i++){
+    f.advance(.1);
+    const s=healthy.sim.state;
+    if(!incident.order||s.running||!s.cycleComplete)continue;
+    assert.equal(operatorSituation(healthy),'operating');
+    assert.equal(operatorSituation(incident),'witness');
+    if(++intervals===3)break;
+  }
+  assert.equal(intervals,3);
+  healthy.sim.dispatch('stop');
+  assert.equal(operatorSituation(healthy),'stopped');
+  f.advance(.1);
+  assert.equal(healthy.sim.state.running,false);
+  assert.equal(operatorSituation(healthy),'stopped');
+  f.destroy();
+});
 
 test('Depuis le couloir, chaque opérateur laisse le râtelier et le VAT visibles',()=>{
   for(let id=1;id<=10;id++){

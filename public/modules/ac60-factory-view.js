@@ -8,10 +8,10 @@ import {createFpsRenderer} from './ac60-fps-renderer.js';
 import {buildFpsRoom,updateFpsRoom} from './ac60-fps-room.js';
 import {buildFpsJo,animateFpsJo} from './ac60-fps-jo.js';
 import {bindBack,bindToolTaps} from './ac60-play-input.js';
-import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
+import {operatorLine} from './ac60-dialogue.js';
 import {mountAc60NativeSheet} from './ac60-native-sheet.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
-import {createFactory,equipment,machineName,operatorLocation,reply,pinName} from './ac60-factory.js';
+import {createFactory,operatorSituation,equipment,machineName,operatorLocation,reply,pinName} from './ac60-factory.js';
 import {createHall,bay,serviceObjects} from './ac60-hall.js';
 import {factoryKey,readJson,scores,recordShift,shiftSummary,publishSummary,shiftNotice} from './ac60-shift.js';
 import {showOriginal,dossier} from './ac60-original.js';
@@ -604,7 +604,7 @@ export function mountFactory(host,options={}){
     const m=t.m,key=t.key;if(selected!==m.id){red=black=result='';}selected=m.id;
     if(['cabinet','air','field','s8'].includes(key)){hardware(m,key==='s8'?'pulpit':key,key==='s8'?'S8':null);return;}
     if(key==='operator'){
-      const situation=m.coffee>.1?'coffee':m.order?.retry?visibleSymptom(m):m.order?'witness':m.total?'complete':m.sim.state.running?'operating':'stopped';
+      const situation=operatorSituation(m);
       function talk(kind){hall.speak(m,operatorLine(m,kind),actions);persist();}
       const actions=[
         ['Qu’as-tu vu ?',()=>talk(m.coffee>.1?'coffee':'question')],

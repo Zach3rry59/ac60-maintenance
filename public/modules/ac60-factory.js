@@ -13,6 +13,21 @@ const pick=(array,rng)=>array[Math.min(array.length-1,Math.floor(rng()*array.len
 const codes=new Map(equipment.map(p=>[p.id,p]));
 const points=new Map(circuit.points.map(p=>[p.id,p]));
 export const pinName=id=>points.get(id)?.label||id;
+// No actuator moves during the gap between two automatic cycles.
+// The next command and the operator's account must agree in that frame.
+function cycleDue(m){
+  const s=m.sim.state;
+  return !m.order&&s.productionRequested&&!s.running&&s.armed&&s.power&&
+    s.driveSelector==='electric'&&['service','returned'].includes(m.safety.state.stage);
+}
+export function operatorSituation(m){
+  if(m.coffee>.1)return 'coffee';
+  if(m.order)return m.order.retry?visibleSymptom(m):'witness';
+  if(m.total)return 'complete';
+  const s=m.sim.state;
+  return s.running||(s.cycleComplete&&cycleDue(m))?'operating':'stopped';
+}
+
 export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   const valid=[1,2].includes(saved?.version)&&Number.isInteger(saved.count)&&saved.count>=1&&saved.count<=10&&Array.isArray(saved.events)&&Array.isArray(saved.machines)&&saved.machines.length>=saved.count&&saved.machines.length<=10;
   let count=valid?saved.count:0, serial=valid?saved.serial:0, alarmIn=valid?saved.alarmIn:0;
@@ -182,7 +197,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     for(const m of machines.slice(0,count)){
       const o=m.order,s=m.sim.state;
       m.coffee=Math.max(0,Math.min(1,m.coffee+(o&&o.age>=coffeeAt&&!m.calledBack?1:-1)*dt/(6+2*m.id)));
-      if(!o&&s.productionRequested&&!s.running&&s.armed&&s.power&&s.driveSelector==='electric'&&['service','returned'].includes(m.safety.state.stage)){
+      if(cycleDue(m)){
         internalCommand=true;try{cycle(m);}finally{internalCommand=false;}
       }
       m.sim.tick(dt);
