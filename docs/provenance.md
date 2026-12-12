@@ -30,3 +30,12 @@ Les formes MécaTélé, les pièces mobiles et les sons sont générés par le j
 ### Hors Service · 12 décembre 2026
 
 Le lettrage du titre, les panneaux du dépôt, le pont roulant décoratif, la silhouette de Jo et les effets audio sont créés dans le code du jeu. Les instants de validation suivent le modèle de la machine. Le premier poste sert à apprendre les commandes sur une machine simulée en état de marche. Les repères graphiques du tutoriel et les dialogues sont fictifs. Ces scènes pédagogiques ne constituent pas une procédure d’intervention réelle.
+
+### Matériel porté · 12 décembre 2026
+
+Les gants, les vêtements, la servante et les instruments sont des volumes originaux assemblés dans le jeu. Les proportions, couleurs et commandes sont adaptées à la vue subjective. Deux documents ont servi à comparer les silhouettes et les points de prise.
+
+- [Chauvin Arnoux, présentation du C.A 762 IP2X, page 6](https://www.chauvin-arnoux.com/sites/default/files/HLHBY9DW.PDF#page=6) pour la distinction du corps, des deux pointes, des gardes et du cordon.
+- [Master Lock, fiche de présentation de la famille 410](https://cdn.masterlock.com/sheet/cn_eu/cn.masterlock.eu_410LTRED.pdf#page=1) pour l’anse métallique, le corps coloré, les reliefs latéraux et l’étiquette.
+
+Les dessins, marques et photographies des fabricants restent dans leurs documents. L’unité de contrôle, ses voyants et les animations du jeu sont pédagogiques. Ces modèles ne certifient ni les dimensions ni les performances d’un appareil réel.

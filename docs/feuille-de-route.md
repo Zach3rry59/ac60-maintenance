@@ -13,6 +13,37 @@ Le parcours d’entrée va de la rencontre avec Jo au premier dépannage réussi
 | Validation humaine ouverte | Observer un débutant sur PC et téléphone, sans manuel. Relever le premier blocage, sa compréhension du diagnostic et sa décision de reprendre un quart. Un parcours scripté ne répond pas à ces questions. |
 | Extension envisagée | Compléter les appareils et leurs liaisons au fil des interventions. Distinguer une référence consultable d’une simulation électromécanique détaillée. Les jalons ultérieurs ne sont pas un ordre de générer une usine entière. |
 
+## Avancement du cahier des charges · 12 décembre 2026
+
+[Prise des outils](https://github.com/Zach3rry59/ac60-maintenance/commit/6e1a2daac0de7c1fdb9a66fce5aa552d3ed4f855) · [Pupitre et mains](https://github.com/Zach3rry59/ac60-maintenance/commit/662061ef28908df046c4fbb0ff2aa14c5e711469) · [Jouer au premier quart](https://zach3rry59.github.io/ac60-maintenance/?parcours=initiation) · [Voir les parties filmées](https://zach3rry59.github.io/ac60-maintenance/demonstration.html)
+
+| Axe | Ce que le joueur peut faire | Limite actuelle |
+| --- | --- | --- |
+| Tutoriel | Rencontrer Jo, régler S8, appuyer sur S5, produire une palette puis traiter la panne Q2 au même poste. Le bilan ouvre la suite. | Le guidage donne encore une part importante de la réponse. Il reste à observer un débutant et sa décision de poursuivre. |
+| A1 et A4 · Quart et commandes | Rencontrer les deux opérateurs, essayer une commande, faire une erreur, reprendre, vérifier le retour de production et le rapport. | La diversité des diagnostics est concentrée sur quelques circuits. |
+| A2 et A3 · Matériel partagé | Explorer une machine avant une panne. Les deux postes partagent les définitions et gardent leurs propres montages. | La mission bonus historique conserve ses propres interfaces. L’ensemble du catalogue ne possède pas encore une simulation détaillée. |
+| A5 et A6 · Navigation et contrôle | Regarder librement, rejoindre la servante, se rapprocher des rails et revenir. Les essais couvrent ordinateur et écran tactile émulé. | Les mesures sur téléphone physique et les essais en classe restent ouverts. |
+| B · Servante et gestes | Pousser la servante, prendre deux cadenas, en déposer un, le récupérer, le poser sur un organe, prendre le VAT et placer ses deux pointes. Les gants et les outils suivent ces gestes en WebGL. | Quatre emplacements de dépose, poussée simplifiée, poses de mains prédéfinies. Les prises sur les vis et les fils en inspection restent à affiner. |
+| B · Modèles | Manipuler le VAT, le multimètre, le tournevis, la pince et les cadenas numérotés. La vanne, le manomètre, les commandes et les fixations du pupitre ont reçu une passe de détail. | Les autres familles et les pièces de stock ont encore des formes génériques. La pression possède deux états dans ce scénario. |
+| C · Folios et conséquences | Consulter 17 pages, rapprocher une borne du schéma et de la platine, conserver certains défauts de montage et dommages après un essai. | Sur 67 repères montés par poste KE50, 11 exposent directement un état dynamique via le registre. Le détail des comportements varie. Les autres repères ont des fonctions documentaires ou des liaisons. Une seconde famille de machine jouable reste à produire. |
+| V4 à V6 et diffusion | Jouer en solo dans le navigateur, reprendre ses quarts et consulter son classement local. | Ligne de machines différentes, construction, économie, carrière d’entreprise, robotique, coopération et distribution installable restent au stade de la feuille de route. |
+
+Un cadenas n’est fourni ni par la machine ni par le guide. C01 et C02 se trouvent dans le premier tiroir. Leur clé reste associée à leur identité. Le stock réapprovisionne le tiroir avec d’autres exemplaires numérotés disponibles si nécessaire. Sur la barre du hall, les quatre premiers choix restent personnalisables. La touche 5 donne accès au VAT et la touche 6 aux cadenas portés. Le VAT posé sur le plateau doit être repris. L’unité de contrôle, elle, est fixée sur le bâti.
+
+### Essais avec les gants
+
+Un essai à la souris a montré le cadran du multimètre en double et l’index derrière l’écran de démarrage. Le cadran est désormais projeté sur le boîtier. Le pupitre du tutoriel est rendu avant les gants dans le même canevas. Un essai manuel a également vérifié la prise et la dépose à la servante. Les parcours de régression couvrent les prises, le plateau, la reprise, les deux postes et le retour au bilan.
+
+Le relevé `node scripts/profile-workshop.mjs gants` a été effectué sur la première passe des mains WebGL avant les derniers ajustements de l’index et des étiquettes du pupitre. Il emploie le même profil PC que le relevé précédent, sur 30 secondes par situation avec trois défauts actifs. Des tests de jeu tournaient en parallèle. Le dossier PDF est servi par une copie locale de test.
+
+| Postes | Hall, images/s | Détail Q2, images/s | Intervalle p95 hall / détail | Première ouverture de l’armoire |
+| --- | --- | --- | --- | --- |
+| 1 | 59,9 | 124,8 | 16,9 / 9,3 ms | 1,350 s |
+| 5 | 60,0 | 124,9 | 17,5 / 9,3 ms | 1,354 s |
+| 10 | 60,0 | 124,9 | 17,3 / 9,2 ms | 1,331 s |
+
+[Résultats bruts](../public/mesures-gants.json) · Le compteur concerne les images soumises par le jeu sur cette machine. Le résultat ne prédit pas la fluidité sur un téléphone. Le rendu de secours Canvas 2D conserve les prises de commande sans les gants 3D.
+
 ### 12 décembre 2026 · Première palette
 
 [Code du parcours d2c5a80](https://github.com/Zach3rry59/ac60-maintenance/commit/d2c5a808cd8a29b543186ee5d01a2946be74cdd0) · [Jouer](https://zach3rry59.github.io/ac60-maintenance/?parcours=initiation) · [Partie filmée](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Exécutions des tests et publications](https://github.com/Zach3rry59/ac60-maintenance/actions/workflows/pages.yml)
@@ -26,7 +57,7 @@ Le parcours d’entrée va de la rencontre avec Jo au premier dépannage réussi
 
 [Correction 691d559](https://github.com/Zach3rry59/ac60-maintenance/commit/691d5592513b2d672127f08cbe3c8aee4497df35) · Après un essai à la souris, le sélecteur conserve aussi le cran I. Revenir au pupitre montre le réglage choisi. Le refus explique pourquoi la machine attend le cran 0. Une réplique d’ambiance reste dans la tablette si le joueur attend le résultat de son geste.
 
-La relecture du film a montré Jo entre la caméra et le râtelier. Sa position de repos laisse maintenant le cadenas et le testeur visibles. Le guidage conserve une seule étiquette sur la cible. Le test du hall vérifie le dégagement sur dix postes, et le parcours de la première mission produit une vue du râtelier sur PC et en format téléphone.
+Une version antérieure plaçait Jo devant les accessoires du poste. La position de repos laisse les commandes accessibles. Les cadenas ont depuis rejoint la servante et le contrôle du VAT est fixé au bâti. Le test du hall vérifie le dégagement sur dix postes.
 
 Le protocole `node scripts/profile-workshop.mjs hors-service` compte les images WebGL soumises pendant 30 secondes par situation sur le quart personnalisé en 1 280 × 800. Même navigateur Chromium 159 et trois défauts actifs pour les deux séries. L’intervalle p95 est celui entre les images du jeu. Le test du hall alterne marche avant et arrière. Le test du détail fait tourner la vue de Q2. Les relevés décrivent ce PC et ne mesurent ni un téléphone ni une classe entière.
 
@@ -59,7 +90,7 @@ Les figurines, répliques, outils et modèles du jeu sont originaux. Les référ
 
 ## Régressions à surveiller en plus du tutoriel
 
-- Produire sur deux postes. Prendre un cadenas sur le premier, lire son manomètre et transporter le cadenas au second.
+- Produire sur deux postes. Prendre les cadenas sur la servante, lire le manomètre du premier et transporter les cadenas au second.
 - Actionner S4, S6 et S7 séparément. Observer l’autre poste, déverrouiller, réarmer, reprendre la sauvegarde et donner une marche explicite.
 - Examiner Q1 et les folios sans déclencher un indice. Vérifier la condamnation, le contrôle du VAT et la remise en service dans les deux parcours et en usine libre.
 - Manipuler Q2 et KM3/KM4 sur un poste sain et sur un poste en défaut. Recharger après déconnexion, fusion et erreur de référence. Observer le cycle puis contrôler la conformité.

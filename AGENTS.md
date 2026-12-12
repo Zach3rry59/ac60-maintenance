@@ -17,6 +17,10 @@ Ce dépôt est un jeu 3D de maintenance industrielle en français. Un étudiant 
 4. Traiter le composant comme une instance de la machine. Un incident modifie un état existant. Les mesures, la vue 3D, le schéma et le rapport lisent le même état. Comparer poste sain, poste en panne et intervention interrompue. Le rechargement ne répare rien.
 5. Conserver les protections de la simulation. Une manœuvre dangereuse est bloquée avant effet. Une erreur de montage plausible produit sa conséquence au moment pertinent. Séparer aide, sécurité, fonctionnement et conformité. Toute pédagogie technique ajoutée s’appuie sur une référence vérifiée. Le jeu ne délivre aucune habilitation.
 
+## Préserver la continuité d’un objet
+
+Suivre le même identifiant du tiroir à la main, à la ceinture, au plateau et à l’appareil. Vérifier le retour après rechargement et le refus lorsque l’objet a été laissé ailleurs. Une aide ou une préparation de test ne fournit aucun équipement dans le moteur. En vue subjective, contrôler aussi le déplacement du poignet et la position des pointes pendant le geste.
+
 ## Vérifier et livrer
 
 - Utiliser Node 24, `npm ci`, `npx playwright install chromium`, `npm run build`, puis `npm test`. Pour itérer, cibler les tests de comportement ou les parcours Q2, KM3 et voisine. Les tests navigateur utilisent le build, le reconstruire après une modification.

@@ -27,13 +27,17 @@ Les flèches du titre donnent accès aux missions. **Mission bonus** ouvre La pa
 | Clic droit | Revenir d’un niveau, quitter un dialogue ou interrompre le trajet |
 | T, C, M | Tablette, classeur, multimètre |
 | V, G | Plan des postes, guidage pédagogique à la demande |
-| 1 à 4 ou molette dans le hall | Outils personnalisables via Tablette → Réglages |
+| 1 à 4 dans le hall | Main, multimètre, tournevis et pince par défaut. Personnalisables dans Tablette → Réglages |
+| 5 et 6 dans le hall | Sortir le VAT, puis sélectionner un cadenas déjà pris. Répéter 6 pour changer de cadenas |
+| Molette ou appui sur la barre du bas | Choisir un outil disponible dans le hall |
 | 1, 2, 3, 4 sur Q2 et KM3/KM4 | Mesure, main, tournevis, pince |
 | R, N en mesure | Choisir la pointe rouge ou noire |
 
 Sur le rail, vise directement une borne avec l’outil choisi si les cibles sont assez espacées. La molette agrandit la zone pointée. Déplace la vue avec ZQSD ou WASD, un glissement en gros plan ou le bouton central. Les flèches changent l’angle. F recentre la vue. Au tactile, pince et fais glisser. Le clic droit remonte dans les vues et conserve le montage réalisé.
 
-Dans le plan V, rejoins la servante. Saisis la poignée jaune puis marche pour la pousser ou la tirer. Clic droit ou nouvelle prise de la poignée pour la stationner. Ouvre le tiroir haut et prends les cadenas. Une prise supplémentaire range le précédent à la ceinture. Utilise les emplacements du plateau pour la dépose. Le plan permet de rappeler une servante bloquée. Le deuxième tiroir contient les protections, le troisième les rechanges.
+Dans le plan V, rejoins la servante. Saisis la poignée jaune puis marche pour la pousser ou la tirer. Clic droit ou nouvelle prise de la poignée pour la stationner. Ouvre le tiroir haut et prends C01 puis C02. Chaque prise se fait en un appui sur téléphone. Une prise supplémentaire range le précédent à la ceinture. Utilise les emplacements du plateau pour la dépose. Le plan permet de rappeler une servante bloquée. Le deuxième tiroir contient les protections, le troisième les rechanges.
+
+Le VAT voyage avec toi. La petite unité jaune et noire fixée au bâti reste au poste. Si tu poses le VAT sur le plateau, il faut le reprendre avant de pouvoir l’utiliser. Les deux pointes ont chacune une prise. Les cercles indiquent où les saisir. Le premier contact reste visible pendant la pose du second.
 
 Sur Q1 et 0V11, saisis la poignée, décris un quart de tour vers le repère et relâche. E ou le repère donne accès au cran sans rotation précise. Approche le cadenas de l’œillet et les pointes du VAT des deux contacts, par glissement ou appui. Le clic droit annule une prise avant engagement. Sur S8 et le multimètre, tourne la manette ou utilise les crans. Sur Q2, tire le tiroir puis la cartouche vers le bas. Repousse en sens inverse. Les touches de la rangée numérique utilisent la position physique du clavier.
 
@@ -49,7 +53,7 @@ Le classeur s’ouvre sur le schéma de l’installation. Son index accepte un r
 
 Depuis le plan, **RDV au pupitre** indique à l’opérateur où te rejoindre. S’il est au café, il revient à pied. Tu peux aussi aller le voir toi-même.
 
-Les deux Multitec démarrent en production. À la fin du premier cycle du poste 02, la tablette reçoit un ordre. Tu peux examiner les deux installations, parler aux opérateurs, prendre le cadenas sur l’autre poste et demander à Jo de refaire le geste. Après la consignation, la réparation et la remise en service, observe le cycle et ouvre la GMAO avant de rejoindre la sortie. Sur téléphone, touche une surface pour la reconnaître puis touche-la de nouveau pour agir. Le champignon d’arrêt d’urgence répond au premier appui.
+Les deux Multitec démarrent en production. À la fin du premier cycle du poste 02, la tablette reçoit un ordre. Tu peux examiner les deux installations, parler aux opérateurs, prendre les cadenas dans la servante et demander à Jo de refaire le geste. Après la consignation, la réparation et la remise en service, observe le cycle et ouvre la GMAO avant de rejoindre la sortie. Sur téléphone, touche une surface pour la reconnaître puis touche-la de nouveau pour agir. Le champignon d’arrêt d’urgence répond au premier appui.
 
 Dans l’armoire ouverte, touche un appareil pour approcher la caméra. Son voisin reste sur le même rail. La molette, le pincement à deux doigts ou **Agrandir** rapprochent les bornes. **Retour** remonte d’un niveau. [Voir le mouvement de caméra](https://zach3rry59.github.io/ac60-maintenance/media/focus-armoire.webm)
 
@@ -66,7 +70,7 @@ Pour rejouer les contrôles d’interface après le build, lance `node scripts/v
 Depuis **Usine virtuelle**, choisis ton pseudo, 1 à 10 palettiseurs et un plafond de 1 à 10 défauts. En **Mission**, choisis le nombre d’ordres à valider. En **Endless**, le service continue jusqu’à ta sortie. Un défaut arrive au départ, puis un autre peut se déclarer après 28 à 46 secondes de jeu. Les postes déjà consignés sont protégés des nouveaux incidents.
 
 - Marche avec ZQSD ou WASD et regarde autour de toi avec la souris, sans maintenir de bouton. Sur téléphone, utilise le stick à gauche et glisse à droite. La tablette permet aussi de suivre l’allée jusqu’à un OT.
-- Touche la plaque du poste, manipule ses organes dans le hall, prends les cadenas au râtelier et ouvre l’armoire par sa poignée. Les points cliquables suivent les objets. **Me guider** permet d’approcher du point d’intervention.
+- Touche la plaque du poste, manipule ses organes dans le hall, prends les cadenas dans le tiroir haut de la servante et ouvre l’armoire par sa poignée. Les points cliquables suivent les objets. **Me guider** permet d’approcher du point d’intervention.
 - Sur le pupitre, touche **S8** pour tourner le sélecteur. Sur le folio électrique 7/13, la position **II pneumatique** ferme le contact du fil 701 vers I0.1.16, la position **I hydraulique** ferme celui du fil 702 vers I0.1.17. Au centre, les deux contacts sont ouverts et le KE50 peut lever. La position et les relevés sont propres au poste.
 - Ouvre la porte puis touche un repère de la platine. Tu peux tourner la vue, choisir une borne, suivre son conducteur ou son tube, et ouvrir le folio correspondant. Dans **Air comprimé et taquets**, suis l’arrivée P2 jusqu’au filtre-régulateur et aux distributeurs. Les vues des options KP50 et KH50 servent à étudier les organes représentés dans le dossier. L’implantation et le routage 3D sont pédagogiques.
 - Ouvre **Schémas** pour lire les 17 pages du dossier constructeur et y placer les pointes. Les mesures proviennent du poste sélectionné. Les circuits de cette version reproduisent l’option KE50 à élévateur électrique et taquets pneumatiques. Le dossier contient également les options KP50 et KH50. [Fiche constructeur](https://www.erm-automatismes.com/d0007E2-multitec.pdf#page=2)
@@ -92,6 +96,7 @@ Avec Node.js 24 et npm, exécute `npm ci`, puis `npm start`. Ouvre l’adresse l
 
 ## Repères dans le code
 
+- `public/modules/ac60-inventory.js` garde l’identité et le lieu des objets. `ac60-cart.js` gère les tiroirs et le plateau. `ac60-hands.js` anime les gants et les objets au premier plan avec les formes de `ac60-tool-models.js`. Les mains 3D nécessitent WebGL. Le rendu de secours Canvas 2D conserve les commandes.
 - `public/modules/ac60-career.js` organise les parcours et la reprise. `ac60-induction.js` et `ac60-lesson-console.js` présentent le premier cycle. `ac60-mentor.js` oriente les gestes de distribution.
 - `ac60-factory.js` crée les postes et gère leurs incidents. `ac60-installation.js` compose les appareils par poste. `ac60-simulation.js` et `ac60-mission-safety.js` décident des commandes acceptées.
 - `ac60-hall.js`, `ac60-hardware-view.js` et `ac60-binder.js` présentent l’atelier, le matériel et le classeur. La mission bonus conserve son moteur historique.

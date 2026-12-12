@@ -26,3 +26,11 @@ Dans l’usine, le hall et les gros plans utilisent le même canevas. Les coordo
 `ac60-hardware-camera.js` projette les repères et les vis dans le monde et interpole la caméra depuis le regard courant. La géométrie détaillée est chargée à la première inspection de chaque sous-ensemble. Les postes partagent son maillage et conservent leurs propres états de montage et de câblage. Les boutons d’outils gardent les commandes métier de l’usine.
 
 Après le build, `node scripts/verify-focus.mjs --record` vérifie le passage rail → KM3 → Q2, le retour au hall et l’identité du canevas. La vidéo est produite dans `dist/media/focus-armoire.webm`.
+
+## Montrer un outil portable
+
+`ac60-inventory.js` attribue un emplacement unique à chaque objet. Utiliser `transfer` pour une prise et `lockOperation` pour un changement sur la machine. Une copie de sauvegarde avec quatre raccourcis conserve ses quatre choix et reçoit les deux emplacements permanents du VAT et des cadenas.
+
+`ac60-tool-models.js` contient les formes communes de la servante et de la vue subjective. `ac60-hands.js` adapte la prise au cadrage. Dans le hall WebGL, le rendu des mains partage le même canevas avec une profondeur séparée du reste de l’atelier. L’état d’un outil et les mesures restent la responsabilité de la simulation. Les témoins visuels de contact indiquent la pose des pointes. Le contrôle de mission décide si la manœuvre est recevable.
+
+Pour tester un nouvel outil, le sortir, le déposer sur le plateau, tenter inutilement de le sélectionner à distance, reprendre la partie, le récupérer, puis l’utiliser au second poste. Observer le résultat en paysage, en portrait et avec les mouvements réduits.

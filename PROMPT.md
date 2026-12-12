@@ -33,6 +33,12 @@ Les références à *Schedule I* concernent la présence des personnages, le ryt
 
 À chaque geste, prévoir une prise, un mouvement contraint, une butée ou un contact, puis une conséquence. Son, animation et état machine doivent coïncider. Une blague vient d’une situation observée. Ne jamais plaisanter aux dépens d’un refus de sécurité. Respecter la réduction des mouvements et la coupure du son.
 
+## Objets en main
+
+Dans le hall, le matériel se trouve là où le joueur l’a laissé. Les cadenas personnels commencent dans le tiroir haut de la servante. Les prendre, les porter, les poser et les récupérer doit rester possible sans ordre de travail. Le raccourci choisit un objet porté. Il ne crée aucune pièce et ne la téléporte pas depuis un autre poste. Le VAT est un outil portable à deux pointes. Son unité de contrôle reste fixée au bâti.
+
+Montrer la prise et la cible simultanément. Conserver une seule représentation de chaque instrument. Vérifier la lisibilité des doigts, de la pointe et du point de contact sur un écran vertical. Une étiquette aide à repérer une pièce. Un geste sur la pièce déclenche son effet. Si l’outil manque, indiquer où le retrouver.
+
 ## Contrat de simulation
 
 Séparer le catalogue des équipements, les instances par poste, le réseau de raccordements, les commandes, les incidents, la présentation et la sauvegarde. Un personnage, un ordre ou un scénario ne possède pas le composant. Une pièce fonctionnelle reste inspectable avant la panne. La même référence peut être posée sur deux machines sans partager son usure, ses fils ou ses défauts. Déclarer explicitement ce qui est visible, mesurable, animé, manipulable et réellement simulé.
