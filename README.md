@@ -2,7 +2,7 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers · Prologue R10 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+**Les Ateliers · Prologue R11 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -34,9 +34,11 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 
 Le son démarre après un geste. Les voix stylisées et les sous-titres se règlent dans Options. Au poste A, si Jo attend devant le pupitre, recule un peu et garde le bouton rouge en vue. Le trajet d’aide te laisse effectuer le geste. Pour interrompre le service, rejoins la pointeuse et retrouve ton enveloppe à l’accueil. Le bilan s’ouvre au coucher.
 
-**Jeu libre** conserve l’entrée vers les anciens parcours et leurs sauvegardes. Une nouvelle carrière demande confirmation si elle va remplacer une carrière existante. Les liens directs vers les exercices restent disponibles.
+**Jeu libre** ouvre les mêmes postes et la même trousse. Choisis la panne du raccord ou la ligne en état de marche. Les sauvegardes sont indépendantes. Les anciens parcours restent dans **Entraînements**. Une nouvelle carrière demande confirmation si elle va remplacer une carrière existante. Les liens directs vers les exercices restent disponibles.
 
-## Tutoriel de jeu libre
+**Dernier matin.** Termine la première intervention, rends la trousse et cumule trois services rémunérés. Au bilan, choisis Dernier matin. Rejoins Sylvie à l’accueil avec G, puis E pour lui parler. Après le départ de Bernard, sors, rejoins la ligne 4 et monte par la porte ouverte.
+
+## Entraînements techniques
 
 **Première palette** commence sur une machine avec Jo. Appuie sur E pour le rejoindre et lui parler. Tourne S8 en faisant glisser le trait blanc vers le haut, réarme avec S5 et lance le cycle. Au clavier, la flèche ↑ amène S8 au centre. Au toucher, utilise le stick ou le trajet proposé.
 

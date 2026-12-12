@@ -1,3 +1,5 @@
+import {syncBus,busCamera} from './hs-bus.js';
+import {raining} from './hs-shelter-state.js';
 import {buildLoad,animateLoad} from './hs-load-view.js';
 import {installSafety} from './hs-intervention.js';
 import {buildBarriers,barrierSigns,animateBarriers} from './hs-barriers.js';
@@ -76,6 +78,7 @@ function objects(g){
 export function mountScene(host,{s,inv,opt,plant,voices,life}){
   const outside=s.zone==='street';
   const world=outside?structuredClone(streetWorld):plant.world;
+  if(outside)syncBus(world,s.finale);
   world.targets=world.targets.filter(t=>!t.item);
   const syncSafety=installSafety(world,s);
   life.install(world);
@@ -106,12 +109,13 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
           }else if(part.visible)part.shift=target.p;
         }
       }
-      hands.draw(cam,f,pose,!f.invitation&&!s.line.hands.length&&s.scene==='walk'&&!f.dawn?.busy&&!f.workbench&&!f.measuring,false);
+      hands.draw(cam,f,pose,!['cinema','ending'].includes(f.dialog)&&!f.invitation&&!s.line.hands.length&&s.scene==='walk'&&!f.dawn?.busy&&!f.workbench&&!f.measuring,false);
     }
   });
   const targets=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   function setTargets(){
     if(!outside)return syncSafety();
+    syncBus(world,s.finale);
     syncShops(s,inv,targets);
     if(targets.phone)targets.phone.hidden=inv.object('phone').place!=='home';
     targets.can.hidden=inv.object('can').place!=='street';
@@ -124,13 +128,15 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
     setTargets();items.step(dt);
     const actors=life.actors(plant.actors(),{pose,dialog,introJo:s.scene==='intro'?joIntro(dawn):null})
       .filter(actor=>dialog!=='roof'||actor.id!=='jo');
-    const f={t,dt,dawn,actors,workbench:dialog==='roof',measuring:dialog==='meter',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:true,
+    const f={t,dt,dawn,actors,dialog,finale:s.finale,workbench:dialog==='roof',measuring:dialog==='meter',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:raining(s),
       ...s.home,...shopFrame(s,inv),phone:physical('phone','home'),can:physical('can','street'),coins:s.recycler.coins>0,
       cents:s.recycler.pending,binOpen:dialog==='bin',liftRoof:dialog==='roof'?1:0};
     // The pair have left their desks. The player's stored pose stays at the door.
     f.invitation=!outside&&talk?.scene==='invitation';
     const portrait=canvas.clientWidth<canvas.clientHeight;
-    const camera=outside?streetView(f,s,pose):f.invitation?
+    const camera=s.finale?.stage==='escort'?looking(-4.85,1.95,10.10,[-1.60,1.20,8.50]):
+      outside&&['aboard','end'].includes(s.finale?.stage)?busCamera(s.finale):
+      outside?streetView(f,s,pose):f.invitation?
       looking(-2,1.52,portrait?10.28:9.78,[-2,1.19,7.94]):pose;
     for(let i=0;i<actors.length;i++){
       const actor=actors[i];

@@ -13,6 +13,15 @@
   box-shadow:inset 0 3px #ffe796,inset 0 -4px #a35010,0 6px #69320e,0 11px #1c2221,0 20px 36px #000b;
   animation:tk-unpack .23s ease-out;
 }
+.v2 .v2-world>.v2-panel.tk-panel{
+  inset:0;width:100%;height:100%;max-height:100%;border:0;background:#091322a3;
+  padding:0;transform:none;box-shadow:none
+}
+.v2 .tk-panel>header{display:none}
+.v2 .tk-panel>.v2-panelbody{display:grid;place-items:center;overflow:auto;min-height:0;flex:1;padding:4px}
+.v2 .tk-panel .tk-case button{cursor:pointer}
+.v2 .tk-panel .tk-case [hidden]{display:none}
+.v2 .tk-panel .tk-case h2{color:#1d2525;margin:0}
 @keyframes tk-unpack{from{transform:translateY(12px) perspective(1000px) rotateX(-6deg);opacity:.2}}
 .tk-case *{box-sizing:border-box}
 .tk-case:before{

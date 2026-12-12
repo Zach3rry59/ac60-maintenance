@@ -180,7 +180,9 @@ function animate(rig,a,frame,cam){
       bend+=(b-bend)*amount;turn+=(r-turn)*amount;twist+=(w-twist)*amount;
     }
     if(shrug)reachTo([side*.461,1.109,.199],shrug,-.28,-side*.41,side*1.3);
-    if(gesture==='hide'){
+    if(gesture==='clasp'){
+      reachTo([side*.062,.869+(lead?0:.061),.289],k,-.11,-side*.98,side*.52);
+    }else if(gesture==='hide'){
       reachTo([side*.116,.814,-.274],k,.42,-side*1.17);
     }else if(gesture==='carry'){
       const center=target||[0,1.02,.44];

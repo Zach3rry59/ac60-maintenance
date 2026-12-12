@@ -7,8 +7,8 @@ export const roadSigns=[
   ...[.66,3.04,5.42].map(x=>placard('DIRECTION',[x,.016,-1.261],1.61,.324,'404649','ccaf6a',{normal:[0,1,.001],wear:2.6})),
   placard('À LOUER',[-12.21,1.493,4.657],1.91,.558,'aa8e58','382a22',{wear:3,sub:'presque neuf',angle:.053}),
   placard('FREIN  →',[-10.053,.57,4.669],.74,.224,'983c28','e6bd77',{wear:2}),
-  placard('TRAVAUX',[-17.42,1.057,.68],2.055,.622,'a35d2c','f8d998',{yaw:Math.PI/2,sub:'depuis 1997'}),
-  placard('IMPASSE',[9.287,1.61,.914],1.764,.474,'314951','dbca93',{yaw:-Math.PI/2}),
+  placard('TRAVAUX',[-17.42,1.057,.68],2.055,.622,'a35d2c','f8d998',{yaw:Math.PI/2,sub:'depuis 1997',visibleGroup:'hsBarricades'}),
+  placard('IMPASSE',[9.287,1.61,.914],1.764,.474,'314951','dbca93',{yaw:-Math.PI/2,visibleGroup:'hsBarricades'}),
   placard('RUE DES ATELIERS',[-3.79,2.211,3.398],1.077,.278,'233c46','c9ddcd',{wear:2})
 ];
 
@@ -227,6 +227,7 @@ function waterDamage(k){
   for(const x of [-12.77,-7,-1.37,4.117])bricks(x,.27,x< -4?7.028:12.938,-1,6);
   bricks(8.388,.438,-6.002,1,10);
   // Upper windows in the side streets complete the horizon behind the fence.
+  k.group('hsEndWindows');
   for(const x of [-17.572,9.43]){
     const s=Math.sign(x),u=x+s*.39;
     for(let j=0;j<3;j++){
@@ -243,6 +244,7 @@ function waterDamage(k){
     }
   }
   // Bent downpipe over the flooded planter at the end of the parking bays.
+  k.group('hsDownpipe');
   line([8.293,3.669,-5.868],[8.293,1.193,-5.868],iron,.09);
   line([8.293,1.193,-5.868],[8.398,1.042,-5.527],iron,.09);
   line([4.512,3.603,-5.936],[10.082,3.603,-5.936],ink,.118);
@@ -299,12 +301,14 @@ function neighbourhood(k){
     flat(x,y,z,[[-.272,.021],[-.33,-.684],[.27,-.828],[.292,-.028]],pick(['b8a074','a86748','597279','73897a']),-1);
     for(const s of [-1,1])box(x+s*.22,y,z,.045,.132,.066,wood);
   }
+  group('hsBarricades');
   for(const x of [-17.572,9.43]){
     box(x,.94,.229,.226,1.871,12.423,'483b35');
     for(let j=0;j<26;j++)box(x,.965,-5.7+j*.474,.256,1.774+rng()*.559,.435,pick([wood,'705340','875433','714630']));
     for(const y of [.411,1.42])box(x-Math.sign(x)*.159,y,.164,.076,.129,12.457,iron);
     for(let i=0;i<3;i++)box(x+Math.sign(x)*3.11,2.278+.41*i,-4.42+i*5.294,5.3,4.502+i*.71,4.985,pick(['67483c','554b46','4a5154']));
   }
+  group('hsLampPost');
   box(-3.8,2.211,3.473,1.114,.316,.122,iron);
   line([-3.8,.019,3.55],[-3.8,4.386,3.55],iron,.087);
   line([-3.8,.019,3.55],[-3.8,.836,3.55],'7a4c34',.124);

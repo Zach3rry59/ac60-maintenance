@@ -1,3 +1,5 @@
+import {readyForFinale,nextScene,finalTask,playScene,endScreen} from './hs-finale.js';
+import {vatPress} from './ac60-vat-action.js';
 import {workbench} from './hs-workbench.js';
 import {isParcel} from './hs-parcel-state.js';
 import {openAlert} from './hs-incident.js';
@@ -11,7 +13,7 @@ import {createLife,placeBubble} from './hs-life.js';
 import {tickErrands} from './hs-errands-state.js';
 import {createFpsControls} from './ac60-fps-controls.js';
 import {mountCargo} from './ac60-cargo-ui.js';
-import {advanceTime,equipment,morning,saveGame,work,workGoal} from './hs-state.js';
+import {advanceTime,equipment,message,morning,saveGame,work,workGoal} from './hs-state.js';
 import {ambience} from './hs-ambience.js';
 import {createVoices} from './hs-actors.js';
 import {createHUD,openRecap} from './hs-hud.js';
@@ -116,11 +118,48 @@ export function play(host,s,opt,menu){
     if(controls.looking){toggleLook();return;}
     if(inv.at('main')){inv.stow();save();}
   }
+  function finaleView(){
+    const stage=s.finale?.stage;
+    if(stage==='end'){
+      audio.pause(true);modal('ending',el=>endScreen(el,s,leave));return;
+    }
+    if(!['escort','aboard'].includes(stage))return;
+    lines=null;bubble.hidden=true;scan.hidden=true;mode.hidden=true;
+    modal('cinema',el=>playScene(el,{s,voices,sound,save,done(stage){
+      nextScene(s,stage);
+      if(stage==='exit'){
+        message(s,'Jo','Ligne 4 pour Le Canal. Le ticket est pour toi. Regarde dehors !');
+        hud.destroy();hud=createHUD(hudHost,{s,inv,options:opt,action});
+        close('Bernard est en prison. Rejoins l’arrêt de la ligne 4.');
+      }else finaleView();
+    }}));
+  }
+  function opening(){
+    if(!readyForFinale(s))return;
+    nextScene(s,'summons');
+    message(s,'Sylvie','Passe au bureau avant de pointer. La police vient chercher Bernard.');
+  }
+  function finalUse(id){
+    if(!s.finale)return false;
+    const {stage,elapsed}=s.finale;
+    if(stage==='summons'){
+      if(s.zone==='street'&&id==='door')changeZone('plant');
+      else if(s.zone==='plant'&&['sylvie','bell'].includes(id)){
+        nextScene(s,'escort');finaleView();
+      }else notify(finalTask(s)[2]);
+    }else if(stage==='exit'&&id==='exit'){
+      nextScene(s,'bus');changeZone('street');sound('rollers');
+    }else if(stage==='bus'&&id==='bus'){
+      if(elapsed<4.5)notify('Le bus arrive. Attends l’ouverture des portes.');
+      else{nextScene(s,'aboard');finaleView();}
+    }else notify(finalTask(s)?.[2]);
+    save();return true;
+  }
   function recap(){
     modal('recap',host=>openRecap(host,{s,inv,options:opt,sound,done(choice){
       if(choice==='menu')return leave();
       if(!morning(s))return;
-      clean();dawn.morning();changeZone('street',false,true);notify('Jour '+s.day+' · '+workGoal(s,inv)[1]);
+      opening();clean();dawn.morning();changeZone('street',false,true);notify('Jour '+s.day+' · '+workGoal(s,inv)[1]);
     }}));
   }
   const life=createLife({s,inv,sound,notify,speak});
@@ -152,6 +191,9 @@ export function play(host,s,opt,menu){
     const t=a.target;
     if(t.hidden||controls.aim()!==t)return;
     const id=t.id;
+    if(finalUse(id))return;
+    if(s.mode==='free'&&id==='clock')return notify('Jeu libre · pas de pointage.');
+    if(s.mode==='free'&&id==='exit'&&!s.safety.loan)return changeZone('street');
     scene.hands.take(scene.renderer.project(t.p));sound('click');
     if(t.item){
       if(t.item.ground?.zone!==s.zone)return;
@@ -197,7 +239,7 @@ export function play(host,s,opt,menu){
   const waitForJo=id=>id==='estopA'&&!s.line.incident&&s.machines?.A?.state?.armed;
   function help(targetId){
     if(route){route=null;return;}
-    const id=targetId||nextTarget(s,inv);
+    const id=targetId||finalTask(s)?.[0]||nextTarget(s,inv);
     if(id==='vatSelf')return notify('VAT en main · clic gauche ou bouton TEST.');
     const target=scene.world.targets.find(t=>t.id===id&&!t.hidden)||
       (id==='sylvie'&&scene.world.targets.find(t=>t.id==='bell'&&!t.hidden));
@@ -237,10 +279,10 @@ export function play(host,s,opt,menu){
       if(!inv.equipSlot(index))notify(inv.quick(index).label+' · I pour organiser tes cases.');
       else {sound('click');save();}
     }else if(key==='help'){
-      const id=nextTarget(s,inv);
+      const id=finalTask(s)?.[0]||nextTarget(s,inv);
       if(route){route=null;return;}
       const labels=s.zone==='street'?
-        [['Porte','door'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
+        [['Porte','door'],['Ligne 4','bus'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
         [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Coupure A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Verrou','lockA'],['Plaque A','plateA'],['Bornier X-A','testA'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
       for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
@@ -279,7 +321,7 @@ export function play(host,s,opt,menu){
     if(e.repeat)return;
     if(key==='KeyO')isParcel(inv.at('main'))?bench.parcel():bench.kit();
     else if(key==='KeyR'&&s.safety.loan)bench.kit();
-    else if(key==='KeyF'&&s.safety.held==='tester')bench.self();
+    else if(vatPress(s.safety.held,e))bench.self();
     else if(key===opt.phone)action('phone');
     else if(key===opt.inventory)action('inventory');
     else if(key==='KeyC')interaction.reader();
@@ -297,7 +339,7 @@ export function play(host,s,opt,menu){
   on(root,'pointerdown',e=>{
     if(!walking()||route||e.target!==scene.canvas||e.button!==0||controls.looking)return;
     const t=controls.aim();
-    if(s.safety.held==='tester'&&e.pointerType==='mouse'){
+    if(vatPress(s.safety.held,e)){
       clickTest={id:e.pointerId,x:e.clientX,y:e.clientY};return;
     }
     if(t&&/^door[AB]$/.test(t.id)){
@@ -358,7 +400,12 @@ export function play(host,s,opt,menu){
     if(['pause','preferences'].includes(screen))return;
     if(dawn.busy&&!screen)dawn.frame(dt);
     const pose=controls.pose,playing=walking();
-    if(screen==='talk'||screen==='roof')panel?.tick?.(dt);
+    if(screen==='talk'||screen==='roof'||screen==='cinema')panel?.tick?.(dt);
+    if(playing&&s.finale){
+      const f=s.finale,previous=f.elapsed;
+      f.elapsed+=dt;
+      if(f.stage==='bus'&&previous<4.5&&f.elapsed>=4.5){sound('wash');notify('Ligne 4 · Portes ouvertes.');}
+    }
     if(playing||s.scene==='intro')playtime+=dt;
     elapsed+=dt;
     if(playtime>scanUntil)scan.hidden=true;
@@ -375,19 +422,20 @@ export function play(host,s,opt,menu){
       const count=s.line.passed;
       plant.tick(dt,s.zone==='plant'?pose:null);
       if(!count&&s.line.passed){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
-      tickErrands(s,inv,speak);
-      const event=advanceTime(s,dt);
+      const normal=s.mode!=='free'&&!s.finale;
+      if(normal)tickErrands(s,inv,speak);
+      const event=normal?advanceTime(s,dt):'';
       if(event==='soon')notify('16 h 30 · Encore une demi-heure de service.');
       if(event==='closed'){notify('17 h · Le travail reprendra demain.');save();}
       const dry=scene.dry(pose),rain=raining(s);
       audio.update(s.zone==='plant',dry,s.line.running,{rain});
-      advanceNeeds(s,dt,{distance,load:handCount(s),rain:rain&&!dry});
-      tickShelter(s,dt,sound,pose);
+      if(normal)advanceNeeds(s,dt,{distance,load:handCount(s),rain:rain&&!dry});
+      if(normal)tickShelter(s,dt,sound,pose);
       life.tick(dt,pose,{jo:plant.actors().find(a=>a.id==='jo'),busy:!!(lines&&playtime<spokenUntil||timeout>playtime||s.safety.loan),
-        invite:()=>interaction.talk('invitation')});
+        invite:()=>normal&&interaction.talk('invitation')});
       if(playtime-lastSave>1.3)save();
       if(now-lastHud>=80||lastHud<0){
-        const a=resolve(),goal=workGoal(s,inv);
+        const a=resolve(),goal=finalTask(s)?.slice(1)||workGoal(s,inv);
         const aim=gesture.progress?'Maintenir · '+Math.floor(gesture.progress*100)+' %':a.label;
         hud.update({goal,hint:timeout>playtime&&(!opt.subtitles||!lines||playtime>=spokenUntil)?hint:'',aim});
         const box=isParcel(inv.at('main'));
@@ -411,6 +459,6 @@ export function play(host,s,opt,menu){
   root.classList.toggle('large',!!opt.large);
   hud=createHUD(hudHost,{s,inv,options:opt,action});
   changeZone(s.zone);
-  if(s.scene==='recap')recap();else if(s.safety.alert)incident();
+  if(s.scene==='recap')recap();else if(s.safety.alert)incident();else finaleView();
   raf=requestAnimationFrame(frame);
 }

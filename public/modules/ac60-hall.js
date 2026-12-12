@@ -1,4 +1,5 @@
 import {siteAction} from './ac60-site-assets.js';
+import {vatPress} from './ac60-vat-action.js';
 import {siteTargets,siteFittings,siteSigns,syncSite} from './ac60-site-fittings.js';
 import {annex,storeGeometry} from './ac60-stores.js';
 import {lessonDisplay} from './ac60-lesson-console.js';
@@ -665,12 +666,20 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     const returning=guideTarget?.key==='operator'&&guideTarget.m.coffee>0;
     display.textContent=route.length?'Trajet en cours':
       returning&&!suspended?'Trajet de '+guideTarget.m.operator+' vers le pupitre…':
+      !suspended&&choices.hidden&&factory.inventory.at('main')?.kind==='vat'?
+        'Clic gauche · Autotest VAT'+(target&&!target.hidden?'   E · '+target.label:''):
       !suspended&&choices.hidden&&target&&!target.hidden?target.label+(controls.looking?' · Clic / E':''):'';
     onPose?.(p);
   }
   const cancel=e=>{
     if(e.button!==0||(training&&e.pointerType==='mouse'&&e.currentTarget===canvas))return;
     route=[];
+    // Intercept before the camera can lock or actuate the part under the
+    // reticle. The keyboard's E path remains the ordinary target action.
+    if(!suspended&&e.currentTarget===canvas&&choices.hidden&&vatPress(factory.inventory.at('main')?.kind,e)){
+      e.preventDefault();e.stopImmediatePropagation();
+      onUse({key:'prover',self:true});return;
+    }
     if(e.pointerType==='mouse'&&!suspended){preferLook=true;if(!choices.hidden){dismiss();e.stopImmediatePropagation();}}
   };canvas.addEventListener('pointerdown',cancel,true);stick.addEventListener('pointerdown',cancel,true);
   const manual=e=>{if(/^(Key[WAZQSD]|Arrow)/.test(e.code))route=[];};window.addEventListener('keydown',manual);

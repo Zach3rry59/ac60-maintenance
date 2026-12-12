@@ -2,6 +2,8 @@
 // The vowel formants, breath and pulse are rendered once per line, never per frame.
 const rate=22050;
 const profiles={
+  agent1:{pitch:189,duration:.131,tract:1.04,air:.08,rasp:.03,accent:[1,.87,.94,.85],vowels:'oeia'},
+  agent2:{pitch:121,duration:.147,tract:.94,air:.08,rasp:.05,accent:[1,.9,.98],vowels:'aoue'},
   jo:     {pitch:114,duration:.143,tract:.92,air:.12,rasp:.08,accent:[1,.88,1.08,.82],vowels:'uoaom'},
   sylvie: {pitch:217,duration:.097,tract:1.13,air:.16,rasp:.02,accent:[.92,1.16,.94,1.09,1],vowels:'iemai'},
   bernard:{pitch:148,duration:.185,tract:1,air:.07,rasp:.04,accent:[1.15,.85,1.04],vowels:'aeoau'},

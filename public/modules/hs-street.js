@@ -1,5 +1,6 @@
 // Horizontal coordinates are common to the scenery, the walking controller and the props.
 import {streetKit} from './hs-street-kit.js';
+import {buildBus,animateBus} from './hs-bus.js';
 import * as shops from './hs-street-shops.js';
 import {standing,mobile,joStop,buildWakeProps,wakeProps} from './hs-street-dawn.js';
 export {joIntro,streetView} from './hs-street-dawn.js';
@@ -83,6 +84,7 @@ export function buildStreet(g){
   buildWakeProps(kit);
   streetWear(kit);
   weather(kit);
+  buildBus(kit);
 }
 
 function hingeX(y,z,angle){
@@ -93,8 +95,10 @@ function hingeX(y,z,angle){
 // All game state comes from the current frame. No changes to the inventory,
 // money, shelter or clock are made while drawing.
 export function animateStreet(parts,frame={},pose=streetWorld.spawn){
+  if(['bus','aboard','end'].includes(frame.finale?.stage))frame={...frame,rain:false,minute:840};
   const {t=0,rain=true,reduced=false,binOpen=false,tarp=false,crush=0}=frame;
   animateWeather(parts,frame,pose);
+  animateBus(parts,frame.finale);
   shops.animateShops?.(parts,frame);
   positionProps(parts,frame,streetPoints,pose);
   wakeProps(parts,frame,pose);

@@ -1,3 +1,4 @@
+import {readyForFinale,shiftsWorked} from './hs-finale.js';
 import {euro,summary} from './hs-wallet.js';
 import {mountBank} from './hs-bank.js';
 import {workGoal,numberOf,message} from './hs-state.js';
@@ -131,7 +132,8 @@ export function createHUD(host,{s,inv,options,action}){
     el.classList.toggle('hh-inspect',inspect);
     el.classList.toggle('hh-large',!!options.large);
     el.classList.toggle('hh-still',!!options.reduced);
-    const pin=s.pinned!=='work'&&errandGoal(s,inv,s.pinned);
+    if(s.mode==='free')caption.textContent='Jeu libre';
+    const pin=!s.finale&&s.pinned!=='work'&&errandGoal(s,inv,s.pinned);
     const [main,next]=pin||goal||workGoal(s,inv);
     const unloading=!pin&&s.shift==='active'&&s.line.deliveries?.some(o=>o.day===s.day&&o.open&&o.ids.length);
     const stored=unloading?s.line.stock.filter(id=>id.startsWith('in/'+s.day+'/')).length:0;
@@ -360,6 +362,9 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
 }
 
 function tomorrow(s){
+  if(readyForFinale(s))return 'Sylvie veut te voir à l’accueil. Bernard a de la visite.';
+  if(s.mode!=='free'&&s.safety?.complete&&shiftsWorked(s)===2)return 'Sylvie a mis le deuxième registre de Bernard sous clé.';
+  if(s.mode!=='free'&&s.safety?.complete&&shiftsWorked(s)===1)return 'Sur le double de ta fiche de paie, Bernard a ajouté un zéro. Garde-la.';
   if(!s.contract)return 'L’offre tient toujours. Passe à l’accueil.';
   if(!s.facts.dressed)return 'Après le pointage, passe au vestiaire.';
   if(s.line.pickup)return 'Reprends l’enlèvement en cours au poste B.';
@@ -444,7 +449,7 @@ export function openRecap(host,{s,inv,options,done,sound}){
   if(note)day.append(make('p','hh-memory',note));
   day.append(make('p','hh-tomorrow',make('b','','Demain · '),tomorrow(s)));
   const controls=make('div','hh-controls',
-    button('Retour au menu',()=>exit('menu')),button('Jour suivant',()=>exit('morning'),'hh-next'));
+    button('Retour au menu',()=>exit('menu')),button(readyForFinale(s)?'Dernier matin':'Jour suivant',()=>exit('morning'),'hh-next'));
   const skip=button('Tout afficher',show);
   heading.append(skip);
   const panel=make('section','hh-pad',heading,sheet,controls);

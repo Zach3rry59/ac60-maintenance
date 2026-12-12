@@ -1,7 +1,10 @@
 // Figurines made in the workshop's native model format. Local +Z faces the player.
 import {buildFpsJo} from './ac60-fps-jo.js';
 
+const dress={officer:true,hat:'243956',trim:'527793',coat:'213854',shirt:'c1d9e8',pants:'172e46',shoe:'1c2028'};
 export const cast={
+  agent1:{...dress,height:.982,width:.232,skin:'a85d36',hair:'392521',lip:'743827',tempo:1.14},
+  agent2:{...dress,height:1.055,width:.278,skin:'e9a47e',hair:'604433',lip:'863f2f',tempo:.93},
   jo:{height:1,skin:'f4aa72',hair:'572e25',lip:'994635',tempo:1,pants:'243857',shoe:'503831'},
   sylvie:{height:.958,skin:'f2ac86',hair:'7a3526',lip:'af294b',tempo:1.26,
     coat:'a33255',trim:'e47a77',shirt:'ffdfad',pants:'442e48',shoe:'652d42'},
@@ -220,6 +223,21 @@ export function buildActors(g,ids=Object.keys(cast),residents={}){
         group('Drink');
         loft(0,0,ivory,[[-.064,.044,.044],[.07,.058,.058]],12);
         cyl([0,.066,0],[0,.074,0],.06,'6aa0a8',12);
+      }else if(c.officer){
+        loft(0,0,'152535',[[.757,width+.01,.179],[.834,width+.01,.179]],16);
+        box(0,.794,.182,.097,.069,.023,steel);
+        box(0,1.123,.174,.035,.185,.021,'182633');
+        for(const side of sides){
+          box(side*.189,1.224,0,.129,.042,.206,c.trim);
+          box(side*.189,1.247,0,.054,.008,.201,ivory);
+          box(side*.14,.981,.156,.116,.093,.027,'192b46');
+          box(side*.14,1.029,.174,.129,.027,.02,c.trim);
+        }
+        box(-.142,1.107,.159,.14,.037,.025,'c6e8ed');
+        oval(.138,1.11,.178,.043,.052,.014,gold,7);
+        oval(.138,1.115,.191,.026,.03,.008,c.trim,7);
+        box(0,1.111,-.164,.357,.046,.023,'c6e8ed');
+        for(let i=-1;i<=1;i++)box(.074*i,1.048,-.168,.041,.016,.018,steel);
       }else if(c.hat){
         loft(0,0,c.trim,[[1.17,.235,.157],[1.247,.221,.147]]);
         box(.103,1.048,.173,.07,.29,.035,c.trim);
@@ -277,6 +295,13 @@ export function buildActors(g,ids=Object.keys(cast),residents={}){
         oval(0,.32,.022,.197,.09,.158,c.skin,16);
         for(let i=-1;i<=1;i++)stroke(c.hair,.009,[.173,.327,.032+i*.017],[.099,.4,.06+i*.018],[-.093,.393,.06+i*.018]);
         for(const s of sides)oval(s*.045,.126,.177,.048,.014,.013,c.hair);
+      }else if(c.officer){
+        loft(0,-.013,c.hat,[[.281,.228,.201],[.34,.234,.21],[.419,.242,.213],[.444,.185,.163]],16);
+        loft(0,-.013,'5b96b4',[[.306,.234,.207],[.344,.238,.212]],16);
+        oval(0,.283,.167,.224,.017,.155,'122335',14);
+        oval(0,.369,.203,.041,.048,.009,gold,7);
+        if(id==='agent1')oval(0,.221,-.221,.103,.101,.078,c.hair);
+        else for(const s of sides)oval(s*.04,.118,.181,.045,.011,.009,c.hair);
       }else if(c.hat){
         loft(0,0,c.hat,[[.276,.226,.194],[.39,.221,.191],[.466,.166,.146],[.49,.082,.077]],12);
         loft(0,0,c.trim,[[.276,.229,.197],[.314,.228,.2]],12);
@@ -306,7 +331,7 @@ export function buildActors(g,ids=Object.keys(cast),residents={}){
       group('Mouth');
       stroke(c.lip,syl?.008:.006,[-.052,.101,.17],[-.021,.096,.178],[.022,.096,.178],[.054,shop?.114:dede?.093:.103,.17]);
     }
-    if(c.hat||shop||dede){
+    if(c.hat&&!c.officer||shop||dede){
       group('Goods');
       if(dede){
         box(0,0,0,.209,.132,.125,'b97b4b');

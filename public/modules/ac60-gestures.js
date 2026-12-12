@@ -70,7 +70,7 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
   base.dataset.engage=kind;
   const hint=el('output','ac-manoeuvre');
   base.append(point,hint);host.append(base);
-  const title=key==='q1'?'Q1':key==='valve'?'0V11':key==='vat'?'Point de travail':'Unité de contrôle';
+  const title=key==='q1'?'Q1':key==='valve'?'0V11':key==='vat'?'Point de travail':'TEST intégré';
   let keys=[],next,closed=false,frame=0,spacing=34,finishTimer=0;
   const alignContacts=[];
   const add=(cls,label,run,text='')=>{
@@ -98,10 +98,16 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
     const touch=()=>{
       if(met||closed)return;
       met=true;job.pins=[0,1];save();
-      for(const [i,tip] of tips.entries())tip.style.translate=((i?-1:1)*(span-3))+'px 0';
-      indicator.dataset.lit='true';indicator.textContent=key==='meter'?'0 Ω':'●  ●  ●';
-      hint.textContent=key==='meter'?'Pointes en contact':'Autotest · cordons et témoins';click('beep');
-      finishTimer=setTimeout(done,560);
+      // The one-click gesture can start in the frame that mounted the
+      // hands. Establish their initial pose before animating the contact.
+      tips[0].getBoundingClientRect();
+      for(const [i,tip] of tips.entries())tip.style.translate=((i?-1:1)*(span-1))+'px 0';
+      hint.textContent='Rapprochement des pointes…';
+      finishTimer=setTimeout(()=>{
+        indicator.dataset.lit='true';indicator.textContent=key==='meter'?'0 Ω':'●  ●  ●';
+        hint.textContent=key==='meter'?'Pointes en contact':'TEST intégré · témoins et signal sonore';click('beep');
+        finishTimer=setTimeout(done,560);
+      },190);
     };
     for(let i=0;i<2;i++){
       const sign=i?1:-1;

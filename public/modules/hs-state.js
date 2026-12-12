@@ -1,15 +1,17 @@
+import {finalTask} from './hs-finale.js';
 import {factoryKey,readJson} from './ac60-shift.js';
 import {createInventory} from './ac60-inventory.js';
 import {createWallet,post} from './hs-wallet.js';
 
 import {migratePay,rate,sealPay} from './hs-pay.js';
-import {normalizePersonal,hasBadge} from './hs-personal.js';
+import {normalizePersonal,hasBadge,acquirePhone,attachBadge} from './hs-personal.js';
 import {prepareShelter,protectedBed,afterNight} from './hs-shelter-state.js';
 import {createIntervention,safetyGoal} from './hs-intervention.js';
 import {normalizeNeeds,sleepNeeds} from './hs-needs.js';
 import {prepareLine,arrival,closeLine,lineGoal} from './hs-delivery.js';
 export {rate,paySummary,recordShipment} from './hs-pay.js';
 export const key=factoryKey('formation')+':les-ateliers';
+export const freeKey=key+':libre';
 export const settingsKey=key+':options';
 export const options=()=>({voice:.72,ambient:.4,sensitivity:1,quality:'auto',subtitles:true,
   reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false,
@@ -24,6 +26,26 @@ export function newGame(){
     contract:null,facts:{},envelopes:[],wallet:createWallet(),line:freshLine(),
     jobs:{jo:'off',bernard:'off'},home:{tarp:false,floor:false,hygiene:0},recycler:{pending:0,coins:0},
     messages:[],contacts:[],pinned:'work',equipment:{},events:[],today:{units:0,shipped:0}};
+}
+// Même atelier et mêmes exemplaires que la carrière, à la prise de poste.
+export function newFreeGame(fault=false){
+  const s=newGame();
+  Object.assign(s,{mode:'free',zone:'plant',scene:'walk',minute:480});
+  if(!fault)Object.assign(s.line,{connected:true,plug:1,incident:true});
+  const inv=equipment(s);
+  signContract(s,inv,'Alex');
+  attachBadge(s,inv);
+  acquirePhone(s,inv);
+  s.facts.dressed=true;
+  clockIn(s,inv);
+  s.messages=[];
+  const h=s.safety;
+  h.loan=true;
+  h.inspection=!fault;h.started=true;
+  for(const item of h.kit){
+    if(item.place==='casier 004')item.place=item.kind==='case'?'poste A':'coffret';
+  }
+  return s;
 }
 export function equipment(s){
   const inv=createInventory(s.equipment,{initial:[],issue:false});
@@ -55,12 +77,14 @@ export function equipment(s){
   }
   return inv;
 }
-export function loadGame(){
-  const s=readJson(key,null);
+export function loadGame(mode){
+  const free=mode==='free';
+  const s=readJson(free?freeKey:key,null);
+  if((s?.mode==='free')!==free)return null;
   return [1,2].includes(s?.version)&&s.equipment&&s.wallet&&s.line&&s.facts&&Array.isArray(s.envelopes)?s:null;
 }
 export function saveGame(s){
-  try{localStorage.setItem(key,JSON.stringify(s));return true;}catch{return false;}
+  try{localStorage.setItem(s.mode==='free'?freeKey:key,JSON.stringify(s));return true;}catch{return false;}
 }
 export function message(s,from,text){
   s.messages.push({day:s.day,minute:Math.floor(s.minute),from,text});
@@ -88,6 +112,7 @@ export function work(s,id){
   return true;
 }
 export function finish(s){
+  if(s.mode==='free')return false;
   if(s.shift!=='active')return false;
   s.shift='closed';s.minute=Math.max(s.minute,1020);
   if(s.day===1)s.facts.firstDeparture=true;
@@ -110,6 +135,7 @@ export function advanceTime(s,dt){
   return '';
 }
 export function sleep(s){
+  if(s.mode==='free')return false;
   if(s.scene!=='walk'||s.zone!=='street')return false;
   finish(s);s.minute=Math.max(s.minute,1230);s.scene='recap';return true;
 }
@@ -122,6 +148,8 @@ export function morning(s){
 }
 export const numberOf=s=>String(s.line.order).padStart(6,'0');
 export function workGoal(s,inv){
+  if(s.finale)return finalTask(s)?.slice(1)||[s.finale.stage==='end'?'Fin du prologue':'Le dernier matin','Ligne 4 · Le Canal'];
+  if(s.mode==='free'&&s.safety?.complete)return ['Jeu libre',s.zone==='plant'?'Explore les postes A et B. O ouvre la trousse.':'Explore le quartier ou retourne à l’usine.'];
   const f=s.facts;
   if(s.scene==='recap')return ['Fin de journée','Retrouve le bilan de ton service.'];
   const assist=safetyGoal(s,inv);

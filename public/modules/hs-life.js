@@ -4,6 +4,7 @@ import {shiftTick,staff} from './hs-actors-shift.js';
 import {residents,neighboursTick,streetActors,neighbourLine} from './hs-actors-neighbours.js';
 import {installBreakRoom,breakSigns,breakRoom,streetDetails,animateBreakRoom} from './hs-actors-places.js';
 import {banter} from './hs-actors-banter.js';
+import {escortIds,escortCast,finalScene,buildEscortDoor,animateEscortDoor} from './hs-escort.js';
 export {placeBubble} from './hs-actors-banter.js';
 
 const idle={id:'jo',x:-2.85,z:-.87,yaw:0};
@@ -53,13 +54,20 @@ export function createLife({s,inv,sound=()=>{},notify=()=>{},speak=()=>{}}){
   }
   function actors(plant=[],{pose=world.spawn,dialog,introJo}={}){
     const jo=plant.find(a=>a.id==='jo')||idle;
-    const cast=staff(s,jo,introJo,pose);
+    const escort=finalScene(s);
+    const cast=escort?(outside()?[]:escortCast(s.finale)):
+      s.finale?.stage==='summons'&&!outside()?[
+        {id:'sylvie',x:-2,z:6.12,yaw:0,gesture:'wave',lookTarget:[pose.x,pose.y,pose.z]},
+        {id:'bernard',x:1.41,z:6.13,yaw:-.17,gesture:'tie',lookTarget:[1.32,.93,6.84]},
+        {...jo}
+      ]:staff(s,jo,introJo,pose);
     if(outside())cast.push(...streetActors(v,pose,dialog));
     for(const id of ids()){
       const a=cast.find(p=>p.id===id),body=solids[id],t=targets[id];
-      if(t)t.hidden=!a;
+      if(t)t.hidden=!a||escort;
       if(!a){body.box=[0,0,-1,-1,0,0];continue;}
       a.distance=distance(a,pose);
+      if(escort){body.walkThrough=true;continue;}
       if(!outside()&&alerted(s))warn(a,pose);
       else if(id==='jo'||id==='bernard'){
         // The last reply stays on screen after closing the errand sheet.
@@ -88,6 +96,10 @@ export function createLife({s,inv,sound=()=>{},notify=()=>{},speak=()=>{}}){
     return cast;
   }
   function tick(dt,pose,{jo=idle,busy=false,invite}={}){
+    if(s.finale?.stage==='summons'||finalScene(s)){
+      v.conversation=null;v.officeReady=false;
+      return;
+    }
     if(s.scene!=='walk'||!Number.isFinite(dt)||dt<=0||dt>.5)return;
     v.clock+=dt;
     if(alerted(s)){
@@ -103,6 +115,7 @@ export function createLife({s,inv,sound=()=>{},notify=()=>{},speak=()=>{}}){
     }
   }
   function use(id,{satisfy}={}){
+    if(s.finale?.stage==='summons'||finalScene(s))return false;
     const a=v.residents[id];
     if(a){
       speak(id,neighbourLine(s,a),{name:a.name});
@@ -131,12 +144,13 @@ export function createLife({s,inv,sound=()=>{},notify=()=>{},speak=()=>{}}){
   return {install,tick,actors,use,
     signs:()=>outside()?[]:breakSigns,
     build(g){
-      buildActors(g,ids(),v.residents);
-      if(outside())streetDetails(g);else breakRoom(g);
+      buildActors(g,outside()?ids():[...ids(),...escortIds],v.residents);
+      if(outside())streetDetails(g);
+      else{breakRoom(g);buildEscortDoor(g);}
     },
     animate(parts){
       if(outside())parts.savedCan.visible=!!can();
-      else animateBreakRoom(parts,v);
+      else{animateBreakRoom(parts,v);animateEscortDoor(parts,s.finale);}
     }
   };
 }

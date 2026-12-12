@@ -13,7 +13,7 @@ export function approach(world,pose,target){
   const stride=.30,open=[],seen=new Set(),goal=target.p;
   const targetDistance=node=>Math.hypot(goal[0]-node.x,goal[2]-node.z);
   const from={...pose},path=[];
-  const front=/^(?:rack[AB]|inputsB|sensor|sign|hanger|start[AB]|chainA|markerLeft|markerRight|lockA|testA|cutA|airCutA|plateA|manometer|toolCase|door[AB]|cabinet[AB]|noticeA|socketA|plugA)$/.test(target.id);
+  const front=target.solid==='line4'||/^(?:rack[AB]|inputsB|sensor|sign|hanger|start[AB]|chainA|markerLeft|markerRight|lockA|testA|cutA|airCutA|plateA|manometer|toolCase|door[AB]|cabinet[AB]|noticeA|socketA|plugA)$/.test(target.id);
   // Jo uses the front edge of the rack. Approach the free end from
   // receiving, so his walk across the aisle cannot change the action.
   const cabinet=/^door[AB]$|^cab(inet[AB]|\/)/.test(target.id);

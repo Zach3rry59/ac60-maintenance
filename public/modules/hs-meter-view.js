@@ -52,7 +52,7 @@ export function paintMeter(canvas){
   paint({forward:[0,0,1],project:([x,y,z])=>[216+x*4000,370-y*4000,z]},1);
 }
 
-export function inspectMeter(root,{s,component,pins,targets}){
+export function inspectMeter(root,{s,component,pins,targets,inspect=false}){
   const item=device(component),canvas=root.querySelector('canvas'),cord=component==='X-A';
   const hands=firstPerson(root,{kit:{},at:()=>heldTool(s.safety)});
   const renderer=createFpsRenderer(canvas,{
@@ -64,7 +64,7 @@ export function inspectMeter(root,{s,component,pins,targets}){
         el.style.left=p.x+'px';el.style.top=p.y+'px';
         el.hidden=!p.visible||p.x<14||p.x>cam.w-14;
       }
-      hands.draw(cam,f,pose,true,false);
+      if(!inspect)hands.draw(cam,f,pose,true,false);
     }
   });
   const wide=component==='X2';

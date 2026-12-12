@@ -4,7 +4,7 @@ import {newIntervention,refuseManeuver} from './builder-traffic-service.js';
 
 // Scope: the AC60 mission's low-voltage conveyor command terminals only.
 // The machine's mains input remains live upstream of Q1. The simulated
-// two-pole tester and its proving unit are separate from the multimeter.
+// two-pole tester and its self-test are separate from the multimeter.
 const stations=['DC_PLUS','DC_ZERO','OUT_BUS','OUT_ZERO','FEED_OUT','EJECT_OUT','LI1','LI2','LI_COM','U_A1','U_A2'];
 const steps=[
   ['begin','Identifier l’AC60 et demander la mise à disposition'],
@@ -69,13 +69,13 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
     const next=steps[state.next];
     if(next&&(state.stage!=='isolated'||state.repaired)){
       const [id,caption]=next;
-      const targets={begin:'Ordre de travail',stop:'Arrêt du pupitre','secure-load':'Retenues de charge',separate:'Poignée Q1','lock-electric':'Œillet Q1','separate-air':'Vanne 0V11','lock-air':'Œillet 0V11',vent:'Purge', 'check-air':'Manomètre',identify:'Plaque AC60','prove-before':'Unité de contrôle','vat':'Points de travail','prove-after':'Unité de contrôle',clear:'Capot de protection','air-return':'Clé du cadenas air','release-load':'Retenues de charge',unlock:'Clé du cadenas Q1',return:'Poignée Q1'};
+      const targets={begin:'Ordre de travail',stop:'Arrêt du pupitre','secure-load':'Retenues de charge',separate:'Poignée Q1','lock-electric':'Œillet Q1','separate-air':'Vanne 0V11','lock-air':'Œillet 0V11',vent:'Purge', 'check-air':'Manomètre',identify:'Plaque AC60','prove-before':'TEST intégré au VAT','vat':'Points de travail','prove-after':'TEST intégré au VAT',clear:'Capot de protection','air-return':'Clé du cadenas air','release-load':'Retenues de charge',unlock:'Clé du cadenas Q1',return:'Poignée Q1'};
       const work=el('div','');work.className='br-safety';
       const targetBtn=(text,fn,key)=>{const b=el('button',text);b.type='button';b.dataset.safetyObject=key;b.onclick=fn;work.append(b);return b;};
       const lock=id==='lock-electric'||id==='lock-air';
       const want=id==='lock-electric'?'Q1':'0V11';
       if(lock&&!state.inHand)targetBtn('Prendre le cadenas personnel · '+want,()=>{state.inHand=want;feedback(true,'Cadenas '+want+' en main. Pose-le sur l’œillet correspondant.');},'rack');
-      const nearby=lock?['Œillet Q1','Œillet 0V11']:Array.from(new Set([targets[id],...(['begin','stop','secure-load'].includes(id)?['Ordre de travail','Arrêt du pupitre','Retenues de charge']:['Poignée Q1','Vanne 0V11','Unité de contrôle'])]));
+      const nearby=lock?['Œillet Q1','Œillet 0V11']:Array.from(new Set([targets[id],...(['begin','stop','secure-load'].includes(id)?['Ordre de travail','Arrêt du pupitre','Retenues de charge']:['Poignée Q1','Vanne 0V11','TEST intégré au VAT'])]));
       panel.append(el('strong',formatStep(caption)));
       for(const location of nearby){
         const b=targetBtn(location,()=>{
@@ -194,7 +194,7 @@ export function createMissionSafety({simulation,saved,operator='Jo',scope='missi
       case 'check-air':
         if(state.residualAir||!state.airLocked||!state.loadSecured)return refuse('Pression ou mouvement résiduel à contrôler.');
         message='Le contrôle simulé confirme une pression aval nulle et la retenue de la charge.';break;
-      case 'prove-before':delete state.tips;message=scope==='factory'?'Autotest du VAT réussi. Les pointes sont prêtes.':'Le VAT bipolaire dédié répond sur son unité de vérification simulée.';break;
+      case 'prove-before':delete state.tips;message=scope==='factory'?'Autotest du VAT réussi. Les pointes sont prêtes.':'Le VAT répond à son autotest simulé.';break;
       case 'vat':
         if(!vatAtWork())return refuse('La VAT n’a pas confirmé l’absence de tension au point de travail.');
         message=(scope==='factory'?'VAT simulée sur les points de travail de l’ordre. ':'VAT simulée sur la commande et la zone KM3. ')+

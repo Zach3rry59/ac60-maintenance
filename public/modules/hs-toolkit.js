@@ -48,80 +48,93 @@ const titles={tester:'VAT bipolaire',meter:'Multimètre',driver:'Tournevis',plie
 const locations={chain:'Sur la chaîne',noticeA:'Sur le poste',alone:'Sur le poste',ceinture:'À la ceinture',balisage:'En place'};
 
 export function openKit(host,{s,inv,save,close,sound,notify}){
+  const h=prepareKit(s.safety);
+  const blocked=()=>!h.loan?'La trousse est au casier 004.':s.line?.hands?.length?'Pose ta charge avant de prendre un outil.':'';
+  if(!h.loan)notify?.(blocked());
+  return mountKit(host,{
+    entries:names.map(key=>({key,o:kitItem(h,key),title:titles[key]})).filter(e=>e.o),
+    current:()=>heldTool(h),available:({key})=>canTakeTool(h,key),
+    location:o=>locations[o.place]||o.place,stow:()=>stowTool(h),
+    take({key}){
+      if(inv.at('main'))inv.stow();
+      return !inv.at('main')&&placeTool(h,key,'main');
+    },
+    blocked,close,sound,change:save,stamp:'A-004'
+  });
+}
+
+// La vue conserve des références aux objets du mode actif, jamais un second inventaire.
+export function mountKit(host,{entries,current,available,location,stow,take,blocked=()=>'',close,sound,change,stamp}){
   if(!document.getElementById('hs-toolkit-style')){
     const link=document.createElement('link');
     link.id='hs-toolkit-style';link.rel='stylesheet';link.href=new URL('./hs-toolkit.css',import.meta.url).href;
     document.head.append(link);
   }
-  const h=prepareKit(s.safety);
   const el=(parent,tag,cls='',text='')=>{
     const node=document.createElement(tag);node.className=cls;node.textContent=text;parent.append(node);return node;
   };
   const panel=el(host,'section','tk-case');
-  panel.setAttribute('aria-label','Trousse à outils A-004');
+  panel.setAttribute('aria-label','Trousse à outils '+stamp);
   panel.setAttribute('role','dialog');
   const top=el(panel,'header');
-  el(top,'b','tk-stamp','A-004');el(top,'h2','','Trousse à outils');
+  el(top,'b','tk-stamp',stamp);el(top,'h2','','Trousse à outils');
   const exit=el(top,'button','','Fermer');
   exit.type='button';exit.dataset.kitClose='';
   const grid=el(panel,'div','tk-foam');
   const footer=el(panel,'footer');
   const status=el(footer,'output');status.setAttribute('aria-live','polite');
-  const stow=el(footer,'button','','Ranger');stow.type='button';
+  const put=el(footer,'button','','Ranger');put.type='button';
+  const held=()=>entries.find(e=>e.o===current());
   const cells=new Map();
   let active=true;
   const back=msg=>{
     if(!active)return;
     active=false;close(typeof msg==='string'?msg:undefined);
   };
-  const blocked=()=>!h.loan?'La trousse est au casier 004.':s.line?.hands?.length?'Pose ta charge avant de prendre un outil.':'';
   function refresh(){
-    stow.hidden=!heldTool(h);
-    status.textContent=blocked()||(heldTool(h)?'En main · '+titles[h.held]:'Choisis un outil pour le prendre en main.');
-    for(const [key,b] of cells){
-      const o=kitItem(h,key),selected=heldTool(h)===o;
-      const available=canTakeTool(h,key);
-      const state=selected?'Ranger':available?'Prendre':locations[o.place]||o.place;
+    const activeTool=held();
+    put.hidden=!activeTool;
+    status.textContent=blocked()||(activeTool?'En main · '+activeTool.title:'Choisis un outil pour le prendre en main.');
+    for(const [entry,b] of cells){
+      const {o,title}=entry,selected=activeTool===entry,ready=available(entry);
+      const state=selected?'Ranger':ready?'Prendre':location(o);
       b.dataset.place=o.place;
       b.setAttribute('aria-pressed',String(selected));
-      b.setAttribute('aria-disabled',String(!available||!!blocked()));
-      b.setAttribute('aria-label',titles[key]+' · '+state);
+      b.setAttribute('aria-disabled',String(!ready||!!blocked()));
+      b.setAttribute('aria-label',title+' · '+state);
       b.lastElementChild.textContent=state;
     }
   }
-  function choose(key){
-    if(!active)return;
-    const o=kitItem(h,key);
-    if(blocked()||!canTakeTool(h,key)){
-      status.textContent=blocked()||titles[key]+' · '+(locations[o.place]||o.place);
+  function choose(entry){
+    if(!active||!entry)return;
+    const {o,title}=entry;
+    if(blocked()||!available(entry)){
+      status.textContent=blocked()||title+' · '+location(o);
       return;
     }
-    if(heldTool(h)===o){
-      stowTool(h);save();sound?.('click');refresh();
-      status.textContent=titles[key]+' · rangé dans la trousse.';
+    if(current()===o){
+      stow();change();sound?.('click');refresh();
+      status.textContent=title+' · rangé.';
       return;
     }
-    if(inv.at('main'))inv.stow();
-    if(inv.at('main')||!placeTool(h,key,'main')){
+    if(!take(entry)){
       status.textContent='Range ce que tu portes avant de prendre un outil.';return;
     }
-    save();sound?.('click');
-    back(titles[key]+' en main.');
+    change();sound?.('click');
+    back(title+' en main.');
   }
-  for(const key of names){
-    const o=kitItem(h,key);
-    if(!o)continue;
+  for(const entry of entries){
+    const {key,o,title,art=key}=entry;
     const b=el(grid,'button','tk-slot');
     b.type='button';b.dataset.kitTool=key;b.dataset.kitId=o.id;
-    b.append(illustration(key));
-    el(b,'strong','',titles[key]);el(b,'span');
-    b.onclick=()=>choose(key);
-    cells.set(key,b);
+    b.append(illustration(art));
+    el(b,'strong','',title);el(b,'span');
+    b.onclick=()=>choose(entry);
+    cells.set(entry,b);
   }
-  exit.onclick=back;stow.onclick=()=>{if(h.held)choose(h.held);};
+  exit.onclick=back;put.onclick=()=>choose(held());
   refresh();sound?.('click');
-  if(!h.loan)notify?.(blocked());
-  const first=cells.get(h.held)||cells.values().next().value||exit;
+  const first=cells.get(held())||cells.values().next().value||exit;
   first.focus({preventScroll:true});
   function key(e){
     if(!active||!e.code.startsWith('Arrow'))return false;

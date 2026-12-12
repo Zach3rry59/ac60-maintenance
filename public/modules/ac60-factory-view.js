@@ -1,7 +1,9 @@
 import {createMentor,fieldTask} from './ac60-mentor.js';
+import {vatPress} from './ac60-vat-action.js';
 import {chapters} from './ac60-career.js';
 import {cancelGrip,mountGesture,gestureKind,downstreamBar,rotary} from './ac60-gestures.js';
 import {mountCargo} from './ac60-cargo-ui.js';
+import {mountFreeKit} from './ac60-toolkit.js';
 import {bookFor,restraintHint} from './ac60-site-assets.js';
 import {mountBinder} from './ac60-binder.js';
 import {createSimulation} from './ac60-simulation.js';
@@ -27,7 +29,7 @@ import {tabletShell,tabletApps} from './ac60-tablet-shell.js';
 import {atelierIcon} from './ac60-icons.js';
 const belt=[
   ['orders','T','panels','Tablette'],['book','C','book','Schémas'],['meter','M','meter','Multimètre'],
-  ['cargo','I','panels','Inventaire'],['directions','V','pin','Plan'],['workpoint','G','focus','Me guider']
+  ['kit','O','inventory','Trousse'],['cargo','I','panels','Inventaire'],['directions','V','pin','Plan'],['workpoint','G','focus','Me guider']
 ];
 const equipmentBar=belt.map(([action,key,icon,name])=>
   '<button data-do="'+action+'" aria-label="'+name+'" title="'+name+' ('+key+')"><kbd>'+key+'</kbd>'+atelierIcon(icon)+'<span>'+name+'</span>'+(action==='orders'?'<b data-badge></b>':'')+'</button>').join('');
@@ -222,7 +224,7 @@ export function mountFactory(host,options={}){
     kit.active=slot;red=black=result='';
     handMeter=kind==='meter';
     if(kind==='meter')say('Tourne le sélecteur. En Ω ou CONT, F pour mettre les pointes en contact.');
-    if(kind==='vat')say('F · autotest des pointes. Vise la platine pour tester les bornes.');
+    if(kind==='vat')say('Clic gauche · Autotest du VAT. F · Réunir les pointes à la main. E · Viser les bornes.');
     if(kind==='tablet'||kind==='notes')tickets(kind==='notes'?'carnet':'');
     if(kind==='book')book();
     hud();persist();
@@ -371,7 +373,7 @@ export function mountFactory(host,options={}){
     if(['prover','vat'].includes(next?.[0])&&!factory.inventory.available('vat'))return ['cart-vat','Reprends le VAT'];
     if(next?.[0]==='vat'&&!m.door)return ['door','Ouvrir l’armoire pour la VAT'];
     if(state.stage==='isolated'&&!state.repaired)return m.door?['cabinet','Examiner les composants et les conducteurs']:['door','Ouvrir l’armoire'];
-    if(next?.[0]==='prover')return ['prover','Réunis les pointes du VAT en main · F'];
+    if(next?.[0]==='prover')return ['prover','Autotest du VAT en main · clic gauche ou F'];
     if(next)return [next[0],serviceObjects[next[0]][3]];
     if(state.stage==='returned'&&!m.sim.state.armed)return ['reset','Réarmer avec S5'];
     return ['test','Essai au pupitre'];
@@ -430,7 +432,7 @@ export function mountFactory(host,options={}){
       const look=document.createElement('label'),slider=document.createElement('input');
       look.textContent='Sensibilité du regard ';slider.type='range';slider.min='.45';slider.max='2';slider.step='.05';slider.value=s().sensitivity||1;
       const sort=document.createElement('button');sort.textContent='Organiser les raccourcis · I';
-      sort.onclick=openCargo;section.append(sort);
+      sort.onclick=()=>openCargo();section.append(sort);
       slider.oninput=()=>{s().sensitivity=Number(slider.value);persist();};look.append(slider);section.append(look);
     }
     if(app==='reglages'&&window.AudioContext){
@@ -480,11 +482,12 @@ export function mountFactory(host,options={}){
     return '<div class="v2-meter"><label>Calibre<select data-range>'+ranges.map(id=>option(id,id)).join('')+'</select></label><label>Pointe rouge<select data-red>'+pins+'</select></label><label>Pointe noire<select data-black>'+pins+'</select></label>'+button('measure','Mesurer')+'<output data-reading>'+esc(result||'—')+'</output></div>';
   }
   function linkMeter(){q('[data-range]').value=range;q('[data-red]').value=red;q('[data-black]').value=black;}
-  function openCargo(){
+  function openCargo(kit=false){
     if(engaged)return;
-    drawer('cargo','Inventaire','');
+    drawer(kit?'kit':'cargo',kit?'Trousse à outils':'Inventaire','');
     const inv=factory.inventory;
-    cargoClose=mountCargo(q('.v2-panelbody'),inv,{
+    const mount=kit?mountFreeKit:mountCargo;
+    cargoClose=mount(q('.v2-panelbody'),inv,{
       change(){handMeter=inv.at('main')?.kind==='meter';red=black=result='';persist();hud();},
       close:closePanel
     });
@@ -696,6 +699,12 @@ export function mountFactory(host,options={}){
   }
   function use(t){
     if(mode!=='hall'||panel)return;
+    if(t.self&&t.key==='prover'){
+      if(!engaged&&factory.inventory.at('main')?.kind==='vat'){
+        engage(machine(),'prover');engaged?.next();
+      }
+      return;
+    }
     if(t.key==='exit'){leaveShift();return;}
     const m=t.m,key=t.key;if(selected!==m.id){red=black=result='';}selected=m.id;
     if(t.contact){
@@ -837,6 +846,7 @@ export function mountFactory(host,options={}){
     if(act==='use')hall.interact();
     if(act==='orders')tickets('');
     if(act==='cargo')openCargo();
+    if(act==='kit')openCargo(true);
     if(act==='directions')directions();
     if(act==='workpoint'&&s().mode==='mission'&&s().closed>=s().goal){closePanel();hall.guide(0);return;}
     if(act==='workpoint'){
@@ -893,7 +903,7 @@ export function mountFactory(host,options={}){
     if(e.code==='KeyF'&&!panel&&handMeter&&isOhms(range)){
       e.preventDefault();engage(machine(),'meter');return;
     }
-    if(e.code==='KeyF'&&!panel&&factory.inventory.at('main')?.kind==='vat'){
+    if(!panel&&vatPress(factory.inventory.at('main')?.kind,e)){
       e.preventDefault();engage(machine(),'prover');return;
     }
     if(e.key==='Tab'&&!panel&&!e.shiftKey){e.preventDefault();hall.toggleCursor();return;}

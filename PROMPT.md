@@ -1,6 +1,6 @@
 # Direction du jeu · Hors Service
 
-**Révision 10 · 12 décembre 2026**
+**Révision 11 · 12 décembre 2026**
 
 ## Le prologue des Ateliers
 
@@ -16,7 +16,7 @@ Chez le commerçant, le panier montre les quantités et le coût avant paiement.
 
 Quatre petites palettes arrivent chaque matin. La livraison, les mains du joueur, Jo, le stock, A, B et le camion se partagent les mêmes identifiants. Le quartier, le bulletin et la toiture gardent la trace de ce qui a vraiment été gagné, transporté ou posé.
 
-La première étape de carrière se termine au bilan du soir avec une reprise jouable. Le tutoriel de dépannage et les autres quarts restent accessibles depuis Jeu libre. [Décisions de simulation](docs/decisions.md) · [Avancement et essais ouverts](docs/feuille-de-route.md)
+L’histoire et le jeu libre partagent le quartier, les machines, les gestes et les règles de maintenance. Seuls le départ, les contraintes du quart et le fil narratif diffèrent. Les exercices spécialisés restent accessibles depuis Entraînements. Le premier dépannage terminé et la trousse rendue, le matin qui suit le troisième service rémunéré mène à la scène de l’accueil. Bernard part en prison. La pluie s’arrête. Le joueur rejoint le bus de la ligne 4 et monte avant le carton « La suite prochainement ». [Décisions de simulation](docs/decisions.md) · [Avancement et essais ouverts](docs/feuille-de-route.md)
 
 Une petite usine tourne avec des machines capricieuses et des collègues qui ont toujours une théorie. Le joueur entre dans l’atelier, comprend ce qui s’est produit, met son hypothèse à l’épreuve et voit son travail relancer la production. Le métier fournit les situations de jeu. Le désir de prendre le quart suivant guide les choix de conception.
 

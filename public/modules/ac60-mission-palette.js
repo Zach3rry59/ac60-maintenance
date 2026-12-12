@@ -14,7 +14,7 @@ export const missionDefinition={
   ],
   preparation:[
     ['ordre','Identifier le poste et le périmètre sur l’ordre de travail'],
-    ['materiel','Réunir le multimètre, le VAT et son unité de vérification'],
+    ['materiel','Réunir le multimètre et le VAT à autotest intégré'],
     ['zone','Prévenir Jo et délimiter le poste de travail']
   ],
   interruption:'Jo suspend l’essai. Un chariot occupe l’allée devant le convoyeur. Depuis la tablette, demande à Jo de confirmer que l’allée est de nouveau libre.',

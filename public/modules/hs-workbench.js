@@ -1,6 +1,7 @@
 import {openKit,heldTool,stowTool} from './hs-toolkit.js';
 import {ranges} from './ac60-instruments.js';
 import {selfTest,meterRange} from './hs-meter-motion.js';
+import {showPart} from './hs-part.js';
 import {openMeter} from './hs-meter.js';
 import {openLock} from './hs-lock.js';
 import {safetyGoal} from './hs-intervention.js';
@@ -133,7 +134,9 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
         modal('carrier',host=>openCarrier(host,{plant:plant(),save,close,sound,complete(){
           safety.use(id);close();
         }}));
-      }else notify(t.label+' · '+(h.loan?'Ouvre la trousse pour mesurer.':'Récupère la trousse de prêt.'));
+      }else if(t.component){
+        modal('part',host=>showPart(host,{s,t,kit,close,plant:plant()}));
+      }else notify('Vise un appareil sur le rail.');
       return true;
     }
     return false;

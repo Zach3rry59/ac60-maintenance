@@ -1,5 +1,5 @@
 import {marque,career} from './ac60-career.js';
-import {options,settingsKey,loadGame,newGame,equipment,workGoal} from './hs-state.js';
+import {options,settingsKey,loadGame,newGame,newFreeGame,equipment,workGoal} from './hs-state.js';
 
 export function sheet(host,title,text='',choices=[]){
   const card=document.createElement('section');card.className='les-card';
@@ -36,7 +36,7 @@ export function preferences(host,opt,back,changed=()=>{}){
   const b=document.createElement('button');b.textContent='Retour';b.onclick=back;card.append(b);
 }
 
-export function title(host,free){
+export function title(host,training,directFree=false){
   const opt=options(),previous=loadGame(),legacy=career('formation');
   host.innerHTML='<article class="les title"><canvas></canvas><div class="les-tint"></div><div class="les-front"><h1>'+marque()+'</h1><p>À DEUX PAS DE CHEZ VOUS</p><nav></nav><aside></aside></div><div class="les-layer" hidden></div></article>';
   const root=host.firstElementChild,nav=root.querySelector('nav'),layer=root.querySelector('.les-layer');
@@ -50,15 +50,15 @@ export function title(host,free){
   }
   async function launch(state){
     if(busy)return;busy=true;
-    layer.hidden=false;sheet(layer,'Ouverture de la rue…');
+    layer.hidden=false;sheet(layer,state.zone==='plant'?'Ouverture de l’atelier…':'Ouverture de la rue…');
     try{
       const {play}=await import('./hs-game.js');
       if(stopped)return;
-      dispose();play(host,state,opt,()=>title(host,free));
+      dispose();play(host,state,opt,()=>title(host,training));
     }catch(error){
       console.error(error);busy=false;
       if(!root.isConnected)host.replaceChildren(root);
-      sheet(layer,'Le quartier n’a pas pu ouvrir.',error.message,[['Retour au menu',()=>{dispose();title(host,free);}]]);
+      sheet(layer,'Le quartier n’a pas pu ouvrir.',error.message,[['Retour au menu',()=>{dispose();title(host,training);}]]);
     }
   }
   if(previous){
@@ -73,18 +73,37 @@ export function title(host,free){
     sheet(layer,'Repartir du carton ?','Ta carrière du jour '+previous.day+' sera remplacée. Tes quarts libres resteront disponibles.',[
       ['Garder ma carrière',close,'cancel'],['Remplacer la carrière',()=>launch(newGame()),'replace']]);
   },'new-career');
-  function openFree(id){if(busy)return;dispose();free(id);}
-  button(nav,'Jeu libre',()=>openFree('libre'),'free');
+  function exercise(id){if(busy)return;dispose();training(id);}
+  function chooseBench(){
+    layer.hidden=false;
+    sheet(layer,'Jeu libre','Les mêmes machines et les mêmes gestes que dans l’histoire. Ici, pas d’horloge de service.',[
+      ['Dépanner le raccord A',()=>launch(newFreeGame(true)),'fault-a'],
+      ['Explorer la ligne en état de marche',()=>launch(newFreeGame()),'line-ready'],
+      ['Retour',close,'back']]);
+  }
+  function openFree(){
+    const saved=loadGame('free');
+    if(!saved)return chooseBench();
+    layer.hidden=false;
+    sheet(layer,'Jeu libre','Les deux postes et la trousse sont à toi. Ta carrière reste enregistrée séparément.',[
+      ['Reprendre en libre',()=>launch(saved),'resume-free'],
+      ['Recommencer le jeu libre',()=>sheet(layer,'Réinitialiser l’atelier libre ?','Seule ta partie libre sera remplacée.',[
+        ['Annuler',openFree,'cancel'],['Choisir un nouveau départ',chooseBench,'replace-free']]),'new-free'],
+      ['Retour',close,'back']]);
+  }
+  button(nav,'Jeu libre',openFree,'play-free');
   button(nav,'Options',()=>{layer.hidden=false;preferences(layer,opt,close);},'settings');
   const foot=root.querySelector('aside');
-  button(foot,'Quart personnalisé',()=>openFree('factory'),'fps-factory');
-  button(foot,'Mission bonus',()=>openFree('play'),'fps-play');
+  button(foot,'Entraînements',()=>exercise('entrainements'),'free');
+  button(foot,'Quart personnalisé',()=>exercise('factory'),'fps-factory');
+  button(foot,'Mission bonus',()=>exercise('play'),'fps-play');
   if(legacy.summary){const small=document.createElement('small');small.className='v2-resume';small.textContent=legacy.summary;foot.append(small);}
   window.addEventListener('keydown',e=>{
     if(e.code==='Escape'&&!busy)close();
     if(e.code==='Enter'&&layer.hidden&&e.target===document.body)nav.firstElementChild.click();
   },{signal:abort.signal});
   root.oncontextmenu=e=>{e.preventDefault();if(!busy)close();};
+  if(directFree)return launch(loadGame('free')||newFreeGame());
   import('./hs-scene.js').then(({cover})=>{
     if(!stopped&&!busy)animation=cover(root.querySelector('canvas'),opt);
   }).catch(console.warn);
