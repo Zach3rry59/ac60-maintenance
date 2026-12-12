@@ -89,7 +89,7 @@ export function mountGesture(host,job,{machine,aim,commit,save,click,feedback}){
     knob.innerHTML='<i></i><b>0</b><b>I</b>';
     if(key==='valve')knob.classList.add('valve');
     knob.style.setProperty('--notch',job.angle+'deg');
-    const tip=()=>{hint.textContent=title+'  ·  Tourne vers '+(end?'I ↻':'0 ↶')+'   ·   E pour atteindre le cran';};
+    const tip=()=>{hint.textContent=title+'  ·  Tourne vers '+(end?'I ↻':'0 ↶')+(matchMedia('(pointer:coarse)').matches?' · ou touche le repère':'   ·   E pour atteindre le cran');};
     tip();
     rotary(knob,{start:job.angle,min:0,max:90,
       preview:v=>{job.angle=v;},commit:v=>{

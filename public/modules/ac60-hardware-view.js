@@ -505,7 +505,14 @@ export function showHardware(host,zone,machine,{initial,initialPin,view,handMete
       const yaw=angle+(back?Math.PI:0);
       const pose={x:x+panX+d*Math.sin(yaw),y:y+panY+reach*Math.sin(elevation),z:d*Math.cos(yaw),yaw:-yaw,pitch:-elevation};
       pose.y+=(topEdge-bottomEdge)*d*tan/viewportHeight;
-      renderer.draw(pose,state);for(const [el,p] of markers){const pt=renderer.project(p);const n=Number(el.dataset.density)||0;
+      renderer.draw(pose,state);for(const [el,p] of markers){const pt=renderer.project(p);if(el.dataset.turn==='S8'){
+          // Match the projected collar, including the end of the handle
+          // when it is on a side detent. A miss would pan the work plane.
+          const side=renderer.project([p[0]+.25,p[1],p[2]]);
+          const diameter=Math.max(68,Math.abs(side.x-pt.x)*2.12);
+          el.style.height=el.style.width=diameter+'px';
+        }
+        const n=Number(el.dataset.density)||0;
         const tooSmall=n>0&&.74/(n*units)<(matchMedia('(pointer:coarse)').matches?32:17);
         el.hidden=moving||!pt.visible||tooSmall;el.style.left=pt.x+'px';el.style.top=pt.y+'px';}
       cables.refresh();

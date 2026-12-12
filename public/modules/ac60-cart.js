@@ -85,7 +85,7 @@ export function mountCart(inventory,target,world){
     if(t.key==='cart/handle'){
       if(attached){release();return 'Servante stationnée.';}
       grip=[cart.x-p.x,cart.z-p.z];attached=true;cart.drawer=0;footprint();
-      return 'ZQSD · pousse ou tire la servante. Clic droit pour la stationner.';
+      return matchMedia('(pointer:coarse)').matches?'Avance ou recule · reprends la poignée pour stationner.':'ZQSD · pousse ou tire la servante. Clic droit pour la stationner.';
     }
     const drawer=Number(t.key.split('drawer')[1]);
     if(drawer){cart.drawer=cart.drawer===drawer?0:drawer;return cart.drawer?t.label:'Tiroir fermé.';}
@@ -137,7 +137,10 @@ export function mountCart(inventory,target,world){
       part.matrix=[a,0,-b,0,0,1,0,0,b,0,a,0,...origin,1];part.shift=tray?[open[i]*s,0,open[i]*c]:[0,0,0];
     }
   }
-  function approach(){const [x,,z]=point([0,0,1.55]);return {end:[x,z],look:point([0,.66,0])};}
+  function approach(narrow=false){
+    const [x,,z]=point([0,0,narrow?1.98:1.55]);
+    return {end:[x,z],look:point([narrow?.135:0,.66,0])};
+  }
   return {update,animate,follow,release,approach,use,get attached(){return attached;},
     populate(fixed){parts=Object.fromEntries(fixed.filter(p=>p.name.startsWith('cart:')).map(p=>[p.name.slice(5),p]));},
     rescue(p){release();Object.assign(cart,homeCart,{drawer:0});if(Math.hypot(cart.x-p.x,cart.z-p.z)<1.2)cart.x=1.55;footprint();}};

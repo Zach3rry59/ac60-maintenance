@@ -356,7 +356,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     button.onpointerenter=()=>hover=t;button.onpointerleave=()=>{if(hover===t)hover=null;};
     button.onclick=e=>{
       if(suspended||t.hidden||controls.looking)return;
-      if(e.pointerType==='touch'&&guideTarget!==t&&touched!==t&&!['s4','s6','s7'].includes(t.key)){
+      if(e.pointerType==='touch'&&guideTarget!==t&&touched!==t&&!['s4','s6','s7','q1','valve','prover','vat'].includes(t.key)){
         touched=t;return;
       }
       touched=null;useTarget(t);
@@ -373,8 +373,8 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     guideTarget=world.targets.find(t=>(t.m?.id||0)===id&&t.key===(id?object:'exit'));
     const local=serviceObjects[object]||serviceObjects.door;
     const person=object==='operator'?operatorPoint(machines[id-1]):null;
-    const end=object==='cart'?cart.approach().end:person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
-    route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];route=planWalk(p,route,world);look=object==='cart'?cart.approach().look:person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;setActive(true);
+    const end=object==='cart'?cart.approach(canvas.clientWidth<570).end:person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
+    route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];route=planWalk(p,route,world);look=object==='cart'?cart.approach(canvas.clientWidth<570).look:person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;setActive(true);
   }
   function setActive(active){
     suspended=!active;

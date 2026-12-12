@@ -192,7 +192,7 @@ export function mountFactory(host,options={}){
     if(window.AudioContext&&!audio&&s().muted!==true)audio=new AudioContext();
     const pending=factory.inventory.kit.gesture;
     if(pending&&pending.station===selected)engage(machine(),pending.key,pending);
-    hud();say(matchMedia('(pointer:coarse)').matches?'Stick à gauche · Glisse à droite pour regarder · Touche un objet pour le viser':'ZQSD / WASD · Clic pour agir · Clic droit pour revenir · Tab pour le curseur');
+    hud();if(!engaged)say(matchMedia('(pointer:coarse)').matches?'Plan → Servante · Stick à gauche · Glisse à droite pour regarder':'V pour la servante · ZQSD / WASD · Clic droit pour revenir · Tab pour le curseur');
   }
   function hud(){
     const n=factory.numberOfFaults(),m=machine(),info=s().mode==='endless'?'Endless':s().closed+' / '+s().goal+' OT';
@@ -228,7 +228,7 @@ export function mountFactory(host,options={}){
       }
       slot.setAttribute('aria-pressed',String(i===kit.active));
     }
-    q('[data-carried]').textContent=[heldItem?.ref,inv.locks().length?inv.locks().map(o=>o.id).join(' · '):''].filter(Boolean).join('   ');
+    q('[data-carried]').textContent=[heldItem?.ref,inv.locks().filter(o=>o!==heldItem).map(o=>o.id).join(' · ')].filter(Boolean).join('   ');
   }
   function closePanel(){
     releaseButton();trail.length=0;main.dataset.view='';
@@ -516,7 +516,7 @@ export function mountFactory(host,options={}){
     if(kind==='tester'){handMeter=false;inv.equip('vat');}
     const job=inv.kit.gesture=pending?.kind===kind&&pending.start===start?pending:
       {station:m.id,key,kind,start,angle:start,lock:lock?.id,pins:[]};
-    hall.setActive(false);
+    toast.hidden=true;hall.setActive(false);
     engaged=mountGesture(q('.v2-world'),job,{machine:m,aim:()=>hall.project(m,key),
       save:persist,feedback:say,click:k=>chime(k==='rotate'?260:k==='contact'?820:490),
       commit(){
