@@ -4,12 +4,12 @@ import {discrepancies,q2Nodes} from './ac60-q2.js';
 // Instructions are derived from observable operations. They never write the
 // safety state, move a lead, synthesize a measurement or close the work order.
 const points={
-  exit:'Sortie',cabinet:'Platine',cart:'Servante','cart-vat':'VAT sur le plateau',plate:'Plaque',stop:'Arrêt',load:'Retenue',
+  exit:'Sortie',cabinet:'Platine',cart:'Servante','cart-vat':'VAT sur le plateau',plate:'Plaque',stop:'Arrêt',rack:'Râtelier',load:'Retenue',
   q1:'Q1',valve:'Vanne',vent:'Purge',gauge:'Manomètre',prover:'Test VAT',
   door:'Poignée',vat:'VAT',reset:'S5',test:'Pupitre'
 };
 const tasks=[
-  'Lis la plaque du poste','Confirme l’arrêt','Fais retenir la charge','Ouvre Q1',
+  'Lis la plaque du poste','Confirme l’arrêt','Pose la retenue sur le support jaune','Ouvre Q1',
   'Pose le cadenas sur Q1','Isole l’air','Condamne la vanne','Purge le circuit',
   'Contrôle le manomètre','Vérifie la plaque','Teste le VAT','Vérifie la zone avec le VAT',
   'Teste à nouveau le VAT','Ferme la porte','Rétablis l’air','Libère la retenue',
@@ -19,7 +19,7 @@ export function fieldTask(m,key,label){
   const st=m.safety.state;
   if(m.order?.testing)return 'Observe le cycle';
   if(m.order?.retry)return 'Reprends la consignation';
-  if(key==='cart'||key==='cart-vat')return label;
+  if(key==='cart'||key==='cart-vat'||key==='rack')return label;
   if(key==='door'&&!m.door)return 'Ouvre la porte';
   if(key==='cabinet')return 'Examine la platine';
   if(key==='reset')return 'Réarme avec S5';

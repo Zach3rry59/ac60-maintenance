@@ -1,0 +1,411 @@
+import {mushroom} from './ac60-mechanisms.js';
+import {panels,stations,beltZ,beamX,dockX,stockX,stockZ,feedZ,coupler,clamp,cargoPose} from './hs-plant-line.js';
+
+const dark='203235',iron='465557',alum='a5ada6',white='eee6ce',yellow='f2b533',teal='21645e',rust='994634',blue='387fa8',wood='ae754a';
+const text={emergency:'ARRÊT D’URGENCE\nS4 verrouillé',reset:'À L’ARRÊT\nRéarmement S5',standby:'PRÊT',jo:'PRÊT · Jo au pupitre',feed:'Attente chargement',running:'Dépilage en cours',full:'Tampon occupé',
+  wait:'Attente palette A',transfer:'Regroupement',blocked:'Expédition en attente\nZone de réception occupée',dock:'Attente camion',send:'Quai libre',ticket:'Valider le bon',loaded:'Chargement',gone:'Commande expédiée',
+  input1:'ENTRÉES · QUA-1\nPrésence = 1',input0:'ENTRÉES · QUA-1\nPrésence = 0',paused:'À L’ARRÊT'};
+const states={A:['emergency','reset','standby','jo','feed','running','full'],B:['emergency','reset','wait','transfer','blocked','dock','send','ticket','loaded','gone','input1','input0','paused']};
+const label=(t,x,y,z,width,height,bg=dark,fg=white,yaw=0,visibleGroup)=>({text:t,p:[x,y,z],width,height,bg:'#'+bg,fg:'#'+fg,yaw,visibleGroup});
+function flow(c,w,h){
+  c.fillStyle='#efe5c8';c.fillRect(0,0,w,h);
+  c.textAlign='center';c.textBaseline='middle';c.font='bold 34px Arial';c.fillStyle='#183d39';c.fillText('FLUX OPTIMISÉ',w*.5,h*.14,w*.92);
+  c.lineWidth=12;c.strokeStyle='#a4422e';c.beginPath();c.moveTo(.74*w,h*.75);c.lineTo(w*.14,h*.75);c.lineTo(w*.14,h*.34);c.lineTo(w*.85,h*.34);c.lineTo(.85*w,h*.59);c.stroke();
+  c.fillStyle='#a4422e';c.beginPath();c.moveTo(w*.79,h*.54);c.lineTo(w*.91,h*.54);c.lineTo(w*.85,h*.67);c.fill();
+  c.fillStyle='#183d39';c.font='bold 26px Arial';
+  for(const [t,x,y] of [['A',.28,.48],['B',.58,.48],['QUAI',.86,.8],['STOCK',.60,.9]])c.fillText(t,x*w,y*h);
+}
+export function plantSigns(s){
+  const badges=[
+    label('ACCUEIL',-2,2.24,5.25,2.45,.42,rust),label('SYLVIE',-2,.78,7.26,.97,.18),
+    label('BUREAU DU PDG',1.45,2.26,5.25,2.78,.41,teal),label('BERNARD',1.4,.64,7.26,1.21,.19),
+    label('POINTAGE  ↓',-5.892,2.04,5.394,1.206,.267,rust),label('←   ATELIER',-3.98,2.54,5.4,1.73,.35,teal),label('SORTIE',-2,2.51,10.36,1.6,.37,teal,white,Math.PI),
+    label('ACCUEIL   •   SORTIE   →',-1.42,2.54,5.04,3.8,.4,teal,white,Math.PI),
+    label('POINTAGE',-6.45,1.96,5.16,1.02,.21,rust,white,Math.PI/2),
+    label('BADGE',-6.48,1.56,5.16,.43,.115,dark,'a9ffbf',Math.PI/2),
+    label('VESTIAIRE',-6.31,2.25,3,2.28,.3,teal,white,Math.PI/2),
+    label('004',-6.28,1.61,3,.32,.16,yellow,dark,Math.PI/2),
+    label('CAFÉ',3.79,1.77,4.2,.88,.24,rust,white,Math.PI),
+    label('MAGASIN CENTRAL',5.73,2.18,4.124,1.9,.26,dark,white,Math.PI),
+    {...label('',1.14,1.43,5.049,2.27,1.37,dark,white,Math.PI),paint:flow},
+    label('A   DÉPILAGE',-3.95,2.47,-2.46,2.57,.41,teal),
+    label('B   REGROUPEMENT',.17,2.47,-2.46,2.65,.41,teal),
+    label('QUAI   01',4.72,2.71,-2.38,2.08,.44,rust),
+    label('ADAPTATION MAISON',2.24,2.1,-2.75,1.67,.2,yellow,dark),
+    label('STOCK',stockX,.58,-1.38,.72,.21),
+    label('MERCI DE LAISSER\nLA ZONE LIBRE',beamX,1.19,-2.062,.74,.29,'e1bc7f',dark,0,'carton'),
+    label('QUA-1',beamX+.52,.94,-2.08,.29,.097),
+    label('SUPPORT',5.9,.95,-2.083,.69,.14),
+    label('MERCI DE LAISSER\nLA ZONE LIBRE',5.9,1.28,-2.062,.74,.29,'e1bc7f',dark,0,'parked'),
+    label('BON N°\n'+String(s.line.order).padStart(6,'0'),panels.B-.205,.78,-2.006,.25,.159,white,dark),
+    label('VALIDÉ',panels.B-.205,.67,-2.002,.225,.063,teal,white,0,'validated')
+  ];
+  for(const [id,x] of Object.entries(panels)){
+    const a=id==='A';
+    badges.push(label(id+'   •   AC60   KE50',x,1.89,-2.094,.84,.105),label('AIR',x-.64,1.801,-2.091,.284,.074,blue),
+      label('ÉLECTRIQUE',x-.64,1.432,-2.09,.382,.085,rust),
+      label('S5   RÉARMER',x-.15,1,-2.087,.303,.072,blue),label('S4   ARRÊT',x+.21,1,-2.087,.302,.072,rust),
+      label('DOSSIER',x+.155,.526,-2.069,.311,.078),
+      label(a?'DÉPART CYCLE':'REPRISE',x-(a?0:.138),1.441,-2.067,a?.668:.385,.132,'167357','f6ffe9',0,'on'+id));
+    if(!a)badges.push(label('ENTRÉES',x+.212,1.441,-2.066,.262,.132,'2a5b88','f4ffff',0,'onB'),
+      label('EXPÉDIER',x-.138,1.441,-2.061,.385,.132,'176952',white,0,'shipping'));
+    for(const k of states[id])badges.push(label(text[k],x,1.641,-2.066,.68,.193,['emergency','blocked'].includes(k)?'a52f24':'162f3c','fff1ce',0,id+k));
+  }
+  return badges;
+}
+function shell({group,box,cyl,face}){
+  group('floor');
+  box(0,-.077,2.33,14.4,.144,16.56,'928777');
+  box(0,-.011,7.82,14,.019,5.28,'b19574');
+  for(let x=-6;x<=6;x+=2)box(x,-.003,2.2,.009,.006,16,'616762');
+  for(let z=-5;z<=10;z+=2)box(0,-.003,z,14,.006,.009,'616762');
+  box(-4.84,0,5.76,1.39,.009,9.25,'4b7870');
+  box(.22,.001,.8,11.5,.008,1.43,'4b7870');
+  for(const i of [-1,1]){
+    box(-4.84+i*.745,.006,5.8,.059,.006,8.48,'f5dd9d');
+    box(.59,.006,.8+.75*i,10.72,.006,.06,'f5dd9d');
+  }
+  for(let i=0;i<13;i++)box(-5.3+.925*i,.005,-.14,.48,.008,.072,yellow);
+  // Scuffed pedestrian arrows, painted directly on the concrete.
+  for(const z of [8.8,6.37,2.81]){
+    face([[-5.21,.012,z],[-4.47,.012,z],[-4.84,.012,z-.46]],'fcdf96');
+    box(-4.84,.01,z+.15,.21,.005,.32,'fcdf96');
+  }
+  group('walls');
+  box(0,2.45,-5.84,14.44,4.95,.23,'bcb8a4');
+  box(0,.758,-5.7,14,1.51,.055,'52655f');
+  box(-7.14,2.41,2.37,.28,4.85,16.4,'cbbd9e');
+  box(7.14,2.41,4.69,.28,4.85,11.72,'bfbca8');
+  box(7.14,4,-3.47,.28,1.72,4.67,iron);
+  box(0,2,10.57,14.36,4,.23,'cbbd9e');
+  box(1.73,1.94,5.155,10.55,3.88,.15,'d4c6a9');
+  box(1.73,.48,5.151,10.54,.96,.175,teal);
+  box(0,4.91,2.24,14.44,.15,16.75,'65655e');
+  box(0,3.34,7.84,14,.14,5.36,'9b8e79');
+  box(-2,1.16,10.418,1.86,2.32,.08,teal);
+  box(-2,1.516,10.365,1.611,1.21,.033,'91b5bd');box(-2,.9,10.28,1.33,.06,.076,yellow);
+  box(-4.24,2.54,5.25,2.3,.52,.24,iron);
+  box(-5.472,2.34,5.19,.084,.886,.075,teal);
+  box(-5.89,2.04,5.29,1.24,.29,.185,dark);
+  box(-6.917,1.53,5.07,.148,3.06,.92,teal);
+  for(const x of [-5.7,-3.05,-.4,2.25,4.9]){
+    box(x,3.57,-5.659,2.47,1.674,.106,dark);
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++)box(x+(i-1)*.8,3.18+j*.78,-5.584,.735,.71,.051,['bfcece','b4c6ca','ffe2b7'][(i+j)%3]);
+    box(x,2.72,-5.52,2.58,.13,.43,iron);
+  }
+  for(const z of [-5.3,-1.57,2.4,5.02]){
+    box(0,4.31,z,14,.33,.13,dark);
+    for(const x of [-6.87,6.87])box(x,2.16,z,.22,4.33,.22,iron);
+    for(const x of [-4.3,.1,4.5]){
+      box(x,3.97,z,2.72,.115,.39,iron);box(x,3.89,z,2.56,.075,.34,'fff3d4');
+      for(const d of [-1,1])box(x+d*1.14,4.116,z,.026,.29,.026,alum);
+    }
+  }
+  for(const x of [-6.66,-6.51,-6.33])cyl([x,3.38,-5.57],[x,3.38,5.05],.065,x===-6.51?rust:iron,7);
+  for(const [x,y,z,w] of [[-3.95,2.47,-2.54,2.65],[.17,2.47,-2.54,2.73],[4.72,2.71,-2.46,2.16]]){
+    box(x,y,z,w,.49,.147,dark);
+    for(const d of [-1,1])box(x+d*(w*.42),(4.5+y)/2,z,.031,4.5-y,.027,dark);
+  }
+  box(18,-.116,-3.45,24,.24,12,'6a655b');
+  box(15,1.84,-7.16,21,3.7,.26,'ac9b88');
+  for(let i=0;i<7;i++)box(7.6+i*2.7,2.54,-6.97,1.83,.77,.15,'748b8d');
+}
+function frontDesk({group,box,cyl}){
+  group('reception');
+  for(const [x,y,w] of [[-2.04,.972,2.98],[1.73,.865,3.25]]){
+    box(x,y/2,6.91,w-.09,y,.6,x<0?teal:wood);
+    box(x,y,6.88,w,.076,.785,'a36945');
+    box(x,y+.045,6.88,w-.03,.021,.764,'c49363');
+    box(x,.09,7.225,w,.18,.04,dark);
+    box(x,.31,7.225,w,.014,.04,'e3c18c');
+    for(let i=0;i<5;i++)box(x+.87+(i%2)*.028,y+.077+i*.038,6.96,.415,.038,.31,i%2?white:'beae94');
+    box(x-.91,y+.096,6.844,.34,.075,.21,dark);
+    box(x-.91,y+.337,6.844,.077,.48,.06,iron);
+    box(x-.91,y+.43,6.91,.54,.343,.095,dark);
+    for(let i=0;i<3;i++)box(x-.91,y+.512-i*.03,6.96,.255,.012,.008,iron);
+  }
+  box(-.315,1.28,6.24,.17,2.56,2,teal);
+  box(-2.39,1.083,7.086,.364,.02,.28,white);
+  cyl([-2.53,1.105,7.02],[-2.25,1.112,7.14],.012,blue);
+  box(-2.43,1.06,6.71,.295,.088,.2,dark);
+  for(const d of [-1,1])box(-2.43+d*.129,1.124,6.71,.045,.086,.2,iron);
+  group('bell');
+  for(const [y,r,h,c] of [[1.033,.132,.04,dark],[1.085,.106,.08,'d3a445'],[1.135,.056,.028,'f9d56d'],[1.166,.021,.052,iron],[1.19,.041,.019,yellow]])
+    cyl([-2,y-h/2,7.04],[-2,y+h/2,7.04],r,c,16,.48);
+  group('badge');
+  box(1.37,.949,7.079,.246,.024,.17,'f8ebbb');
+  box(1.32,.968,7.078,.073,.018,.105,blue);box(1.43,.965,7.09,.095,.013,.031,dark);
+  group('lobby');
+  box(5.58,.345,5.786,2.69,.272,.823,'994739');
+  box(5.58,.716,5.423,2.68,.64,.184,'994739');
+  for(const x of [4.57,5.55,6.5])box(x,.11,5.8,.097,.22,.69,dark);
+  box(5.423,.51,5.766,.317,.052,.418,white);
+  box(-6.73,1.433,5.16,.37,.708,.65,'294949');box(-6.552,1.364,5.16,.069,.492,.558,alum);
+  box(-6.504,1.36,5.16,.034,.099,.46,dark);box(-6.47,1.333,5.16,.066,.028,.4,blue);
+  box(-6.5,1.973,5.16,.059,.264,1.077,dark);
+  box(-6.42,2.24,3,.15,.37,2.39,dark);
+  for(let i=-2;i<=2;i++){
+    const z=3+.52*i;
+    box(-6.672,1.033,z,.65,2.066,.51,iron);box(-6.314,1.078,z,.049,1.88,.464,i?'507771':'c08135');
+    for(let j=0;j<4;j++)box(-6.28,1.91-.052*j,z,.013,.018,.312,dark);
+    box(-6.25,1.12,z+.128,.067,.187,.041,dark);
+  }
+  box(3.8,1,4.68,1.14,2,.81,'7f372e');box(3.8,1.38,4.226,1,.48,.092,iron);
+  box(3.8,.9,4.24,.48,.45,.13,dark);box(3.8,.663,4.157,.54,.067,.267,alum);
+  cyl([3.8,.699,4.12],[3.8,.865,4.12],.069,white,9);
+  for(const d of [-1,0,1])cyl([3.8+d*.193,1.38,4.183],[3.8+d*.193,1.38,4.14],.052,d?yellow:'6ddf87',12);
+  box(3.83,.56,4.058,1.047,.042,.355,iron);
+  for(const [id,x,col] of [['can2',3.47,rust],['can3',3.643,yellow],['plastic',4.17,teal]]){
+    group('coffee'+id);
+    cyl([x,.581,4.012],[x,.741,4.012],.057,col,10);
+    cyl([x,.74,4.012],[x,.752,4.012],.057,alum,10);
+    cyl([x,.589,4.012],[x,.616,4.012],.058,white,10);
+    if(id==='plastic')cyl([x,.752,4.012],[x,.854,4.012],.025,teal,8);
+  }
+  group('store');
+  box(5.73,1.21,4.981,2.16,2.42,.137,'514237');
+  box(5.73,2.216,4.598,2.16,.41,.921,'725439');
+  for(const y of [.074,1.61,1.943])box(5.73,y,4.613,2.16,.069,.717,wood);
+  box(5.296,.841,4.607,.058,1.52,.655,'896146');
+  for(const y of [.561,.954,1.344])box(6.017,y,4.613,1.419,.046,.638,'866445');
+  for(const d of [-1,1])box(5.73+d*1.04,1.061,4.64,.098,2.108,.815,'775239');
+  for(const d of [-1,1]){
+    group('storeDoor'+d);
+    box(5.73+d*.518,1.057,4.22,1.019,1.915,.094,wood);
+    box(5.73+d*.082,1.307,4.13,.052,.331,.093,dark);
+    for(const y of [.28,1.84])box(5.73+d*.524,y,4.162,.934,.094,.035,'805432');
+  }
+  group('storeWeb');
+  for(let i=0;i<6;i++)cyl([5.298,1.581,4.138],[5.415+i*.094,1.236+i*.057,4.14],.004,white,4);
+  for(const t of [.36,.65,1])cyl([5.298+.117*t,1.581-.345*t,4.134],[5.298+.587*t,1.581-.06*t,4.137],.004,white,4);
+  group('storeSpider');
+  cyl([5.605,1.612,4.302],[5.605,1.392,4.302],.003,white,5);
+  box(5.605,1.38,4.304,.052,.076,.044,dark);
+  for(const d of [-1,1])for(let i=0;i<4;i++)cyl([5.605,1.36+i*.014,4.301],[5.605+.066*d,1.331+i*.029,4.301],.005,dark,4);
+  group('storeBucket');
+  for(let i=0;i<4;i++)cyl([5.69,.105+.076*i,4.514],[5.69,.181+.076*i,4.514],.135+.013*i,alum,12);
+  cyl([5.69,.407,4.514],[5.69,.412,4.514],.153,dark,12);
+  for(const d of [-1,1])cyl([5.69+.174*d,.353,4.514],[5.69,.213,4.316],.008,iron,6);
+  group('storeBroom');
+  cyl([5.088,.211,4.511],[4.852,1.542,4.596],.024,'d8a872',8);
+  box(5.026,.255,4.511,.354,.085,.179,teal);
+  for(let i=0;i<11;i++)box(4.866+i*.032,.166,4.511,.027,.118,.123,i%2?wood:yellow);
+}
+
+function panel(g,id,x){
+  const {group,box,cyl,rod}=g;
+  group('control'+id);
+  box(x-.225,.981,-2.418,1.451,1.962,.584,'76837d');
+  box(x,1.052,-2.122,.965,1.761,.046,'d9d8bd');
+  box(x-.692,1.052,-2.117,.43,1.763,.051,alum);
+  box(x,1.56,-2.1,.813,.45,.054,dark);
+  box(x,1.563,-2.074,.744,.409,.008,'141d1b');
+  const disc=(dx,y,z,r,d,col)=>cyl([x+dx,y,z],[x+dx,y,z+d],r,col,16);
+  disc(.215,1.18,-2.1,.126,.041,yellow);disc(-.15,1.18,-2.1,.089,.033,dark);
+  disc(-.64,1.61,-2.11,.124,.082,dark);disc(-.64,1.61,-2.031,.101,.019,white);
+  rod([x-.64,1.61,-2.007],[x-.58,1.669,-2.007],.009,rust);
+  rod([x-.94,.18,-2.34],[x-.94,1.61,-2.34],.043,blue);
+  rod([x-.94,1.61,-2.34],[x-.64,1.61,-2.122],.052,blue);
+  disc(-.64,1.24,-2.1,.141,.041,rust);disc(-.64,1.24,-2.057,.103,.015,dark);
+  box(x-.78,.564,-1.991,.315,.054,.299,iron);
+  rod([x-.86,.09,-2.002],[x-.86,.264,-2.002],.035,dark);
+  box(x+.152,.754,-2.066,.35,.404,.071,iron);
+  box(x+.152,.607,-2.004,.37,.094,.1,alum);
+  if(id==='B')box(x-.205,.754,-2.043,.283,.364,.072,'e5d4b7');
+  group('book'+id);
+  box(x+.152,.793,-2.001,.268,.344,.059,white);
+  box(x+.152,.793,-1.965,.278,.344,.022,id==='A'?teal:blue);
+  box(x+.151,.855,-1.946,.192,.086,.009,white);
+  group('estop'+id);mushroom(g,x+.215,1.18,-2.056,1.1);
+  group('push'+id);disc(-.15,1.18,-2.067,.073,.049,'287acf');
+  group('on'+id);disc(.414,1.876,-2.096,.036,.027,'a5ff80');
+  group('plug'+id);
+  const a=coupler(x,0);
+  cyl([a[0],a[1],a[2]-.064],[a[0],a[1],a[2]+.095],.102,'d75931',14);
+  cyl([a[0],a[1],a[2]+.083],[a[0],a[1],a[2]+.134],.081,dark,14);
+  box(a[0],a[1]-.091,a[2]+.052,.092,.183,.092,'df712e');
+  for(let i=0;i<6;i++){
+    group('lead'+id+i);
+    cyl([0,0,0],[0,1,0],.025,dark,7);
+  }
+  for(const name of states[id])group(id+name);
+}
+function mechanisms({group,box,cyl,rod},id,x){
+  group('frame'+id);
+  for(const d of [-1,1]){
+    for(const z of [beltZ-.58,beltZ+.58]){
+      box(x+d*.586,1.1,z,.078,2.2,.078,alum);
+      box(x+d*.586,1.1,z+.039,.021,2.19,.006,iron);
+      box(x+d*.586,.085,z,.189,.17,.182,dark);
+    }
+    box(x+d*.59,1.89,beltZ,.044,.073,1.19,yellow);
+    box(x+d*.59,.35,beltZ,.056,.09,1.19,iron);
+    box(x+d*.59,2.18,beltZ,.088,.08,1.26,alum);
+    const z=beltZ+.589*d;
+    box(x,2.18,z,1.24,.088,.093,alum);
+    box(x,1.902,z,1.132,.063,.043,yellow);
+    box(x,.294,z,1.13,.098,.064,iron);
+    for(const side of [-1,1])box(x+side*.517,1.14,z,.044,1.55,.04,yellow);
+    for(let i=-5;i<=5;i++)box(x+i*.09,1.668,z,.009,.42,.009,'bd8d34');
+    for(let i=0;i<4;i++)box(x,1.43+.112*i,z,1.045,.009,.009,'ce9632');
+  }
+  box(x,.36,beltZ,.84,.16,.71,dark);
+  box(x,.45,beltZ,.62,.082,.6,blue);
+  rod([x-.374,.14,beltZ-.473],[x-.374,2.16,beltZ-.473],.026,iron);
+  for(const d of [-1,1]){
+    group('dog'+id+d);
+    box(x+d*.395,.932,beltZ,.278,.041,.684,iron);
+    box(x+d*.459,.905,beltZ,.186,.033,.728,yellow);
+  }
+  group('lift'+id);
+  box(x,.549,beltZ,.49,.089,.819,'2e789a');
+  for(const d of [-1,1])box(x+d*.193,.589,beltZ,.082,.037,.82,alum);
+  box(x,.43,beltZ,.186,.231,.383,iron);
+}
+function pallet({box},large=false){
+  const w=large?1.2:.592,n=large?8:4;
+  for(let i=0;i<n;i++)box((i-(n-1)*.5)*w/n,.056,0,w/n-.013,.028,.797,i%2?'d39755':'d9ab70');
+  for(const d of [-1,0,1]){
+    box(d*(w/2-.055),-.055,0,.105,.03,.792,wood);
+    for(const v of [-1,0,1])box(d*(w/2-.055),0,v*.327,.095,.089,.123,'b47a3e');
+  }
+}
+function dock(g){
+  const {group,box,cyl,rod}=g;
+  group('conveyor');
+  for(const d of [-1,1])box(-1.28,.499,beltZ+d*.448,4.93,.134,.078,iron);
+  for(let i=0;i<18;i++){
+    const x=-2.89+.19*i;
+    cyl([x,.552,beltZ-.445],[x,.552,beltZ+.445],.051,i%2?alum:iron,8);
+  }
+  for(const x of [-2.26,-1.34,-.16])for(const d of [-1,1])box(x,.232,beltZ+.443*d,.085,.464,.091,iron);
+  box(stations.A,.817,feedZ-.28,.85,.176,1.257,teal);
+  for(const d of [-1,1]){
+    box(stations.A+d*.379,.432,feedZ+.284,.074,.864,.074,dark);
+    box(stockX+d*.328,.408,stockZ,.074,.816,.779,dark);
+    box(2.22,2.056,beltZ+d*.533,3.54,.145,.096,yellow);
+    box(3.9,.997,beltZ+d*.533,.11,1.994,.087,iron);
+    box(4.46,.658,beltZ+d*.533,3.641,.141,.109,iron);
+  }
+  box(stockX,.8,stockZ,.756,.097,.832,teal);
+  box(stockX,.538,stockZ+.399,.71,.256,.052,dark);
+  for(let i=0;i<16;i++){
+    const x=2.76+i*.22;
+    cyl([x,.665,beltZ-.52],[x,.665,beltZ+.52],.065,alum,8);
+  }
+  for(const x of [3.39,4.52,5.75,6.6])box(x,.534,-2.29,.091,1.067,.091,yellow);
+  box(4.97,.846,-2.29,3.264,.073,.064,yellow);
+  box(4.97,.328,-2.29,3.264,.078,.073,yellow);
+  box(beamX+.52,1.151,-2.23,.18,.276,.218,dark);
+  box(beamX+.52,1.142,-2.106,.094,.092,.048,'162125');
+  box(5.9,1.186,-2.224,.757,.472,.119,iron);
+  group('sensorOn');box(beamX+.52,1.142,-2.071,.068,.071,.023,'ff9226');
+  group('carton');box(beamX,1.19,-2.113,.77,.319,.082,'aa8048');
+  for(const d of [-1,1])rod([beamX+.291*d,1.321,-2.111],[beamX-.114,2.51,-2.39],.009,wood);
+  group('parked');box(5.9,1.28,-2.111,.77,.319,.083,'aa8048');
+  group('fork');
+  box(0,.761,0,.281,.123,1.01,teal);
+  for(const d of [-1,1]){
+    box(0,.37,d*.461,.081,.732,.054,iron);
+    box(0,-.071,d*.313,.295,.052,.334,yellow);
+  }
+  group('big');pallet(g,true);
+  for(const k of [1,2]){group('unit'+k);pallet(g);}
+  group('truck');
+  box(8.49,.649,beltZ,4.57,.156,2.19,iron);
+  box(8.42,2.571,beltZ,4.13,.134,2.2,'eadfc4');
+  box(8.42,1.617,beltZ-1.024,4.12,1.88,.113,rust);
+  box(10.43,1.617,beltZ,.111,1.88,2.13,white);
+  for(const x of [6.377,10.43])box(x,1.617,beltZ+1.025,.112,1.88,.109,rust);
+  box(8.39,2.392,beltZ+1.03,4.133,.239,.116,rust);
+  box(11.37,1.217,beltZ,1.842,1.751,1.99,'a64932');
+  box(11.458,1.724,beltZ+.017,1.617,.593,2.027,'243f48');
+  box(11.37,2.06,beltZ,1.97,.092,2.09,rust);
+  box(11.281,1.755,beltZ+1.032,.081,.65,.065,rust);
+  for(const x of [7.31,9.857,11.72])for(const d of [-1,1]){
+    cyl([x,.392,beltZ+d*.774],[x,.392,beltZ+d*1.07],.387,dark,14);
+    cyl([x,.392,beltZ+d*1.068],[x,.392,beltZ+d*1.092],.188,alum,12);
+  }
+  group('shutter');box(6.323,0,beltZ,.068,1,2.027,white);
+  for(let i=-4;i<=4;i++)box(6.276,i*.108,beltZ,.033,.019,2.026,alum);
+  group('shipping');group('validated');
+}
+export function buildHall(g){
+  shell(g);frontDesk(g);
+  for(const id of ['A','B']){panel(g,id,panels[id]);mechanisms(g,id,stations[id]);}
+  dock(g);
+}
+
+
+function panelState(id,m,l,occupied){
+  if(!m.controlPowered)return '';
+  if(m.estop)return 'emergency';
+  if(!m.armed)return 'reset';
+  if(id==='A')return !l.incident?'jo':!l.running||l.units===2?'standby':l.buffer?'full':l.inA?'running':'feed';
+  if(l.inputs)return 'input'+Number(occupied);
+  if(l.stage==='gone')return 'gone';
+  if(l.pausedB)return 'paused';
+  if(l.stage==='loading'||l.stage==='truck')return 'loaded';
+  if(l.stage==='ready')return l.dock<1?'dock':occupied?'blocked':l.ticket?'send':'ticket';
+  return l.inB||l.fork?'transfer':'wait';
+}
+const transform=(x,y,z,angle=0,scaleY=1)=>{
+  const c=Math.cos(angle),s=Math.sin(angle);
+  return [c,0,-s,0,0,scaleY,0,0,s,0,c,0,x,y,z,1];
+};
+function cable(parts,id,plug){
+  const x=panels[id],origin=coupler(x,0),end=coupler(x,plug);
+  parts['plug'+id].shift=end.map((v,i)=>v-origin[i]);
+  let [u,v,w]=[x-.86,.26,-2.002];
+  for(let i=0;i<6;i++){
+    const t=(i+1)/6;
+    const a=origin[0]-.08+(end[0]-origin[0]+.08)*t-.24*Math.sin(t*Math.PI);
+    const b=.26+(end[1]-.415)*t,c=-2.002+(end[2]+2.063)*t;
+    const dx=a-u,dy=b-v,dz=c-w,n=Math.hypot(dx,dy);
+    parts['lead'+id+i].matrix=[dy/n,-dx/n,0,0,dx,dy,dz,0,0,0,1,0,u,v,w,1];
+    u=a;v=b;w=c;
+  }
+}
+export function moveHall(parts,frame,s,inv,m,occupied){
+  const l=s.line;
+  parts.badge.visible=inv.object('badge')?.place==='desk';
+  const open=!!s.facts.closet;
+  for(const id of ['can2','can3','plastic'])parts['coffee'+id].visible=inv.object(id)?.place==='coffee';
+  parts.storeWeb.visible=!open;parts.storeSpider.visible=open;
+  parts.storeBroom.visible=inv.object('broom')?.place==='closet';
+  parts.storeBucket.visible=inv.object('bucket')?.place==='closet';
+  for(const d of [-1,1]){
+    const hinge=5.73+d*1.027,angle=open?-d*1.43:0,c=Math.cos(angle),sn=Math.sin(angle);
+    parts['storeDoor'+d].matrix=transform(hinge-hinge*c-4.22*sn,0,4.22-4.22*c+hinge*sn,angle);
+  }
+  parts.bell.visible=!s.facts.bellHidden;
+  parts.carton.visible=!!inv.at('beam');
+  parts.parked.visible=!!inv.at('hanger');
+  parts.validated.visible=!!l.ticket;
+  parts.shipping.visible=l.units===2&&m.B.controlPowered;
+  parts.sensorOn.visible=occupied;parts.sensorOn.glow=.58;
+  for(const id of ['A','B']){
+    const state=m[id],status=panelState(id,state,l,occupied);
+    for(const key of states[id])parts[id+key].visible=status===key;
+    parts['book'+id].visible=!!inv.at('rack'+id);
+    parts['on'+id].visible=state.controlPowered;
+    parts['on'+id].glow=.62;
+    parts['estop'+id].shift=[0,0,state.estop?-.038:0];
+    parts['push'+id].shift=[0,0,l['push'+id]?-.024:0];
+    parts['lift'+id].shift=[0,.37*state.height,0];
+    for(const d of [-1,1])parts['dog'+id+d].shift=[(1-state.dogExtension)*d*.134,0,0];
+    cable(parts,id,id==='A'?l.plug:1);
+  }
+  const {positions,fork,truckX,baseX}=cargoPose(l,m);
+  for(const i of [1,2]){
+    const p=positions.get(l.order+'-'+i),part=parts['unit'+i];
+    part.visible=!!p&&l.stage!=='gone';
+    if(p)part.matrix=transform(p.x,p.y,p.z,p.yaw);
+  }
+  parts.big.shift=[baseX,.8,beltZ];parts.big.visible=l.stage!=='gone';
+  parts.fork.shift=fork;
+  parts.truck.shift=[truckX,0,0];parts.truck.visible=l.dock>0&&l.stage!=='gone';
+  const door=l.received?clamp(l.progress/.225):clamp((1-l.dock)/.23);
+  parts.shutter.visible=parts.truck.visible&&door>0;
+  parts.shutter.matrix=transform(truckX,2.52-door*.887,0,0,door*1.774);
+}

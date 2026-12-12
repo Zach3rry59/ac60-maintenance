@@ -1,3 +1,4 @@
+import {stepWithTools} from './site-tools.mjs';
 import {prepareLocks} from '../scripts/test-equipment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +25,7 @@ test('Q2 · essai en défaut, fusion conditionnée par le montage et conservatio
   let m=f.machines[0],q=m.sim.state.q2;
   prepareLocks(f);
   for(const id of isolate){
-    const step=f.stage(m,id);
+    const step=stepWithTools(f,m,id);
     assert.ok(step.ok,id);
     assert.doesNotMatch(step.message,/zone KM3/);
   }
@@ -36,14 +37,14 @@ test('Q2 · essai en défaut, fusion conditionnée par le montage et conservatio
   for(const p of ['4','1']){op('terminal',p,'driver');op('terminal',p,'pliers');}
   op('terminal','4','pliers');op('terminal','4','driver');
   assert.equal(q.positions['107'],'4');assert.equal(q.positions['120'],'');
-  f.finishWork(m);for(const id of restore)assert.ok(f.stage(m,id).ok,id);
+  f.finishWork(m);for(const id of restore)assert.ok(stepWithTools(f,m,id).ok,id);
   assert.equal(q.blown[1],true);assert.equal(circuit.measure(m.sim.state,'VAC','Q2_IN','Q2_OUT').value,400);
   assert.match(f.test(m),/sans mouvement/);f.advance(.1);
   const saved=JSON.parse(JSON.stringify(f.snapshot()));f.destroy();f=createFactory({saved});m=f.machines[0];q=m.sim.state.q2;
   assert.equal(q.blown[1],true);assert.equal(q.positions['107'],'4');f.retry(m);
   prepareLocks(f);
   for(const id of isolate){
-    const step=f.stage(m,id);
+    const step=stepWithTools(f,m,id);
     assert.ok(step.ok,id);
     assert.doesNotMatch(step.message,/zone KM3/);
   }
@@ -53,7 +54,7 @@ test('Q2 · essai en défaut, fusion conditionnée par le montage et conservatio
   op('handle','','hand');op('fuse','1','hand');
   f.inventory.pocket(f.inventory.fuses().find(o=>!o.used&&o.ref==='1 A aM').id);
   op('fuse','1','hand','1 A aM');op('handle','','hand');
-  f.finishWork(m);for(const id of restore)assert.ok(f.stage(m,id).ok,id);
+  f.finishWork(m);for(const id of restore)assert.ok(stepWithTools(f,m,id).ok,id);
   assert.equal(m.sim.dispatch('reset'),true);assert.match(f.test(m),/Essai en cours/);
   for(let i=0;i<400;i++)f.advance(.1);
   assert.equal(f.shift.closed,1);assert.equal(f.shift.reports[0].history.filter(e=>e.kind==='protection').length,1);f.destroy();

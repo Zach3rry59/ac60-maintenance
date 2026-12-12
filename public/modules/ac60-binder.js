@@ -24,7 +24,7 @@ export function searchDrawings(query){
   }
   return hits.sort((a,b)=>a.rank-b.rank||a.page-b.page);
 }
-export function mountBinder(body,{page,sheetName,jump,onMode,onProbe}){
+export function mountBinder(body,{page,sheetName,jump,onMode,onProbe,item,persist}){
   const aside=document.createElement('aside');aside.className='sheet-index';
   aside.innerHTML='<input type="search" aria-label="Rechercher dans les schémas" placeholder="Repère, fil, borne…"><nav aria-label="Sommaire"></nav>';
   const list=aside.querySelector('nav'),field=aside.querySelector('input');
@@ -42,7 +42,12 @@ export function mountBinder(body,{page,sheetName,jump,onMode,onProbe}){
     }
     if(!rows.length)list.textContent='Aucun repère correspondant';
   }
-  field.oninput=index;field.onkeydown=e=>{
+  if(item)field.value=item.reading?.search||'';
+  field.oninput=()=>{
+    index();
+    if(item){(item.reading??={}).search=field.value;persist?.();}
+  };
+  field.onkeydown=e=>{
     if(e.key==='Enter'){e.preventDefault();list.querySelector('button')?.click();}
   };
   index();body.prepend(aside);
@@ -68,6 +73,20 @@ export function mountBinder(body,{page,sheetName,jump,onMode,onProbe}){
   pageInput.onchange=event=>{event.stopPropagation();jump({page:Number(pageInput.value)});};
   mode.onchange=e=>{e.stopPropagation();onMode(mode.value);};
   const paper=body.querySelector('[data-paper]');
+  if(item){
+    // showOriginal creates its controls synchronously after this mount.
+    queueMicrotask(()=>{
+      if(!paper.isConnected)return;
+      const button=paper.querySelector('[data-zoom]');
+      if(!button)return;
+      if(item.reading?.pdfZoom?.[page])button.click();
+      button.addEventListener('click',()=>{
+        const reading=item.reading??={};
+        (reading.pdfZoom??={})[page]=paper.querySelector('.original-page').classList.contains('zoom');
+        persist?.();
+      });
+    });
+  }
   const zoom=delta=>{
     const z=paper.querySelector('[data-schema-zoom]');
     if(z){

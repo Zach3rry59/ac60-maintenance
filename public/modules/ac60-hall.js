@@ -1,7 +1,9 @@
+import {siteAction} from './ac60-site-assets.js';
+import {siteTargets,siteFittings,siteSigns,syncSite} from './ac60-site-fittings.js';
 import {annex,storeGeometry} from './ac60-stores.js';
 import {lessonDisplay} from './ac60-lesson-console.js';
 import {buildHands,firstPerson} from './ac60-hands.js';
-import {lockModel,testUnit,rounded} from './ac60-tool-models.js';
+import {lockModel,rounded} from './ac60-tool-models.js';
 import {outfitDepot,depotSigns} from './ac60-depot.js';
 import {grip} from './ac60-gestures.js';
 import {cartMesh,mountCart,planWalk} from './ac60-cart.js';
@@ -29,9 +31,9 @@ export const serviceObjects={
   cabinet:[-2.27,1.84,.85,'Examiner la platine électrique'],air:[.77,1.60,1.03,'Distribution pneumatique'],
   field:[1.65,.78,1.04,'Inspecter le convoyeur et les capteurs'],s8:[-2.53,1.04,.87,'S8 · Hydraulique / Électrique / Pneumatique'],
   plate:[-2.29,1.94,.83,'Plaque AC60'],stop:[-2.304,1.04,.91,'Arrêt normal'],s4:[-2.503,1.212,.943,'S4 · arrêt d’urgence'],s6:[2.7,1.32,1.09,'S6 · arrêt d’urgence'],s7:[-1.58,1.35,1.09,'S7 · arrêt d’urgence'],door:[-1.916,1.21,.93,'Poignée de l’armoire'],
-  load:[-.75,.97,1.04,'Retenue mécanique'],q1:[-2.08,1.22,.9,'Q1 · sectionneur'],
+  ...siteTargets,q1:[-2.08,1.22,.9,'Q1 · sectionneur'],
   valve:[.55,1.15,1.07,'0V11 · vanne d’isolement'],vent:[.82,1.02,1.07,'Échappement'],gauge:[.77,1.38,1.07,'Manomètre aval'],
-  prover:[-1.58,1.045,1.097,'Unité de contrôle VAT'],vat:[-2.553,1.52,.724,'Poser les pointes sur les bornes'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
+  vat:[-2.553,1.52,.724,'Poser les pointes sur les bornes'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
   protection:[-2.65,1.952,.86,'Reprendre la protection'],test:[-2.345,1.57,.9,'Écran · détail du pupitre'],cycle:[-2.136,1.582,.878,'Départ cycle']
 };
 const deviceMap={'feed-wire':'U3','eject-wire':'U3','up-wire':'X2','down-wire':'X2','up-supply-wire':'X2','down-supply-wire':'X2','up-coil':'KM3','down-coil':'KM4','up-interlock':'KM4','down-interlock':'KM3','q2-fuse':'Q2','q4-fuse':'Q4'};
@@ -213,8 +215,6 @@ function fittings(g){
   g.group('kitTerminals');
   g.box(-2.28,.557,.57,.329,.024,.021,'5a6e71');
   g.group('kitFixed');
-  g.box(-1.58,1.045,.93,.108,.115,.22,'667a80');
-  testUnit(g,-1.58,1.045,1.04);
   for(let i=0;i<33;i++){
     const a=-2+i*.125;
     g.rod([.77+(i%4?.086:.072)*Math.sin(a),1.38+(i%4?.086:.072)*Math.cos(a),1.094],[.77+.096*Math.sin(a),1.38+.096*Math.cos(a),1.094],.003,'394649');
@@ -242,15 +242,9 @@ function fittings(g){
   g.group('kitValveShut');g.box(.55,1.18,1.085,.04,.18,.05,'df5846');
   g.group('kitGauge');g.rod([.77,1.38,1.10],[.833,1.421,1.10],.009,'2e3738');
   g.group('kitGaugeZero');g.rod([.77,1.38,1.10],[.702,1.349,1.10],.009,'2e3738');
-  g.group('kitChock');g.box(-.75,.97,1.03,.33,.13,.17,'f1bc35');
+  siteFittings(g);
   for(const [id,x,y,z] of [['Q1',-2.08,1.07,.91],['Air',.55,1.03,1.10]]){
     g.group('kitLock'+id);lockModel(g,x,y,z,.95);
-  }
-  {
-    g.box(-.75,.97,1.119,.303,.065,.016,'eeb634');
-    for(let n=0;n<4;n++)g.rod([-.897+n*.08,.932,1.13],[-.857+n*.08,1.008,1.13],.012,'3b4248');
-    g.rod([-.792,.97,1.15],[-.70,.97,1.15],.012,'7c8085');
-    for(const x of [-.792,-.70])g.rod([x,.97,1.15],[x,.97,1.12],.012,'7c8085');
   }
 }
 export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
@@ -266,6 +260,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   target('exit',exitPoint,'Sortie · terminer le quart',null,.65,2.65);
   for(const m of machines){
     const b=bay(m.id);world.solids.push({box:[b.x-2.80,b.x+2.88,0,2.9,b.z-.91,b.z+.74]});
+    siteSigns(signs,b,m.id);
     signs.push({p:offset([-.79,3.23,.86],b),width:1.6,height:.38,text:machineName(m.id),sub:m.operator,kind:'machine'});
     for(const [key,[x,y,z,label]] of Object.entries(serviceObjects))target(key,offset([x,y,z],b),label,m,key==='plate'?.19:key==='cycle'?.075:.115);
     for(const [x,y,text] of [[-2.196,1.04,'ARRÊT'],[-2.304,1.317,'S5'],[-2.503,1.341,'S4'],[-2.08,1.318,'Q1']]){
@@ -305,6 +300,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         for(const p of model){const clone={...p,shift:[0,0,0],caster:p.caster&&!p.name.startsWith('detail:')};if(['joBody','joHelmet','farJo'].includes(p.name))clone.tint=[[1,1,1],[.52,.88,1],[1,.65,.76]][(m.id-1)%3];
           group[p.name]=clone;parts.push(clone);}
         byName['front'+m.id]=group.kitTerminals.front={visible:true};
+        byName['paper'+m.id]=group.kitPaper;
         groups.push(group);
       }
     },
@@ -375,6 +371,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
         g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;
         const job=factory.inventory.kit.gesture;
+        syncSite(g,factory.inventory,m);
         driveMechanisms(g,m,mechanisms[i],frame.dt,progress,job?.station===m.id?job:null);
         const active=turning?.m===m?turning:job?.station===m.id&&job.kind==='rotate'?{air:job.key==='valve',a:job.angle,start:job.start}:null;
         rotaryMotion(g,m,mechanisms[i],frame.dt,active,progress);
@@ -444,6 +441,11 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     if(t.bin||t.ground){hands.take(renderer.project(t.p));report(store.use(t));return;}
     if(t.cart){hands.take(renderer.project(t.p));report(cart.use(t,controls.pose));return;}
     if(cart.attached){cart.release();report('Servante stationnée.');return;}
+    const action=siteAction(factory.inventory,t.m,t.key);
+    if(action){
+      if(action.ok){hands.take(renderer.project(t.p));factory.record(t.m,'matériel',action.message);}
+      report(action.message);return;
+    }
     if(['load','s4','s6','s7','door','stop','reset','vent'].includes(t.key))hands.take(renderer.project(t.p));
     onUse(t);
   }
@@ -489,7 +491,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     button.onpointerenter=()=>hover=t;button.onpointerleave=()=>{if(hover===t)hover=null;};
     button.onclick=e=>{
       if(suspended||t.hidden||controls.looking)return;
-      if(e.pointerType==='touch'&&!t.cart&&guideTarget!==t&&touched!==t&&!['s4','s6','s7','q1','valve','prover','vat'].includes(t.key)){
+      if(e.pointerType==='touch'&&!t.cart&&guideTarget!==t&&touched!==t&&!['s4','s6','s7','q1','valve','vat'].includes(t.key)){
         touched=t;return;
       }
       touched=null;useTarget(t);
@@ -573,7 +575,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
         route=[];report('Passage occupé. Déplace la servante ou rappelle-la depuis le plan.');
       }
     }else{controls.update(dt);cart.follow(p);}
-    cart.update(dt);store.update();
+    cart.update(dt);store.update(controls.pose,touched||hover||aim);
     if(demonstration){
       const d=demonstration;d.age+=dt;
       d.machine.gesture=Math.max(0,Math.min(1,d.age/.65,(1.6-d.age)/.45));
@@ -646,7 +648,7 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     for(const [t,el] of markers){
       const proj=t.hidden||suspended?null:renderer.project(t.p);
       if(t.ground||t.bin){
-        el.ariaLabel=el.title=t.label;el.textContent=t.bin||'↟';
+        el.ariaLabel=el.title=t.label;el.textContent=t.caption||t.bin||'↟';el.dataset.item=t.item||'';
       }
       if(t.cart){
         const caption=t.item?t.label:t.place?'+':t.key.endsWith('handle')?'↔':'≡';
@@ -715,8 +717,9 @@ export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
     get moving(){return route.length>0;},
     get eye(){return lastEye||controls.pose;},
     shot(value){shot=value;},dial(value){dial=value;},
-    collect(key){
-      const t=cart.pickup(key);if(t&&!t.hidden&&!t.disabled)useTarget(t);
+    collect(key,m){
+      const t=key==='rack'?world.targets.find(item=>item.m===m&&item.key===key):cart.pickup(key);
+      if(t&&!t.hidden&&!t.disabled)useTarget(t);
     },
     waypoint(id,key){
       const t=key==='cart'||key==='cart-vat'?cart.pickup(key):world.targets.find(item=>item.key===key&&(item.m?.id||0)===id);

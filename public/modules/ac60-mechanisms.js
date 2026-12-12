@@ -59,12 +59,13 @@ export function driveMechanisms(g,m,state,dt,t,job){
   }
   const lock=travel(state,'lock',+s.electricLocked,dt,.28);
   const air=travel(state,'air',+s.airLocked,dt,.28);
-  const load=travel(state,'load',+s.loadSecured,dt,.52);
+  const load=travel(state,'load',Number(s.loadSecured&&g.kitChock.fitted),dt,.52);
   const tongue=travel(state,'slot',s.electricLocked?1:job?.key==='q1'&&job.kind==='lock'?(job.extended?1:job.pull||0):0,dt,.19);
   g.kitLug.visible=true;g.kitLug.matrix=slide(door,0,.094*(1-tongue),0);
   g.kitLockQ1.visible=lock>0;g.kitLockQ1.matrix=slide(door,0,.047*(1-lock),.19*(1-lock));
   g.kitLockAir.visible=air>0;g.kitLockAir.matrix=slide(hinge(0),0,.05*(1-air),.2*(1-air));
-  g.kitChock.visible=true;g.kitChock.matrix=slide(hinge(0),-.29*(1-load),0,-.074*(1-load));
+  g.kitChock.visible=!!(s.loadSecured&&g.kitChock.fitted);
+  g.kitChock.matrix=slide(hinge(0),0,.085*(1-load),.35*(1-load));
   const bar=travel(state,'gauge',+s.residualAir,dt,.88);
   g.kitGauge.visible=true;g.kitGauge.matrix=rotateZ(.77,1.38,(bar-1)*3.76);
   g.kitGaugeZero.visible=false;
