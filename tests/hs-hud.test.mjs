@@ -8,7 +8,7 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
   t.after(()=>http.close());
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   t.after(()=>browser.close());
-  for(const [width,height,touch] of [[1366,768,false],[390,844,true],[844,390,true]]){
+  for(const [width,height,touch] of [[1366,768,false],[390,844,true],[360,800,true],[844,390,true]]){
     const page=await browser.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch});
     page.setDefaultTimeout(5000);
     const errors=[];
@@ -72,6 +72,20 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
         rect('.hh-slot:last-child').right>rect('.hh-keys').left&&rect('.hh-slot').top<rect('.hh-keys').bottom;
     });
     assert.equal(overlaps,false,String(width));
+    if(width<=390){
+      // Exercise wider clock glyphs even on a host with a narrow system font.
+      const bounds=await page.evaluate(()=>{
+        const time=document.querySelector('.hh-time strong');
+        time.style.letterSpacing='2px';
+        const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+        const gap=rect('.hh-top').left-rect('.hh-goal').right;
+        const lines=Math.round(time.getBoundingClientRect().height/parseFloat(getComputedStyle(time).lineHeight));
+        const right=rect('.hh-top').right;
+        time.style.removeProperty('letter-spacing');
+        return {gap,lines,right};
+      });
+      assert.ok(bounds.gap>=8 && bounds.right<=width && bounds.lines===1,JSON.stringify({width,...bounds}));
+    }
     assert.equal(await page.locator('.hh-use').evaluate(el=>getComputedStyle(el).color),'rgb(20, 38, 40)');
     await click('Pointer');
     await click('Téléphone');

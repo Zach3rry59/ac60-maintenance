@@ -101,12 +101,18 @@
   .hh-use kbd { display:none }
 }
 @media(max-width:560px) {
-  .hh-goal { width:calc(100% - var(--left) - var(--right) - 117px) }
+  /* L’heure réserve sa largeur réelle, même si les chiffres de la police système sont plus larges. */
+  .hh-hud {
+    display:grid; grid-template-columns:minmax(0,1fr) max-content; column-gap:10px;
+    align-items:start; padding:var(--top) var(--right) 0 var(--left);
+  }
+  .hh-hud .hh-goal,.hh-top { position:relative; inset:auto; width:auto }
+  .hh-top { grid-column:2; grid-row:1 }
   .hh-goal .hh-caption { display:none }
   .hh-top { flex-direction:column; align-items:flex-end; gap:.65em }
   .hh-time { padding:.5em; gap:.4em }
   .hh-time .hh-icon { width:1.36em; height:1.36em }
-  .hh-time strong { font-size:1.19em }
+  .hh-time strong { font-size:1.19em; white-space:nowrap }
   .hh-hud .hh-hint { left:var(--left); transform:none; bottom:55%; top:auto; max-width:calc(100% - var(--left) - 96px) }
   .hh-hud .hh-use { max-width:calc(100% - 184px) }
   .hh-hud .hh-delta { bottom:calc(100% + 111px); max-width:65vw }
@@ -216,7 +222,6 @@
 }
 @media(max-width:375px) {
   .hh-time .hh-icon { display:none }
-  .hh-goal { width:calc(100% - var(--left) - var(--right) - 90px) }
   .hh-receipt,.hh-content { padding:.5em }
   .hh-navbar strong { font-size:.95em }
   .hh-apps { gap:.4em }
