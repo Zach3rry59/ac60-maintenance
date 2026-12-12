@@ -1,0 +1,46 @@
+# Direction du jeu · Hors Service
+
+**Révision 5 · 12 décembre 2026**
+
+Une petite usine tourne avec des machines capricieuses et des collègues qui ont toujours une théorie. Le joueur entre dans l’atelier, comprend ce qui s’est produit, met son hypothèse à l’épreuve et voit son travail relancer la production. Le métier fournit les situations de jeu. Le désir de prendre le quart suivant guide les choix de conception.
+
+## Ce que doit vivre un nouveau joueur
+
+1. **Entrer.** Une seule décision évidente pour jouer. Une machine, un visage, une tâche visible. Aucun formulaire de configuration à franchir avant le premier geste.
+2. **Rencontrer.** Un collègue raconte brièvement un symptôme. Son avis peut être faux. Un doute se vérifie en regardant le poste.
+3. **Prendre en main.** Marcher ou suivre un repère, tourner une poignée jusqu’au cran, appuyer sur un bouton et observer la palette. Le tutoriel introduit chaque commande quand elle devient utile.
+4. **Dépanner.** Sur le même poste, constater l’incident, préparer l’intervention dans le cadre simulé, mesurer, interpréter, démonter, remplacer, remonter. L’assistance pointe le prochain geste sans effectuer la réparation.
+5. **Prouver.** Réarmer, donner un ordre volontaire, suivre le mouvement jusqu’au bout, vérifier le montage. Le collègue réagit à ce qui se produit. Le bilan explique le lien entre symptôme, mesure, geste et résultat.
+6. **Continuer.** Proposer une nouvelle situation où le joueur réutilise sa découverte avec moins d’aide. Permettre l’essai libre et la reprise d’une erreur.
+
+Le premier cycle est un apprentissage intermédiaire. La mission tutorielle se termine après une intervention et son essai. Le quart à deux machines est une épreuve de transfert. Il reste directement accessible.
+
+## Arbitrages qui remplacent les anciennes consignes
+
+| Question | Choix actuel |
+| --- | --- |
+| Quel travail lancer ? | Améliorer l’expérience jouable et le modèle industriel nécessaires au besoin actuel. Les lettres A, B et C situent des travaux historiques. |
+| Qu’est-ce qui passe en premier ? | Préserver la sûreté simulée, les sauvegardes et la cohérence. Ensuite, résoudre le blocage de jeu le plus tôt rencontré avant d’ajouter du contenu. |
+| Comment guider ? | Une cible et un geste à la fois. Un trajet assisté peut placer le joueur à portée. Le choix, la manipulation et la preuve lui appartiennent. |
+| Faut-il zoomer ? | Une action lisible à portée reste possible directement. Pour une petite borne, approcher le regard sans changer de monde et autoriser le recadrage. |
+| Quelles interfaces conserver ? | Le pupitre, la tablette, le classeur, les instruments, la pause et le bilan ont une fonction. Les actions physiques restent sur les objets. Prévoir une alternative accessible par clavier ou toucher. |
+| Peut-on reconstruire ? | Oui, lorsque le résultat en jeu le justifie. Démontrer le gain, préserver les parties et la diffusion web immédiate. Comparer un autre moteur seulement si une limitation concrète le justifie. |
+| Quand est-ce fini ? | Quand une partie neuve, une erreur récupérable et une reprise ont été observées, les régressions vérifiées et les limites dites clairement. La qualité perçue reste à confronter à des joueurs. |
+
+## Direction artistique et sensation
+
+Les références à *Schedule I* concernent la présence des personnages, le rythme et le plaisir des petits gestes. Créer une identité propre à cet atelier. Figurines expressives, silhouettes lisibles, contrastes chaud et froid, couleurs de signalisation cohérentes, sols et volumes qui ancrent les machines. Les accessoires racontent le quotidien du poste. Aucun détail décoratif ne doit masquer une borne ou se confondre avec une alerte.
+
+À chaque geste, prévoir une prise, un mouvement contraint, une butée ou un contact, puis une conséquence. Son, animation et état machine doivent coïncider. Une blague vient d’une situation observée. Ne jamais plaisanter aux dépens d’un refus de sécurité. Respecter la réduction des mouvements et la coupure du son.
+
+## Contrat de simulation
+
+Séparer le catalogue des équipements, les instances par poste, le réseau de raccordements, les commandes, les incidents, la présentation et la sauvegarde. Un personnage, un ordre ou un scénario ne possède pas le composant. Une pièce fonctionnelle reste inspectable avant la panne. La même référence peut être posée sur deux machines sans partager son usure, ses fils ou ses défauts. Déclarer explicitement ce qui est visible, mesurable, animé, manipulable et réellement simulé.
+
+Une erreur physiquement possible reste inscrite après un changement de vue, un recâblage ou une reprise. La correction traite sa cause. Réussir un cycle et obtenir un montage conforme sont deux contrôles distincts. L’aide, les écarts et les essais sont traçables. Un gain de temps ne compense jamais un risque.
+
+## Prochaine décision de conception
+
+Observer une personne découvrant le jeu sans explication orale. À quel instant doit-elle demander quoi faire, où regarder ou comment tenir l’objet ? Après une erreur, peut-elle en expliquer la cause et reprendre ? Après la remise en route, choisit-elle de continuer ? Noter les faits, le premier point de friction et une seule amélioration prioritaire. En l’absence d’un essai humain, le signaler.
+
+La [feuille de route](docs/feuille-de-route.md) décrit les extensions possibles. La construction de lignes inspirée de *Satisfactory*, l’économie, la carrière et la coopération restent des perspectives. Le premier investissement est une intervention satisfaisante à refaire.

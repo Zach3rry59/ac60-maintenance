@@ -1,8 +1,21 @@
-# Maintenance AC60
+# Hors Service · Maintenance AC60
 
-[Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/)
+[Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-Commence par le quart à deux postes, ou choisis **La palette refuse d’entrer** pour la mission avec Jo. **Quart personnalisé** permet de configurer de 1 à 10 postes. Chaque progression reste dans le navigateur utilisé.
+**Première palette** ouvre le jeu sur une machine avec Jo. Appuie sur E pour le rejoindre et lui parler. Tourne S8 en faisant glisser le trait blanc vers le haut, réarme avec S5 et lance le cycle. Au clavier, la flèche ↑ amène S8 au centre. Au toucher, utilise le stick ou le trajet proposé.
+
+Après la première palette, l’écran s’éteint. Sur le même poste, suis les repères pour la mise en sécurité simulée, la mesure, la réparation, le remontage et l’essai. Rentre par la sortie pour retrouver le bilan de ton premier dépannage. La reprise reste disponible dans le même navigateur.
+
+| Parcours | Situation |
+| --- | --- |
+| [01 · Première palette](https://zach3rry59.github.io/ac60-maintenance/?parcours=initiation) | Prendre en main puis dépanner l’installation avec le guidage de Jo. |
+| [02 · C’est celle d’à côté](https://zach3rry59.github.io/ac60-maintenance/?parcours=voisine) | Identifier le poste en défaut parmi deux machines en activité. |
+| [03 · Ça ne monte plus](https://zach3rry59.github.io/ac60-maintenance/?parcours=km3) | Dépanner le levage et vérifier le remontage. |
+| [TP · Le coup de la panne](https://zach3rry59.github.io/ac60-maintenance/?parcours=distribution&guide=1) | Refaire la distribution sur un poste, avec ou sans assistance. |
+
+Les flèches du titre donnent accès aux missions. **Mission bonus** ouvre La palette refuse d’entrer. **Quart personnalisé** permet de configurer de 1 à 10 postes. Les sauvegardes des différents parcours restent séparées. Le titre propose de continuer le dernier chapitre en cours. Le lien du tutoriel sélectionne toujours la première mission.
+
+[Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md) · [Jalons et résultats](docs/feuille-de-route.md) · [Guide des appareils](public/guide-appareils.md)
 
 ### Commandes du quart
 
@@ -50,8 +63,8 @@ Pour rejouer les contrôles d’interface après le build, lance `node scripts/v
 
 Depuis **Usine virtuelle**, choisis ton pseudo, 1 à 10 palettiseurs et un plafond de 1 à 10 défauts. En **Mission**, choisis le nombre d’ordres à valider. En **Endless**, le service continue jusqu’à ta sortie. Un défaut arrive au départ, puis un autre peut se déclarer après 28 à 46 secondes de jeu. Les postes déjà consignés sont protégés des nouveaux incidents.
 
-- Marche avec ZQSD ou WASD et fais glisser la souris pour regarder. Sur téléphone, utilise le stick à gauche et glisse à droite. La tablette permet aussi de suivre l’allée jusqu’à un OT.
-- Touche la plaque du poste, manipule ses organes dans le hall, prends les cadenas au râtelier et ouvre l’armoire par sa poignée. Les points cliquables suivent les objets. **Se repérer** permet d’approcher du point d’intervention.
+- Marche avec ZQSD ou WASD et regarde autour de toi avec la souris, sans maintenir de bouton. Sur téléphone, utilise le stick à gauche et glisse à droite. La tablette permet aussi de suivre l’allée jusqu’à un OT.
+- Touche la plaque du poste, manipule ses organes dans le hall, prends les cadenas au râtelier et ouvre l’armoire par sa poignée. Les points cliquables suivent les objets. **Me guider** permet d’approcher du point d’intervention.
 - Sur le pupitre, touche **S8** pour tourner le sélecteur. Sur le folio électrique 7/13, la position **II pneumatique** ferme le contact du fil 701 vers I0.1.16, la position **I hydraulique** ferme celui du fil 702 vers I0.1.17. Au centre, les deux contacts sont ouverts et le KE50 peut lever. La position et les relevés sont propres au poste.
 - Ouvre la porte puis touche un repère de la platine. Tu peux tourner la vue, choisir une borne, suivre son conducteur ou son tube, et ouvrir le folio correspondant. Dans **Air comprimé et taquets**, suis l’arrivée P2 jusqu’au filtre-régulateur et aux distributeurs. Les vues des options KP50 et KH50 servent à étudier les organes représentés dans le dossier. L’implantation et le routage 3D sont pédagogiques.
 - Ouvre **Schémas** pour lire les 17 pages du dossier constructeur et y placer les pointes. Les mesures proviennent du poste sélectionné. Les circuits de cette version reproduisent l’option KE50 à élévateur électrique et taquets pneumatiques. Le dossier contient également les options KP50 et KH50. [Fiche constructeur](https://www.erm-automatismes.com/d0007E2-multitec.pdf#page=2)
@@ -77,9 +90,9 @@ Avec Node.js 24 et npm, exécute `npm ci`, puis `npm start`. Ouvre l’adresse l
 
 ## Repères dans le code
 
-- `public/modules/ac60-cabinet-surface.js` dessine les appareils, les bornes, les vis et les fils dans l’armoire.
-- `public/modules/ac60-repair-board.js` gère les gestes sur le matériel et le contrôle du raccordement.
-- `public/modules/ac60-mission-engine.js` conserve l’état de l’intervention. `ac60-mission-safety.js` gère la consignation.
-- `tests/mission.test.mjs` joue le démontage, le remplacement et le remontage sur ordinateur et en affichage tactile. Le workflow publie le contenu testé de `dist/`.
+- `public/modules/ac60-career.js` organise les parcours et la reprise. `ac60-induction.js` et `ac60-lesson-console.js` présentent le premier cycle. `ac60-mentor.js` oriente les gestes de distribution.
+- `ac60-factory.js` crée les postes et gère leurs incidents. `ac60-installation.js` compose les appareils par poste. `ac60-simulation.js` et `ac60-mission-safety.js` décident des commandes acceptées.
+- `ac60-hall.js`, `ac60-hardware-view.js` et `ac60-binder.js` présentent l’atelier, le matériel et le classeur. La mission bonus conserve son moteur historique.
+- `tests/induction.test.mjs` joue le tutoriel, y compris la reprise et le passage au quart suivant. `tests/installation.test.mjs` contrôle les instances. Les commandes de test sont dans [AGENTS.md](AGENTS.md).
 
 L’implantation mécanique de l’armoire est une représentation pédagogique de l’AC60. Les documents constructeur s’ouvrent depuis le site de formation.

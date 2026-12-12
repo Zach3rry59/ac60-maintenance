@@ -26,3 +26,7 @@ Les formes MécaTélé, les pièces mobiles et les sons sont générés par le j
 | S8, poussoirs et arrêts | [Harmony XB4](https://download.se.com/files?p_Doc_Ref=DIA5ED2121212FR) et [XB4BD33](https://www.se.com/fr/fr/product/XB4BD33/). Trois positions maintenues, tête et blocs de contacts distincts. |
 | Air | [Festo HE-D-MIDI](https://ftp.festo.com/Public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/FR_FR/170682.pdf). Famille de vannes, sans transposer les caractéristiques à l’installation. Cadran créé pour le jeu. |
 | Contrôles | [CATU, famille de VAT](https://www.catuelec.com/pdf_catu_es/81354). Pointes et réponses simulées. [Fiche de relecture](fiche-risques.md). |
+
+### Hors Service · 12 décembre 2026
+
+Le lettrage du titre, les panneaux du dépôt, le pont roulant décoratif, la silhouette de Jo et les effets audio sont créés dans le code du jeu. Les instants de validation suivent le modèle de la machine. Le premier poste sert à apprendre les commandes sur une machine simulée en état de marche. Les repères graphiques du tutoriel et les dialogues sont fictifs. Ces scènes pédagogiques ne constituent pas une procédure d’intervention réelle.
