@@ -36,7 +36,7 @@ test('Servante unique, clé personnelle, plateau et migration sur deux postes',(
   legacy.destroy();
 });
 
-test('Aucune réserve au poste, deux prises, un seul objet en main et reprise des six raccourcis',()=>{
+test('Aucune réserve au poste, deux prises, un seul objet en main et migration vers huit raccourcis',()=>{
   const f=createFactory();f.configure(2,{scenario:'voisine'});
   const inv=f.inventory,post=f.machines[1];
   for(const id of ['begin','stop','secure-load','separate'])assert.ok(f.stage(post,id).ok);
@@ -57,7 +57,7 @@ test('Aucune réserve au poste, deux prises, un seul objet en main et reprise de
   const old=JSON.parse(JSON.stringify(f.snapshot()));f.destroy();
   old.shift.equipment.kit.slots=['hand','pliers','driver','meter'];
   const g=createFactory({saved:old}),kit=g.inventory;
-  assert.deepEqual(kit.kit.slots,['hand','pliers','driver','meter','vat','lock']);
+  assert.deepEqual(kit.kit.slots,['hand','pliers','driver','meter','vat','lock','','']);
   assert.equal(kit.at('plateau/0').id,'vat');
   assert.ok(kit.transfer('vat','main'));assert.equal(kit.kit.active,5);
   assert.ok(kit.equip('lock'));assert.equal(kit.kit.active,6);
