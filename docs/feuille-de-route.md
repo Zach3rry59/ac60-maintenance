@@ -4,12 +4,12 @@
 
 ## Cap actuel
 
-Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La version d’essai reste locale. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
+Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) est en brouillon pour les essais avant publication. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
 
 | État | Périmètre et preuves |
 | --- | --- |
 | Intégré | Inventaire à huit cases, retenues et dossiers par poste, pupitre et mesures, quartier, équipe, commerces et pointage. Le jeu libre conserve les parcours historiques. |
-| Joué dans Chromium | Contrat recto verso, premier incident, deux palettes, quai et expédition. Une journée au tactile émulé donne 30 €. Sur ordinateur, une nuit après la première palette et une reprise par le menu donnent deux versements de 30 € pour la même commande. |
+| Joué dans Chromium | Le son reste en pause dans les options et au retour au menu. Il reprend avec la partie. Contrat recto verso, premier incident, deux palettes, quai et expédition. Une journée au tactile émulé donne 30 €. Sur ordinateur, une nuit après la première palette et une reprise par le menu donnent deux versements de 30 € pour la même commande. |
 | À rejouer | `node scripts/verify-prologue.mjs --night --record` sur PC, puis `node scripts/verify-prologue.mjs --touch` en vue 390 × 844. Les films Playwright de ces commandes sont muets. Le jeu produit le son en direct. |
 | À poursuivre | Contrôler le cadrage de Jo en vue étroite, les remises d’objets en boutique et le coût de la pluie. Plusieurs actions du comptoir passent par des vues illustrées. L’animation des objets au sol et du nettoyage reste partielle. |
 | Essais ouverts | Téléphone réel, retour d’un nouveau joueur, performances à 30 images/s et relecture pédagogique. Le dossier distant dépend de la disponibilité de son hébergeur. |

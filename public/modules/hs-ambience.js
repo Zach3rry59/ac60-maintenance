@@ -2,7 +2,8 @@
 export function ambience(options){
   let ctx,bus,filter,rain,motor,volume,muted=false;
   function start(){
-    if(ctx){ctx.resume();return;}
+    if(muted)return;
+    if(ctx){if(ctx.state==='suspended')ctx.resume();return;}
     if(!window.AudioContext)return;
     try{ctx=new AudioContext();}catch{return;}
     bus=ctx.createGain();bus.gain.value=options.ambient;bus.connect(ctx.destination);
@@ -41,5 +42,9 @@ export function ambience(options){
     filter.frequency.setTargetAtTime(indoor?550:dry?1300:3200,t,.16);
     rain.gain.setTargetAtTime(indoor?.047:dry?.09:.18,t,.21);
     volume.gain.setTargetAtTime(indoor?(running?.087:.021):0,t,.16);
-  },pause(v){muted=v;if(ctx){if(v)ctx.suspend();else ctx.resume();}},destroy(){ctx?.close();ctx=null;}};
+  },pause(value){
+    if(muted===value)return;
+    muted=value;
+    if(ctx){if(value)ctx.suspend();else ctx.resume();}
+  },destroy(){ctx?.close();ctx=null;}};
 }

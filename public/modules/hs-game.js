@@ -58,7 +58,6 @@ export function play(host,s,opt,menu){
   function clean(){
     if(typeof panel==='function')panel();else panel?.destroy?.();
     panel=null;layer?.remove();layer=null;
-    if(screen==='pause'||screen==='preferences'){audio.pause(false);voices.resume();}
     screen='';
   }
   function modal(id,build){
@@ -69,7 +68,10 @@ export function play(host,s,opt,menu){
     const result=build(target);if(target===layer)panel=result;
   }
   function close(msg){
-    clean();scene.items.sync();active();notify(msg);save();
+    const fromPause=screen==='pause'||screen==='preferences';
+    clean();scene.items.sync();active();
+    if(fromPause&&!document.hidden){audio.pause(false);voices.resume();}
+    notify(msg);save();
   }
   function pause(){
     modal('pause',host=>{

@@ -157,3 +157,42 @@ test('Prologue · téléphone en poche, applications, bilan et reprise', async t
     await page.close();
   }
 });
+
+test('Prologue · le son reprend en jeu et reste suspendu entre les options et le menu', async t=>{
+  const http=await serve('dist');
+  t.after(()=>http.close());
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader']});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:960,height:640}});
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  // Observe real calls, including a resume that would race the closing of the context.
+  await page.addInitScript(()=>{
+    window.resumeCount=0;
+    const resume=AudioContext.prototype.resume;
+    AudioContext.prototype.resume=function(){
+      window.resumeCount++;
+      return resume.call(this);
+    };
+  });
+  const count=()=>page.evaluate(()=>window.resumeCount);
+  const choose=name=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto(http.url);
+  await choose('Nouvelle partie');
+  await page.locator('.les-skip').click();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-choice=resume]').waitFor();
+  const paused=await count();
+  await choose('Commandes et options');
+  await choose('Retour');
+  assert.equal(await count(),paused);
+  await choose('Reprendre');
+  assert.ok(await count()>paused);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-choice=leave]').waitFor();
+  const beforeExit=await count();
+  await choose('Sauvegarder et retourner au menu');
+  await page.locator('[data-resume-career]').waitFor();
+  assert.equal(await count(),beforeExit);
+  assert.deepEqual(errors,[]);
+});
