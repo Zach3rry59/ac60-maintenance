@@ -69,7 +69,7 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   if(id==='YV7'){
     b(0,0,.03,.60,.37,.16,dark);b(0,0,.125,.47,.29,.04,metal);
   }else if(id==='Q1'){
-    b(0,0,.032,.7,.64,.14,'e8bc43');disk(0,0,.16,.205,'a2382d',20);b(0,.045,.20,.116,.37,.09,'b74836');
+    b(0,0,.032,.7,.64,.14,'e8bc43');disk(0,0,.16,.205,'a2382d',20);if(!openable)b(0,.045,.20,.116,.37,.09,'b74836');
   }else if(id==='S8'){
     b(0,0,.01,.9,.72,.12,'b8c5ba');disk(0,0,.14,.245,metal,24);disk(0,0,.19,.207,dark,24);
     b(0,0,-.17,.54,.43,.27,'333f40');
@@ -95,9 +95,14 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   }else if((item.section==='air'||item.section==='kp'||item.section==='kh')&&!/^B/.test(id)||/^YV/.test(id)){
     b(0,0,0,.69,.32,.28,metal);b(-.31,.02,.02,.16,.37,.31,dark);b(.31,.02,.02,.16,.37,.31,blue);
     for(const dx of [-.20,.06,.23]){c([dx,-.14,0],[dx,-.26,0],.055,'bf9355',6);c([dx,-.25,0],[dx,-.34,0],.033,'428bb7');}
-    if(id==='0V11')b(0,.225,.02,.50,.09,.13,'c74e39');
+    if(id==='0V11'&&!openable)b(0,.225,.02,.50,.09,.13,'c74e39');
   }else if(/^H\d|^S[14567]$/.test(id)){
-    disk(0,0,.12,.25,dark,18);disk(0,0,.20,.205,id==='S5'?'3485bd':id==='H3'?'49a76f':id==='H1'?base:'d85b47',22);
+    disk(0,0,.12,.25,dark,18);
+    if(/^S[467]$/.test(id)){
+      disk(0,0,.13,.31,'f0b438',26);disk(0,0,.16,.154,'832c25',24);
+      disk(0,0,.19,.155,'77251e',24);disk(0,0,.22,.266,'982819',24);
+      disk(0,0,.25,.246,'d94226',24);
+    }else disk(0,0,.20,.205,id==='S5'?'3485bd':id==='H3'?'49a76f':id==='H1'?base:'d85b47',22);
   }else if(/^B\d|^S(2|3|9|10|11)$/.test(id)){
     b(0,0,.04,.53,.42,.26,dark);c([-.30,.05,.04],[.18,.05,.04],.13,metal);disk(.10,.09,.18,.044,'d6ba52');
   }else{
@@ -129,6 +134,15 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
       for(const dx of [-.36,-.175,.005,.185,.365])for(const dy of [-.19,.19])
         b(dx,dy,.199,.018,.062,.032,'697f7e');
       for(const dy of [-.123,.125])b(-.052,dy,.23,.47,.018,.026,'f5f0d7');
+    }else if(id==='KA1'){
+      b(0,0,.178,.773,.45,.054,'202d34');
+      b(0,0,.219,.474,.325,.043,'708581');
+      b(0,0,.247,.322,.235,.026,'263c42');
+      b(0,.008,.271,.194,.042,.037,'d9e3d3');
+      for(const d of [-1,1]){
+        for(let i=0;i<6;i++)b(d*.312,i*.05-.128,.211,.098,.019,.016,'4a5e61');
+        b(0,d*.187,.211,.507,.035,.021,'e7e4c9');
+      }
     }else if(strip){for(let i=0;i<8;i++){const dx=(i-3.5)*.1;b(dx,0,.15,.014,.61,.1,'64756e');}}
     else if(fuse){b(0,.03,.175,.55,.29,.09,dark);if(!openable)b(0,.055,.23,.47,.105,.08,'397598');}
     else if(relay){b(-.12,.025,.173,.35,.19,.05,'516765');b(-.12,.035,.206,.17,.08,.04,'c5d3c3');b(.22,.015,.176,.16,.23,.045,'709f8c');}
@@ -138,7 +152,7 @@ export function hardwareShape(g,item,x,y,z,scale=1,openable=false){
   for(const [i,pin] of item.pins.entries()){
     const [dx,dy,dz]=terminalPosition(i,item.pins.length),r=item.pins.length>22?.022:.033;
     if(id==='S8'){disk(dx*.72,dy*.78,-.412,r,'cac4a7',8);continue;}
-    if(['KM3','KM4','Q2'].includes(id)){
+    if(['KM3','KM4','Q2','KA1'].includes(id)){
       disk(dx,dy,dz-.012,.053,'334447');
       disk(dx,dy,dz-.006,.042,'6e7774');
     }

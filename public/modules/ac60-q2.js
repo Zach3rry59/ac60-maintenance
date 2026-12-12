@@ -54,9 +54,11 @@ export function manipulateQ2(q,op,arg,tool,spare){
   const common=fitTerminal(q,'Q2',leads,op,arg,tool);if(common)return common;
   const deny=text=>({ok:false,text}),done=text=>({ok:true,text});
   if(tool!=='hand')return deny('Utilise la main pour cette pièce.');
+  if(op==='bin'&&q.inHand){q.inHand=false;return done('Support déposé au bac.');}
   if(op==='holder'){
     if(q.mounted&&(q.latched||Object.values(q.positions).some(Boolean)))return deny('La fixation ou un conducteur retient encore le porte-fusibles.');
-    if(q.mounted){q.mounted=false;q.closed=false;q.fuses=['',''];q.blown=[false,false];return done('Ensemble déposé au bac, cartouches comprises.');}
+    if(q.mounted){q.mounted=false;q.inHand=true;q.closed=false;q.fuses=['',''];q.blown=[false,false];return done('Support en main, cartouches au bac.');}
+    if(q.inHand){q.inHand=false;q.mounted=true;return done('Support reposé.');}
     if(spare!=='holder')return deny('Choisis le porte-fusibles bipolaire au magasin.');
     q.mounted=true;q.latched=false;q.tight={1:false,2:false,3:false,4:false};return done('Porte-fusibles bipolaire neuf posé sur le rail.');
   }

@@ -43,7 +43,7 @@ function restored(saved){
     spontaneous:saved.spontaneous===true?true:saved.spontaneous===false?false:null,
     repaired:done('prove-after')&&saved.repaired===true,
     electricLocked:done('lock-electric')&&!done('unlock'),airLocked:done('lock-air')&&!done('air-return'),
-    airIsolated:done('separate-air')&&!done('air-return'),residualAir:!done('vent')||done('air-return'),
+    airIsolated:(!saved.next||done('return'))?!!saved.airIsolated:done('separate-air')&&!done('air-return'),residualAir:!done('vent')||done('air-return'),
     loadSecured:done('secure-load')&&!done('release-load'),vatVerified:done('prove-after')&&!done('clear'),
     message:typeof saved.message==='string'?saved.message.slice(0,400):s.message};
 }

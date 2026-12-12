@@ -1,3 +1,4 @@
+import {createInventory} from './ac60-inventory.js';
 import {operatorLine,visibleSymptom} from './ac60-dialogue.js';
 import {newPair,fitContactor,kmIssues} from './ac60-contactors.js';
 import {newQ2,manipulateQ2,discrepancies} from './ac60-q2.js';
@@ -16,8 +17,9 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
   let count=valid?saved.count:0, serial=valid?saved.serial:0, alarmIn=valid?saved.alarmIn:0;
   let events=valid?saved.events.slice(-80):[], unread=valid?saved.unread:0, machines=[];
   const shift=valid&&saved.shift?{...saved.shift}:{id:globalThis.crypto.randomUUID(),mode:'mission',limit:3,goal:3,seconds:0,points:0,closed:0,finished:false};
-  const bag=shift.equipment??={tool:'',padlock:false};
+  const bag=shift.equipment=structuredClone(shift.equipment??{tool:'',padlock:false});
   if(valid && saved.machines.some(m=>m.safety?.inHand))bag.padlock=true;
+  const inventory=createInventory(bag);
   const activeOrders=()=>machines.slice(0,count).filter(m=>m.order);
   const numberOfFaults=()=>activeOrders().reduce((n,m)=>n+(m.order.physical||m.sim.state.q2&&m.order.defects.includes('q2-fuse')?Math.max(1,m.sim.hiddenFaults().length):m.sim.hiddenFaults().length),0);
   function log(m,kind,text){
@@ -32,7 +34,10 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     record(m,'rappel de sécurité',text);changed();return text;
   }
   function stage(m,id){
-    const r=m.safety.act(id);if(r.ok&&id==='begin'&&m.order)m.order.firstIsolation??=m.safety.state.spontaneous;record(m,r.ok?'sécurité':'refus',r.message);return r;
+    // Standalone scenario runner supplies its own locks. The interactive
+    // path checks possession before calling stage.
+    if(id.startsWith('lock-')&&!bag.padlock&&m.safety.state.next===(id==='lock-air'?6:4))inventory.rack();
+    const r=inventory.lockOperation(m,id,()=>m.safety.act(id));if(r.ok&&id==='begin'&&m.order)m.order.firstIsolation??=m.safety.state.spontaneous;record(m,r.ok?'sécurité':'refus',r.message);return r;
   }
   function finishWork(m){
     const state=m.sim.state;
@@ -54,7 +59,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       return blocked(m,'Consigner et vérifier au VAT avant de manipuler.');
 
     }
-    const r=km?fitContactor(m.sim.state.reverser,id,op,arg,tool,spare):manipulateQ2(m.sim.state.q2,op,arg,tool,spare);
+    const r=inventory.fit(m,id,op,arg,spare,()=>km?fitContactor(m.sim.state.reverser,id,op,arg,tool,spare):manipulateQ2(m.sim.state.q2,op,arg,tool,spare));
     if(r.ok){record(m,'montage',r.text);changed();}return r.text;
   }
   function retry(m){
@@ -106,7 +111,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
       if(inherited.length!==sim.hiddenFaults().length)sim.setHiddenFaults(inherited);
     }
     m.safety=createMissionSafety({simulation:sim,saved:data?.safety,operator:m.operator,scope:'factory',onBlocked:text=>record(m,'rappel de sécurité',text),onChange:changed});
-    m.safety.state.inHand='';
+    m.safety.state.inHand='';inventory.ensure(m);
     return m;
   }
   let internalCommand=false;
@@ -269,7 +274,7 @@ export function createFactory({saved,rng=Math.random,changed=()=>{}}={}){
     const text=operatorLine(m,visibleSymptom(m));
     record(m,'observation au pupitre',text);return text;
   }
-  return {requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
+  return {inventory,requestTrial,blocked,configure,advance,sample,measure,work,test,stage,retry,physical,finishWork,record,finish,shift,numberOfFaults,get count(){return count;},get machines(){return machines.slice(0,count);},
     get events(){return events;},get unread(){return unread;},read(){unread=0;changed();},
     snapshot:()=>({version:2,shift:{...shift},count,serial,alarmIn,events,unread,machines:machines.map(m=>({dialogue:{...m.dialogue},calledBack:m.calledBack,chat:m.chat,order:m.order,door:m.door,coffee:m.coffee,total:m.total,simulation:m.sim.snapshot(),safety:m.safety.snapshot()}))}),
     destroy(){machines.forEach(m=>m.safety.destroy());}};

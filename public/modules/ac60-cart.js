@@ -1,0 +1,186 @@
+import {homeCart} from './ac60-inventory.js';
+
+const dark='233941',steel='bacac8',paint='c94b34';
+const clamp=(v,n)=>Math.max(-n,Math.min(v,n));
+const topSlot=i=>[(i-1.5)*.216,1.005,.014];
+const traySlot=(i,n)=>[(i-(n-1)/2)*Math.min(.172,.82/n),.035,.058];
+const drawerY=i=>.967-.206*i;
+const type=o=>o.kind==='lock'?'lock':o.kind==='part'&&o.ref.includes('aM')?'fuse':o.kind==='part'?'device':'kit';
+function contents(g,name){
+  if(name==='lock'){
+    g.box(0,0,0,.115,.052,.11,'e34637');g.box(0,.028,0,.084,.006,.043,'f8dfac');
+    for(const x of [-.035,.035])g.rod([x,0,-.04],[x,0,-.105],.009,steel);
+    g.rod([-.035,0,-.105],[.035,0,-.105],.009,steel);
+  }else if(name==='fuse'){
+    g.cyl([0,0,-.084],[0,0,.084],.027,'f5f0d7',14);
+    for(const dir of [-1,1])g.cyl([0,0,dir*.061],[0,0,dir*.09],.029,steel,14);
+  }else if(name==='device'){
+    g.box(0,0,0,.116,.08,.165,dark);g.box(0,.045,0,.072,.013,.081,steel);
+    for(const x of [-.04,0,.04])g.box(x,.042,.062,.015,.006,.015,'e5bc7e');
+  }else{
+    g.box(0,0,0,.122,.084,.184,'db9733');g.box(0,.043,0,.09,.007,.08,dark);
+    g.box(0,.048,-.018,.07,.004,.03,steel);
+  }
+}
+export function cartMesh(g){
+  g.group('cart:body');
+  g.box(0,.543,0,.955,.706,.548,paint);g.box(0,.512,.272,.893,.667,.03,dark);
+  g.box(0,.195,0,1.014,.078,.602,dark);
+  for(const x of [-.398,.398])for(const z of [-.212,.212]){
+    g.box(x,.139,z,.044,.08,.088,steel);
+    g.cyl([x-.034,.083,z],[x+.034,.083,z],.081,'192933',16);
+    g.cyl([x-.038,.083,z],[x+.038,.083,z],.045,steel,12);
+  }
+  g.box(0,.91,0,1.05,.072,.645,dark);g.box(0,.952,0,.973,.024,.57,'526568');
+  for(const d of [-1,1]){
+    g.box(0,.957,d*.311,1.05,.038,.029,'1a2c31');
+    g.box(d*.484,.55,.278,.047,.681,.09,'a73628');
+    g.rod([.44,.853,d*.206],[.634,.853,d*.206],.022,steel);
+  }
+  g.rod([.634,.853,-.21],[.634,.853,.21],.032,'e5b448');
+  for(const i of [1,2,3]){
+    g.group('cart:tray'+i);const y=drawerY(i);
+    g.box(0,y-.071,.016,.868,.033,.518,dark);
+    for(const d of [-1,1])g.box(d*.439,y-.013,.012,.017,.127,.53,steel);
+    g.box(0,y,.307,.884,.192,.041,paint);
+    g.box(0,y+.045,.333,.856,.051,.035,dark);
+    g.box(0,y+.054,.354,.836,.016,.016,steel);
+    g.box(-.33,y-.031,.332,.158,.048,.016,'f3e7c6');
+  }
+  for(const t of ['device','kit','lock','fuse'])for(let i=0;i<10;i++){
+    g.group('cart:'+t+i);contents(g,t);
+  }
+}
+
+// Conservative swept footprint, including handle. Drawers close before motion.
+export function moveCart(cart,dx,dz,world){
+  const [left,right,rear,front]=world.bounds;
+  const clear=(x,z)=>x-.68>=left&&x+.68<=right&&z-.68>=rear&&z+.68<=front&&
+    world.solids.every(({box:b,cart})=>cart||x+.68<b[0]||x-.68>b[1]||z+.68<b[4]-.31||z-.68>b[5]+.31);
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.064));
+  for(let i=0;i<steps;i++){
+    if(clear(cart.x+dx/steps,cart.z))cart.x+=dx/steps;
+    if(clear(cart.x,cart.z+dz/steps))cart.z+=dz/steps;
+  }
+}
+export function mountCart(inventory,target,world){
+  const {kit,at}=inventory,cart=kit.cart;
+  let attached=false,open=[0,0,0,0],parts={},grip=null;
+  const point=([x,y,z])=>[cart.x+x*Math.cos(cart.yaw)+z*Math.sin(cart.yaw),y,cart.z-x*Math.sin(cart.yaw)+z*Math.cos(cart.yaw)];
+  const picks=new Map();
+  function mark(key,label,pos,r=.088){
+    const t=target('cart/'+key,point(pos),label,null,r,2.38);t.cart=true;picks.set(key,t);return t;
+  }
+  mark('handle','Poignée · pousser ou tirer',[.63,.85,0],.17);
+  for(let i=1;i<=3;i++)mark('drawer'+i,['','Cadenas','Protection','Rechanges'][i],[0,drawerY(i),.36],.099);
+  for(let i=0;i<10;i++)mark('item'+i,'Emplacement',[0,0,0]);
+  const solid={cart:true,occludes:false,box:[]};world.solids.push(solid);
+  function footprint(){
+    const a=Math.abs(Math.sin(cart.yaw)),b=Math.abs(Math.cos(cart.yaw)),w=b*.49+a*.31,d=a*.49+b*.31;
+    solid.box=[cart.x-w,cart.x+w,0,.97,cart.z-d,cart.z+d];solid.walkThrough=attached;
+  }
+  footprint();
+  function release(){attached=false;grip=null;footprint();}
+  function use(t,p){
+    if(t.key==='cart/handle'){
+      if(attached){release();return 'Servante stationnée.';}
+      grip=[cart.x-p.x,cart.z-p.z];attached=true;cart.drawer=0;footprint();
+      return 'ZQSD · pousse ou tire la servante. Clic droit pour la stationner.';
+    }
+    const drawer=Number(t.key.split('drawer')[1]);
+    if(drawer){cart.drawer=cart.drawer===drawer?0:drawer;return cart.drawer?t.label:'Tiroir fermé.';}
+    if(t.item){
+      const o=inventory.object(t.item);
+      if(inventory.transfer(t.item,'main'))return o.ref+' en main.';
+    }else if(t.place&&at('main')&&inventory.transfer(at('main').id,t.place))return 'Objet posé sur le plateau.';
+    return 'Prends un objet avant de le poser.';
+  }
+  function follow(p){
+    if(!attached)return;
+    const dx=p.x+grip[0]-cart.x,dz=p.z+grip[1]-cart.z;
+    moveCart(cart,dx,dz,world);p.x=cart.x-grip[0];p.z=cart.z-grip[1];footprint();
+  }
+  function update(dt){
+    for(let i=1;i<=3;i++)open[i]+=clamp((cart.drawer===i?.422:0)-open[i],dt*1.35);
+    const contents=kit.items.filter(o=>o.place==='tiroir/'+cart.drawer);
+    const slots=cart.drawer===1?2:cart.drawer===2?4:6;
+    const used=new Set(contents.map(o=>o.trayIndex));
+    for(const o of contents)if(!Number.isInteger(o.trayIndex)){
+      o.trayIndex=[0,1,2,3,4,5].find(i=>!used.has(i));used.add(o.trayIndex);
+    }
+    for(const [key,t] of picks){
+      const i=Number(key.slice(4));t.disabled=attached&&key!=='handle'||key.startsWith('drawer')&&cart.drawer!==0&&key!=='drawer'+cart.drawer;
+      if(key==='handle')t.p=point([.634,.853,0]);
+      else if(key.startsWith('drawer')){
+        const j=Number(key.slice(-1));t.p=point([0,drawerY(j),.365+open[j]]);
+      }else{
+        const top=i<4,o=top?at('plateau/'+i):contents.find(o=>o.trayIndex===i-4);
+        t.item=o?.id;t.place=top?'plateau/'+i:'';
+        t.disabled||=top?!o&&!at('main'):!o||open[cart.drawer]<.397;
+        t.label=o?.ref||'Poser ici';
+        const [x,h,z]=traySlot(i-4,Math.max(slots,...contents.map(o=>1+o.trayIndex)));
+        t.p=point(top?topSlot(i):[x,h+drawerY(cart.drawer),z+open[cart.drawer]]);
+      }
+    }
+  }
+  function animate(){
+    const c=Math.cos(cart.yaw),s=Math.sin(cart.yaw);
+    for(const [name,part] of Object.entries(parts)){
+      const i=Number(name.slice(-1)),tray=name.startsWith('tray');
+      let origin=[cart.x,0,cart.z],angle=0;
+      if(name!=='body'&&!tray){
+        const t=picks.get('item'+i),o=inventory.object(t.item);
+        part.visible=!!o&&name===type(o)+i;if(!part.visible)continue;
+        origin=t.p;angle=o.angle;
+      }
+      const a=angle?Math.cos(cart.yaw+angle):c,b=angle?Math.sin(cart.yaw+angle):s;
+      part.matrix=[a,0,-b,0,0,1,0,0,b,0,a,0,...origin,1];part.shift=tray?[open[i]*s,0,open[i]*c]:[0,0,0];
+    }
+  }
+  function approach(){const [x,,z]=point([0,0,1.55]);return {end:[x,z],look:point([0,.66,0])};}
+  return {update,animate,follow,release,approach,use,get attached(){return attached;},
+    populate(fixed){parts=Object.fromEntries(fixed.filter(p=>p.name.startsWith('cart:')).map(p=>[p.name.slice(5),p]));},
+    rescue(p){release();Object.assign(cart,homeCart,{drawer:0});if(Math.hypot(cart.x-p.x,cart.z-p.z)<1.2)cart.x=1.55;footprint();}};
+}
+
+// Preserve the marked aisles whenever possible. Route around a parked cart
+// using the visible corners of obstacles enlarged by the player's clearance.
+export function planWalk(p,path,world){
+  const boxes=world.solids.map(({box:[a,b,,,c,d]})=>[a-.26,b+.26,c-.26,d+.26]);
+  const [l,r,f,b]=world.bounds;
+  const inside=([x,z])=>x>l+.23&&x<r-.23&&z>f+.23&&z<b-.23&&!boxes.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d);
+  function clear([x,z],[u,v]){
+    return boxes.every(([a,b,c,d])=>{
+      let low=0,high=1;
+      for(const [pos,delta,min,max] of [[x,u-x,a,b],[z,v-z,c,d]]){
+        if(!delta){if(pos<=min||pos>=max)return true;continue;}
+        const n=(min-pos)/delta,m=(max-pos)/delta;
+        low=Math.max(low,Math.min(n,m));high=Math.min(high,Math.max(n,m));
+      }
+      return low>=high;
+    });
+  }
+  const start=[p.x,p.z];
+  if(path.every((a,i)=>clear(i?path[i-1]:start,a)))return path;
+  const [x,z]=path.at(-1),end=[[x,z],[x+.83,z],[x-.83,z],[x,z+.62],[x,z-.62]].find(inside);
+  if(!end)return path;
+  const corners=boxes.flatMap(([a,b,c,d])=>[[a-.1,c-.1],[b+.1,c-.1],[a-.1,d+.1],[b+.1,d+.1]]).filter(inside);
+  const nodes=[start,end,...corners],dist=nodes.map(()=>Infinity),prev=[],seen=new Set();
+  dist[0]=0;
+  while(seen.size<nodes.length){
+    let i=-1;
+    for(let n=0;n<nodes.length;n++)if(!seen.has(n)&&dist[n]<(i<0?Infinity:dist[i]))i=n;
+    if(i===-1)break;
+    if(i===1){
+      const result=[];for(let j=i;j;j=prev[j])result.unshift(nodes[j]);
+      return result;
+    }
+    seen.add(i);
+    for(const [j,node] of nodes.entries()){
+      if(seen.has(j)||!clear(nodes[i],node))continue;
+      const via=dist[i]+Math.hypot(node[0]-nodes[i][0],node[1]-nodes[i][1]);
+      if(via<dist[j]){dist[j]=via;prev[j]=i;}
+    }
+  }
+  return path;
+}

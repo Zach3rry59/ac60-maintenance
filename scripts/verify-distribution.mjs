@@ -1,4 +1,4 @@
-import {releaseMouse} from './shift-controls.mjs';
+import {releaseMouse,engageObject} from './shift-controls.mjs';
 import {playContactor} from './contact-workflow.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ page.setDefaultTimeout(process.env.CI?60000:30000);
 page.on('pageerror',e=>{errors.push(String(e));console.error(e.message);});
 const visible=s=>page.locator(s).filter({visible:true}).first(),click=s=>visible(s).click(),act=id=>click('[data-do="'+id+'"]'),at=id=>'[data-object="'+id+'"][data-post="1"]';
 const guide=async()=>{await act('workpoint');await page.waitForTimeout(170);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));};
-const use=async(id,g=true)=>{if(g)await guide();await click(at(id));};
+const use=async(id,g=true)=>{if(g)await guide();await click(at(id));await engageObject(page,id);};
 const tool=t=>click('[data-tool="'+t+'"]'),op=k=>click('[data-operation="'+k+'"]'),port=async p=>{
  const target=visible('[data-port="'+p+'"]');
  if(!mobile)return target.click();
@@ -36,7 +36,17 @@ const measure=async(range,expected)=>{
   assert.match(await page.locator('.hw-reading').innerText(),expected);await pulse();
 };
 async function isolate(){
-  for(const key of ['plate','stop','load','q1','rack','q1','valve','rack','valve','vent','gauge','plate','prover','door','vat','prover'])await use(key);
+  for(const key of ['plate','stop','load','q1','lock-q1','valve','lock-valve','vent','gauge','plate','prover','door','vat','prover']){
+    if(!key.startsWith('lock-')){await use(key);continue;}
+    await guide();
+    // Only the first intervention needs the rack. Released locks stay on the belt.
+    const dest=key.slice(5);
+    if(await page.locator(at('rack')+'.next-object').count()){
+      await use('rack',false);await guide();
+    }
+    await click(at(dest));
+    await page.locator('[data-engage=lock]').waitFor();await engageObject(page,dest);
+  }
   await inspect();
 }
 async function trial(){

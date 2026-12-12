@@ -1,4 +1,4 @@
-import {releaseMouse} from './shift-controls.mjs';
+import {releaseMouse,engageObject} from './shift-controls.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,copyFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
@@ -24,7 +24,7 @@ async function visit(post,person=false){
   await act('directions');await hit('[data-'+(person?'meet':'guide')+'="'+post+'"]');await travel();
 }
 async function guided(key){
-  await act('workpoint');await travel();await at(2,key);
+  await act('workpoint');await travel();await at(2,key);await engageObject(page,key);
 }
 const pause=()=>page.waitForTimeout(record?1050:120);
 try{
@@ -32,10 +32,20 @@ try{
   await page.locator('[name=name]').fill('Équipe de quart');await hit('.v2-primary');await releaseMouse(page);
   await page.waitForFunction(()=>document.querySelector('[data-status]').textContent.includes('1 / 1 pannes'));
   console.log('Incident reçu sur la tablette.');
+  await act('directions');await act('guide-cart');await travel();
+  const cart=k=>hit('[data-object="cart/'+k+'"]');
+  await cart('handle');await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w');
+  await page.waitForTimeout(240);await page.mouse.click(615,380,{button:'right'});
+  await cart('drawer1');await hit('[data-item="C01"]');await hit('[data-item="C02"]');
+  await cart('item1');await pause();await hit('[data-item="C02"]');await cart('item2');
+  await cart('drawer1');await pause();
+  console.log('Servante stationnée, deux cadenas sortis, dépose et reprise sur le plateau.');
   await visit(1,true);await at(1,'operator');
   assert.match(await page.locator('.fps-jo-bubble:visible').innerText(),/Inès.*devis/is);
   await pause();await hit('.fps-jo-bubble');
-  await visit(1);await at(1,'rack');assert.match(await page.locator('.uf-toast').innerText(),/en main/);
+  await visit(1);
+  assert.match(await page.locator('[data-carried]').innerText(),/C01/);
+  await at(1,'rack');assert.match(await page.locator('.uf-toast').innerText(),/en main/);
   await act('orders');await hit('[data-guide="2"]');await travel();
   await visit(2,true);await at(2,'operator');
   assert.match(await page.locator('.fps-jo-bubble:visible').innerText(),/Jo.*appuyé/is);
@@ -53,11 +63,18 @@ try{
   await act('orders');await hit('[data-tablet-app=carnet]');
   await page.locator('textarea').fill('400 V entre les bornes 3 et 4. Vérifier la continuité hors énergie.');
   await act('close');await at(2,'door');
-  for(const key of ['plate','stop','load','q1','q1','valve','rack','valve','vent','gauge','plate','prover','door','vat','prover','cabinet'])await guided(key);
+  for(const key of ['plate','stop','load','q1','q1','valve','valve','vent','gauge','plate','prover','door','vat','prover','cabinet'])await guided(key);
   await hit('[data-device=Q2]');await page.getByLabel('Calibre du multimètre').selectOption('Ω');
   assert.match(await page.locator('.hw-reading').innerText(),/OL|ouvert/);
   await hit('[data-tool=hand]');
-  for(const key of ['handle','fuse-1','fuse-1','handle'])await hit('[data-operation="'+key+'"]');
+  for(const [key,direction] of [['handle',1],['fuse-1',1],['fuse-1',-1],['handle',-1]]){
+    const part=page.locator('[data-operation="'+key+'"]');
+    await part.waitFor();const r=await part.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+    await page.mouse.move(x,y);await page.mouse.down();
+    await page.mouse.move(x,y+direction*66,{steps:10});await page.mouse.up();
+    if(record)await page.waitForTimeout(300);
+  }
+  assert.equal(await page.locator('[data-operation="handle"]').getAttribute('aria-label'),'Tiroir fermé');
   console.log('Mesures enregistrées et cartouche remplacée.');
   await hit('[data-release-q2]');await pause();await act('close');
   for(const key of ['door','valve','load','q1','q1'])await guided(key);

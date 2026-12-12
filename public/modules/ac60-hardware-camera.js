@@ -58,6 +58,16 @@ export function createHardwareCamera(renderer,{eye,draw,leave}){
           mesh.visible=part.visible;
           if(!mesh.visible)continue;
           mesh.matrix=transform;
+          if(part.pivot){
+            const [x,y,a]=part.pivot,c=Math.cos(a),s=Math.sin(a);
+            mesh.matrix=[scale*c,-scale*s,0,0,scale*s,scale*c,0,0,0,0,scale,0,
+              origin[0]+scale*(x-c*x-s*y),origin[1]+scale*(y+s*x-c*y),origin[2],1];
+          }
+          if(part.flip){
+            const [x,z,a]=part.flip,c=Math.cos(a),s=Math.sin(a);
+            mesh.matrix=[scale*c,0,-scale*s,0,0,scale,0,0,scale*s,0,scale*c,0,
+              origin[0]+scale*(x-c*x-s*z),origin[1],origin[2]+scale*(z+s*x-c*z),1];
+          }
           mesh.shift[0]=part.shift[0]*scale;mesh.shift[1]=part.shift[1]*scale;mesh.shift[2]=part.shift[2]*scale;
         }
         const [x,y,z]=point([pose.x,pose.y,pose.z]);

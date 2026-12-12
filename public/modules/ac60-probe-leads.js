@@ -68,5 +68,10 @@ export function attachLeads(host){
     host.querySelector('[data-port="'+CSS.escape(pin)+'"]')?.click();
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture'])host.addEventListener(name,stop,{signal:abort.signal});
-  return {refresh,destroy(){abort.abort();svg.remove();}};
+  return {refresh,cancel(){
+    if(!drag)return false;
+    const {source,id}=drag;drag=null;refresh();
+    if(source.hasPointerCapture(id))source.releasePointerCapture(id);
+    return true;
+  },destroy(){abort.abort();svg.remove();}};
 }

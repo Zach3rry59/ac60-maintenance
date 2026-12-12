@@ -1,3 +1,5 @@
+import {grip} from './ac60-gestures.js';
+import {cartMesh,mountCart,planWalk} from './ac60-cart.js';
 import {createHardwareCamera,hardwareLayout} from './ac60-hardware-camera.js';
 import {blendCamera} from './ac60-camera.js';
 import {mountPulpit,consoleDistance} from './ac60-pulpit.js';
@@ -23,7 +25,7 @@ export const serviceObjects={
   load:[-.75,.97,1.04,'Retenue mécanique'],q1:[-2.08,1.22,.9,'Q1 · sectionneur'],rack:[-3.18,1.54,.9,'Râtelier à cadenas'],
   valve:[.55,1.15,1.07,'0V11 · vanne d’isolement'],vent:[.82,1.02,1.07,'Échappement'],gauge:[.77,1.38,1.07,'Manomètre aval'],
   prover:[-3.17,1.12,.91,'Unité de contrôle VAT'],vat:[-2.28,.74,.85,'Bornes de vérification'],reset:[-2.304,1.22,.9,'S5 · réarmement'],
-  test:[-2.3,1.57,.9,'Écran · essai de cycle']
+  protection:[-2.65,1.952,.86,'Reprendre la protection'],test:[-2.3,1.57,.9,'Écran · essai de cycle']
 };
 const deviceMap={'feed-wire':'U3','eject-wire':'U3','up-wire':'X2','down-wire':'X2','up-supply-wire':'X2','down-supply-wire':'X2','up-coil':'KM3','down-coil':'KM4','up-interlock':'KM4','down-interlock':'KM3','q2-fuse':'Q2','q4-fuse':'Q4'};
 const outside={'s4-contact':[-2.5,1.22,.91],'s6-contact':[2.7,1.32,1.01],'s7-contact':[-1.58,1.35,1.01],'up-limit':[-.18,2.50,1.01],'down-limit':[-.18,1.09,1.01],'extend-coil':[.32,.82,1.04],'retract-coil':[.58,.82,1.04]};
@@ -144,9 +146,21 @@ function fittings(g){
     const [x,y,z]=serviceObjects[id];g.group('kit'+id);
     g.cyl([x,y,z-.045],[x,y,z+.035],.071,'db3e30',14);
   }
+  g.group('kitTag');g.box(-2.65,1.952,.86,.206,.139,.014,'ebae3c');
+  for(const x of [-2.71,-2.65,-2.59])g.box(x,1.952,.869,.029,.116,.008,'303a44');
   g.group('kitStop');g.cyl([-2.53,1.40,.85],[-2.53,1.40,.90],.045,'343d43',12);
   g.group('kitFixed');g.box(-3.17,1.29,.74,.53,.85,.16,'718781');
-  g.box(-3.17,1.12,.85,.35,.17,.08,'d0a840');g.box(.68,1.11,.94,.52,.78,.13,'546a70');
+  g.box(-3.17,1.12,.85,.35,.17,.08,'d0a840');
+  g.box(-3.17,1.12,.899,.292,.11,.024,'283e46');
+  for(const x of [-3.23,-3.11]){
+    g.cyl([x,1.12,.91],[x,1.12,.926],.037,'a1afad',16);
+    g.cyl([x,1.12,.926],[x,1.12,.931],.023,'131f24',16);
+  }
+  for(let i=0;i<9;i++){
+    const a=-2+i*.5;
+    g.rod([.77+.076*Math.sin(a),1.38+.076*Math.cos(a),1.094],[.77+.096*Math.sin(a),1.38+.096*Math.cos(a),1.094],.003,'394649');
+  }
+  g.box(.68,1.11,.94,.52,.78,.13,'546a70');
   g.box(-.75,.9,1.0,.38,.07,.15,'69746c');
   for(const [x,y,z] of [[-2.08,1.07,.91],[.55,1.03,1.10]]){
     g.cyl([x,y,z-.02],[x,y,z],.032,'656e6e',12);g.cyl([x,y,z],[x,y,z+.004],.014,'24383a',10);
@@ -157,8 +171,8 @@ function fittings(g){
     g.box(...p,.13,.11,.06,id.startsWith('s')?'bd4535':'607d84');}
   g.group('kitValve');g.box(.55,1.18,1.085,.18,.04,.05,'df5846');
   g.group('kitValveShut');g.box(.55,1.18,1.085,.04,.18,.05,'df5846');
-  g.group('kitGauge');g.rod([.77,1.38,1.10],[.83,1.42,1.10],.009,'2e3738');
-  g.group('kitGaugeZero');g.rod([.77,1.38,1.10],[.71,1.35,1.10],.009,'2e3738');
+  g.group('kitGauge');g.rod([.77,1.38,1.10],[.833,1.421,1.10],.009,'2e3738');
+  g.group('kitGaugeZero');g.rod([.77,1.38,1.10],[.702,1.349,1.10],.009,'2e3738');
   g.group('kitChock');g.box(-.75,.97,1.03,.33,.13,.17,'f1bc35');
   for(const [id,x,y,z] of [['Q1',-2.08,1.07,.91],['Air',.55,1.03,1.10],['Rack',-3.17,1.52,.88]]){
     g.group('kitLock'+id);g.box(x,y,z,.11,.105,.05,'ce4437');g.rod([x-.035,y+.04,z],[x-.035,y+.10,z],.011,'d5dad6');g.rod([x-.035,y+.10,z],[x+.035,y+.10,z],.011,'d5dad6');g.rod([x+.035,y+.1,z],[x+.035,y+.04,z],.011,'d5dad6');
@@ -167,7 +181,7 @@ function fittings(g){
   g.cyl([.27,.20,.02],[.27,.20,.07],.045,'343d43',12);
   g.group('kitDoorS4');g.cyl([.297,.012,.02],[.297,.012,.081],.076,'e24638',14);
 }
-export function createHall(host,factory,{saved,onUse,onPose}){
+export function createHall(host,factory,{saved,onUse,onPose,onTool,report}){
   const canvas=host.querySelector('canvas'),stick=host.querySelector('.v2-stick'),layer=host.querySelector('.v2-picks');
   const machines=factory.machines,depth=5.5*Math.floor((machines.length-1)/2)+3.3;
   const world={spawn:{x:0,y:1.55,z:4.15,yaw:-.32,pitch:-.09},bounds:[-8.3,8.3,-depth+.1,6.85],targets:[],solids:[]};
@@ -188,11 +202,12 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       if(seen.has(key))continue;seen.add(key);target(key,offset(componentPosition(part.id),b),label,m,.075,2.1);
     }
   }
-  let workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
-  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:true});},
+  const cart=mountCart(factory.inventory,target,world);
+  let turning=null,workView=null,lastEye=null,returnFlight=null,sceneTime=0,lastPaint=0;
+  const renderer=createFpsRenderer(canvas,{signs,quality:()=>factory.shift.quality||'auto',buildWorld(g){workshop(g,depth);cartMesh(g);fittings(g);servicePart(g);distantModel(g);buildFpsJo(g,{genericBadge:true});},
     populate(parts){
-      const fixed=parts.filter(p=>p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
-      parts.length=0;parts.push(...fixed);
+      const fixed=parts.filter(p=>p.name.startsWith('cart:')||p.name.startsWith('hall:')||['fpsWalls','fpsFloor','hallFit','hallWindows'].includes(p.name)),model=parts.filter(p=>!fixed.includes(p));
+      cart.populate(fixed);parts.length=0;parts.push(...fixed);
       for(const m of machines){
         const group={};for(const p of model){const clone={...p,shift:[0,0,0],caster:false};if(['joBody','joHelmet','farJo'].includes(p.name))clone.tint=[[1,.92,.72],[.64,1,.91],[.78,.78,1]][(m.id-1)%3];
           group[p.name]=clone;parts.push(clone);}
@@ -200,6 +215,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       }
     },
     animate(_,frame,camera){
+      cart.animate();
       for(const [i,m] of machines.entries()){
         const g=groups[i],b=bay(m.id),s=m.safety.state,open=m.door,op=operatorPoint(m);
         const dist=Math.hypot(camera.x-b.x,camera.z-b.z);
@@ -211,7 +227,10 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         levels.set(m.id,{near,actorNear});
         const behind=(x,z)=>Math.sin(camera.yaw)*(x-camera.x)-Math.cos(camera.yaw)*(z-camera.z);
         const seeFrame=behind(b.x,b.z)>-3.5,seeActor=behind(op[0],op[2])>-.55;
-        if(near&&seeFrame)applyAc60Pose(g,m.sim.state,open);
+        if(near&&seeFrame){
+          applyAc60Pose(g,m.sim.state,open);
+          g.resetCap.shift=[0,0,m.sim.state.heldControls.includes('reset')?-.026:0];
+        }
         for(const n of interior)g[n].visible=open&&n==='cabinetCutaway';
         g.kitCabinet.visible=open;g.kitQ2.visible=open&&(m.sim.state.q2?.mounted??true);for(const id of ['KM3','KM4'])g['kit'+id].visible=open&&(m.sim.state.reverser?.[id].mounted??true);g.kitAir.visible=true;
         for(const [key,guard] of [['s6','S6'],['s7','S7']]){
@@ -221,6 +240,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
           g.kitCabinet.visible=g.kitQ2.visible=g.kitKM3.visible=g.kitKM4.visible=false;
         }
         if(workView?.machine===m&&workView.zone==='air')g.kitAir.visible=false;
+        g.kitTag.visible=factory.inventory.kit.items.some(o=>o.kind==='gear'&&(o.place==='porté'&&o.station===m.id||o.place==='poste/'+m.id+'/protection/'+o.id));
         g.kitStop.visible=!open;g.cabinetShell.visible=!open;const swing=doorAngles.get(m.id)??Number(open);
         const progress=swing+clamp(Number(open)-swing,-frame.dt*5,frame.dt*5);
         doorAngles.set(m.id,progress);g.kitDoorOpen.visible=progress>.001;
@@ -231,6 +251,15 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         if(m.sim.state.estop){g.kitDoorS4.matrix[12]-=sn*.035;g.kitDoorS4.matrix[14]-=c*.035;}
         g.pneumaticLiftOption.visible=g.hydraulicLiftOption.visible=false;
         g.kitValve.visible=!s.airIsolated;g.kitValveShut.visible=s.airIsolated;g.kitGauge.visible=s.residualAir;g.kitGaugeZero.visible=!s.residualAir;g.kitLockQ1.visible=s.electricLocked;
+        const active=turning?.m===m?turning:null;
+        g.switchOn.matrix=g.switchOff.matrix=g.kitValve.matrix=g.kitValveShut.matrix=null;
+        if(active){
+          const {air,a,start}=active;
+          const part=air?(start?g.kitValve:g.kitValveShut):(start?g.switchOn:g.switchOff);
+          const x=air?.55:-2.081,y=air?1.18:1.212,angle=(a-start)*Math.PI/180;
+          const c=Math.cos(angle),sn=Math.sin(angle);
+          part.matrix=[c,-sn,0,0,sn,c,0,0,0,0,1,0,x-c*x-sn*y,y+sn*x-c*y,0,1];
+        }
         g.kitLockAir.visible=s.airLocked;g.kitLockRack.visible=!s.airLocked||!s.electricLocked;g.kitChock.visible=s.loadSecured;
         const stride=m.coffee>0&&m.coffee<1?Math.sin(frame.t*8):0;
         if(actorNear&&seeActor)animateFpsJo(g,{age:frame.t+i,playerYaw:Math.atan2(camera.x-op[0],camera.z-op[2]),turn:m.gesture||0,reach:m.gesture||0,depth:m.gesture||0,shrug:m.order?.remarks===1?.65:0,wave:m.order&&!m.coffee?.2:0});
@@ -257,7 +286,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
             }
           }else if(name.startsWith('jo'))p.shift=[op[0]-JO.position[0],Math.abs(stride)*.025,op[2]-JO.position[2]+(name==='joLegL'?stride*.12:name==='joLegR'?-stride*.12:0)];
           else{
-            const delta=['platform','rollerMarks','movingPallet','dogNear','dogFar','mushroom','kits6','kits7'].includes(name)||name.startsWith('stored')?p.shift:[0,0,0];
+            const delta=['platform','rollerMarks','movingPallet','dogNear','dogFar','mushroom','resetCap','kits6','kits7'].includes(name)||name.startsWith('stored')?p.shift:[0,0,0];
             p.shift=[b.x+delta[0],delta[1],b.z+delta[2]];
           }
         }
@@ -284,9 +313,14 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     if(!actions.length&&!choices.hidden&&preferLook&&!suspended)controls.resume();
     choices.hidden=!actions.length;
   }
+  function useTarget(t){
+    if(t.cart){report(cart.use(t,controls.pose));return;}
+    if(cart.attached){cart.release();report('Servante stationnée.');return;}
+    onUse(t);
+  }
   const controls=createFpsControls({surface:canvas,stick,stickKnob:stick.firstElementChild,world,onLookMode(mode){host.dataset.look=mode;hover=touched=null;},
     getSensitivity:()=>factory.shift.sensitivity||1,
-    onUse:t=>{if(!route.length)onUse(t);},onAim:t=>aim=t,onPause(){
+    getTool:()=>factory.inventory.kit.active,onTool,onUse:t=>{if(!route.length)useTarget(t);},onAim:t=>aim=t,onPause(){
       if(!suspended){preferLook=false;controls.resume({lock:false});}
     }});
   controls.resume({lock:preferLook});if(saved)controls.restore(saved);
@@ -294,32 +328,58 @@ export function createHall(host,factory,{saved,onUse,onPose}){
   const markers=new Map();for(const t of world.targets){
     const button=document.createElement('button');button.type='button';button.className='v2-pick';button.title=t.label;button.setAttribute('aria-label',t.label);
     button.dataset.object=t.key;button.dataset.post=t.m?.id||0;button.hidden=true;button.textContent=({cabinet:'Platine 3D',s8:'S8',air:'Air',field:'Capteurs'})[t.key]||'•';
+    if(t.cart)button.classList.add('cart-pick');
+    if(t.key.startsWith('cart/drawer')){
+      let travel=0;
+      grip(button,{move(dx,dy){travel=dy;button.style.translate='0 '+clamp(dy,-54,54)+'px';},
+        finish(){
+          const open=factory.inventory.kit.cart.drawer;
+          button.style.translate='';
+          if((open?-travel:travel)>21)useTarget(t);
+        },cancel(){travel=0;button.style.translate='';}});
+    }
+    if(t.key==='q1'||t.key==='valve'){
+      const reset=()=>{turning=null;};
+      grip(button,{move(dx,dy,e){
+        const air=t.key==='valve',s=t.m.safety.state,expected=s.next;
+        if((air?s.airLocked:s.electricLocked)||expected===(air?6:4))return;
+        if(Math.hypot(dx,dy)<10)return;
+        const start=(air?!s.airIsolated:t.m.sim.state.power)?90:0;
+        turning={m:t.m,air,start,a:clamp(Math.atan2(dx,-dy)*180/Math.PI,0,90)};
+      },finish(){
+        if(turning&&Math.abs(turning.a-turning.start)>63){
+          onUse({...t,committed:true});
+        }
+        reset();
+      },cancel:reset});
+    }
     button.onpointerenter=()=>hover=t;button.onpointerleave=()=>{if(hover===t)hover=null;};
     button.onclick=e=>{
       if(suspended||t.hidden||controls.looking)return;
       if(e.pointerType==='touch'&&guideTarget!==t&&touched!==t&&!['s4','s6','s7'].includes(t.key)){
         touched=t;return;
       }
-      touched=null;onUse(t);
+      touched=null;useTarget(t);
     };layer.append(button);markers.set(t,button);
   }
   let hint=null,hintUntil=0;
   function highlight(id,key){hintUntil=performance.now()+5000;const next=world.targets.find(t=>t.key===key&&(t.m?.id||0)===id);if(next===hint)return;markers.get(hint)?.classList.remove("next-object");hint=next;markers.get(hint)?.classList.add("next-object");}
   function guide(id,object='door'){
+    cart.release();
     const dest=id?bay(id):{x:0,z:4.25},p=controls.pose;
     const rows=Math.floor((machines.length-1)/2);
     const row=clamp(Math.round((2.25-p.z)/5.5),0,rows);
-    const lane=p.z>3?3.7:2.25-5.5*row;
+    const lane=p.z>3?p.z:2.25-5.5*row;
     guideTarget=world.targets.find(t=>(t.m?.id||0)===id&&t.key===(id?object:'exit'));
     const local=serviceObjects[object]||serviceObjects.door;
     const person=object==='operator'?operatorPoint(machines[id-1]):null;
-    const end=person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
-    route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];look=person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;setActive(true);
+    const end=object==='cart'?cart.approach().end:person?[person[0],Math.min(6.5,person[2]+1.35)]:id?[dest.x+local[0],dest.z+2.25]:[0,5.42];
+    route=Math.abs(lane-end[1])<.15?[[p.x,lane],end]:[[p.x,lane],[0,lane],[0,end[1]],end];route=planWalk(p,route,world);look=object==='cart'?cart.approach().look:person?[person[0],1.53,person[2]]:id?offset(local,dest):exitPoint;setActive(true);
   }
   function setActive(active){
     suspended=!active;
     if(active)controls.resume({lock:preferLook});
-    else{route=[];dismiss();controls.suspend();}
+    else{route=[];cart.release();dismiss();controls.suspend();}
   }
   function toggleCursor(){
     if(suspended)return;
@@ -327,6 +387,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     if(preferLook){dismiss();controls.resume();}else cursor();
   }
   function back(){
+    if(cart.attached){cart.release();report('Servante stationnée.');return true;}
     if(bubble.visible||!choices.hidden){dismiss();return true;}
     if(route.length){route=[];guideTarget=null;return true;}
     if(touched){touched=null;return true;}
@@ -336,10 +397,15 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     sceneTime=time;
     const p=controls.pose;
     if(route.length&&!suspended){
+      const cx=p.x,cz=p.z;
       const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz);
-      if(len<.08){route.shift();if(!route.length){p.yaw=Math.atan2(look[0]-p.x,p.z-look[2]);p.pitch=clamp(Math.atan2(look[1]-p.y,Math.hypot(look[0]-p.x,look[2]-p.z)),-.22,.04);}}
+      if(len<.08){route.shift();if(!route.length){p.yaw=Math.atan2(look[0]-p.x,p.z-look[2]);p.pitch=clamp(Math.atan2(look[1]-p.y,Math.hypot(look[0]-p.x,look[2]-p.z)),look[1]===.66?-.63:-.22,.04);}}
       else{const step=Math.min(len,dt*3.1);walkFps(p,dx/len*step,dz/len*step,world);p.yaw=Math.atan2(dx,-dz);}
-    }else controls.update(dt);
+      if(len>=.08&&dt>0&&Math.hypot(p.x-cx,p.z-cz)<.00001){
+        route=[];report('Passage occupé. Déplace la servante ou rappelle-la depuis le plan.');
+      }
+    }else{controls.update(dt);cart.follow(p);}
+    cart.update(dt);
     if(demonstration){
       const d=demonstration;d.age+=dt;
       d.machine.gesture=Math.max(0,Math.min(1,d.age/.65,(1.6-d.age)/.45));
@@ -353,6 +419,11 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     if(!paint)return;
     const eye=[p.x,p.y,p.z];
     for(const t of world.targets){
+      if(t.cart){
+        t.hidden=t.disabled||suspended||Math.hypot(t.p[0]-p.x,t.p[2]-p.z)>t.range||
+          behindSolid(eye,t,Math.hypot(t.p[0]-p.x,t.p[1]-p.y,t.p[2]-p.z),world);
+        continue;
+      }
       if(t.key==='s4'){
         const b=bay(t.m.id),angle=-(doorAngles.get(t.m.id)||0)*1.52;
         t.p=offset([-2.8+.297*Math.cos(angle)+.081*Math.sin(angle),1.212,.85-.297*Math.sin(angle)+.081*Math.cos(angle)],b);
@@ -361,7 +432,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
       const m=t.m,part=t.key.startsWith('part/'),inside=part&&Object.values(deviceMap).includes(t.key.slice(5));
       const near=Math.hypot(t.p[0]-p.x,t.p[2]-p.z)<=t.range;
       const emergencyContact=t.key.startsWith('part/Contact S')&&m.safety.state.stage!=='isolated';
-      t.hidden=!!inspected||!near||emergencyContact||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
+      t.hidden=!!inspected||t.key==='protection'&&!groups[m.id-1].kitTag.visible||!near||emergencyContact||(m&&t.key!=='operator'&&p.z<bay(m.id).z+.94)||(part&&(!m.order||!['service','isolated'].includes(m.safety.state.stage)||inside&&!m.door))||
         behindSolid(eye,t,Math.hypot(t.p[0]-p.x,t.p[1]-p.y,t.p[2]-p.z),world)||
         ((t.key==='vat'||t.key==='cabinet')&&!m.door)||(t.key==='s8'&&m.door)||(t.key==='reset'||t.key==='test'||t.key==='stop'||t.key==='q1')&&m.door;
     }
@@ -395,6 +466,11 @@ export function createHall(host,factory,{saved,onUse,onPose}){
     if(!bubble.visible&&!choices.hidden)dismiss();
     for(const [t,el] of markers){
       const proj=t.hidden||suspended?null:renderer.project(t.p);
+      if(t.cart){
+        const caption=t.item?t.label:t.place?'+':t.key.endsWith('handle')?'↔':'≡';
+        if(el.textContent!==caption){el.textContent=caption;el.title=el.ariaLabel=t.label;}
+        if(el.dataset.item!==(t.item||''))el.dataset.item=t.item||'';
+      }
       el.hidden=!proj?.visible;if(el.hidden)continue;
       el.style.left=proj.x+'px';el.style.top=proj.y+'px';el.classList.toggle('aimed',t===(touched||hover||aim));
     }
@@ -432,7 +508,7 @@ export function createHall(host,factory,{saved,onUse,onPose}){
         returnFlight={pose:lastEye,start:performance.now()};
     }
   });
-  return {tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
+  return {cart,project:(m,key)=>renderer.project(offset(serviceObjects[key],bay(m.id))),tick,guide,highlight,back,toggleCursor,hardwareLayout:zone=>hardwareLayout(zone,serviceObjects,outside),hardwareCamera:(m,zone,build,animate)=>mountHardware(m,zone,bay(m.id),build,animate),
     focus(m,surface){
       const b=bay(m.id);surface.hidden=true;
       focus={machine:m,b,surface,draw:mountPulpit(surface,m),from:lastEye||controls.pose,

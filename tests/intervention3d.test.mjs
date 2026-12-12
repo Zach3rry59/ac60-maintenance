@@ -1,4 +1,4 @@
-import {releaseMouse} from '../scripts/shift-controls.mjs';
+import {releaseMouse,engageObject} from '../scripts/shift-controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -21,7 +21,7 @@ test('Quart complet sur le matériel 3D, cadenas et score après passage par la 
     const act=k=>page.locator('[data-do="'+k+'"]').filter({visible:true}).first().click();
     const at=k=>page.locator('[data-post="1"][data-object="'+k+'"]');
     const go=async()=>{await act('directions');await act('workpoint');await page.waitForTimeout(140);await page.waitForFunction(()=>!document.querySelector('.v2-focus').textContent.includes('Trajet'));};
-    const touch=async(k,guide=false)=>{if(guide)await go();await at(k).click();};
+    const touch=async(k,guide=false)=>{if(guide)await go();await at(k).click();await engageObject(page,k);};
     await touch('plate');await touch('stop');await touch('load',true);await touch('q1',true);
     await touch('rack',true);await touch('q1',true);await touch('valve',true);await touch('rack',true);
     await touch('valve',true);await touch('vent');await touch('gauge');await touch('plate',true);await touch('prover');
