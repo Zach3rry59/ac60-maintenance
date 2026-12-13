@@ -1,3 +1,5 @@
+import {installOrder,afterReset} from './hs-canal.js';
+import {recordPractice,signPractice} from './hs-training.js';
 import {serviceAction,serviceFault} from './hs-wiring.js';
 import {startFuseShift,canFitFuse,recordFuseAction,finishFuseShift} from './hs-fuse-shift.js';
 import {manipulateQ2,ratings,leads} from './ac60-q2.js';
@@ -89,6 +91,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     l=prepareLine(s);
     const touch=()=>{changed=true;};
     A=station('A',s,touch);B=station('B',s,touch);
+    installOrder(s,A,B);
     line=stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count});
     if(l.runA&&!ready(A.state))line.hold('A');
     if(l.runB&&!ready(B.state))line.hold('B');
@@ -191,6 +194,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     const result=serviceAction(sim,station,component,pin,op);
     if(result.ok){
       line.hold(station);
+      if(!sim.state.power)recordPractice(s,station,component,pin,op);
       if(component==='Q2')delete s.safety.checkedFuse?.[station];
       changed=true;checkpoint();
     }
@@ -339,7 +343,8 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       if(pulse(sim,'reset')){
         l['push'+key]=.21;
         if(key==='A'&&l.incident)fact('reset');
-        notify('Poste '+key+' réarmé. Aucun mouvement.');
+        afterReset(s,key);
+        if(key!=='B'||!signPractice(s,sim.state,work,notify))notify('Poste '+key+' réarmé. Aucun mouvement.');
       }else notify(sim.state.estop?'S4 verrouillé. Réarmement impossible.':sim.state.armed?'Déjà réarmé.':'Vérifie les sécurités du poste.');
     }else if(/^(start|auto|solo|hold|last|finish|send)[AB]$/.test(id))line.command(id,key);
     else if(id==='faultA'||id==='faultB'){
@@ -361,8 +366,10 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       checkpoint();
     }
     porterStep(s,dt,{sound,notify,say:jo,checkpoint,unplugA,plugPoint:coupler(panels.A,1),pose,seesA:()=>sight(pose)});
-    startFuseShift(s,A.state,{damageA,notify});
-    stepIssues(s,inv,B,dt,{notify,checkpoint});
+    if(!s.canal){
+      startFuseShift(s,A.state,{damageA,notify});
+      stepIssues(s,inv,B,dt,{notify,checkpoint});
+    }
     if(!active())return;
     for(const id of ['pushA','pushB'])if(l[id])l[id]=Math.max(0,l[id]-dt);
     if(l.plug&&!l.connected){

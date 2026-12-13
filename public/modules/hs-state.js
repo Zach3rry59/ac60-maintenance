@@ -1,3 +1,5 @@
+import {practiceGoal} from './hs-training.js';
+import {canalGoal} from './hs-canal.js';
 import {finalTask} from './hs-finale.js';
 import {factoryKey,readJson} from './ac60-shift.js';
 import {createInventory} from './ac60-inventory.js';
@@ -149,6 +151,7 @@ export function morning(s){
 }
 export const numberOf=s=>String(s.line.order).padStart(6,'0');
 export function workGoal(s,inv){
+  if(s.canal){const g=canalGoal(s);return [g.title,g.text];}
   if(s.finale)return finalTask(s)?.slice(1)||[s.finale.stage==='end'?'Fin du prologue':'Le dernier matin','Ligne 4 · Le Canal'];
   if(s.mode==='free'&&s.safety?.complete){
     if(s.zone==='street')return ['Jeu libre','Explore le quartier ou retourne à l’usine.'];
@@ -166,7 +169,7 @@ export function workGoal(s,inv){
     const supply=errandGoal(s,inv,'jo');
     if(supply)return supply;
   }
-  const assist=safetyGoal(s,inv);
+  const assist=practiceGoal(s,inv)||safetyGoal(s,inv);
   if(assist)return [assist.title,assist.text];
   if(s.shift==='closed'||s.minute>=1020){
     if(s.envelopes.some(e=>!e.collected))return ['Jour de paie','Récupère ton enveloppe à l’accueil.'];

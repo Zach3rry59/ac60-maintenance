@@ -52,12 +52,28 @@ export function takeSpare(s,inv){
   return spare.ref+' dans la trousse 004. Retour à l’armoire A.';
 }
 
+const cold=s=>s.canal?.site==='froid'&&s.canal.active==='froid';
+const spareId='canal/froid/rechange';
+export function takeColdSpare(s,inv){
+  if(!cold(s))return 'Magasin du site · aucun rechange réservé.';
+  if(!s.safety.loan)return 'Le rechange F–09 voyage dans la trousse 004.';
+  const o=inv.object(spareId);
+  if(o?.place==='magasin/froid'){
+    inv.move(o,caseSlot);
+    return 'Cartouche F–09 dans la trousse. Retour à B.';
+  }
+  return o?.place===caseSlot?'La cartouche est dans la trousse.':'Rechange déjà monté.';
+}
 export function canFitFuse(s,station,index){
+  if(cold(s)&&station==='B'&&index===1)
+    return !!s.safety.loan&&items(s).some(o=>o.id===spareId&&o.place===caseSlot);
   if(station!=='A'||index!==1||!fusePending(s))return true;
   return !!(s.safety.loan&&spareInCase(s));
 }
 
 export function recordFuseAction(s,inv,op,station,index){
+  if(cold(s)&&station==='B'&&index===1&&op==='insert')inv.move(inv.object(spareId),'froid/B/Q2/1');
+  if(s.canal)return;
   if(station!=='A'||index!==1)return;
   const e=pending(s);
   if(op==='remove'){

@@ -1,3 +1,5 @@
+import {canalWorld,canalSigns,buildCanal,animateCanal,canalActors,syncCanal} from './hs-canal-street.js';
+import {worldId,siteNames} from './hs-canal.js';
 import {syncBus,busCamera} from './hs-bus.js';
 import {raining} from './hs-shelter-state.js';
 import {buildLoad,animateLoad} from './hs-load-view.js';
@@ -76,30 +78,32 @@ function objects(g){
 }
 
 export function mountScene(host,{s,inv,opt,plant,voices,life}){
-  const outside=s.zone==='street';
-  const world=outside?structuredClone(streetWorld):plant.world;
-  if(outside)syncBus(world,s.finale);
+  const outside=s.zone==='street',city=!!s.canal,quay=city&&outside;
+  const world=outside?structuredClone(quay?canalWorld:streetWorld):plant.world;
+  if(quay)syncCanal(world,s);else if(outside)syncBus(world,s.finale);
   world.targets=world.targets.filter(t=>!t.item);
   const syncSafety=installSafety(world,s);
-  life.install(world);
+  if(!city)life.install(world);
   const canvas=document.createElement('canvas');canvas.tabIndex=0;
-  canvas.ariaLabel=outside?'Rue des Ateliers':'Atelier de Bernard';host.replaceChildren(canvas);
-  const hands=kitHands(host,s,inv,{vatGesture,meterRange}),items=looseObjects(inv,s.zone,world);
+  canvas.ariaLabel=city?(quay?'Le Canal':siteNames[s.canal.site]):outside?'Rue des Ateliers':'Atelier de Bernard';host.replaceChildren(canvas);
+  const hands=kitHands(host,s,inv,{vatGesture,meterRange}),items=looseObjects(inv,worldId(s),world);
   const renderer=createFpsRenderer(canvas,{
     assembly(g){
-      if(outside)buildStreet(g);else plant.assembly(g);
-      life.build(g);objects(g);buildLoad(g);
+      if(quay)buildCanal(g);else if(outside)buildStreet(g);else plant.assembly(g);
+      if(!city)life.build(g);
+      objects(g);buildLoad(g);
       if(!outside)buildBarriers(g);
     },
-    signs:[...(outside?streetSigns:plant.signs),...life.signs(),...(outside?[]:barrierSigns())],populate:parts=>hands.register(parts),quality:()=>opt.quality,
+    signs:[...(quay?canalSigns:outside?streetSigns:plant.signs),...(city?[]:life.signs()),...(outside?[]:barrierSigns())],populate:parts=>hands.register(parts),quality:()=>opt.quality,
     animate(p,f,pose,_,cam){
-      if(outside)animateStreet(p,f,pose);else plant.animate(p,f,pose);
-      life.animate(p,f);animateActors(p,f,f.actors,cam);
+      if(quay)animateCanal(p,f,pose);else if(outside)animateStreet(p,f,pose);else plant.animate(p,f,pose);
+      if(!city)life.animate(p,f);
+      animateActors(p,f,f.actors,cam);
       animateLoad(p,s,f,pose,world,cam);
       if(!outside)animateBarriers(p,s,pose,f);
       for(let i=0;i<12;i++){
         const target=items.ground[i],kind=target?.item.kind;
-        const show=outside&&['phone','can'].includes(kind)&&['can','phone'].includes(target?.item.id)?'':kind==='book'?'book':
+        const show=outside&&!city&&['phone','can'].includes(kind)&&['can','phone'].includes(target?.item.id)?'':kind==='book'?'book':
           kind==='sign'?'sign':['beer','can','soda','plastic','bottle'].includes(kind)?'can':['badge','phone','paper'].includes(kind)?'badge':'parcel';
         for(const k of ['book','can','parcel','badge','sign']){
           const part=p['dropped'+i+k];part.visible=!!target&&show===k;
@@ -114,6 +118,7 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
   });
   const targets=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   function setTargets(){
+    if(quay)return syncCanal(world,s);
     if(!outside)return syncSafety();
     syncBus(world,s.finale);
     syncShops(s,inv,targets);
@@ -126,9 +131,9 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
   const physical=(id,place)=>inv.object(id)?.place===place||items.ground.find(t=>t.item.id===id)?.p||false;
   function draw(pose,{t,dt,talk,dawn,dialog}){
     setTargets();items.step(dt);
-    const actors=life.actors(plant.actors(),{pose,dialog,introJo:s.scene==='intro'?joIntro(dawn):null})
+    const actors=city?(quay?canalActors(s,pose):plant.actors()):life.actors(plant.actors(),{pose,dialog,introJo:s.scene==='intro'?joIntro(dawn):null})
       .filter(actor=>dialog!=='roof'||actor.id!=='jo');
-    const f={t,dt,dawn,actors,dialog,finale:s.finale,workbench:dialog==='roof',measuring:dialog==='meter',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:raining(s),
+    const f={canal:s.canal,t,dt,dawn,actors,dialog,finale:s.finale,workbench:dialog==='roof',measuring:dialog==='meter',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:raining(s),
       ...s.home,...shopFrame(s,inv),phone:physical('phone','home'),can:physical('can','street'),coins:s.recycler.coins>0,
       cents:s.recycler.pending,binOpen:dialog==='bin',liftRoof:dialog==='roof'?1:0};
     // The pair have left their desks. The player's stored pose stays at the door.
@@ -138,7 +143,7 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
     const camera=f.dropView?looking(-2.01,1.67,1.54,[-3.35,1.17-.83*s.line.fallTime,-2.14]):
       s.finale?.stage==='escort'?looking(-4.85,1.95,10.10,[-1.60,1.20,8.50]):
       outside&&['aboard','end'].includes(s.finale?.stage)?busCamera(s.finale):
-      outside?streetView(f,s,pose):f.invitation?
+      quay?pose:outside?streetView(f,s,pose):f.invitation?
       looking(-2,1.52,portrait?10.28:9.78,[-2,1.19,7.94]):pose;
     for(let i=0;i<actors.length;i++){
       const actor=actors[i];
@@ -152,6 +157,6 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
     renderer.draw(camera,{},f);
     return actors;
   }
-  return {world,canvas,hands,items,targets,draw,renderer,dry:pose=>!outside||isSheltered(pose.x,pose.z),
+  return {world,canvas,hands,items,targets,draw,renderer,dry:pose=>city||!outside||isSheltered(pose.x,pose.z),
     destroy(){renderer.destroy();canvas.remove();}};
 }

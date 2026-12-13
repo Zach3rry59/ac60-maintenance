@@ -1,6 +1,11 @@
+import {places} from './hs-places.js';
+import {openCarnet} from './hs-carnet.js';
+import {beginTraining,practiceList} from './hs-training.js';
+import {arriveCanal,worldId,siteNames} from './hs-canal.js';
+import {canalPlay} from './hs-canal-play.js';
 import {beltItem,useBelt,activeBelt} from './hs-belt.js';
 import {openConsole,freeRoller} from './hs-console.js';
-import {readyForFinale,nextScene,finalTask,playScene,endScreen} from './hs-finale.js';
+import {readyForFinale,nextScene,finalTask,playScene} from './hs-finale.js';
 import {vatPress} from './ac60-vat-action.js';
 import {workbench} from './hs-workbench.js';
 import {isParcel} from './hs-parcel-state.js';
@@ -16,7 +21,7 @@ import {handHint} from './hs-handles.js';
 import {tickErrands,supplyMission} from './hs-errands-state.js';
 import {createFpsControls} from './ac60-fps-controls.js';
 import {mountCargo} from './ac60-cargo-ui.js';
-import {advanceTime,equipment,message,morning,saveGame,work,workGoal} from './hs-state.js';
+import {collect,advanceTime,equipment,message,morning,saveGame,work,workGoal} from './hs-state.js';
 import {ambience} from './hs-ambience.js';
 import {createVoices} from './hs-actors.js';
 import {createHUD,openRecap} from './hs-hud.js';
@@ -28,14 +33,14 @@ import {encounters,nextTarget} from './hs-encounters.js';
 import {preferences,sheet} from './hs-title.js';
 
 export function play(host,s,opt,menu){
-  const inv=equipment(s);stockErrands(s,inv);
+  const inv=equipment(s);stockErrands(s,inv);beginTraining(s);
   for(const n of [1,2])inv.object('document/'+n).station=n;
   const abort=new AbortController();
   const on=(target,type,fn,capture=false)=>target.addEventListener(type,fn,{signal:abort.signal,capture});
   const audio=ambience(opt),sound=audio.sound,voices=createVoices({volume:opt.voice});
   audio.start();voices.start();
   host.innerHTML='<article class="les"><div class="les-view"></div><div class="les-night"></div><div class="les-hud"></div>'+
-    '<div class="les-control"><i></i></div><div class="les-utility"><button data-help>V · Lieux</button><button data-goal>G · Suivre</button><button data-kit hidden>O · Trousse</button><button data-test-vat hidden>TEST · VAT</button><button data-unpack hidden>O · Carton</button><button data-drop>X · Poser</button><button data-single>Poser une</button></div>'+
+    '<div class="les-control"><i></i></div><div class="les-utility"><button data-help>V · Lieux</button><button data-carnet>J · Carnet 004</button><button data-goal>G · Suivre</button><button data-kit hidden>O · Trousse</button><button data-test-vat hidden>TEST · VAT</button><button data-unpack hidden>O · Carton</button><button data-drop>X · Poser</button><button data-single>Poser une</button></div>'+
     '<div class="les-bubble" hidden><b></b><span></span></div><div class="les-cover" hidden><div class="les-poster"><small>GROUPE INTERNATIONAL</small><b>LA MAINTENANCE INDUSTRIELLE RECRUTE</b><em>On prend aussi les débutants.</em><strong>LES ATELIERS · EN FACE</strong></div></div>'+
     '<output class="les-mode" hidden></output><output class="les-scan" hidden></output><button class="les-skip" hidden>Passer l’intro</button><output class="les-error" role="alert" hidden></output></article>';
   const root=host.firstElementChild,q=sel=>root.querySelector(sel),stick=q('.les-control'),bubble=q('.les-bubble');
@@ -53,6 +58,7 @@ export function play(host,s,opt,menu){
   }
   function speak(id,text,opts={}){
     if(!text)return;
+    if(s.canal&&['jo','sylvie','bernard'].includes(id))return notify(text);
     if(id==='jo'&&!opts.mentor&&lines?.mentor&&spokenUntil>playtime&&!s.safety.alert)return;
     const voice=String(id).toLowerCase(),duration=voices.speak(voice,text,opts);
     lines={id:voice,text,...opts};spokenUntil=playtime+Math.max(3.9,duration,text.length/16);
@@ -85,6 +91,7 @@ export function play(host,s,opt,menu){
   }
   function modal(id,build){
     if(ended)return;
+    if(s.training&&!s.canal&&(id==='phone'||id==='inventory'))s.training[id]=true;
     bench.cancel();clean();route=null;screen=id;active();save();
     const target=document.createElement('div');target.className='les-layer';target.dataset.panel=id;
     root.append(target);layer=target;
@@ -99,7 +106,7 @@ export function play(host,s,opt,menu){
   function pause(){
     modal('pause',host=>{
       audio.pause(true);voices.pause();
-      sheet(host,'Pause','Jour '+s.day+' · '+(s.zone==='street'?'Les Ateliers':'Groupe International'),[
+      sheet(host,'Pause','Jour '+s.day+' · '+(s.canal?siteNames[s.canal.site]||'Le Canal':s.zone==='street'?'Les Ateliers':'Groupe International'),[
         ['Reprendre',()=>close(),'resume'],
         ['Commandes et options',()=>modal('preferences',host=>{
           audio.pause(true);voices.pause();
@@ -126,7 +133,13 @@ export function play(host,s,opt,menu){
   function finaleView(){
     const stage=s.finale?.stage;
     if(stage==='end'){
-      audio.pause(true);modal('ending',el=>endScreen(el,s,leave));return;
+      clean();
+      if(arriveCanal(s,inv)){
+        for(const e of s.envelopes)if(!e.collected)collect(s,e.day);
+        changeZone('street',false,true);
+        sound('phone');notify('Chapitre 2 · Le Canal. Inès t’attend au pont.');
+      }
+      return;
     }
     if(!['escort','aboard'].includes(stage))return;
     lines=null;bubble.hidden=true;scan.hidden=true;mode.hidden=true;
@@ -171,6 +184,7 @@ export function play(host,s,opt,menu){
   const safety=intervention({s,inv,plant:()=>plant,save,speak,sound,notify,work:id=>work(s,id)});
   const interaction=encounters({s,inv,options:opt,voices,sound,speak,save,notify,modal,close,changeZone,plant:()=>plant,
     rain:()=>raining(s)&&!scene.dry(controls.pose),recap:()=>dawn.sleep(recap),aim:()=>controls.aim(),help,present});
+  const district=canalPlay({s,inv,notify,save,sound,modal,close,changeZone,help});
   const bench=workbench({s,inv,plant:()=>plant,safety,modal,close,notify,save,sound,pose:()=>controls.pose,walking,incident,apply:t=>execute(actionFor(s,inv,t,!!route),true),scene:()=>scene,free(){if(controls.looking)toggleLook();}});
   function incident(){
     lines=null;bubble.hidden=true;hint='';timeout=0;
@@ -196,7 +210,7 @@ export function play(host,s,opt,menu){
     const t=a.target;
     if(t.hidden||!pointed&&controls.aim()!==t)return;
     const id=t.id;
-    if(finalUse(id))return;
+    if(finalUse(id)||district.use(id))return;
     if(s.mode==='free'&&id==='clock')return notify('Jeu libre · pas de pointage.');
     if(s.mode==='free'&&id==='exit'&&!s.safety.loan)return changeZone('street');
     scene.hands.take(scene.renderer.project(t.p));sound('click');
@@ -207,13 +221,13 @@ export function play(host,s,opt,menu){
       return modal('roller',host=>freeRoller(host,{id,plant,close,sound}));
     }
     if(t.item){
-      if(t.item.ground?.zone!==s.zone)return;
+      if(t.item.ground?.zone!==worldId(s))return;
       if(inv.at('main'))return notify('Range d’abord ton objet.');
       if(inv.hold(t.item)!==false)notify(t.item.ref+' en main.');
       scene.items.sync();
-    }else if(id==='jo'&&supplyMission(s)){
+    }else if(!s.canal&&id==='jo'&&supplyMission(s)){
       interaction.interact(id);
-    }else if(!bench.use(t)&&!safety.use(id)&&!life.use(id,{satisfy})){
+    }else if(!bench.use(t)&&!safety.use(id)&&(s.canal||!life.use(id,{satisfy}))){
       interaction.interact(id==='bell'?'sylvie':id);
     }
     if(s.safety.alert)incident();
@@ -242,12 +256,12 @@ export function play(host,s,opt,menu){
     lookIntent=!lookIntent;
     controls.suspend();controls.resume({lock:lookIntent});
   }
-  function changeZone(zone,keep=false,waking=false){
+  function changeZone(zone,keep=false,waking=false,arrivalPose){
     const first=!scene,oldPose=keep?controls?.snapshot():null;
     route=null;
     bench.destroy();controls?.destroy();scene?.destroy();
     s.zone=zone;
-    if(!plant||keep)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse,warn:safety.warn});
+    if(!plant||keep||s.canal)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse,warn:safety.warn});
     scene=mountScene(q('.les-view'),{s,inv,opt,plant,voices,life});
     controls=createFpsControls({surface:scene.canvas,stick,stickKnob:stick.firstElementChild,world:scene.world,
       getSensitivity:()=>opt.sensitivity,toolCount:8,getTool:()=>activeBelt(s,inv)||1,canCycle:i=>beltItem(s,inv,i).available,
@@ -261,15 +275,28 @@ export function play(host,s,opt,menu){
         controls.restore({...s.pose,x:-5.2,z:.75});
     }
     else if(oldPose)controls.restore(oldPose);
-    else if(!first&&!waking&&zone==='street')controls.restore({x:.7,z:-4.4,yaw:Math.PI,pitch:-.03});
+    else if(arrivalPose)controls.restore(arrivalPose);
+    else if(!first&&!waking&&!s.canal&&zone==='street')controls.restore({x:.7,z:-4.4,yaw:Math.PI,pitch:-.03});
     if(!first){hint='';timeout=0;lines=null;bubble.hidden=true;sound('click');}
     active();mode.hidden=true;save();
   }
   const waitForJo=id=>id==='estopA'&&!s.line.incident&&s.machines?.A?.state?.armed;
+  function carnet(){
+    const practice=s.canal||s.training?.ticket||s.mode==='free'?[]:practiceList(s);
+    modal('carnet',host=>openCarnet(host,{s,save,sound,close,practice,guide:id=>{
+      close();
+      if(id==='practice'||id==='cupboard'||id==='doorA'||id==='startA'||id==='borrow004')return help();
+      if(s.zone==='street'&&id!=='pockets')return help('door');
+      help(id);
+    }}));
+  }
   function help(targetId){
     bench.cancel();
     if(route){route=null;return;}
     const id=targetId||finalTask(s)?.[0]||nextTarget(s,inv);
+    if(id==='pockets')return action(!s.training?.inventory?'inventory':'phone');
+    if(id==='dossier')return interaction.reader();
+    if(id==='carnet')return carnet();
     if(id==='vatSelf')return notify('VAT en main · clic gauche ou bouton TEST.');
     const target=scene.world.targets.find(t=>t.id===id&&!t.hidden)||
       (id==='sylvie'&&scene.world.targets.find(t=>t.id==='bell'&&!t.hidden));
@@ -311,9 +338,7 @@ export function play(host,s,opt,menu){
     }else if(key==='help'){
       const id=finalTask(s)?.[0]||nextTarget(s,inv);
       if(route){route=null;return;}
-      const labels=s.zone==='street'?
-        [['Porte','door'],['Ligne 4','bus'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
-        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Q1 · flanc gauche A','cutA'],['Q1 · flanc gauche B','cutB'],['Compresseur · manomètre','manometer'],['Vanne A','airCutA'],['Purge A','purgeA'],['Anse Q1 de A','bowPowerA'],['Anse Q1 de B','bowPowerB'],['Anse air','bowAirA'],['Clés et étiquette A','lockA'],['Clés et étiquette B','lockB'],['Raccord B','plugB'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Bornes Q1 de A','cab/A/Q1'],['Bornes Q1 de B','cab/B/Q1'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
+      const labels=places(s);
       for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
         ['Prochain objectif',()=>{close();help(id);},'goal'],
@@ -335,6 +360,7 @@ export function play(host,s,opt,menu){
     if(screen){
       if(e.repeat)return;
       if(panel?.key?.(e))return;
+      if(key==='KeyJ'&&screen==='carnet'){e.preventDefault();back();return;}
       if(key==='KeyO'&&['kit','parcel'].includes(screen)){e.preventDefault();back();return;}
       if(screen==='phone'&&key===opt.phone){
         e.stopImmediatePropagation();e.preventDefault();if(panel?.close)panel.close();else close();
@@ -355,6 +381,7 @@ export function play(host,s,opt,menu){
     else if(key===opt.phone)action('phone');
     else if(key===opt.inventory)action('inventory');
     else if(key==='KeyC')interaction.reader();
+    else if(key==='KeyJ')carnet();
     else if(key==='KeyG')help();
     else if(key==='KeyV')action('help');
     else if(key==='KeyX'||key==='KeyF')drop(key==='KeyF',e.shiftKey);
@@ -409,6 +436,7 @@ export function play(host,s,opt,menu){
   q('[data-kit]').onclick=bench.kit;
   q('[data-test-vat]').onclick=bench.self;
   q('[data-unpack]').onclick=()=>bench.parcel();
+  q('[data-carnet]').onclick=carnet;
   q('[data-help]').onclick=()=>action('help');
   q('[data-goal]').onclick=()=>help();
   q('[data-single]').onclick=()=>drop(false,true);
@@ -443,9 +471,10 @@ export function play(host,s,opt,menu){
       walked+=distance;
       if(walked>.81){walked=0;sound('step');}
       const count=s.line.passed;
-      plant.tick(dt,s.zone==='plant'?pose:null);
-      if(!count&&s.line.passed&&s.mode!=='free'&&!s.facts.joFuses){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
-      const normal=s.mode!=='free'&&!s.finale;
+      if(s.canal)s.minute=Math.min(1019,s.minute+dt/2);
+      if(!s.canal||s.zone==='plant')plant.tick(dt,s.zone==='plant'?pose:null);
+      if(!s.canal&&!count&&s.line.passed&&s.mode!=='free'&&!s.facts.joFuses){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
+      const normal=s.mode!=='free'&&!s.finale&&!s.canal;
       if(normal){
         const previous=s.jobs.jo;
         tickErrands(s,inv,speak);
@@ -456,9 +485,9 @@ export function play(host,s,opt,menu){
       if(event==='closed'){notify('17 h · Le travail reprendra demain.');save();}
       const dry=scene.dry(pose),rain=raining(s);
       audio.update(s.zone==='plant',dry,s.line.running,{rain});
-      if(normal)advanceNeeds(s,dt,{distance,load:handCount(s),rain:rain&&!dry});
+      if(normal||s.canal)advanceNeeds(s,dt,{distance,load:handCount(s),rain:rain&&!dry});
       if(normal)tickShelter(s,dt,sound,pose);
-      life.tick(dt,pose,{jo:plant.actors().find(a=>a.id==='jo'),busy:!!(lines&&playtime<spokenUntil||timeout>playtime||s.safety.loan),
+      if(!s.canal)life.tick(dt,pose,{jo:plant.actors().find(a=>a.id==='jo'),busy:!!(lines&&playtime<spokenUntil||timeout>playtime||s.safety.loan),
         invite:()=>normal&&interaction.talk('invitation')});
       if(playtime-lastSave>1.3)save();
       if(now-lastHud>=80||lastHud<0){
@@ -476,7 +505,7 @@ export function play(host,s,opt,menu){
     }
     // Continue the conversation and the faces, never the shift clock behind a menu.
     const hand=inv.at('main')?.id;
-    if(['book','phone','inventory','recap','guide','kit','parcel','carrier'].includes(screen)&&drawnHand===hand)return;
+    if(['orders','bed','market','carnet','book','phone','inventory','recap','guide','kit','parcel','carrier'].includes(screen)&&drawnHand===hand)return;
     drawnHand=hand;
     const actors=scene.draw(pose,{t:elapsed,dt,talk:screen==='talk'?panel:null,dawn:dawn.state,dialog:screen});
     bench.draw(playing&&s.zone==='plant'&&!route,controls.looking);

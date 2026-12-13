@@ -200,7 +200,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     game.tickErrands(s, inv);
     if (jobs.jo === 'off') return say('Jo','Finissons la première palette avant de faire les courses.');
     if (f.joFuses && jobs.jo === 'offered')
-      return say('Jo','Regarde dans l’armoire du magasin central, au fond à droite. Il nous reste des fusibles ?');
+      return say('Jo','Il nous reste des fusibles ? Au magasin, près du café, écarte les poignées de l’armoire.');
     if (!f.closet) return say('Jo','Va voir au magasin, au fond à droite. Tu peux pas le rater, c’est écrit en énorme.');
     if (['offered','later','declined'].includes(jobs.jo)) {
       say('Jo','Ah, ils ont retrouvé le seau ? L’araignée, elle était déjà là quand j’ai signé.');
@@ -210,6 +210,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     }
     if (jobs.jo === 'accepted') {
       say('Jo', game.joText);
+      if (f.joFuses) note('V pour retrouver la boutique de Dédé. G pour suivre la course.');
       if (s.wallet.cash < 1200) button('J’ai plus les douze euros…', () => {
         f.joDelay = s.day;
         changed('Jo · Va à la paie. Dédé va pas déménager.');
@@ -219,9 +220,9 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     if (jobs.jo === 'paid') {
       if (!has('parcel')) return say('Jo','Le colis ? Tu l’as pas laissé sur l’établi, au moins ?');
       if (f.joFuses && !f.fusesStored)
-        return say('Jo','Les fusibles vont dans l’armoire du magasin. Le reste, c’est pour moi.');
+        return say('Jo','Ramène le carton à l’armoire du magasin. Glisse les deux fusibles sur le rayon Q2. Le reste, c’est pour moi.');
       say('Jo',f.joFuses ? 'T’as bien laissé mes clopes et les deux bières dedans ?' : 'Pose-le là, tout doucement.');
-      return action('Remettre le colis', () => game.handParcel(s, inv), 'Jo récupère le carton fermé.', base, 'paper');
+      return action('Remettre le colis', () => game.handParcel(s, inv), f.joFuses ? 'Jo récupère ses bières et ses clopes.' : 'Jo récupère le carton fermé.', base, 'paper');
     }
     if (f.joOpened && view === 'opening') {
       const box = add('div','he-box');
@@ -232,10 +233,10 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       return;
     }
     if (f.joFuses && !s.safety?.complete && !s.safety?.loan)
-      note('Jo te prête sa trousse pour la panne de A. Récupère-la au casier 004, au vestiaire.');
+      note('Pour la panne de A, prends la trousse au casier 004. O pour l’ouvrir, clic droit pour ranger ton outil.');
     const due = dueJo(s);
     const conflict = f.joProof && f.joStory === 'fees';
-    if (jobs.jo === 'done') say('Jo','Ah, nickel. J’ai de quoi manger.');
+    if (jobs.jo === 'done') say('Jo',f.joFuses ? 'Si je reparle de manger un fusible, file-moi un sandwich.' : 'Ah, nickel. J’ai de quoi manger.');
     else if (conflict) say('Jo',game.contradiction(s));
     else if (f.joStory === 'fees') say('Jo','À ' + euro(f.joPrice) + ', la prochaine fois je me dépanne tout seul.');
     else if (f.joStory === 'admit') say('Jo','T’aurais pu me demander. J’aurais dit non, mais t’aurais pu.');
@@ -324,7 +325,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       return;
     }
     if (view === 'collected') {
-      say('Dédé',f.joFuses ? 'Deux fusibles, deux bières et ses clopes. Il m’a dit de tout mettre en pièces détachées.' :
+      say('Dédé',f.joFuses ? 'Deux fusibles, deux bières et ses clopes. Dis à Jo que les fusibles, ça se vend aussi sans le menu.' :
         'Ah, la commande de Jo. Tu la gardes droite, même si lui il y arrive pas.');
       note(stage.hint);
       button('Garder le ticket et sortir',finish,'he-primary');
@@ -410,7 +411,7 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     } else if (!early && !f[store + 'Visit']) {
       f[store + 'Visit'] = s.day;
       save();
-      if (momo) say('Momo','Le paillasson en face, il est à toi ?');
+      if (momo) say('Momo','Vérifie ton sac avec I. Après la porte, si t’as trois savons au lieu d’un, c’est ton problème.');
       else {
         say('Dédé','Regarde le dos de la boîte. En rayon, c’est toi qui paies.');
         add('div','he-card he-flipped','D16 · 6 mm · 1,00 €');

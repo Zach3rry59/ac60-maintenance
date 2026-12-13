@@ -30,7 +30,7 @@ export function actionFor(s,inv,target,guiding=false){
   }
   if(id==='jo'&&held?.kind==='beer')action.label='Offrir la bière à Jo';
   if(id==='cupboard'){
-    action.label=fusePending(s)?'Prendre un fusible Q2':s.facts.joFuses&&!s.facts.fusesStored?
+    action.label=s.canal?s.canal.site==='froid'?'Magasin · F–09':'Magasin du site':fusePending(s)?'Prendre un fusible Q2':s.facts.joFuses&&!s.facts.fusesStored?
       s.jobs.jo==='paid'?'Ranger les fusibles Q2':s.jobs.jo==='accepted'?'Magasin · rayon Q2 vide':'Vérifier le stock de fusibles':
       s.facts.closet?'Magasin central · étagère':'Tirer la poignée';
   }

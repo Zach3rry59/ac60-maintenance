@@ -1,6 +1,6 @@
 # Direction du jeu · Hors Service
 
-**Révision 15 · 13 décembre 2026**
+**Révision 16 · 13 décembre 2026**
 
 ## Le prologue des Ateliers
 
@@ -16,7 +16,11 @@ Chez le commerçant, le panier montre les quantités et le coût avant paiement.
 
 Quatre petites palettes arrivent chaque matin. La livraison, les mains du joueur, Jo, le stock, A, B et le camion se partagent les mêmes identifiants. Le poste A peut accumuler jusqu’à quatre petites pendant que B traite sa charge. Le convoyeur intermédiaire garde une place. Une grande reçoit deux petites sur B. Une commande de marche continue suffit jusqu’à épuisement ou saturation. Le camion offre trois rangées de trois, du fond vers le hayon. L’entrée et le chargement ont chacun un galet susceptible de se bloquer. Le quartier, le bulletin et la toiture gardent la trace de ce qui a vraiment été gagné, transporté ou posé.
 
-L’histoire et le jeu libre partagent le quartier, les machines, les gestes et les règles de maintenance. Seuls le départ, les contraintes du quart et le fil narratif diffèrent. Les exercices spécialisés restent accessibles depuis Entraînements. Le premier dépannage terminé et la trousse rendue, le matin qui suit le troisième service rémunéré mène à la scène de l’accueil. Bernard part en prison. La pluie s’arrête. Le joueur rejoint le bus de la ligne 4 et monte avant le carton « La suite prochainement ». [Décisions de simulation](docs/decisions.md) · [Avancement et essais ouverts](docs/feuille-de-route.md)
+L’histoire et le jeu libre partagent le quartier, les machines, les gestes et les règles de maintenance. Seuls le départ, les contraintes du quart et le fil narratif diffèrent. Les exercices spécialisés restent accessibles depuis Entraînements. Le carnet 004 accompagne le joueur jusqu’au dernier essai sur B. Les réponses aux neuf fiches et les actes pratiques sont suivis séparément. Après une expédition, la panne de cartouche, l’exercice du fil 106, la restitution et trois services rémunérés, Sylvie convoque le joueur. Bernard part en prison. La pluie s’arrête. Le bus de la ligne 4 rejoint Le Canal.
+
+## Chapitre 2 · Le deuxième registre
+
+Le badge 004 figure sur douze nuits antérieures à l’embauche. Inès propose trois interventions dans l’ordre choisi par le joueur. Chaque rapport apporte un élément du dossier. Les ateliers de la verrerie, de la brasserie et de Froid des Docks emploient le même modèle de machines. Les états restent locaux, la trousse et le portefeuille suivent la personne. Le logement du 17, les commerces et la radio donnent une vie au quartier après le choix du joueur. [Décisions de simulation](docs/decisions.md) · [Avancement et essais ouverts](docs/feuille-de-route.md)
 
 Une petite usine tourne avec des machines capricieuses et des collègues qui ont toujours une théorie. Le joueur entre dans l’atelier, comprend ce qui s’est produit, met son hypothèse à l’épreuve et voit son travail relancer la production. Le métier fournit les situations de jeu. Le désir de prendre le quart suivant guide les choix de conception.
 

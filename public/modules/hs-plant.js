@@ -1,3 +1,4 @@
+import {hallTheme,hallOperator} from './hs-canal-halls.js';
 import {installCabinets} from './hs-cabinet.js';
 import {cap,coupler,panels,screen,createLine,dockOccupied} from './hs-plant-line.js';
 import {buildHall,moveHall,plantSigns} from './hs-plant-view.js';
@@ -7,7 +8,7 @@ import {mountTargets,updateMount} from './hs-quai.js';
 import {packet,handCount,readyCount} from './hs-delivery.js';
 import {entrance,baseRack} from './hs-porter.js';
 
-function plantWorld(){
+function plantWorld(theme){
   const world={spawn:{x:-2,y:1.62,z:9.55,yaw:0,pitch:-.19},bounds:[-7,7,-5.7,10.45],solids:[],targets:[]};
   const solid=(id,x1,x2,z1,z2,h=2)=>world.solids.push({id,box:[x1,x2,0,h,z1,z2]});
   const aim=(id,label,p,r=.22,range=2.1,solid=id)=>world.targets.push({id,label,p,r,range,solid});
@@ -18,11 +19,12 @@ function plantWorld(){
   solid('bernard',1.14,1.68,5.83,6.34,1.75);
   solid('divider',-.4,-.23,5.23,7.25,2.52);
   solid('waiting',4.24,6.97,5.39,6.23,.99);
-  solid('clock',-6.94,-6.44,4.81,5.51,1.8);
+  if(!theme)solid('clock',-6.94,-6.44,4.81,5.51,1.8);
   solid('locker',-7,-6.35,1.64,4.25,2.17);
   solid('cupboard',4.66,6.78,4.26,5.08,2.5);
   solid('coffee',3.24,4.38,4.27,5.08,2.1);
   solid('belt',-5.8,7,-4.95,-2.62,1.94);
+  if(theme)solid('process',-5.8,1.42,-5.7,-4.64,4.2);
   solid('stock',2.24,3.02,-2.28,-1.38,1.25);
   solid('inbound',5.78,7,.14,1.32,1.38);
   solid('wrap',5.94,6.81,1.36,2.04,.71);
@@ -68,13 +70,18 @@ function plantWorld(){
 }
 
 export function createPlant(options){
-  const {s,inv}=options,world=plantWorld(),cabinets=installCabinets(world,s),line=createLine(options,world);
+  const {s,inv}=options,theme=hallTheme(s.canal?.site),world=plantWorld(theme),cabinets=installCabinets(world,s),line=createLine(options,world);
   const hits=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   // Signing and picking up the badge both precede the first simulation tick.
-  Object.defineProperty(hits.badge,'hidden',{enumerable:true,get:()=>inv.object('badge')?.place!=='desk'});
-  Object.defineProperty(hits.bell,'hidden',{enumerable:true,get:()=>!!s.facts.bellHidden});
+  Object.defineProperty(hits.badge,'hidden',{enumerable:true,get:()=>!!theme||inv.object('badge')?.place!=='desk'});
+  Object.defineProperty(hits.bell,'hidden',{enumerable:true,get:()=>!!theme||!!s.facts.bellHidden});
+  if(theme){
+    for(const id of ['sylvie','bernard','clock','locker','jo'])hits[id].hidden=true;
+    hits.exit.label='Retour au Canal';
+  }
   const signs=plantSigns(s);
   function actors(){
+    if(theme)return [hallOperator(theme,line.actor())];
     const sylvie={id:'sylvie',x:-2,y:0,z:6.12,yaw:0,gesture:'point',receiver:!s.facts.welcome,handTarget:[-2,1.164,6.89]};
     if(s.facts.welcome)sylvie.gesture=s.contract?'idle':'stamp';
     return [sylvie,{id:'bernard',x:1.41,y:0,z:6.13,yaw:-.17,gesture:'tie'},line.actor()];
@@ -125,7 +132,7 @@ export function createPlant(options){
     cabinets.update(dt);
   }
   update();
-  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,disconnectSupply:line.disconnectSupply,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:buildHall,signs,actors,
+  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,disconnectSupply:line.disconnectSupply,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:theme?g=>buildHall(g,theme):buildHall,signs,actors,
     animate(parts,frame,pose){
       moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv),pose);
     },

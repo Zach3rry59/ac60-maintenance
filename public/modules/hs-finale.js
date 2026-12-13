@@ -1,10 +1,11 @@
+import {trainingComplete} from './hs-training.js';
 // The finale is part of the ordinary save. A shift only counts once, even
 // when its pay is collected on another day.
 export function shiftsWorked(s){
   return new Set((s.envelopes||[]).filter(e=>e.amount>0).map(e=>e.day)).size;
 }
 export function readyForFinale(s){
-  return s.mode!=='free'&&!s.finale&&s.contract&&s.safety?.complete&&!s.safety.loan&&shiftsWorked(s)>=3;
+  return s.mode!=='free'&&!s.finale&&s.contract&&s.safety?.complete&&!s.safety.loan&&shiftsWorked(s)>=3&&trainingComplete(s);
 }
 export function nextScene(s,stage){
   s.finale={stage,elapsed:0};
@@ -26,8 +27,8 @@ const scenes={
     [9.25,'sylvie','Sylvie','J’ai mis « absence prolongée ».','stamp']
   ],
   aboard:[
-    [0,'jo','Jo','Le ticket, c’est pour toi. J’ai eu le retour en cadeau.','stamp'],
-    [2.85,'jo','Jo','Tiens… Il pleut plus. C’était donc lui.','rollers']
+    [0,'jo','Jo','Inès t’attend au Canal. Ton badge a bossé de nuit.','stamp'],
+    [2.85,'jo','Jo','Douze nuits ! T’as dormi comme un chef, pourtant.','rollers']
   ]
 };
 export function playScene(host,{s,voices,sound,save,done}){
@@ -50,10 +51,4 @@ export function playScene(host,{s,voices,sound,save,done}){
   }
   tick(0);
   return {tick,back(){},key:()=>true};
-}
-export function endScreen(host,s,leave){
-  host.innerHTML='<section class="hs-ending"><article><div><b>4</b> LES ATELIERS <i>→</i> LE CANAL</div><small>HORS SERVICE &nbsp; / &nbsp; FIN DU PROLOGUE</small><h1>La suite<br>prochainement</h1><p></p><button type="button" data-finish>Retour au menu</button></article></section>';
-  host.querySelector('p').textContent=shiftsWorked(s)+' services · '+s.contract.name+' · Badge 004';
-  const button=host.querySelector('button');button.onclick=leave;
-  return {back:leave,key:e=>{if(e.code==='Enter'||e.code==='KeyE'){leave();return true;}return false;}};
 }

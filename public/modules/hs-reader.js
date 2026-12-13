@@ -137,6 +137,7 @@ export function openReader(host,{s,inv,book,save,done}){
     switchView.setAttribute('aria-pressed',String(distribution));
     switchView.textContent=distribution?'Retour au folio '+page:'Distribution A / B';
     if(distribution){
+      if(s.training&&!s.canal&&!s.training.distribution){s.training.distribution=true;save();}
       unmount=mountDistribution(area,s,close);
       return;
     }

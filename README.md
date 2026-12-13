@@ -2,7 +2,7 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers · Prologue R15.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+**Les Ateliers et Le Canal · R16.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -14,6 +14,7 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 | Interagir avec la cible | E ou clic, bouton jaune au toucher |
 | Rejoindre une cible et choisir un trajet | G pour le prochain objectif, V pour les lieux, V · Lieux et G · Suivre au toucher |
 | Basculer entre le curseur et la vue libre | Tab |
+| Ouvrir le carnet 004 | J, puis Missions pour retrouver la progression ou demander un trajet |
 | Consulter le téléphone, organiser les poches | T, I. Le téléphone et le badge restent sur la tenue. |
 | Porter une ou deux petites palettes | E, puis E ou maintien. X pose la pile, Maj + X en pose une. |
 | Ouvrir la trousse ou le carton tenu | O ou bouton dédié. Clic droit pour ranger l’outil. |
@@ -53,6 +54,14 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 **Paie et logement.** Le salaire d’un nouveau contrat est de 5 € par jour travaillé, plus 1 € par petite effectivement partie. Le premier envoi de quatre petites rapporte 9 € avec le salaire. Les sommes en attente restent disponibles à l’accueil. Récupère le carton du quai, maintiens la commande de la pointeuse pour sortir, puis choisis Bricoler au 0 bis avant de dormir.
 
 Le son démarre après un geste. Les voix stylisées et les sous-titres se règlent dans Options. Au poste A, si Jo attend devant le pupitre, recule un peu et garde le bouton rouge en vue. Le trajet d’aide te laisse effectuer le geste. Pour interrompre le service, rejoins la pointeuse et retrouve ton enveloppe à l’accueil. Le bilan s’ouvre au coucher.
+
+**Dernier exercice de Jo.** Le carnet 004 réunit neuf fiches et le suivi des missions. Dès le troisième jour, après une expédition et la panne de cartouche, suis G dans l’atelier. Consulte le téléphone, l’inventaire et la vue Distribution A / B dans un dossier. Sur B, manipule Q1, le cadenas et les clés. Retrouve le fil 106 sur Q2. Dans le mini-jeu à la pince, glisse vers le bas pour couper puis vers le haut pour remplacer. Le tournevis agit par glissement latéral. Termine l’essai sur S5 et rapporte la trousse. Le carnet enregistre les gestes réalisés. Une ancienne partie ayant déjà gagné son ticket le conserve.
+
+**Ligne 4.** Après trois services rémunérés et la validation du carnet, retrouve Sylvie à l’accueil le lendemain. Quand Bernard est emmené, sors, suis le bus et monte. Les enveloppes restantes sont versées à l’arrivée au Canal.
+
+**Le deuxième registre.** Inès t’attend au pont. Choisis l’un des trois bons et traverse le canal. Chaque usine garde ses deux postes, même si tu sors avant la fin d’un chantier. Répare, vérifie le poste avec S5, rends les outils puis remets ton rapport à Inès. Une seule prime par bon, diminuée de 2 € par incident électrique avec un minimum de 5 €. Les trois preuves réunies, choisis à qui les transmettre. Après le dénouement, tu peux continuer à explorer le quartier.
+
+**Chez toi au 17.** Nina vend les provisions en carton. Luc livre une lampe, une radio et un canapé à la maison. Le lit passe au jour suivant et la radio suit l’enquête. G suit l’objectif, V propose les adresses. L’atelier du Canal reprend les AC60 du prologue et la trousse 004. Les procédés de fabrication propres aux trois industries servent de décor.
 
 **Jeu libre** ouvre les mêmes postes et la même trousse. Choisis la panne du raccord ou la ligne en état de marche. Les sauvegardes sont indépendantes. Les anciens parcours restent dans **Entraînements**. Une nouvelle carrière demande confirmation si elle va remplacer une carrière existante. Les liens directs vers les exercices restent disponibles.
 

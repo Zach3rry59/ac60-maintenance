@@ -1,3 +1,4 @@
+import {hallTheme,hallDisplay,hallSigns,buildProcess,moveProcess} from './hs-canal-halls.js';
 import {storeOpening} from './hs-handles.js';
 import {buildCabinets,buildShell,cabinetSigns,moveCabinet} from './hs-cabinet-view.js';
 import {mushroom} from './ac60-mechanisms.js';
@@ -27,7 +28,8 @@ function flow(c,w,h){
   for(const [t,x,y] of [['A',.28,.48],['B',.58,.48],['QUAI',.86,.8],['STOCK',.60,.9]])c.fillText(t,x*w,y*h);
 }
 export function plantSigns(s){
-  const badges=[
+  const theme=hallTheme(s.canal?.site),stripe=theme?.base??teal;
+  const front=theme?hallSigns(theme,label):[
     label('ACCUEIL',-2,2.24,5.25,2.45,.42,rust),label('SYLVIE',-2,.78,7.26,.97,.18),
     label('BUREAU DU PDG',1.45,2.26,5.25,2.78,.41,teal),label('BERNARD',1.4,.64,7.26,1.21,.19),
     label('POINTAGE  ↓',-5.892,2.04,5.394,1.206,.267,rust),label('←   ATELIER',-3.98,2.54,5.4,1.73,.35,teal),label('SORTIE',-2,2.51,10.36,1.6,.37,teal,white,Math.PI),
@@ -36,12 +38,14 @@ export function plantSigns(s){
     label('BADGE',-6.48,1.56,5.16,.43,.115,dark,'a9ffbf',Math.PI/2),
     label('VESTIAIRE',-6.31,2.25,3,2.28,.3,teal,white,Math.PI/2),
     label('004',-6.28,1.61,3,.32,.16,yellow,dark,Math.PI/2),
+  ];
+  const badges=[...front,
     label('CAFÉ',3.79,1.77,4.2,.88,.24,rust,white,Math.PI),
     label('MAGASIN CENTRAL',5.73,2.18,4.124,1.9,.26,dark,white,Math.PI),
     {...label('',1.14,1.43,5.049,2.27,1.37,dark,white,Math.PI),paint:flow},
-    label('A   DÉPILAGE',-3.95,2.47,-2.46,2.57,.41,teal),
-    label('B   REGROUPEMENT',.17,2.47,-2.46,2.65,.41,teal),
-    label('QUAI   01',4.72,2.71,-2.38,2.08,.44,rust),
+    label('A   DÉPILAGE',-3.95,2.47,-2.46,2.57,.41,stripe),
+    label('B   REGROUPEMENT',.17,2.47,-2.46,2.65,.41,stripe),
+    label('QUAI   01',4.72,2.71,-2.38,2.08,.44,theme?.accent??rust),
     label('TRANSFERT   B',2.24,2.1,-2.75,1.67,.2,yellow,dark),
     label('STOCK',stockX,.58,-1.38,.72,.21),
     label('SUPPORTS   B',baseRack[0],.656,baseRack[1]+.421,1.099,.123,teal),
@@ -63,18 +67,19 @@ export function plantSigns(s){
       label(a?'COMMANDES A':'PUPITRE B',x-(a?0:.138),1.441,-2.067,a?.668:.385,.132,'167357','f6ffe9',0,'on'+id));
     if(!a)badges.push(label('ENTRÉES',x+.212,1.441,-2.066,.262,.132,'2a5b88','f4ffff',0,'onB'),
       label('EXPÉDIER',x-.138,1.441,-2.061,.385,.132,'176952',white,0,'shipping'));
-    for(const k of states[id])badges.push(label(text[k],x,1.641,-2.066,.68,.193,['emergency','blocked'].includes(k)?'a52f24':'162f3c','fff1ce',0,id+k));
+    for(const k of states[id])badges.push(label(theme&&k==='jo'?'PRÊT':theme&&['call','queue'].includes(k)?'Lot prêt · Appeler le quai':text[k],x,1.641,-2.066,.68,.193,['emergency','blocked'].includes(k)?'a52f24':'162f3c','fff1ce',0,id+k));
   }
   return badges;
 }
-function shell({group,box,cyl,face}){
+function shell({group,box,cyl,face},theme){
+  const stripe=theme?.base??teal,path=theme?.path??'4b7870';
   group('floor');
-  box(0,-.077,2.33,14.4,.144,16.56,'928777');
-  box(0,-.011,7.82,14,.019,5.28,'b19574');
+  box(0,-.077,2.33,14.4,.144,16.56,theme?.floor??'928777');
+  box(0,-.011,7.82,14,.019,5.28,theme?.floor??'b19574');
   for(let x=-6;x<=6;x+=2)box(x,-.003,2.2,.009,.006,16,'616762');
   for(let z=-5;z<=10;z+=2)box(0,-.003,z,14,.006,.009,'616762');
-  box(-4.84,0,5.76,1.39,.009,9.25,'4b7870');
-  box(.22,.001,.8,11.5,.008,1.43,'4b7870');
+  box(-4.84,0,5.76,1.39,.009,9.25,path);
+  box(.22,.001,.8,11.5,.008,1.43,path);
   for(const i of [-1,1]){
     box(-4.84+i*.745,.006,5.8,.059,.006,8.48,'f5dd9d');
     box(.59,.006,.8+.75*i,10.72,.006,.06,'f5dd9d');
@@ -86,25 +91,25 @@ function shell({group,box,cyl,face}){
     box(-4.84,.01,z+.15,.21,.005,.32,'fcdf96');
   }
   group('walls');
-  box(0,2.45,-5.84,14.44,4.95,.23,'bcb8a4');
-  box(0,.758,-5.7,14,1.51,.055,'52655f');
-  box(-7.14,2.41,2.37,.28,4.85,16.4,'cbbd9e');
-  box(7.14,2.41,6.32,.28,4.85,8.48,'bfbca8');
-  box(7.14,2.41,-.89,.28,4.85,.56,'bfbca8');
+  box(0,2.45,-5.84,14.44,4.95,.23,theme?.wall??'bcb8a4');
+  box(0,.758,-5.7,14,1.51,.055,theme?.base??'52655f');
+  box(-7.14,2.41,2.37,.28,4.85,16.4,theme?.wall??'cbbd9e');
+  box(7.14,2.41,6.32,.28,4.85,8.48,theme?.wall??'bfbca8');
+  box(7.14,2.41,-.89,.28,4.85,.56,theme?.wall??'bfbca8');
   box(7.14,3.8,.74,.28,2.25,2.8,iron);
   box(7.14,4,-3.47,.28,1.72,4.67,iron);
-  box(0,2,10.57,14.36,4,.23,'cbbd9e');
-  box(1.73,1.94,5.155,10.55,3.88,.15,'d4c6a9');
-  box(1.73,.48,5.151,10.54,.96,.175,teal);
-  box(0,4.91,2.24,14.44,.15,16.75,'65655e');
-  box(0,3.34,7.84,14,.14,5.36,'9b8e79');
-  box(-2,1.16,10.418,1.86,2.32,.08,teal);
+  box(0,2,10.57,14.36,4,.23,theme?.wall??'cbbd9e');
+  box(1.73,1.94,5.155,10.55,3.88,.15,theme?.wall??'d4c6a9');
+  box(1.73,.48,5.151,10.54,.96,.175,stripe);
+  box(0,4.91,2.24,14.44,.15,16.75,theme?.ceiling??'65655e');
+  box(0,3.34,7.84,14,.14,5.36,theme?.ceiling??'9b8e79');
+  box(-2,1.16,10.418,1.86,2.32,.08,stripe);
   box(-2,1.516,10.365,1.611,1.21,.033,'91b5bd');box(-2,.9,10.28,1.33,.06,.076,yellow);
   box(-4.24,2.54,5.25,2.3,.52,.24,iron);
-  box(-5.472,2.34,5.19,.084,.886,.075,teal);
-  box(-5.89,2.04,5.29,1.24,.29,.185,dark);
-  box(-6.917,1.53,5.07,.148,3.06,.92,teal);
-  for(const x of [-5.7,-3.05,-.4,2.25,4.9]){
+  box(-5.472,2.34,5.19,.084,.886,.075,stripe);
+  if(!theme)box(-5.89,2.04,5.29,1.24,.29,.185,dark);
+  box(-6.917,1.53,5.07,.148,3.06,.92,stripe);
+  for(const x of theme?[3.08,5.73]:[-5.7,-3.05,-.4,2.25,4.9]){
     box(x,3.57,-5.659,2.47,1.674,.106,dark);
     for(let i=0;i<3;i++)for(let j=0;j<2;j++)box(x+(i-1)*.8,3.18+j*.78,-5.584,.735,.71,.051,['bfcece','b4c6ca','ffe2b7'][(i+j)%3]);
     box(x,2.72,-5.52,2.58,.13,.43,iron);
@@ -113,7 +118,7 @@ function shell({group,box,cyl,face}){
     box(0,4.31,z,14,.33,.13,dark);
     for(const x of [-6.87,6.87])box(x,2.16,z,.22,4.33,.22,iron);
     for(const x of [-4.3,.1,4.5]){
-      box(x,3.97,z,2.72,.115,.39,iron);box(x,3.89,z,2.56,.075,.34,'fff3d4');
+      box(x,3.97,z,2.72,.115,.39,iron);box(x,3.89,z,2.56,.075,.34,theme?.light??'fff3d4');
       for(const d of [-1,1])box(x+d*1.14,4.116,z,.026,.29,.026,alum);
     }
   }
@@ -126,7 +131,7 @@ function shell({group,box,cyl,face}){
   box(15,1.84,-7.16,21,3.7,.26,'ac9b88');
   for(let i=0;i<7;i++)box(7.6+i*2.7,2.54,-6.97,1.83,.77,.15,'748b8d');
 }
-function frontDesk({group,box,cyl}){
+function reception({group,box,cyl}){
   group('reception');
   for(const [x,y,w] of [[-2.04,.972,2.98],[1.73,.865,3.25]]){
     box(x,y/2,6.91,w-.09,y,.6,x<0?teal:wood);
@@ -151,18 +156,24 @@ function frontDesk({group,box,cyl}){
   group('badge');
   box(1.37,.949,7.079,.246,.024,.17,'f8ebbb');
   box(1.32,.968,7.078,.073,.018,.105,blue);box(1.43,.965,7.09,.095,.013,.031,dark);
+}
+function frontDesk(g,theme){
+  const {group,box,cyl}=g;
+  if(theme)hallDisplay(g,theme);else reception(g);
   group('lobby');
-  box(5.58,.345,5.786,2.69,.272,.823,'994739');
-  box(5.58,.716,5.423,2.68,.64,.184,'994739');
+  box(5.58,.345,5.786,2.69,.272,.823,theme?.accent??'994739');
+  box(5.58,.716,5.423,2.68,.64,.184,theme?.accent??'994739');
   for(const x of [4.57,5.55,6.5])box(x,.11,5.8,.097,.22,.69,dark);
   box(5.423,.51,5.766,.317,.052,.418,white);
-  box(-6.73,1.433,5.16,.37,.708,.65,'294949');box(-6.552,1.364,5.16,.069,.492,.558,alum);
-  box(-6.504,1.36,5.16,.034,.099,.46,dark);box(-6.47,1.333,5.16,.066,.028,.4,blue);
-  box(-6.5,1.973,5.16,.059,.264,1.077,dark);
+  if(!theme){
+    box(-6.73,1.433,5.16,.37,.708,.65,'294949');box(-6.552,1.364,5.16,.069,.492,.558,alum);
+    box(-6.504,1.36,5.16,.034,.099,.46,dark);box(-6.47,1.333,5.16,.066,.028,.4,blue);
+    box(-6.5,1.973,5.16,.059,.264,1.077,dark);
+  }
   box(-6.42,2.24,3,.15,.37,2.39,dark);
   for(let i=-2;i<=2;i++){
     const z=3+.52*i;
-    box(-6.672,1.033,z,.65,2.066,.51,iron);box(-6.314,1.078,z,.049,1.88,.464,i?'507771':'c08135');
+    box(-6.672,1.033,z,.65,2.066,.51,iron);box(-6.314,1.078,z,.049,1.88,.464,theme?.base??(i?'507771':'c08135'));
     for(let j=0;j<4;j++)box(-6.28,1.91-.052*j,z,.013,.018,.312,dark);
     box(-6.25,1.12,z+.128,.067,.187,.041,dark);
   }
@@ -449,8 +460,9 @@ function dock(g){
   for(let i=-4;i<=4;i++)box(6.227,i*.108,beltZ,.033,.019,2.585,alum);
   group('shipping');group('validated');
 }
-export function buildHall(g){
-  shell(g);frontDesk(g);
+export function buildHall(g,theme){
+  shell(g,theme);frontDesk(g,theme);
+  if(theme)buildProcess(g,theme);
   for(const id of ['A','B']){panel(g,id,panels[id]);mechanisms(g,id,stations[id]);}
   buildCabinets(g);
   dock(g);buildReceiving(g);
@@ -488,7 +500,8 @@ function cable(parts,id,end){
 }
 export function moveHall(parts,frame,s,inv,m,occupied,pose){
   const l=s.line;
-  parts.badge.visible=inv.object('badge')?.place==='desk';
+  if(s.canal?.site)moveProcess(parts,frame);
+  parts.badge.visible=!s.canal?.site&&inv.object('badge')?.place==='desk';
   const opening=storeOpening(s),open=opening>.2;
   for(const id of ['can2','can3','plastic'])parts['coffee'+id].visible=inv.object(id)?.place==='coffee';
   parts.storeWeb.visible=!open;parts.storeSpider.visible=open;
@@ -499,7 +512,7 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
     const hinge=5.73+d*1.027,angle=-d*1.43*opening,c=Math.cos(angle),sn=Math.sin(angle);
     parts['storeDoor'+d].matrix=transform(hinge-hinge*c-4.22*sn,0,4.22-4.22*c+hinge*sn,angle);
   }
-  parts.bell.visible=!s.facts.bellHidden;
+  parts.bell.visible=!s.canal?.site&&!s.facts.bellHidden;
   animateMount(parts,s,inv,pose);
   moveReceiving(parts,l);
   const issue=currentIssue(l);

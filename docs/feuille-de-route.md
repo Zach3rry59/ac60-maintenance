@@ -1,14 +1,17 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 15 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 16 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
-La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) a livré la R13. La R15 poursuit le prologue **Les Ateliers** sur `feat/ateliers-r14`. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
+La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) a livré la R13. La R16 relie le prologue **Les Ateliers** au chapitre **Le Canal** sur `feat/ateliers-r14`. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
 
 | État | Périmètre et preuves |
 | --- | --- |
 | Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
+| R16 · Carnet 004 | Neuf fiches, avancement pratique, dialogues de Jo et de Sylvie. Exercice sur B à partir du troisième jour avec le 106, les outils du prêt et l’essai sur S5. Le ticket gagné dans les anciennes parties reste acquis. |
+| R16 · Le Canal | Le trajet de la ligne 4 débouche sur les deux quais. Trois halls avec leurs propres machines, deux commerces et le 17 accessible à pied. Trois bons, trois pièces du registre et deux dénouements. La production industrielle spécifique à chaque décor reste hors simulation. |
+| R16 · Essais | Sur PC, reprise d’une nouvelle partie et du carnet, exercice du 106 et validation des neuf fiches, dernier matin, bus, bons de la verrerie, de la brasserie et de Froid des Docks puis épilogue presse. Achat du mobilier, radio, nuit au 17 et carton de provisions. Tests de comportement des trois interventions avec interruption, reprise, refus du double paiement et conservation du choix. Tactile et parcours spécialisés complets à revoir. |
 | R15 · Distribution | Une fiche et un Q1 à quatre pôles par poste. Commande sur le flanc gauche, huit bornes au-dessus de Q2, vis, fils, lecture des deux alimentations dans le dossier. Le compresseur porte les commandes pneumatiques de A. Les anciennes reprises où B était débranchée conservent sa fiche retirée. |
 | R15 · Essais sur PC | Premier dépannage et panne du lendemain repris en carrière, avec restitution à 100/100. En libre, rotation des deux Q1, condamnation et rebranchement de B, mesure sur les deux rangées de Q1, puis retour des outils et manœuvre de A sans trousse. |
 | R14 · Premier quart | Demande de Jo après le camion, magasin près du café, avance de 20 €, retrait du colis de 12 € au relais. Deux fusibles à ranger au rayon Q2. Le reste et la monnaie reviennent à Jo. Le dépannage reprend au casier 004. Les anciennes courses déjà entamées gardent leurs conditions. |

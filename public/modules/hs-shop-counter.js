@@ -1,5 +1,5 @@
-import * as game from './hs-errands-state.js';
-import {illustration} from './hs-errands-art.js';
+import * as ateliers from './hs-errands-state.js';
+import {illustration as defaultArt} from './hs-errands-art.js';
 import {euro} from './hs-wallet.js';
 import {hasPhone} from './hs-personal.js';
 
@@ -40,10 +40,11 @@ const grouped = goods => {
   return lines;
 };
 
-export function shopCounter({panel,s,inv,store,back,finish,go,changed,bank,sound}) {
+export function shopCounter({panel,s,inv,store,back,finish,go,changed,bank,sound,game=ateliers}) {
   const momo = store === 'momo';
   const products = Object.entries(game.products).filter(([,p]) => p[0] === store);
-  const title = momo ? 'Chez Momo' : 'Brico Dédé';
+  const title = game.title || (momo ? 'Chez Momo' : 'Brico Dédé');
+  const illustration = game.illustration || defaultArt;
   // Seule la fiche peut montrer une quantité provisoire. Dès qu'un article est
   // déposé, son identifiant au comptoir est la seule source du panier.
   let selected, quantity, flipped, shelfY = 0, slipY = 0;
@@ -81,7 +82,7 @@ export function shopCounter({panel,s,inv,store,back,finish,go,changed,bank,sound
       const row = lines.get(kind);
       if (count < 0 && !row?.length) return;
       if (count < 0) inv.move(row.at(-1), 'shelf/' + store);
-      else for (let i=0; i<count; i++) game.selectItem(inv, store, kind);
+      else for (let i=0; i<count; i++) game.selectItem(inv, store, kind, s);
       navigate(() => changed('', sale && game.cart(inv,store).length ? 'sale' : 'shelf', 'paper'));
     }
     function stepper(parent, kind, n, update) {
@@ -89,7 +90,7 @@ export function shopCounter({panel,s,inv,store,back,finish,go,changed,bank,sound
       const name = game.products[kind][1];
       control(box, '', 'Retirer 1 · ' + name, () => update(-1), '−').disabled = product && n === 1;
       node(box, 'output', '', n);
-      control(box, '', 'Ajouter 1 · ' + name, () => update(1), '+');
+      control(box, '', 'Ajouter 1 · ' + name, () => update(1), '+').disabled = !!game.unique;
     }
     if (!sale) {
       for (const [kind,[,name,price,details]] of products) {
@@ -103,12 +104,15 @@ export function shopCounter({panel,s,inv,store,back,finish,go,changed,bank,sound
           flipped = false;
           navigate(() => go('product'));
         }, '');
-        node(open, 'span', 'sc-code', code);
+        const installed = game.installed?.(s,kind);
+        node(open, 'span', 'sc-code', installed ? 'CHEZ TOI' : code);
         illustration(open,kind);
         node(open,'strong','',name);
         if (count) node(open, 'span', 'sc-count', '×' + count);
         node(card,'b','sc-tag',euro(price));
-        control(card, 'sc-plus', 'Ajouter au panier · ' + name, () => edit(kind,1), '+').disabled = product;
+        const unavailable = installed || (game.unique && count);
+        open.disabled = !!unavailable;
+        control(card, 'sc-plus', 'Ajouter au panier · ' + name, () => edit(kind,1), unavailable ? '✓' : '+').disabled = product || !!unavailable;
         if (product && selected === kind) card.classList.add('sc-selected');
       }
       if (momo) {
@@ -162,7 +166,7 @@ export function shopCounter({panel,s,inv,store,back,finish,go,changed,bank,sound
     });
     if (sale && goods.length) {
       const issue = game.checkoutIssue(s,inv,store);
-      notice.textContent = issue || 'Ton carton sera remis en main.';
+      notice.textContent = issue || game.delivery || 'Ton carton sera remis en main.';
       if (issue) notice.classList.add('sc-warn');
       const bill = node(body,'div','sc-total');
       node(bill,'span','','Total');
@@ -171,7 +175,7 @@ export function shopCounter({panel,s,inv,store,back,finish,go,changed,bank,sound
       if (short && cash+s.wallet.bank < total) {
         node(body,'p','sc-help','Retire un article ou reviens après la paie. Le panier reste ici.');
       } else if (short && !hasPhone(s)) node(body,'p','sc-help','Récupère ton téléphone pour retirer des espèces.');
-      if (issue && (inv.at('main') || s.line.hands?.length)) {
+      if (issue && !game.delivery && (inv.at('main') || s.line.hands?.length || s.safety?.held)) {
         control(foot, 'sc-cta', 'Sortir pour libérer mes mains', finish);
       } else if (short && cash+s.wallet.bank >= total && hasPhone(s)) {
         control(foot, 'sc-cta', 'Faire l’appoint sur le téléphone', () => bank(total-cash));

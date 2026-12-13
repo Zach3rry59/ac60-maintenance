@@ -2,6 +2,10 @@
 
 Version du 13 décembre 2026 à valider avec le formateur. Cette simulation simplifie l’installation. Elle ne constitue ni une habilitation ni une procédure pour intervenir sur une machine réelle.
 
+## Exercice sur B et chapitre du Canal
+
+Les gestes de coupe et de remplacement concernent des fils virtuels. Le carnet suit la manipulation du cadenas, des clés et du fil 106 de B puis la réponse au réarmement. Un pointage, un salaire ou la validation d’un exercice ne certifient aucune compétence de terrain. Le diagnostic reste limité aux paires modélisées. Le contrat de Froid des Docks conserve la trace de la mesure et de la cartouche du magasin. Les primes et les pénalités sont des choix de jeu.
+
 ## Cadre du scénario
 
 Les Ateliers représente deux postes simplifiés et un quai fictif. Le joueur intervient sur un raccord de jeu et des boutons simulés. Les deux convoyeurs, ENT-1, QUA-1 et la chute animée de la pile sont propres au scénario. La retenue, l’ordre libre des manipulations et la récupération des palettes sont des règles de jeu. Les bornes de Q2 représentent le point de contrôle du jeu. Ces choix demandent une validation pédagogique avant utilisation en cours. Au changement de commande, les postes conservent leurs arrêts. Le trajet d’aide n’effectue aucune manœuvre. Vérifier en relecture la visibilité du geste de Jo et les limites de cette représentation avant toute utilisation en cours.

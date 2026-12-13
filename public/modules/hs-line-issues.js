@@ -21,6 +21,7 @@ export function delegatedB(l){
 const tag=id=>'incident/'+id;
 export function planIssue(s){
   const l=s.line;
+  if(s.canal||s.training&&s.day>=3&&!s.training.verified){l.plan=null;return;}
   l.issues??=[];
   if(currentIssue(l)||l.issues.at(-1)?.day===s.day||fuseDue(s))return;
   // Wait until the training shift is complete before allowing an electrical

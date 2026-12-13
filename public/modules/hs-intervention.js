@@ -173,7 +173,7 @@ export function installSafety(world,s){
       map.markerRight.hidden=h.posts[1]||!!h.notice;
       map.chainA.hidden=!h.posts.every(Boolean)||h.notice==='machine';
       map.noticeA.hidden=h.notice==='chain';
-      const releasing=h.cleared&&!h.complete;
+      const releasing=s.canal?!!h.notice:h.cleared&&!h.complete;
       map.noticeA.label=releasing?'Reprendre le balisage':'Pancarte seule · −15 pts';
       map.chainA.label=releasing?'Reprendre le balisage':'Accrocher la pancarte';
       for(const [id,key] of [['bowPowerA','power'],['bowPowerB','powerB'],['bowAirA','air']]){
@@ -229,7 +229,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
   }
   function begin(){
     h.returning=false;
-    if(!h.complete)return;
+    if(s.canal||!h.complete)return;
     h.complete=h.inspection=h.cleared=h.identified=h.authorized=h.tested=false;
     h.proof=h.proof===1?1:0;h.started=true;
     diagnosis(s);
@@ -359,6 +359,15 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
     }
     if(id==='case004'&&h.loan){
       stowTool(h);
+      if(s.canal){
+        if(['power','air','powerB','tag','tagB'].some(k=>fitted(h,k))){
+          notify('Récupère les cadenas et les étiquettes avant de rendre la trousse.');return true;
+        }
+        h.notice=null;h.posts=[false,false];
+        for(const k of ['chain','notice','left','right'])place(h,k,'coffret');
+        const spare=inv.object('canal/froid/rechange');
+        if(spare?.place==='coffret 004')inv.move(spare,'magasin/froid');
+      }
       if(!h.complete){
         // Custody of the site transfers to the simulated supervisor. A lock
         // never vanishes from the actual switch when tools are checked in.
@@ -380,6 +389,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       say(h.notice?'L’arrêt est maintenu. On reprend les vérifications.':'Trousse 004, touche O. Deux plots, une chaîne, puis la pancarte. Sur la machine seule, tu perds 15 points.');
       return true;
     }
+    if(s.canal&&id==='plateA'){notify('Poste A · Q1 · '+(s.line.isolatedA?'0':'I')+(s.line.connected?' · fiche raccordée':' · fiche retirée'));return true;}
     if(id==='plateB'){notify('Poste B · Q1 · '+(s.line.isolatedB?'0':'I')+(s.line.connectedB?' · fiche raccordée':' · fiche retirée'));return true;}
     const handle={cutA:'power',cutB:'powerB',airCutA:'valve',restraintA:'retain',purgeA:'vent'};
     if((h.loan||id==='cutA'||id==='cutB')&&Object.hasOwn(handle,id)){energy(handle[id],2);return true;}
@@ -395,6 +405,11 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
         break;
       }
       case 'chainA':case 'noticeA':
+        if(s.canal&&h.notice){
+          h.notice=null;h.posts=[false,false];
+          for(const k of ['chain','notice','left','right'])place(h,k,'coffret');
+          notify('Balisage rangé dans la trousse.');break;
+        }
         if(h.cleared){
           if(h.locked||h.tagged||h.separated||h.valveClosed||h.restraint||s.cabinets.A.open){notify(safetyGoal(s,inv).text);break;}
           finishSite();break;

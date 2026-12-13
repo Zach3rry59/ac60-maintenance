@@ -18,6 +18,7 @@ function clear(s){
 }
 
 export function prankDue(s,{unplugA,plugPoint,seesA,pose}){
+  if(s.canal||s.training&&s.day>=3&&!s.training.verified)return false;
   const slot=delivery(s),last=s.line.sabotage;
   if(!unplugA||!plugPoint||!pose||slot<1||!((s.seed^slot)&1)||last?.delivery===slot)return false;
   if(!clear(s)||!seesA?.())return false;

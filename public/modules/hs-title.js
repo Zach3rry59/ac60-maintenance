@@ -65,7 +65,7 @@ export function title(host,training,directFree=false){
     const b=button(nav,'Reprendre',()=>launch(previous),'resume-career');
     const info=document.createElement('small');b.append(info);
     const copy=structuredClone(previous);
-    info.textContent='Jour '+copy.day+' · '+(copy.zone==='plant'?'Usine':'Rue')+' · '+(copy.scene==='recap'?'Bilan':workGoal(copy,equipment(copy))[0]);
+    info.textContent='Jour '+copy.day+' · '+(copy.canal?'Le Canal':copy.zone==='plant'?'Usine':'Rue')+' · '+(copy.scene==='recap'?'Bilan':workGoal(copy,equipment(copy))[0]);
   }
   button(nav,'Nouvelle partie',()=>{
     if(!previous)return launch(newGame());

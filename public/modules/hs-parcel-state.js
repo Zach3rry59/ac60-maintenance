@@ -9,11 +9,11 @@ export function contents(inv, box) {
   return inv.kit.items.filter(o => o.place === inside(box));
 }
 
-export function packOrder(inv, store, ticket, items) {
+export function packOrder(inv, store, ticket, items, vendor = store === 'momo' ? 'Momo' : 'Dédé') {
   const number = ++inv.kit.serial;
-  const label = 'Commande n° ' + number + ' · ' + (store === 'momo' ? 'Momo' : 'Dédé');
+  const label = 'Commande n° ' + number + ' · ' + vendor;
   const box = inv.add('order/' + number, 'order', 'main', label);
-  Object.assign(box, {number, store, ticket:ticket.id});
+  Object.assign(box, {number, store, vendor, ticket:ticket.id});
   ticket.box = box.id;
   for (const o of items) inv.move(o, inside(box));
   return box;

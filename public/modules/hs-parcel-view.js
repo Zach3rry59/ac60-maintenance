@@ -37,7 +37,7 @@ export function openParcel(host, {s, inv, box = inv.at('main'), done, save, soun
   host.append(root);
   const el = selector => root.querySelector(selector);
   el('header strong').textContent = box.ref;
-  el('.hp-front').textContent = jo ? 'JO' : box.store === 'momo' ? 'MOMO' : 'DÉDÉ';
+  el('.hp-front').textContent = jo ? 'JO' : box.vendor?.toUpperCase() || (box.store === 'momo' ? 'MOMO' : 'DÉDÉ');
   if (jo && shelf) {
     el('.hp-where').innerHTML = '<button data-unpack="closet">' + atelierIcon('inventory') + 'Rayon Q2</button>';
   } else if (jo) el('.hp-where').remove();

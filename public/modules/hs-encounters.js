@@ -1,3 +1,5 @@
+import {practiceGoal} from './hs-training.js';
+import {canalGoal} from './hs-canal.js';
 import {selectBook} from './hs-quai.js';
 import {requestTruck,lineGoal} from './hs-delivery.js';
 import {safetyGoal} from './hs-intervention.js';
@@ -87,7 +89,7 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
       if(!clockIn(s,inv))return notify('Pointage impossible.');
       if(held()?.id==='poster')inv.stow();
       present('Entrée · 5 € + 1 € par petite expédiée');
-      sound('stamp');speak('jo',joGreeting(s));return;
+      sound('stamp');speak('jo',s.day>=3&&s.training&&!s.training.verified&&s.safety.complete?'Le fil 106, c’est ton dernier exercice. J pour le carnet, G pour me suivre. Et après, direction le Canal !':joGreeting(s));return;
     }
     const due=paySummary(s);
     if(!finish(s))return;
@@ -200,8 +202,11 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
 }
 
 export function nextTarget(s,inv){
+  if(s.canal)return canalGoal(s).id;
   const f=s.facts,guide=safetyGoal(s,inv);
   if(supplyMission(s))return errandStep(s,inv,'jo').target;
+  const trial=practiceGoal(s,inv);
+  if(trial)return trial.id;
   if(s.safety?.loan&&guide)return guide.id;
   const mission=errandStep(s,inv);
   if(mission)return mission.target;
