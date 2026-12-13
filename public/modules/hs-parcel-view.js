@@ -1,9 +1,9 @@
-import {contents, isParcel, unpack} from './hs-parcel-state.js';
+import {contents, isParcel, unpack, putFuseAway} from './hs-parcel-state.js';
 import {articleArt} from './hs-parcel-art.js';
 import {atelierIcon} from './ac60-icons.js';
 
 const perLayer = 6;
-export function openParcel(host, {s, inv, box = inv.at('main'), done, save, sound}) {
+export function openParcel(host, {s, inv, box = inv.at('main'), done, save, sound, shelf = false}) {
   if (!isParcel(box) || !inv.carried(box) || s.line.hands?.length) {
     done(s.line.hands?.length ? 'Pose les palettes avant d’ouvrir un carton.' : 'Reprends le carton.');
     return;
@@ -37,8 +37,10 @@ export function openParcel(host, {s, inv, box = inv.at('main'), done, save, soun
   host.append(root);
   const el = selector => root.querySelector(selector);
   el('header strong').textContent = box.ref;
-  el('.hp-front').textContent = jo ? 'JO' : box.store === 'momo' ? 'MOMO' : 'DÉDÉ';
-  if (jo) el('.hp-where').remove();
+  el('.hp-front').textContent = jo ? 'JO' : box.vendor?.toUpperCase() || (box.store === 'momo' ? 'MOMO' : 'DÉDÉ');
+  if (jo && shelf) {
+    el('.hp-where').innerHTML = '<button data-unpack="closet">' + atelierIcon('inventory') + 'Rayon Q2</button>';
+  } else if (jo) el('.hp-where').remove();
   const goods = el('.hp-goods'), nav = el('nav'), hint = el('footer small');
   const prev = nav.firstElementChild, next = nav.lastElementChild;
   let index = 0, selected, drag, timer, closed = false, skipClick = false;
@@ -69,13 +71,32 @@ export function openParcel(host, {s, inv, box = inv.at('main'), done, save, soun
     selected = o;
     for (const b of goods.children) b.setAttribute('aria-pressed', String(node === b));
     el('footer strong').textContent = o.ref;
-    hint.textContent = jo ? 'À remettre à Jo avec le carton.' : 'Glisse l’article ou choisis où le mettre.';
+    if (jo && shelf) {
+      el('[data-unpack=closet]').disabled = o.kind !== 'fuse';
+      hint.textContent = o.kind === 'fuse' ? 'Glisse le fusible sur « Rayon Q2 » ou clique sur le bouton.' :
+        'Ça, c’est pour Jo. Cherche les deux boîtes Q2.';
+    } else hint.textContent = !jo ? 'Glisse l’article ou choisis où le mettre.' :
+      o.kind === 'fuse' ? 'Apporte ce carton à l’armoire du magasin central.' : 'À remettre à Jo avec le carton.';
   }
   function take(place) {
-    if (closed || !selected || jo) return;
+    if (closed || !selected) return;
     const o = selected;
+    if (jo) {
+      if (!shelf || place !== 'closet' || !putFuseAway(s, inv, box, o)) return;
+      const saved = save() !== false;
+      sound?.('click');
+      goods.querySelector('[aria-pressed=true]')?.remove();
+      if (s.facts.fusesStored) {
+        close(saved ? 'Deux fusibles rangés. Rapporte le reste à Jo.' : 'Sauvegarde impossible. Garde cette partie ouverte.');
+      } else {
+        render();
+        if (!saved) hint.textContent = 'Sauvegarde impossible. Garde cette partie ouverte.';
+      }
+      return;
+    }
+    inv.reason='';
     if (!unpack(s, inv, box, o, place)) {
-      hint.textContent = 'Reprends le carton avec les mains libres.';
+      hint.textContent = inv.reason || 'Reprends le carton avec les mains libres.';
       return;
     }
     const note = save() === false ? 'Sauvegarde impossible. Garde cette partie ouverte.' :
@@ -131,6 +152,10 @@ export function openParcel(host, {s, inv, box = inv.at('main'), done, save, soun
     next.disabled = index + 1 >= layers;
     el('nav b').textContent = (index + 1) + '/' + layers;
     el('header small').textContent = count + (count > 1 ? ' articles' : ' article') + (layers > 1 ? ' · ' + layers + ' couches' : '');
+    if (jo && shelf) {
+      const remaining = all.filter(o => o.kind === 'fuse').length;
+      el('header small').textContent = 'Magasin central · ' + (2 - remaining) + '/2 fusibles rangés';
+    }
     goods.replaceChildren();
     goods.style.setProperty('--across', Math.min(3, visible.length === 4 ? 2 : visible.length));
     for (const o of visible) {
@@ -144,10 +169,11 @@ export function openParcel(host, {s, inv, box = inv.at('main'), done, save, soun
         if (!skipClick) select(o, b);
         skipClick = false;
       };
-      if (!jo) draggable(b, o);
+      if (!jo || shelf && o.kind === 'fuse') draggable(b, o);
       goods.append(b);
     }
-    if (visible.length) select(visible[0], goods.firstElementChild);
+    const focus = Math.max(0,visible.findIndex(o => o.kind === 'fuse'));
+    if (visible.length) select(visible[focus], goods.children[focus]);
     else close('Carton vide.');
   }
   for (const b of root.querySelectorAll('[data-unpack]')) {

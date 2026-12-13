@@ -1,7 +1,7 @@
 import {capacity,shipping,inletSignal} from './hs-delivery.js';
 import {dockSignal} from './hs-quai.js';
 import {recordShipment} from './hs-pay.js';
-import {currentIssue} from './hs-line-issues.js';
+import {delegatedB} from './hs-line-issues.js';
 
 import {serviceFault} from './hs-wiring.js';
 export const ready=m=>!serviceFault(m)&&m.controlPowered&&m.power&&m.safetyHealthy&&m.armed&&!m.estop&&!m.openGuards.length;
@@ -37,7 +37,7 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
     }
     l.pausedB=false;l.runB=true;sync();fact('send');notify('Transfert autorisé · Chargement par le fond.');
   }
-  const available=k=>!(k==='A'&&s.safety?.valveClosed)&&!s.cabinets?.[k]?.open&&!s.cabinets?.[k]?.progress;
+  const available=k=>!(k==='A'?s.safety?.valveClosed:delegatedB(l))&&!s.cabinets?.[k]?.open&&!s.cabinets?.[k]?.progress;
   function command(id,k){
     if(id.startsWith('hold')){hold(k);return notify('Poste '+k+' en pause. Les charges restent en place.');}
     if(id==='lastB'){
@@ -49,6 +49,7 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
       if(!l.runB||shipping(l))return notify('Démarre la production sur B.');
       l.lastLot=false;l.halfStop=!l.halfStop;return notify(l.halfStop?'Pause après la prochaine petite palette.':'Marche continue.');
     }
+    if(k==='B'&&delegatedB(l))return notify('B indisponible · Consulte l’interphone.');
     if(!available(k))return notify('Poste '+k+' · Vérifie la porte et l’air.');
     if(!ready((k==='A'?A:B).state))return notify((k==='A'?A:B).state.estop?'S4 verrouillé. Départ impossible.':'Commande bloquée. Vérifie le réarmement S5.');
     if(id==='sendB'||id==='startB'&&(shipping(l)||l.pickup&&l.output.length&&!l.runA))return send();
@@ -56,14 +57,13 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
     if(l.output.length>=capacity)return notify('Neuf supports pleins. Demande le camion à Sylvie.');
     if(k==='A'&&(l.skew||!l.incident||l.fallen.length||l.jam==='inlet'))
       return notify(l.skew?'Stock · La pile dépasse des repères.':l.fallen.length?'Récupère les palettes au pied de A.':l.jam?'Galet A bloqué. Inspecte le convoyeur.':'Jo va te montrer le départ. Garde le pupitre en vue.');
-    if(k==='B'&&currentIssue(l)?.phase==='service')return notify('B indisponible · Intervention en cours.');
     if(!unread()&&!l.buffer&&!busyB()&&!l.load.length&&!l.hands.length){
       if(k==='B')l.pausedB=false;
       return notify('Plus de palettes au stock. Apporte une petite palette.');
     }
     const auto=id==='startA'||id==='autoB';
     if(k==='A'||auto&&available('A')&&l.incident&&ready(A.state)&&!l.skew&&!l.fallen.length&&!l.jam)l.runA=true;
-    if(k==='B'||auto&&available('B')&&ready(B.state)&&currentIssue(l)?.phase!=='service'){l.runB=true;l.pausedB=false;}
+    if(k==='B'||auto&&available('B')&&ready(B.state)){l.runB=true;l.pausedB=false;}
     l.stage='production';l.lastLot=l.halfStop=false;sync();fact('start/'+l.passed);
     notify(l.runA&&l.runB?'Marche continue · A + B':l.runA?'A · Mise en stock tant que B est arrêté.':'B · Réception en marche.');
   }
@@ -81,6 +81,7 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
       const snap=A.snapshot();snap.unloading=false;
       Object.assign(snap.state,{stack:0,carried:false,position:0,cycleComplete:false});
       A.restore(snap);
+      l.emptyReturn=!!(A.state.height>.001||!A.state.extended);
     }
     if(!l.fallen.length)return;
     l.fallLevels=levels;l.drops++;l.fallTime=0;
@@ -95,6 +96,19 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
   }
   function upstream(dt){
     if(!l.runA||!ready(A.state)||l.jam==='inlet'||l.fallen.length)return;
+    // Après une chute en position haute, le départ volontaire ramène
+    // d'abord le mécanisme vide en position d'accueil. Les commandes et
+    // les capteurs de la machine restent responsables de chaque mouvement.
+    if(l.emptyReturn){
+      const m=A.state;
+      if(m.running){A.tick(dt);return;}
+      if(m.height>.001||!m.extended){
+        const op=m.extended?'down':'extend';
+        if(!pulse(A,op)){hold('A');notify('Retour du plateau interrompu. Consulte le pupitre.');return;}
+        A.tick(dt);return;
+      }
+      delete l.emptyReturn;
+    }
     if(l.inlet){
       l.trip=Math.min(1,l.trip+dt);
       const old=l.inletProgress;
@@ -107,7 +121,8 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
       // A can stage another pallet while B is lifting. The one-place
       // interstation belt is never overwritten, even during a B stop.
       const receive=l.runB&&!l.pausedB&&ready(B.state);
-      const release=!l.buffer&&receive&&(!busyB()||!incoming()||l.stackA.length===4);
+      const trial=l.trial?.started&&l.trial.station==='A'&&[l.inlet,l.stackA.at(-1)].includes(l.trial.id);
+      const release=!l.buffer&&(trial||receive&&(!busyB()||!incoming()||l.stackA.length===4));
       if(l.stackA.length&&release&&!l.raiseA){
         l.inA=l.stackA.pop();l.lowerA=1;
       }else if(l.inlet&&l.inletProgress===1&&l.stackA.length<4){
@@ -134,8 +149,10 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
     if(!rolling&&A.state.conveyor)sound('rollers');
     if(A.state.cycleComplete){
       l.buffer=l.inA;l.inA=null;
-      s.today.units++;l.passed++;
-      if(l.passed===1)notify('Première palette réussie. Tu peux finir ton service à la pointeuse.');
+      if(!l.buffer.startsWith('temoin/')){
+        s.today.units++;l.passed++;
+        if(l.passed===1)notify('Première palette réussie. Tu peux finir ton service à la pointeuse.');
+      }
       checkpoint();
     }
   }
@@ -174,7 +191,7 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
     }
   }
   function dispatchLot(dt){
-    if(l.pausedB||!ready(B.state)||l.jam==='loading')return;
+    if(!l.runB||l.pausedB||!ready(B.state)||l.jam==='loading')return;
     if(l.stage==='loading'){
       const before=l.progress;
       l.progress=Math.min(1,l.progress+dt/7);
@@ -202,8 +219,8 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
       if(l.fallTime===1){sound('stop');checkpoint();}
     }
     if(!l.running)return;
-    if(shipping(l))return dispatchLot(dt);
     if(l.runB&&(!available('B')||!ready(B.state)))hold('B');
+    if(shipping(l))return dispatchLot(dt);
     if(l.runA&&(!available('A')||!ready(A.state)))hold('A');
     if(l.jo===0||l.jo>=6.12)upstream(dt);
     downstream(dt);

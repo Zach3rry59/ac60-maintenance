@@ -57,12 +57,35 @@
 .les{font:500 16px/1.35 "Segoe UI",system-ui,sans-serif;position:fixed;inset:0;overflow:hidden;isolation:isolate;color:#fdf4d7;background:#24363c;--gold:#ffbf35;--dark:#102234;--mint:#a2e8cc;user-select:none;touch-action:none}
 .hs-direct,.hs-picks{position:absolute;inset:0;pointer-events:none;z-index:8}
 .hs-picks{z-index:auto}
+.hs-picks button[data-grip]{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;border-radius:6px;min-width:0;min-height:0;box-shadow:none;background:transparent;pointer-events:auto;touch-action:none;cursor:grab}
+.hs-picks button[data-grip]:is(:focus-visible,:hover,.hs-gripped){outline:2px solid #ffc75c;outline-offset:3px}
+.hs-picks button[data-grip].hs-ready{outline-color:#a1ffc2}
+.hs-picks button[data-grip]:is(:hover,:focus-visible,.hs-gripped)::after{position:absolute;bottom:calc(100% + 13px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(325px,66vw);pointer-events:none;content:attr(data-hint);font:650 14px/1.35 system-ui;color:#ffeac0;background:#142b36eb;border-radius:5px;padding:5px 9px}
+.hs-picks button[data-grip].hs-ready::after{content:"Relâche pour valider";color:#a1ffc2}
+.hs-picks button[data-grip].hs-gripped:not([data-grip=cupboard])::before{content:"";pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-100% - 40px + var(--lower,0px)));width:18px;height:53px;border-bottom:6px solid #292b2e;border-radius:4px;background:repeating-linear-gradient(#ed572f 0 11px,#fdf1df 11px 22px);box-shadow:0 2px 6px #0005}
+.hs-picks button[data-grip$="A"].hs-gripped:not([data-grip=cupboard])::before{content:"INTERVENTION";width:auto;height:auto;padding:5px 9px;border:2px solid #ffebcf;color:#ffebcf;font:bold 11px system-ui;background:#af2923}
 .hs-direct .hs-picks button[data-cab]{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;box-shadow:none;padding:0;min-width:0;min-height:0;touch-action:none;border-radius:4px}
 .hs-picks [data-cab]:is(:focus-visible,:hover){outline:2px solid #ffc85c}
 .hs-picks [data-cab]:hover:after{content:attr(data-hint);position:absolute;pointer-events:none;background:#132837f0;color:#ffdd97;white-space:nowrap;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:5px 9px;border-radius:3px;font:600 14px/1.3 system-ui}
 .hs-probes aside small{position:absolute;bottom:calc(100% + 6px);width:max-content;max-width:220px}
 .les:has(.hs-direct.in-use) .hh-use{visibility:hidden}
-.les:has(.hs-direct.in-use) .hh-hud .hh-hint{top:3%;max-width:37%;font-size:14px;pointer-events:none}
+.les:has(.hs-direct.in-use) .hh-hud .hh-hint{top:var(--top);bottom:auto;max-width:37%;font-size:14px;pointer-events:none}
+/* Une notification brève prend la place de l’objectif sur les petits écrans.
+   La platine et les deux pointes restent dégagées pendant le geste. */
+@media(max-width:1240px){
+  .les:has(.hs-direct.in-use) .hh-hud:has(.hh-hint:not(:empty)) .hh-goal{visibility:hidden}
+  .les:has(.hs-direct.in-use) .hh-hud .hh-hint{left:var(--left);transform:none;text-align:left;max-width:min(36em,calc(100% - var(--left) - var(--right) - 180px))}
+}
+@media(max-width:560px){
+  .les:has(.hs-direct.in-use) .hh-hud :is(.hh-goal,.hh-hint){grid-column:1;grid-row:1}
+  .les:has(.hs-direct.in-use) .hh-hud .hh-hint{position:relative;inset:auto;width:auto;max-width:none}
+}
+@media(max-width:600px) and (orientation:portrait){
+  .les:has(.hs-direct.in-use .hs-probes) .hh-hud .hh-hint{position:absolute;grid-area:auto;inset:auto var(--right) calc(var(--bottom) + 108px) auto;max-width:calc(100% - var(--right) - 116px)}
+  .les:has(.hs-handwork) .les-utility{right:6px;left:6px;top:calc(118px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+}
+.les .hs-handwork output:has([data-leave-device]){display:flex;align-items:center;gap:8px;max-width:min(420px,95vw);padding:5px 8px;box-sizing:border-box}
+.les .hs-handwork button[data-leave-device]{position:static;transform:none;width:38px;flex-shrink:0;height:38px;cursor:pointer;font:700 21px/1 system-ui}
 .les:has(.hs-direct.in-use) .les-bubble{top:22%!important;left:1.75%!important;right:auto!important;transform:none!important;max-width:24vw;pointer-events:none}
 .les:has(.hs-direct.in-use) .les-bubble::after{display:none}
 .les:has(.hs-direct:not([hidden]) .he-controls:not([hidden])) .hh-hud .hh-use{top:72%}
@@ -128,3 +151,17 @@
 .les-utility [data-test-vat]{color:#fff3ac;border-color:#ffc754;background:#4c3220}
 .les-utility :is([data-unpack],[data-kit]){color:#ffd47d;border-color:#d6a049}
 @media (max-height:520px) and (orientation:landscape){.les-utility{top:26%;gap:3px}.les-utility button{min-height:32px;padding:4px 8px}}
+
+@media (max-width:600px) and (orientation:portrait){
+  .les:has(.hs-direct:not([hidden]) .hs-picks:not([hidden]) [data-duct]:not([hidden])) .les-utility {
+    top:calc(10px + env(safe-area-inset-top)); left:6px; right:94px;
+    grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px
+  }
+  .les:has(.hs-direct:not([hidden]) [data-duct]:not([hidden])) .les-utility button { text-align:center; font-size:12px; min-height:36px }
+}
+
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+  .les:has(.hs-direct.in-use .hs-probes[data-side=left]) .hh-hud .hh-hint {
+    left:var(--left);right:auto;transform:none;max-width:calc(100% - var(--left) - 125px)
+  }
+}

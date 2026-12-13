@@ -16,7 +16,7 @@ import {mountAc60NativeSheet} from './ac60-native-sheet.js';
 import {ac60ProbeForTerminal} from './ac60-workshop-state.js';
 import {createFactory,operatorSituation,equipment,machineName,operatorLocation,reply,pinName} from './ac60-factory.js';
 import {createHall,bay,serviceObjects} from './ac60-hall.js';
-import {factoryKey,readJson,scores,recordShift,shiftSummary,publishSummary,shiftNotice} from './ac60-shift.js';
+import {factoryKey,readJson,scores,recordShift,shiftSummary,publishSummary,shiftNotice,shiftFeedback} from './ac60-shift.js';
 import {showOriginal,dossier} from './ac60-original.js';
 import {diagramSources} from './ac60-exercises.js';
 import {AC60DiagnosticModel as circuit} from './ac60-electrical.js';
@@ -103,7 +103,11 @@ export function mountFactory(host,options={}){
   const controller=new AbortController(),on=(el,k,fn)=>el.addEventListener(k,fn,{signal:controller.signal});
   host.innerHTML='<section class="v2 uf-app"><header class="uf-head"><button data-do="home">‹ Atelier TSMI</button><h1>Usine virtuelle</h1><button data-do="rank">Classement local</button></header><main class="v2-body"></main><output class="uf-toast" aria-live="polite" hidden></output></section>';
   const main=q('.v2-body'),toast=q('.uf-toast');
-  function say(msg){toast.textContent=msg;toast.hidden=false;notifyAt=performance.now()+5200;}
+  let recentRefusal='';
+  function say(msg,refused=false){
+    recentRefusal=refused===true?msg:'';
+    toast.textContent=msg;toast.hidden=false;notifyAt=performance.now()+5200;
+  }
   function persist(journal=false){
     if(!factory.count)return;
     const multimeter=factory.inventory.kit.items.find(o=>o.kind==='meter');
@@ -218,7 +222,7 @@ export function mountFactory(host,options={}){
     if(kind==='meter'&&handMeter&&isOhms(range)){engage(machine(),'meter');return;}
     if(kind==='vat'&&inv.at('main')?.kind==='vat'){engage(machine(),'prover');return;}
     if(!inv.equipSlot(slot)){
-      say(kind==='lock'?'Prends un cadenas dans le tiroir du haut de la servante.':(label||'Case libre')+' · I pour retrouver ou déplacer un objet.');
+      say(kind==='lock'?'Prends un cadenas dans le tiroir du haut de la servante.':(label||'Case libre')+' · I pour retrouver ou déplacer un objet.',true);
       return;
     }
     kit.active=slot;red=black=result='';
@@ -949,7 +953,8 @@ export function mountFactory(host,options={}){
             q('.v2-bar [data-do=orders]').animate?.([{transform:'translateY(0)'},{transform:'translateY(-9px)'},{transform:'translateY(0)'}],{duration:420,iterations:2});
           }
         }
-        if(event)say(machineName(event.machine)+' · '+event.text);
+        if(event)say(shiftFeedback(event,machineName(event.machine)+' · '+event.text,
+          !toast.hidden&&now<notifyAt?recentRefusal:''));
         if(panel==='orders'&&tabletApp!=='carnet')tickets(tabletApp);
         persist(true);
       }

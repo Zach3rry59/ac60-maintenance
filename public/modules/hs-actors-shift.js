@@ -2,7 +2,8 @@ import {assign,step,employee,walk,wait,doorway,distance,poseOf} from './hs-actor
 
 const toHall=[walk(-4.42,8.1),walk(-4.56,4.27),walk(-4.56,1.31)];
 const toDoor=[walk(-4.56,1.31),walk(-4.56,4.27),walk(-4.42,8.1),walk(-2,10.03)];
-const enter=[doorway('plant',-2,10.03,Math.PI),...toHall];
+// Rejoindre le côté convoyeur depuis le vestiaire, sans traverser les plots de A.
+const enter=[doorway('plant',-2,10.03,Math.PI),...toHall.slice(0,2),walk(-2.85,1.52)];
 const backInside=[walk(.62,-5.43),...enter];
 const lobby={sylvie:[walk(-4,6.1),walk(-4,8.12)],bernard:[walk(3.783,6.09),walk(3.79,8.12)]};
 const desk={sylvie:[...lobby.sylvie.slice().reverse(),walk(-2,6.12)],bernard:[...lobby.bernard.slice().reverse(),walk(1.41,6.13)]};
@@ -266,7 +267,7 @@ export function staff(s,lineJo,introJo,pose){
     if(v.wc!=='sylvie')actors.push(y);
     if(v.wc!=='bernard')actors.push(b);
     if(!v.jo){
-      const jo={...lineJo,atControl:lineJo.gesture==='press'||lineJo.gesture==='point'};
+      const jo={...lineJo,atControl:['press','point','unplug'].includes(lineJo.gesture)};
       if(s.facts.joLookUntil>s.minute&&!s.facts.closet&&!jo.busy)jo.lookTarget=[5.74,1.33,4.23];
       actors.push(jo);
     }

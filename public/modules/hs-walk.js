@@ -41,6 +41,10 @@ export function approach(world,pose,target){
     if(cur.cost>limit)break;
     if(cur.d<Math.min(1.65,target.range)&&cur.d>.38&&fpsAim({...cur,...face(cur,goal)},world)===target){
       const clear=loading?cur.x>goal[0]+.85&&cur.z<goal[2]+.02&&cur.z>goal[2]-.42:
+        target.q1?cur.x<goal[0]-.82&&Math.abs(cur.z+2.23)<.28:
+        target.solid==='energyA'?cur.x>goal[0]+1.02&&Math.abs(cur.z-.75)<.34:
+        target.bench?cur.z<3.18&&cur.z>2.58&&Math.abs(cur.x-goal[0])<.2:
+        target.id==='cupboard'?cur.z<goal[2]-1.12&&Math.abs(cur.x-goal[0])<.52:
         cabinet?cur.z>-.83&&Math.abs(cur.x-goal[0])<.6:!front||cur.z>goal[2]+.7&&Math.abs(cur.x-goal[0])<.7;
       if(clear){stop=cur;break;}
       // Preserve a reachable side view when the front is occupied.

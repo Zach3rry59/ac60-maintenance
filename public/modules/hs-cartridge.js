@@ -1,3 +1,4 @@
+import {canFitFuse,fusePending} from './hs-fuse-shift.js';
 import {leads} from './ac60-q2.js';
 import {canTakeTool,heldTool,placeTool,stowTool} from './hs-toolkit.js';
 import {illustration} from './hs-toolkit-art.js';
@@ -81,11 +82,13 @@ export function openCarrier(host,{s,inv,plant,save,close,sound,complete}){
     cell.disabled=q.closed;
     latch.textContent=q.closed?'▾　Q2　▾':'▴　Q2　▴';
     latch.dataset.carrier=q.closed?'pull':'shut';
-    stock.disabled=!!q.fuses[1];
-    at('small').textContent=q.fuses[0];
+    const missing=!canFitFuse(s,'A',1);
+    stock.disabled=!!q.fuses[1]||missing;
+    at('small').textContent=missing?'Au magasin':fusePending(s)?'Colis de Jo':q.fuses[0];
     const disposed=!q.blown[1];
     bin.textContent=disposed?'Bac · 1 HS':'Bac HS';
     msg.textContent=q.closed?'Tire le tiroir Q2.':q.blown[1]?'Déplace la cartouche abîmée vers le bac.':
+      !q.fuses[1]&&missing?'Reprends une cartouche au magasin central.':
       !q.fuses[1]?'Place la cartouche de réserve dans le logement vide.':wiringIssue()||'Referme le tiroir.';
     for(const b of [stock,cell])b.classList.toggle('chosen',b===chosen);
   }

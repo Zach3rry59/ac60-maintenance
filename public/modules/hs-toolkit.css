@@ -87,7 +87,7 @@
   padding:4px 6px;background:#94e4be;color:#0f3233;letter-spacing:.5px;font-weight:900;font-size:12px;box-shadow:0 2px 7px #0008
 }
 .tk-case .tk-slot[aria-disabled=true]{cursor:default;border:1px dashed #7b8b8b;background:#152125;color:#dbddcf}
-.tk-slot[aria-disabled=true] canvas{opacity:.21;filter:grayscale(1) brightness(.8)}
+.tk-slot[aria-disabled=true] canvas,.tk-slot[data-place=ceinture] canvas{opacity:.21;filter:grayscale(1) brightness(.8)}
 .tk-slot[aria-disabled=true] span{color:#ffc86b}
 @media(max-width:620px){
   .tk-case{width:96vw;--thumb:clamp(39px,min(21vw,11dvh),82px);--rim:6px;border-radius:12px}

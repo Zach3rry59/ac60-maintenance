@@ -106,6 +106,7 @@ test('Un raccord forcé ne coupe que la commande de A, une fois, même après re
   let t=shift();
   const normalB=structuredClone(t.s.machines.B);
   const label=()=>t.plant.world.targets.find(h=>h.id==='plugA').label;
+  t.s.safety.cordFault=false; // L’équipe a déjà remplacé le cordon du premier quart.
   t.plant.isolateA(true);t.use('plugA');t.run(.4);
   assert.match(label(),/Forcer/);
   t.use('socketA');t.run(1);assert.equal(t.l.connected,true);
@@ -124,7 +125,9 @@ test('Un raccord forcé ne coupe que la commande de A, une fois, même après re
   assert.ok(t.plant.cabinets.set('A',true));t.run(1);
   for(const item of t.s.safety.kit)if(item.place==='casier 004')item.place='coffret';
   checkFuse(t.s,t.plant);
-  for(const step of ['pull','remove','insert','shut'])assert.ok(t.plant.cartridge(step));
+  for(const step of ['pull','remove'])assert.ok(t.plant.cartridge(step));
+  assert.ok(t.inv.pickup('magasin/secours'));
+  for(const step of ['insert','shut'])assert.ok(t.plant.cartridge(step));
   assert.ok(t.plant.damageA(false));
   assert.ok(t.plant.cabinets.set('A',false));t.run(1);
   assert.ok(!t.plant.machines.A.controlPowered);
@@ -255,7 +258,11 @@ test('Une visite, une pause ou un changement de jour ne répare pas le poste ni 
   t=next(t);t.run(40);
   assert.deepEqual(currentIssue(t.l),issue);assert.equal(t.l.issues.length,1);
   assert.ok(t.plant.machines.B.q2.blown[1]);assert.equal(t.l.stock.length,2);
+  const burned=t.inv.at('poste/B/Q2/1').id;
   t=solve(t);
+  assert.notEqual(t.inv.at('poste/B/Q2/1').id,burned);
+  assert.equal(t.inv.object(burned).blown,true);
+  assert.equal(t.inv.object(burned).place,'rebut/'+burned);
   t.use('inbound','inbound','inbound','palletStock');
   assert.equal(t.l.stock.length,4);
   t.s.life.jo=null;t.run(65);

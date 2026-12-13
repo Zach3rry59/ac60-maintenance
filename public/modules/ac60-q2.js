@@ -67,7 +67,7 @@ export function manipulateQ2(q,op,arg,tool,spare){
   if(op==='fuse'&&['0','1'].includes(arg)){
     const i=Number(arg),pole=poles[i].join('–');if(q.closed)return deny('Ouvre le tiroir pour accéder aux cartouches.');
     if(q.fuses[i]){q.fuses[i]='';q.blown[i]=false;return done('Cartouche '+pole+' extraite.');}
-    if(!ratings.includes(spare))return deny('Choisis une cartouche de même encombrement au magasin.');
+    if(!ratings.includes(spare)&&spare!=='6 A aM')return deny('Choisis une cartouche de même encombrement au magasin.');
     q.fuses[i]=spare;q.blown[i]=false;return done('Cartouche 10 × 38 · '+spare+' montée sur '+pole+'.');
   }
   return deny('Choisis une pièce accessible.');

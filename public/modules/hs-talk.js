@@ -7,8 +7,15 @@ const replies={
   shop:['Je croyais que c’était l’épicerie.','Vous commencez à quelle heure ?','L’épicerie, c’est chez Momo. Ici on fait les palettes.']
 };
 export function joGreeting(s){
+  // Le calendrier peut avancer sans que la première commande soit terminée.
+  if(s.line?.issues?.some(e=>e.kind==='fuseA'&&e.phase==='done'))
+    return 'J pour ton carnet 004. Qu’est-ce qu’il nous reste à voir avant le bus ?';
+  if(s.safety?.complete&&s.facts.fusesStored)
+    return 'Compare les deux pupitres. A et B ont chacun leur Q1, sur le côté.';
+  if(s.facts.joFuses||s.contract?.day<s.day)
+    return 'On reprend où on en était ? G te montre le chemin. Moi, j’ai perdu le fil.';
   const first=replies[s.facts.answer]?.[2];
-  return (first?first+' ':'')+'T’inquiète, moi c’est visiteur 003, ça fait onze ans.';
+  return (first?first+' ':'')+'Casier 004 au vestiaire. Moi, visiteur 003 depuis onze ans.';
 }
 
 // Only the caller records progress, signs and moves the original paper and badge.
@@ -79,12 +86,13 @@ export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnsw
       ['jo','Lequel ?','shrug'],
       ['player','Celui avec le paillasson.']
     ],()=>show('jo','Ah oui. Le pavillon.','sip',[
-      ['C’est par où ?',()=>show('jo','Traverse le parking. La porte vitrée, c’est l’accueil. Demande Sylvie.','point',finish)],
+      ['C’est par où ?',()=>show('jo','Traverse le parking. À l’accueil, vise la sonnette et appuie sur E. Sylvie adore ça.','point',finish)],
+      ['Et si je me perds ?',()=>show('jo','G pour suivre ton objectif, V pour choisir un lieu. Moi je suis l’odeur du café.','point',finish)],
       ['À tout à l’heure.',finish]
     ],'laugh'));
   }
   function welcome(){
-    const stamp=()=>show('sylvie','Oh, pardon. Mauvais tampon. Voilà, c’est corrigé. Allez voir Bernard au bureau.','stamp',
+    const stamp=()=>show('sylvie','Ah, mauvais tampon. Voilà, c’est corrigé. Appuyez sur G, Bernard vous attend au bureau.','stamp',
       [['Prendre la préinscription',finish]]);
     const accept=()=>{
       sound?.('stamp');
@@ -95,14 +103,14 @@ export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnsw
       root.querySelector('.hs-bubble').prepend(slip);
     };
     const choices=[
-      ['Prendre le combiné',()=>show('player','Elle vous rappelle. Oui, je lui dis.',null,[['Rendre le combiné',accept]])],
+      ['Prendre le combiné',()=>show('player','Elle vous rappelle, Inès. Deux registres pour le même camion ? Oui, je lui dis.',null,[['Rendre le combiné',accept]])],
       ['Lui rendre le combiné',accept],
       ['Sonner encore',()=>show('sylvie','Je vais la mettre dans le tiroir. On l’entend très bien de là.','inspect',accept,'angry')]
     ];
     const poster=inv?.object('poster');
     if(poster&&inv.carried(poster))choices.splice(2,0,['Présenter l’annonce',accept]);
-    show('sylvie','Attends, j’ai quelqu’un.','phone',()=>
-      show('sylvie','Vous pouvez lui dire que je la rappelle ? Je suis avec quelqu’un.','offer',choices,'','receiver'));
+    show('sylvie','Inès ? Oui, j’ai le bon du Canal sous les yeux. Une seconde…','phone',()=>
+      show('sylvie','Bonjour, moi c’est Sylvie. Vous pouvez dire à Inès que je la rappelle ? Je suis avec quelqu’un.','offer',choices,'','receiver'));
   }
   function documentView(){
     advance=null;
@@ -114,13 +122,13 @@ export function openTalk(host,{s,inv,id,options={},rate,voices,sound,done,onAnsw
       answer=key;onAnswer?.(key);
       const exchange=[['bernard',replies[key][1],'nod']];
       if(key==='pressure')exchange.push(['player','J’ai dormi sous une gouttière.']);
-      lines(exchange,()=>show('sylvie','Vous signez là, juste sous les correspondances.','offer',
+      lines(exchange,()=>show('sylvie','Signez ici, puis prenez le badge 004 sur le bureau. À la pointeuse, appuyez sur E.','offer',
         [['Prendre le contrat',documentView]]));
     }
     lines([
       ['bernard','Vous cherchez un emploi à proximité de votre domicile ?','tie'],
       ['player','Je peux voir mon salon depuis votre bureau.'],
-      ['bernard','Excellent. Ça vous fera économiser sur le transport. À nous aussi.','nod']
+      ['bernard','Alors vous voyez aussi mon bureau depuis chez vous ? Sylvie, rangez le deuxième registre.','nod']
     ],()=>show('bernard','Vous avez de l’expérience ?','glance',
       Object.entries(replies).map(([key,[label]])=>[label,()=>reply(key)])));
   }

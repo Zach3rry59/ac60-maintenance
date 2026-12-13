@@ -147,7 +147,17 @@ const items={
     [red,'M5 12H16V34H5Z'],[yellow,'M24 11H41V34H24Z'],[ink,'M29 16h7m-7 5h7m-7 6h4']),
   lock:art(-13,[steel,'M9 24V16C9 -1 39 -1 39 16V24H32V16C32 8 16 8 16 16V24Z'],
     [red,'M6 20H42V44H6Z'],['#202631','M22 37V33A4 4 0 1 1 26 33V37Z'],[ink,'M11 31v-6h10',cream]),
+  cover:art(-22,['#6d8584','M3 16H45V33H3Z'],[steel,'M3 14H45V28H3Z'],
+    ['#38555b','M6 17H10V25H6ZM38 17H42V25H38Z'],[cream,'M15 17H33V25H15Z'],[ink,'M19 21H29']),
+  contactor:art(-7,['#3d515b','M6 4H42V44H6Z'],[steel,'M5 8H43V38H5Z'],
+    ['#1e2f38','M11 15H37V32H11Z'],['#4da499','M14 18H26V29H14Z'],[red,'M30 18H34V23H30Z'],
+    [ink,'M12 5V11M24 5V11M36 5V11M12 35V42M24 35V42M36 35V42']),
+  fuse:art(36,[cream,'M16 8H32V40H16Z'],[steel,'M15 3H33V12H15ZM15 36H33V45H15Z'],
+    [red,'M16 17H32V22H16Z'],[ink,'M21 27H27M21 31H25'],[ink,'M19 6v3m0 30v3','#f7ffff']),
   part:art(37,['#7dbdd0','M16 9H32V38H16Z'],[steel,'M14 3H34V13H14ZM14 34H34V44H14Z'],[ink,'M24 14L21 22L27 25L24 34'])
 };
 items.order=items.parcel;
-export const itemIcon=name=>Object.hasOwn(items,name)?items[name]:atelierIcon(name);
+items.keys=items.key;
+// Le HUD conserve le nom des objets des anciennes parties même lorsqu'une
+// famille n'a plus de vignette. Les boutons d'interface gardent leur API.
+export const itemIcon=name=>Object.hasOwn(items,name)?items[name]:atelierIcon(name)||atelierIcon('cube');

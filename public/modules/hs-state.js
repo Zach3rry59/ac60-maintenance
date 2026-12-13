@@ -1,12 +1,17 @@
+import {beginCall,callGoal} from './hs-calls.js';
+import {practiceGoal} from './hs-training.js';
+import {canalGoal} from './hs-canal.js';
 import {finalTask} from './hs-finale.js';
 import {factoryKey,readJson} from './ac60-shift.js';
 import {createInventory} from './ac60-inventory.js';
+import {organizePack} from './hs-pack.js';
 import {createWallet,post} from './hs-wallet.js';
 
 import {migratePay,rate,sealPay} from './hs-pay.js';
 import {normalizePersonal,hasBadge,acquirePhone,attachBadge} from './hs-personal.js';
 import {prepareShelter,protectedBed,afterNight} from './hs-shelter-state.js';
 import {createIntervention,safetyGoal} from './hs-intervention.js';
+import {supplyMission,errandGoal} from './hs-errands-state.js';
 import {normalizeNeeds,sleepNeeds} from './hs-needs.js';
 import {prepareLine,arrival,closeLine,lineGoal} from './hs-delivery.js';
 export {rate,paySummary,recordShipment} from './hs-pay.js';
@@ -31,7 +36,7 @@ export function newGame(){
 export function newFreeGame(fault=false){
   const s=newGame();
   Object.assign(s,{mode:'free',zone:'plant',scene:'walk',minute:480});
-  if(!fault)Object.assign(s.line,{connected:true,plug:1,incident:true});
+  if(fault!==true)Object.assign(s.line,{connected:true,plug:1,incident:true});
   const inv=equipment(s);
   signContract(s,inv,'Alex');
   attachBadge(s,inv);
@@ -41,9 +46,10 @@ export function newFreeGame(fault=false){
   s.messages=[];
   const h=s.safety;
   h.loan=true;
-  h.inspection=!fault;h.started=true;
+  h.inspection=fault!==true;h.started=true;
+  if(fault?.call)beginCall(s,fault.call);
   for(const item of h.kit){
-    if(item.place==='casier 004')item.place=item.kind==='case'?'poste A':'coffret';
+    if(item.place==='casier 004')item.place=item.kind==='case'?'dos':'coffret';
   }
   return s;
 }
@@ -51,7 +57,7 @@ export function equipment(s){
   const inv=createInventory(s.equipment,{initial:[],issue:false});
   if(!s.facts.issued){
     s.facts.issued=true;
-    inv.kit.slots.splice(0,8,'hand','','','','','','','');
+    inv.kit.slots.fill('');
     for(const [id,kind,place,ref] of [
       ['poster','paper','wind','Affiche de recrutement'],['phone','phone','home','Téléphone fêlé'],
       ['badge','badge','office','004 · Visiteur'],['copy','paper','office','Contrat 004'],
@@ -75,7 +81,7 @@ export function equipment(s){
     }
     s.version=2;
   }
-  return inv;
+  return organizePack(s,inv);
 }
 export function loadGame(mode){
   const free=mode==='free';
@@ -148,11 +154,13 @@ export function morning(s){
 }
 export const numberOf=s=>String(s.line.order).padStart(6,'0');
 export function workGoal(s,inv){
+  if(s.canal){const g=canalGoal(s);return [g.title,g.text];}
   if(s.finale)return finalTask(s)?.slice(1)||[s.finale.stage==='end'?'Fin du prologue':'Le dernier matin','Ligne 4 · Le Canal'];
   if(s.mode==='free'&&s.safety?.complete){
+    const call=callGoal(s);if(call)return call;
     if(s.zone==='street')return ['Jeu libre','Explore le quartier ou retourne à l’usine.'];
     const l=s.line;
-    if(l.jam||l.fallen.length||l.pickup||l.pausedB||l.runB&&!l.runA||l.runA&&!l.runB){
+    if(!l.connected||l.isolatedA||l.connectedB===false||l.isolatedB||l.jam||l.fallen.length||l.pickup||l.pausedB||l.runB&&!l.runA||l.runA&&!l.runB){
       const goal=lineGoal(s,inv);
       if(goal)return [goal.title,goal.text];
     }
@@ -161,7 +169,11 @@ export function workGoal(s,inv){
   }
   const f=s.facts;
   if(s.scene==='recap')return ['Fin de journée','Retrouve le bilan de ton service.'];
-  const assist=safetyGoal(s,inv);
+  if(supplyMission(s)){
+    const supply=errandGoal(s,inv,'jo');
+    if(supply)return supply;
+  }
+  const assist=practiceGoal(s,inv)||safetyGoal(s,inv);
   if(assist)return [assist.title,assist.text];
   if(s.shift==='closed'||s.minute>=1020){
     if(s.envelopes.some(e=>!e.collected))return ['Jour de paie','Récupère ton enveloppe à l’accueil.'];

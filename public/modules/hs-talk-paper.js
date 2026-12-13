@@ -28,7 +28,7 @@ function back(){
     <p>Départs et correspondances · Jours de service</p>
     <table><thead><tr>${bus.map(([place])=>'<th>'+place+'</th>').join('')}</tr></thead>
       <tbody>${bus[0].slice(1).map((_,i)=>'<tr>'+bus.map(row=>'<td>'+row[i+1]+'</td>').join('')+'</tr>').join('')}</tbody></table>
-    <p class="hs-margin">Merci de laisser cette feuille à l’abribus.</p>
+    <p class="hs-margin">Pour Inès · garder les deux bons du Canal. — S.</p>
     <div class="hs-bleed"><span class="hs-stamp">Vu par<br>moi-même</span></div>
     <footer>Ligne 4 · Les Ateliers</footer>`;
 }
@@ -96,7 +96,7 @@ export function showContract(root,{contract,day,rate,options,speak,sound,finish}
       asked=true;say('C’est normal que derrière y ait les horaires du bus ?','player');
       const reply=document.createElement('button');
       reply.type='button';reply.textContent='Écouter Sylvie';
-      reply.onclick=()=>say('C’est votre plan de carrière.');
+      reply.onclick=()=>say('C’est votre plan de carrière. Gardez le verso, j’y ai noté un nom.');
       note.append(reply);
     }else say();
   }
@@ -127,7 +127,7 @@ export function showContract(root,{contract,day,rate,options,speak,sound,finish}
   action('zoom').onclick=magnify;
   action('leave').onclick=()=>finish(readonly?'finish':'defer');
   if(!readonly){
-    action('pay').onclick=()=>say('Tu pointes, tu fais une première étape utile et je te garde '+amount+' à l’accueil. On paie aussi les journées où la commande reste en cours.');
+    action('pay').onclick=()=>say('Dès le premier geste utile, je vous garde '+amount+' à l’accueil. Pour finir le service, maintenez E à la pointeuse.');
     action('sign').onclick=sign;
   }
   draw();say();

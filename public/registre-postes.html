@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hors Service · Registre des postes</title>
+  <link rel="stylesheet" href="./modules/hs-register.css">
+</head>
+<body>
+  <header>
+    <div><a class="brand" href="./">HORS SERVICE</a><nav><a href="./">Jouer</a><a href="./registre-ac60.html">Entraînements</a></nav></div>
+  </header>
+  <main>
+    <section class="intro">
+      <small>Carnet 004 &nbsp; / &nbsp; AC60 · KE50</small>
+      <h1>Registre des postes</h1>
+      <p>Ce que tu peux examiner, manœuvrer, mesurer et remplacer en carrière ou en jeu libre. Les fiches décrivent le montage de référence. Les pannes de ta partie restent dans l’atelier.</p>
+    </section>
+    <div class="tools">
+      <div role="group" aria-label="Choisir le poste"><button data-bay="A">Poste A</button><button data-bay="B">Poste B</button></div>
+      <label>Rechercher<input type="search" id="search" placeholder="Repère, fil, fonction…" autocomplete="off"></label>
+      <label>Afficher<select id="facet">
+        <option value="all">Tous les repères</option>
+        <option value="control">Geste mécanique</option>
+        <option value="leads">Fils permutables</option>
+        <option value="partial">Mesures incomplètes</option>
+        <option value="probes">Avec mesure</option>
+        <option value="parts">Avec rechange</option>
+        <option value="options">Départs d’option</option>
+      </select></label>
+    </div>
+    <section aria-labelledby="bay">
+      <h2 id="bay"></h2>
+      <p id="count"></p><p id="coverage"></p>
+      <div class="legend"><strong>Mesure</strong> indique le nombre de points reliés au modèle du multimètre sur le nombre de repères de la face 3D. Le tableau distingue les bornes du <strong>réseau</strong> des <strong>cibles seules</strong> où la pointe se pose sans lecture. Les adresses de l’automate sont des cibles de jeu. Même sur le réseau, certaines paires restent hors modèle.</div>
+      <p id="results" role="status"></p>
+      <div id="rows"></div>
+    </section>
+    <section id="extension" hidden><h2>Renvois propres au poste B</h2><p>Le quai de la fiction prolonge le dossier B. Les liaisons ci-dessous décrivent des fonctions du jeu sans ajouter de bornes au schéma constructeur.</p><div id="links"></div></section>
+    <section><h2>Hors de la platine</h2><p>Les équipements du pupitre, du terrain et des options sont classés séparément. Une fonction du cycle ne garantit ni une visée directe ni une mesure au multimètre.</p><div id="outside"></div></section>
+    <section><h2>Sources et limites</h2>
+      <p>Les folios du <a id="pdf" target="_blank" rel="noopener">dossier SCAC6000001G</a> décrivent un équipement de référence. Les deux postes du jeu possèdent des états indépendants et reprennent le même repérage de base. Le constructeur ne fournit pas de second dossier pour l’adaptation fictive de B.</p>
+      <p>Les dimensions, fixations et parcours de câble sont reconstitués. Seules les références de modules explicitement identifiées sont indiquées comme telles. Les essais de continuité restent des simulations de jeu. Aucun geste du jeu ne vaut procédure ou habilitation.</p>
+      <p>Sur le banc pédagogique, K, ses dix bornes et sa bobine fictive sont distincts du relais de sécurité KA1. Les familles de porte-fusibles sont documentées dans le <a href="https://download.se.com/files?p_Doc_Ref=9400HO1601&amp;p_File_Ext=.PDF#page=2" target="_blank" rel="noopener">tableau DF, page 2</a>. Une version 1P + N comporte un lien de neutre spécifique. Les pôles représentés dépendent de la variante.</p>
+      <p><a href="./ajouter-une-variante.md">Ajouter une variante · guide de développement</a></p>
+      <p class="note">« Le classeur, c’est comme le café. Tant qu’il est fermé, il sert à rien. » — Jo</p>
+    </section>
+  </main>
+  <script type="module" src="./modules/hs-register.js"></script>
+</body>
+</html>

@@ -1,7 +1,12 @@
+import {openEvidence} from './hs-evidence-view.js';
+import {practiceGoal} from './hs-training.js';
+import {canalGoal} from './hs-canal.js';
 import {selectBook} from './hs-quai.js';
 import {requestTruck,lineGoal} from './hs-delivery.js';
 import {safetyGoal} from './hs-intervention.js';
-import {errandStep,inspectCabinet,takeWrap,giveBeer,pickupMomo,hasWine} from './hs-errands-state.js';
+import {errandStep,inspectCabinet,supplyMission,takeWrap,giveBeer,pickupMomo,hasWine} from './hs-errands-state.js';
+import {openParcel} from './hs-parcel-view.js';
+import {takeSpare} from './hs-fuse-shift.js';
 import {attachBadge,hasPhone,hasBadge} from './hs-personal.js';
 import {paySummary} from './hs-pay.js';
 import {printBook} from './hs-errands-state.js';
@@ -85,7 +90,7 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
       if(!clockIn(s,inv))return notify('Pointage impossible.');
       if(held()?.id==='poster')inv.stow();
       present('Entrée · 5 € + 1 € par petite expédiée');
-      sound('stamp');speak('jo',joGreeting(s));return;
+      sound('stamp');speak('jo',s.day>=3&&s.training&&!s.training.verified&&s.safety.complete?'Le fil 106, c’est ton dernier exercice. J pour le carnet, G pour me suivre. Et après, direction le Canal !':joGreeting(s));return;
     }
     const due=paySummary(s);
     if(!finish(s))return;
@@ -100,6 +105,7 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
     if(!hasPhone(s))return notify('Récupère ton téléphone au 0 bis.');
     modal('phone',host=>openPhone(host,{s,inv,options,save,sound,call(id,text){sound('phone');speak(id,text);},
       done(action){
+        if(action==='evidence')return modal('evidence',host=>openEvidence(host,{s,save,sound,close:phone}));
         if(action==='contract')return talk('copy');
         if(action==='duplicate')return duplicate(true);
         if(action==='bernardSMS')return errand(action);
@@ -132,8 +138,28 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
   function interact(id){
     if(id.startsWith('floorLoad/'))return plant().use(id);
     if(id==='cupboard'){
+      if(s.mode==='free'){
+        s.facts.closet=!s.facts.closet;
+        sound('click');save();
+        return notify(s.facts.closet?'Vise le rechange sur l’étagère.':'Magasin fermé.');
+      }
+      const spare=takeSpare(s,inv);
+      if(spare){sound('click');save();return notify(spare);}
       const clue=inspectCabinet(s);
-      if(clue){sound('click');notify(clue);speak('jo',clue);return;}
+      if(clue){
+        sound('click');save();
+        notify(f.joFuses?'Rayon Q2 vide · Jo te confie 20 €.':clue);
+        speak('jo',clue,{mentor:!!f.joFuses});
+        return;
+      }
+      if(supplyMission(s)&&s.jobs.jo==='paid'&&!f.fusesStored){
+        const box=inv.object('parcel');
+        if(!inv.carried(box))return notify(errandStep(s,inv,'jo').hint);
+        return modal('parcel',host=>openParcel(host,{s,inv,box,shelf:true,save,sound,done(text){
+          close(text);
+          if(f.fusesStored)speak('jo','Les deux au rayon Q2, c’est bon ? Ramène-moi les bières et les clopes. C’est pour ce soir.');
+        }}));
+      }
       return errand('cupboard');
     }
     if(id==='wrap')return notify(takeWrap(s,inv)?'Carton récupéré · Rapporte-le au 0 bis.':'Libère tes mains avant de récupérer le carton.');
@@ -183,7 +209,12 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
 }
 
 export function nextTarget(s,inv){
+  if(s.line.call&&s.safety.complete&&s.zone==='plant')return 'startA';
+  if(s.canal)return canalGoal(s).id;
   const f=s.facts,guide=safetyGoal(s,inv);
+  if(supplyMission(s))return errandStep(s,inv,'jo').target;
+  const trial=practiceGoal(s,inv);
+  if(trial)return trial.id;
   if(s.safety?.loan&&guide)return guide.id;
   const mission=errandStep(s,inv);
   if(mission)return mission.target;

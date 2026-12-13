@@ -1,5 +1,6 @@
 import {packet,openPacket,deliveredAt,truckGoneAt,inboundTruck} from './hs-delivery.js';
 import {joAway} from './hs-actors-availability.js';
+import {prankDue,startPrank,prankPose,prankStep} from './hs-sabotage.js';
 
 export const entrance=[6.23,.76],rack=[2.63,-1.82],feed=[-3.35,-1.85];
 const stand=[-2.85,-.87,0],store=[rack[0],rack[1]+.65,Math.PI];
@@ -87,7 +88,9 @@ export function porterPose(l){
   if(!p)return null;
   const {x,z,yaw,goal}=p;
   const actor={id:'jo',x,y:0,z,yaw,walk:p.walk,busy:!!goal||!!l.joLoad.length||!!l.joBase};
-  if(l.joBase||goal==='basePick'&&p.hold>0){
+  if(goal==='prank'){
+    prankPose(l,actor);
+  }else if(l.joBase||goal==='basePick'&&p.hold>0){
     const base=basePose(l);
     const y=base?.y??rackHeight(reserveCount(l)-1);
     actor.gesture='carry';
@@ -140,6 +143,15 @@ export function porterStep(s,dt,callbacks){
     }
   }
   if(joAway(s)||l.jo>0&&l.jo<6.12)return;
+  if(l.porter?.goal==='prank'){
+    const p=l.porter;
+    prankStep(s,dt,callbacks,point,()=>{
+      route(p,'return');
+      // Retrace the narrow passage along A, clear of the player's sightline.
+      if(p.x<-4.2&&p.z<-.96)p.path=[[p.x,-.96,Math.PI/2],stand];
+    });
+    return;
+  }
   const parcel=packet(l);
   const forgotten=recoverable(s);
   if(s.facts.beerId&&!l.joLoad.length&&!l.joBase){
@@ -150,8 +162,10 @@ export function porterStep(s,dt,callbacks){
   const quota=l.halfStop?1:l.lastLot?2-l.load.length:Infinity;
   const canFeed=(l.runA??l.running)&&l.stage==='production'&&!l.inlet&&!l.skew&&staged<quota;
   const needsBase=l.runB&&l.stage==='production'&&baseFree(l);
-  if(!l.porter&&!parcel&&!forgotten&&!l.joLoad.length&&!l.joBase&&!needsBase&&!(canFeed&&l.stock.length))return;
+  const prank=!l.porter?.goal&&!parcel&&!forgotten&&!needsBase&&!inboundTruck(l)&&prankDue(s,callbacks);
+  if(!prank&&!l.porter&&!parcel&&!forgotten&&!l.joLoad.length&&!l.joBase&&!needsBase&&!(canFeed&&l.stock.length))return;
   const p=l.porter??={x:stand[0],z:stand[1],yaw:0,walk:0,goal:null,hold:0};
+  if(prank)return startPrank(s,p,callbacks);
   const choose=()=>{
     if(l.joLoad.length)return route(p,l.joFeed&&!l.inlet?'feed':'stock');
     if(needsBase)return route(p,'basePick');

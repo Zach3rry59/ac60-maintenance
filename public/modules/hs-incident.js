@@ -1,7 +1,7 @@
 // L'incident appartient au poste et survit à la fermeture du jeu.
 const scenes={
   shock:[
-    ['jo','Décharge sur A ! J’ai coupé au général. Personne ne touche au poste !'],
+    ['jo','Décharge sur A ! L’équipe a pris le relais. Personne ne touche au poste !'],
     ['sylvie','Les secours sont prévenus. Je les attends à l’entrée. La ligne restera arrêtée.'],
     ['bernard','Arrêtez de me parler du délai. Comment va le collègue ? Le reste attendra.']
   ],
@@ -17,7 +17,16 @@ const scenes={
   ]
 };
 export function openAlert(host,{s,speak,save,sound,close,opt}){
-  const alert=s.safety.alert,shock=alert.kind==='shock',beats=scenes[alert.kind];
+  const alert=s.safety.alert,shock=alert.kind==='shock';
+  const beats=!s.canal?scenes[alert.kind]:shock?[
+    ['atelier','Décharge sur A ! L’équipe a pris le relais. On arrête la ligne.'],
+    ['ines','Les secours sont prévenus. Je les attends devant le portail.'],
+    ['atelier','Le défaut est toujours là. On inscrit l’incident sur le bon.']
+  ]:[
+    ['atelier','Le poste vient de s’arrêter à l’essai.'],
+    ['ines','Je garde ton bon ouvert. Le rapport peut attendre.'],
+    ['atelier','Le défaut reste visible dans l’armoire.']
+  ];
   const station=alert.station||'A';
   host.classList.add('les-incident');
   host.innerHTML='<section role="alertdialog" aria-labelledby="incident-title"><small></small><strong id="incident-title"></strong><p aria-live="polite"></p><button type="button" data-continue></button></section>';
@@ -34,9 +43,10 @@ export function openAlert(host,{s,speak,save,sound,close,opt}){
   }
   function show(){
     const [who,text]=beats[alert.step];
-    name.textContent={jo:'Jo',bernard:'Bernard',sylvie:'Sylvie'}[who];
+    name.textContent={atelier:'Équipe du site',ines:'Inès',jo:'Jo',bernard:'Bernard',sylvie:'Sylvie'}[who];
     line.textContent=text.replace('Décharge sur A','Décharge sur '+station);
-    speak(who,line.textContent);save();
+    if(!s.canal)speak(who,line.textContent);
+    save();
     next.textContent=alert.step<beats.length-1?'Suite':shock?'Reprendre · poste coupé':'Reprendre le diagnostic';
   }
   next.onclick=()=>{

@@ -2,7 +2,7 @@ import {readyForFinale,shiftsWorked} from './hs-finale.js';
 import {euro,summary} from './hs-wallet.js';
 import {mountBank} from './hs-bank.js';
 import {workGoal,numberOf,message} from './hs-state.js';
-import {errandGoal,errandReply} from './hs-errands-state.js';
+import {errandGoal,errandReply,supplyMission} from './hs-errands-state.js';
 import {hasPhone,hasBadge} from './hs-personal.js';
 import {prepareBelt,beltItem,beltName,miniature} from './hs-belt.js';
 import {heldTool} from './hs-toolkit.js';
@@ -17,7 +17,7 @@ const date=s=>'Jour '+s.day+' · '+hour(s.minute);
 const unread=s=>Math.max(0,s.messages.length-(s.readMessages||0));
 const key=code=>code?.replace(/^(Key|Digit)/,'')||'';
 const cashText=n=>(n>0?'+':'')+euro(n);
-const names={jo:'Jo',bernard:'Bernard',sylvie:'Sylvie',dede:'Dédé',momo:'Momo'};
+const names={ines:'Inès',jo:'Jo',bernard:'Bernard',sylvie:'Sylvie',dede:'Dédé',momo:'Momo'};
 
 function make(tag,cls='',...parts){
   const node=document.createElement(tag);
@@ -134,12 +134,13 @@ export function createHUD(host,{s,inv,options,action}){
     el.classList.toggle('hh-large',!!options.large);
     el.classList.toggle('hh-still',!!options.reduced);
     if(s.mode==='free')caption.textContent='Jeu libre';
-    const pin=!s.finale&&s.pinned!=='work'&&errandGoal(s,inv,s.pinned);
+    const supply=!s.canal&&!s.finale&&supplyMission(s);
+    const pin=!s.canal&&!s.finale&&(supply||s.pinned!=='work')&&errandGoal(s,inv,supply?'jo':s.pinned);
     const [main,next]=pin||goal||workGoal(s,inv);
-    const unloading=!pin&&s.shift==='active'&&s.line.deliveries?.some(o=>o.day===s.day&&o.open&&o.ids.length);
+    const unloading=!s.canal&&!pin&&!s.safety?.loan&&!s.safety?.blown&&s.shift==='active'&&s.line.deliveries?.some(o=>o.day===s.day&&o.open&&o.ids.length);
     const stored=unloading?s.line.stock.filter(id=>id.startsWith('in/'+s.day+'/')).length:0;
     caption.classList.toggle('hh-progress',!!unloading);
-    setText(caption,unloading?'Aider Jo · '+stored+'/4 au stock':'Mission suivie');
+    setText(caption,unloading?'Aider Jo · '+stored+'/4 au stock':supply?'Mission principale · Jo':s.mode==='free'?'Jeu libre':'Mission suivie');
     setText(title,main);
     setText(task,next);
     setText(day,'Jour '+s.day);
@@ -185,14 +186,17 @@ export function createHUD(host,{s,inv,options,action}){
     prepareBelt(s,inv);
     const stamp=[load,s.safety?.loan,s.safety?.held,s.safety?.kit?.map(o=>o.place).join('/'),inv.kit.active].join('|')+'|'+inv.kit.slots.join('|')+'|'+inv.kit.slots.map(id=>{
       const o=inv.object(id);
-      return o?[o.place,o.kind,o.ref,o.pouch,o.count,inv.stack(id).length].join('/'):'';
+      return o?[o.place,o.kind,o.ref,o.pouch,o.count,o.checked,o.lastCheck,inv.stack(id).length].join('/'):'';
     }).join('|');
     if(stamp===lastSlots)return;
     lastSlots=stamp;
     expand.replaceChildren(icon(hand?.kind||'hand'),icon('chevron'));
     slots.forEach((b,i)=>{
       const item=beltItem(s,inv,i+1);
-      const name=(i+1)+' · '+item.label+' '+item.detail;
+      const obj=inv.object(item.id);
+      const test=obj?.kind==='fuse'&&obj.lastCheck?(obj.checked==='hs'?'HS':obj.checked==='ok'?'OK':''):'';
+      b.dataset.test=test;
+      const name=[(i+1)+' · '+item.label,item.detail,test].filter(Boolean).join(' ');
       b.title=name;
       b.setAttribute('aria-label',name);
       b.setAttribute('aria-pressed',String(item.active));
@@ -209,6 +213,12 @@ export function createHUD(host,{s,inv,options,action}){
 }
 
 function answer(s,inv,id){
+  if(s.canal){
+    if(id==='ines')return workGoal(s,inv)[1];
+    if(id==='bernard')return 'Messagerie de Bernard. Boîte pleine.';
+    if(id==='jo')return 'J’ai trouvé ton deuxième badge. Le mien ouvre même pas le frigo.';
+    return 'On suit ton enquête depuis le 0 bis. Donne-nous des nouvelles !';
+  }
   const line=s.line;
   const reply=errandReply(s,inv,id);
   if(reply)return reply;
@@ -266,7 +276,7 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
     (isHome?close:previous).focus({preventScroll:true});
   }
   function home(){
-    page('Les Ateliers',true);
+    page(s.canal?'Le Canal':'Les Ateliers',true);
     const photo=make('div','hh-wallpaper');
     photo.innerHTML=wallpaper;
     const icons=make('div','hh-apps');
@@ -292,7 +302,10 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
     const bank=make('div');
     content.append(bank);
     unmountBank=mountBank(bank,s,{save,close:home,sound});
-    if(s.contract){
+    if(s.canal){
+      const orders=Object.values(s.canal.finished);
+      content.append(make('p','hh-bubble',orders.length+' / 3 rapports · '+euro(orders.reduce((sum,o)=>sum+o.fee,0))+' de primes'));
+    }else if(s.contract){
       const bulletin=make('div','hh-bubble hh-pay');
       payLines(bulletin,s);
       bulletin.append(make('p','','À retirer à l’accueil · '+euro(paySummary(s).due)));
@@ -312,7 +325,7 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
         message(s,names[id],text);
         save();
         content.append(make('p','hh-bubble',text));
-        if(id==='sylvie')content.append(button('Réserver un dossier gratuit',()=>exit('duplicate')));
+        if(!s.canal&&id==='sylvie')content.append(button('Réserver un dossier gratuit',()=>exit('duplicate')));
         content.append(button('Raccrocher',contacts));
       },'hh-contact',icon('phone'),'Appeler '+names[id]));
     }
@@ -320,7 +333,7 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
   function messages(){
     page('Messages');
     if(unread(s)){s.readMessages=s.messages.length;save();}
-    if(['offered','later'].includes(s.jobs.bernard)){
+    if(!s.canal&&['offered','later'].includes(s.jobs.bernard)){
       content.append(button('Répondre à Bernard',()=>exit('bernardSMS'),'hh-reply'));
     }
     contract();
@@ -342,9 +355,10 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
   }
   function missions(){
     page('Missions');
+    if(s.canal)content.append(button('Examiner les copies du 004',()=>exit('evidence'),'hh-reply'));
     const work=workGoal(s,inv);
-    const list=[['work',work],['jo',errandGoal(s,inv,'jo')],['bernard',errandGoal(s,inv,'bernard')]].filter(([,goal])=>goal);
-    const selected=list.some(([id])=>s.pinned===id)?s.pinned:'work';
+    const list=s.canal?[['work',work]]:supplyMission(s)?[['jo',work]]:[['work',work],['jo',errandGoal(s,inv,'jo')],['bernard',errandGoal(s,inv,'bernard')]].filter(([,goal])=>goal);
+    const selected=!s.canal&&supplyMission(s)?'jo':list.some(([id])=>s.pinned===id)?s.pinned:'work';
     for(const [id,[title,detail]] of list){
       const row=make('div','hh-bubble',make('b','',title),make('p','',detail));
       const b=button(id===selected?'Suivie':'Épingler',()=>{s.pinned=id;save();missions();});
@@ -369,6 +383,7 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
 
 function tomorrow(s){
   if(readyForFinale(s))return 'Sylvie veut te voir à l’accueil. Bernard a de la visite.';
+  if(s.training&&s.safety?.complete&&shiftsWorked(s)>=2&&!s.training.verified)return 'Jo prépare un exercice sur B. Ouvre le carnet 004 avec J et suis G dans l’atelier.';
   if(s.mode!=='free'&&s.safety?.complete&&shiftsWorked(s)===2)return 'Sylvie a mis le deuxième registre de Bernard sous clé.';
   if(s.mode!=='free'&&s.safety?.complete&&shiftsWorked(s)===1)return 'Sur le double de ta fiche de paie, Bernard a ajouté un zéro. Garde-la.';
   if(!s.contract)return 'L’offre tient toujours. Passe à l’accueil.';
@@ -434,6 +449,11 @@ export function openRecap(host,{s,inv,options,done,sound}){
   line(day,'Petites palettes produites',String(units));
   line(day,'Grandes palettes expédiées',String(shipped));
   line(day,'0 bis',protectedBed(s)?'Lit protégé':'Lit sous la fuite');
+  if(s.training&&s.day>=3&&!s.canal&&!s.training.ticket){
+    line(day,'Exercice 106 · B',s.training.verified?'Essai réalisé':'À terminer');
+    line(day,'VAT simulé · B',s.training.vat?.after?'Contrôle tracé':'Non évalué');
+    line(day,'Repérage · B',s.training.wireOnSheet&&s.training.wireInCabinet?'Schéma et armoire':'Non évalué');
+  }
   if(diagnosis){
     line(day,'Dépannage',diagnosis.score+' / 100');
     if(diagnosis.note)day.append(make('p','hh-memory',diagnosis.note));

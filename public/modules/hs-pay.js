@@ -22,7 +22,7 @@ export function recordShipment(s,ids){
   let amount=0;
   for(let i=0;i<ids.length;i+=2){
     const pair=ids.slice(i,i+2);
-    if(pair[0]===pair[1]||pair.some(id=>typeof id!=='string'||!id||sent.has(id)))continue;
+    if(pair[0]===pair[1]||pair.some(id=>typeof id!=='string'||!id||id.startsWith('temoin/')||sent.has(id)))continue;
     for(const id of pair){
       const value=legacyDay===s.day||exempt.includes(id)?0:premium;
       sent.add(id);departures.push({id,day:s.day,value});amount+=value;

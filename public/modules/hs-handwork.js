@@ -1,21 +1,25 @@
-import {device} from './ac60-hardware.js';
-import {cabinetPoint,cabinetPin,cabinetWire,cabinetHandle,cabinetFuse} from './hs-cabinet.js';
+import {ductOpen} from './hs-ducts.js';
+import {identifyLead} from './hs-wire-study.js';
+import {hintLevel} from './hs-canal.js';
+import {canFitFuse,fusePending,handFuse} from './hs-fuse-shift.js';
+import {cabinetPins,cabinetPoint,cabinetPin,cabinetWire,cabinetHandle,cabinetFuse} from './hs-cabinet.js';
 import {terminalState} from './hs-wiring.js';
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const empty='empty';
-const pinText=(p,i)=>p.length<=4?p:/^[QI]0\./.test(p)?p.slice(1):String(i+1);
+const pinText=(p,i)=>p==='N amont'?'N am.':p==='N aval'?'N av.':p.length<=4?p:/^[QI]0\./.test(p)?p.slice(1):String(i+1);
 const descriptions={
+  latch:'Tire le clip de rail vers le bas ou repousse-le vers le haut.',
   turn:'Glisse de côté pour tourner la vis.',
   cut:'Tire vers le bas pour couper le fil.',
   repair:'Glisse vers le haut pour remplacer le fil coupé.',
   pull:'Tire la poignée vers le bas.',
   shut:'Pousse la poignée vers le haut.',
   remove:'Tire la cartouche vers le bas pour la sortir.',
-  insert:'Glisse la cartouche neuve dans le logement vide.',
+  insert:'Glisse la cartouche en main dans le logement vide.',
   move:'Glisse le fil garé sur une borne libre.',
   empty:'Glisse un fil garé ici.',
-  slot:'Glisse la cartouche neuve ici.'
+  slot:'Glisse ici une cartouche de 10 × 38.'
 };
 
 // Retain the hit volumes on screen without rescaling the 3D assembly.
@@ -34,6 +38,7 @@ export function spreadPins(n,index,origin,w,h){
 }
 
 export function handStroke(op,dx,dy,detachable=false){
+  if(op==='latch')return Math.abs(dy)>=27?'latch':'';
   if(op==='turn')return Math.abs(dx)>=26?'turn':'';
   if(op==='cut'&&detachable&&Math.abs(dx)>=32&&Math.abs(dx)>Math.abs(dy))return 'detach';
   if(op==='cut'&&Math.abs(dx)>Math.abs(dy))return '';
@@ -47,9 +52,10 @@ export function handStroke(op,dx,dy,detachable=false){
 export function terminalGrip(m,component,pin,tool){
   const {cut,loose}=terminalState(m,component,pin);
   if(tool==='driver')return {op:'turn',loose};
-  if(component!=='Q2')return {op:cut?'repair':'cut',loose};
-  const lead=Object.keys(m.q2.positions).find(id=>m.q2.positions[id]===pin);
-  const op=m.service?.['Q2:'+pin]?.cut?'repair':lead?'cut':empty;
+  const part=component==='Q2'?m.q2:m.reverser?.[component];
+  if(!part?.positions)return {op:cut?'repair':'cut',loose};
+  const lead=Object.keys(part.positions).find(id=>part.positions[id]===pin);
+  const op=cut?'repair':lead?'cut':empty;
   return {op,loose,lead,detachable:!!(lead&&loose&&!cut)};
 }
 
@@ -72,7 +78,7 @@ function grip(op,label,symbol){
   return b;
 }
 
-export function createHandwork({host,s,plant,station,component,project,sound,act,done}){
+export function createHandwork({host,s,plant,station,component,project,sound,act,done,save,notify}){
   const root=document.createElement('div'),h=s.safety;
   root.className='hs-handwork';
   root.dataset.component=component;root.dataset.station=station;
@@ -81,17 +87,23 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
   host.append(root);
   let entries=[],drag=null,hover=null,signature='',dead=false,defaultHint='';
   const q2=component==='Q2';
+  const independent=s.canal?.site&&s.canal.site===s.canal.active&&hintLevel(s)<3;
   const target=cabinetPoint(station,component);
   const machine=()=>plant.machines[station];
   function hint(item){
     const e=drag?.item||item;
+    if(independent&&e?.pin){
+      caption.textContent=component+' · '+e.label+' · '+(h.held==='pliers'?'Haut · remplacer  /  Bas · couper  /  Côté · garer':'Glisse de côté pour tourner la vis.');
+      return;
+    }
     caption.textContent=component+' · '+(e?
       (e.label?e.label+' · ':'')+descriptions[e.op]+(e.detachable?' Tire de côté pour le garer.':''):defaultHint);
   }
   function add(op,label,symbol,position,world,meta={}){
-    const b=grip(op,label,symbol),item={b,op,label,position,world,...meta};
+    const opaque=independent&&meta.pin;
+    const b=grip(opaque&&op==='repair'?'cut':op,label,opaque&&op==='repair'?'cut':symbol),item={b,op,label,position,world,...meta};
     for(const k of ['index','lead','pin'])if(item[k]!=null)b.dataset[k]=item[k];
-    b.setAttribute('aria-label',component+' · '+(item.label||'')+' '+descriptions[op]);
+    b.setAttribute('aria-label',component+' · '+(item.label||'')+(opaque?'':' '+descriptions[op]));
     b.onpointerenter=()=>{hover=item;hint(item);};
     b.onpointerleave=()=>{hover=null;hint(null);};
     b.onfocus=()=>hint(item);b.onblur=()=>hint(null);
@@ -106,32 +118,51 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
     if(!q.mounted)return;
     const op=q.closed?'pull':'shut';
     add(op,'',op,offset(0,43),cabinetHandle(station,!q.closed),{index:1,label:'Poignée'});
+    let missing=false;
     if(!q.closed){
       q.fuses.forEach((value,i)=>{
         const x=i===0?-32:32,label=i===0?'1–2':'3–4';
         add(value?'remove':'slot',label,value?'fuse':'slot',offset(x,-45),cabinetFuse(station,i),{index:i,label:'Cartouche '+label});
-        if(!value)add('insert','Neuve','fuse',offset(x*3.5,-45),null,{index:i,label:'Réserve'});
+        if(!value){
+          if(!canFitFuse(s,station,i)){missing=true;return;}
+          const held=handFuse(s);
+          add('insert',held.rating||held.ref,'fuse',offset(x*3.5,-45),null,{index:i,label:held.ref+' en main'});
+        }
       });
     }
-    defaultHint=q.closed?descriptions.pull:q.fuses.some(v=>!v)?descriptions.insert:'Tire une cartouche ou remonte la poignée.';
+    defaultHint=missing?'Sélectionne une cartouche 10 × 38 dans ta barre. Rechanges au magasin.':q.closed?descriptions.pull:
+      q.fuses.some(v=>!v)?descriptions.insert:'Tire une cartouche ou remonte la poignée.';
   }
   function terminals(m){
-    const q=m.q2,pliers=h.held==='pliers',pins=device(component).pins;
+    const q=m.q2,pliers=h.held==='pliers',pins=cabinetPins(component);
     root.classList.toggle('hw-dense',pins.length>16);
     root.classList.toggle('hw-strip',pins.length>40);
     pins.forEach(({name:pin},i)=>{
-      const {op,loose,lead,detachable}=terminalGrip(m,component,pin,h.held);
+      const fault=m.service?.[component+':'+pin];
+      const concealed=pliers&&fault?.duct&&(fault.hidden||!ductOpen(s,station,fault.lane));
+      const grip=terminalGrip(m,component,pin,h.held);
+      const {loose,lead,detachable}=grip,op=concealed?'cut':grip.op;
       const world=pliers?cabinetWire(station,component,pin):cabinetPin(station,component,pin);
       const label=pin+(lead?' · fil '+lead:'');
       add(op,pinText(pin,i),!pliers?'screw':op===empty?'slot':op,
         (origin,w,h)=>spreadPins(pins.length,i,origin,w,h),world,
-        {pin,label,detachable});
-      entries.at(-1).b.classList.toggle('hw-loose',loose);
+        {pin,label,detachable,concealed});
+      entries.at(-1).b.classList.toggle('hw-loose',!independent&&loose);
     });
+    if(!pliers&&['KM3','KM4'].includes(component)&&m.reverser[component].mounted){
+      const lower=m.reverser[component].latched;
+      add('latch',lower?'↓':'↑',lower?'pull':'shut',offset(0,101),[target[0],target[1]-.041,target[2]-.008],{label:lower?'Déclipser':'Verrouiller',lower});
+    }
     const severed=new Set(pins.map(({name})=>m.service?.[component+':'+name]).filter(f=>f?.cut).map(f=>f.lead));
-    const parked=pliers&&q2?Object.keys(q.positions).filter(id=>!q.positions[id]&&!severed.has(id)):[];
-    for(const [i,lead] of parked.entries())add('move',lead,'wire',offset((i-(parked.length-1)/2)*54,108),null,{lead,label:'Fil '+lead});
-    defaultHint=parked.length?descriptions.move:!pliers?descriptions.turn:
+    const part=q2?q:m.reverser?.[component];
+    const parked=pliers&&part?.positions?Object.keys(part.positions).filter(id=>!part.positions[id]&&!severed.has(id)):[];
+    for(const [i,lead] of parked.entries()){
+      const cols=Math.min(5,parked.length);
+      add('move',lead,'wire',offset(((i%cols)-(cols-1)/2)*52,101+Math.floor(i/cols)*47),null,{lead,label:'Fil '+lead});
+    }
+    const mark=s.line.wireMark;
+    defaultHint=q2&&mark?.station===station?'Fil '+mark.wire+' retenu · touche une borne pour lire sa bague.':
+      independent&&pliers?'Haut · remplacer  /  Bas · couper  /  Côté · garer':parked.length?descriptions.move:!pliers?descriptions.turn:
       entries.some(e=>e.detachable)?'Glisse de côté pour garer un fil desserré, vers le bas pour couper.':
       entries.some(e=>e.op==='repair')?descriptions.repair:descriptions.cut;
   }
@@ -162,7 +193,7 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
     e.stopPropagation();
     const {item,x,y}=drag,dx=e.clientX-x,dy=e.clientY-y,{op,b}=item;
     const transfer=op==='insert'||op==='move';
-    const action=handStroke(op,dx,dy,item.detachable);
+    const action=item.concealed&&dy<0?handStroke('repair',dx,dy):handStroke(op,dx,dy,item.detachable);
     const ready=transfer?destination(e):action;
     b.classList.toggle('hw-ready',!!ready);
     if(transfer||action==='detach'||op==='remove'){
@@ -189,11 +220,24 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
     const {item,x,y}=drag,{op,pin,index,lead}=item;
     const transfer=op==='insert'||op==='move';
     const to=transfer&&destination(e);
-    const action=transfer?to&&op:handStroke(op,e.clientX-x,e.clientY-y,item.detachable);
+    const operation=item.concealed&&e.clientY<y?'repair':op;
+    const action=transfer?to&&op:handStroke(operation,e.clientX-x,e.clientY-y,item.detachable);
     cancel();
     if(dead||!commit||h.held!==tool)return;
-    if(!action){hint(item);return;}
+    if(!action){
+      const observation=pin&&identifyLead(s,station,component,pin,true);
+      if(observation){notify(observation);save();caption.textContent=observation;}
+      else hint(item);
+      return;
+    }
     const arg=op==='move'?{id:lead,pin:to.pin}:pin??index;
+    if(action==='latch'){
+      if(item.lower!==(e.clientY>y))return;
+      const r=plant.appliance(station,component,'latch');
+      caption.textContent=component+' · '+r.text;
+      if(!r.ok)return;
+      sound('click');signature='';draw();return;
+    }
     if(!act(action,arg)||dead)return;
     sound('click');
     if(action==='shut'){done();return;}
@@ -204,7 +248,7 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
     if(dead)return;
     const origin=project(target),m=machine();
     if(!origin||origin.visible===false||!m){root.hidden=true;cancel();return;}
-    const state=[h.held,m.q2?.closed,m.q2?.fuses.join(','),m.q2?.mounted].join('|');
+    const state=[h.held,handFuse(s)?.id,m.q2?.closed,m.q2?.fuses.join(','),m.q2?.mounted].join('|');
     if(state!==signature){tool=h.held;signature=state;rebuild();}
     root.hidden=!entries.length;
     const w=host.clientWidth||innerWidth,height=host.clientHeight||innerHeight;

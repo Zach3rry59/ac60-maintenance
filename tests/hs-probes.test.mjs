@@ -82,3 +82,15 @@ test('Les repères ne se chevauchent pas et gardent les vis comme points d’anc
     }
   }
 });
+
+test('Le cadran reste libre à côté des points voisins du contacteur, en portrait et en paysage',()=>{
+  for(const [w,h,margin] of [[390,844,{topMargin:235}],[678,347,{left:160}],[1200,820,{right:192}]]){
+    const points=Array.from({length:10},(_,i)=>({x:w*(i%5)/4,y:i>4?h*.54:110,row:i>4?1:0,size:32,visible:true}));
+    spreadPins(points,w,h,margin);
+    for(const a of points){
+      assert.ok(a.cx>=16+(margin.left||0)&&a.cx<=w-16-(margin.right||0));
+      assert.ok(a.cy>=16+(margin.topMargin||0)&&a.cy<=h-16);
+      for(const b of points)if(a!==b)assert.ok(Math.abs(a.cx-b.cx)>=32||Math.abs(a.cy-b.cy)>=32);
+    }
+  }
+});

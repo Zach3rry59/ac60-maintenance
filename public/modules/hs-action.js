@@ -1,3 +1,4 @@
+import {fusePending} from './hs-fuse-shift.js';
 import {handCount} from './hs-delivery.js';
 import {hasBadge} from './hs-personal.js';
 
@@ -17,7 +18,7 @@ export function actionFor(s,inv,target,guiding=false){
   }
   const {id}=target;
   const action={kind:target.item?'pick':'use',id,label:target.label,target};
-  if(s.safety?.loan&&s.safety.held&&(target.item||/^(inbound|palletStock|inletA|baseRack|fallenA|rack[AB]|wrap|floorLoad\/|sign|hanger|coffee|cupboard)/.test(id)))
+  if(s.safety?.loan&&s.safety.held&&(/^(inbound|palletStock|inletA|baseRack|fallenA|rack[AB]|wrap|floorLoad\/|sign|hanger|coffee|cupboard)/.test(id)))
     return {kind:'blocked',label:'Range ton outil · clic droit ou O'};
   if(id==='clock'){
     if(s.shift==='active'){
@@ -28,7 +29,11 @@ export function actionFor(s,inv,target,guiding=false){
     else action.label='Consulter la paie';
   }
   if(id==='jo'&&held?.kind==='beer')action.label='Offrir la bière à Jo';
-  if(id==='cupboard')action.label=s.facts.closet?'Ouvrir le placard':'Tirer la poignée';
+  if(id==='cupboard'){
+    action.label=s.mode==='free'?s.facts.closet?'Fermer le magasin':'Ouvrir le magasin':s.canal?s.canal.site==='froid'?'Magasin · F–09':'Magasin du site':fusePending(s)?'Prendre un fusible Q2':s.facts.joFuses&&!s.facts.fusesStored?
+      s.jobs.jo==='paid'?'Ranger les fusibles Q2':s.jobs.jo==='accepted'?'Magasin · rayon Q2 vide':'Vérifier le stock de fusibles':
+      s.facts.closet?'Magasin central · étagère':'Tirer la poignée';
+  }
   if(id==='inbound'&&load<2)action.stack=true;
   if(load&&(target.item||/^(rack[AB]|sign|hanger|wrap|parcel|cupboard|plugA|socketA|bed|roof|wc|sink|coffee|badge)$/.test(id))){
     return {kind:'blocked',label:'Mains occupées · X pour poser'};

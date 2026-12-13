@@ -1,17 +1,28 @@
 # Fiche de relecture pédagogique · AC60 KE50
 
-Version du 12 décembre 2026 à valider avec le formateur. Cette simulation simplifie l’installation. Elle ne constitue ni une habilitation ni une procédure pour intervenir sur une machine réelle.
+### Limites du diagnostic libre R18
+
+Le banc MécaTélé est un exercice fictif isolé. Les valeurs d’essai, les cordons et les défauts sont calculés dans le jeu. Une cible non modélisée ne donne aucune conclusion. Les lectures du multimètre ne valident pas le contrôle au VAT. Une pièce peut être sortie sans diagnostic préalable lorsque les conditions du jeu sont réunies. Cela n’accorde aucune preuve de mesure. Les mises en sécurité du scénario et ses conséquences sont propres au jeu. Aucune scène ne constitue une consigne de travail ou une habilitation.
+
+
+Version du 13 décembre 2026 à valider avec le formateur. Cette simulation simplifie l’installation. Elle ne constitue ni une habilitation ni une procédure pour intervenir sur une machine réelle.
+
+## Exercice sur B et chapitre du Canal
+
+Les gestes de coupe et de remplacement concernent des fils virtuels. Le carnet associe la bague du 106 de B à son repère sur le schéma. L’exercice enregistre le cadenas, les clés, les deux autotests et la paire fictive de B, puis la coupe, le remplacement et le serrage. Un essai avec mouvement reste distinct du réarmement. Le contrôle simulé sur A ne valide aucune étape sur B. Les anciennes validations sans trace de contrôle ou de repérage restent signalées comme non évaluées au bilan. Un pointage, un salaire ou la validation d’un exercice ne certifient aucune compétence de terrain. Le diagnostic reste limité aux paires modélisées. Le contrat de Froid des Docks conserve la trace de la mesure et de la cartouche du magasin. Les primes et les pénalités sont des choix de jeu.
 
 ## Cadre du scénario
 
 Les Ateliers représente deux postes simplifiés et un quai fictif. Le joueur intervient sur un raccord de jeu et des boutons simulés. Les deux convoyeurs, ENT-1, QUA-1 et la chute animée de la pile sont propres au scénario. La retenue, l’ordre libre des manipulations et la récupération des palettes sont des règles de jeu. Les bornes de Q2 représentent le point de contrôle du jeu. Ces choix demandent une validation pédagogique avant utilisation en cours. Au changement de commande, les postes conservent leurs arrêts. Le trajet d’aide n’effectue aucune manœuvre. Vérifier en relecture la visibilité du geste de Jo et les limites de cette représentation avant toute utilisation en cours.
 
+Dans le prologue, chaque poste possède une fiche amovible et son propre Q1. La fiche du jeu alimente l’amont de Q1. L’ouverture de Q1 interrompt l’aval et laisse l’amont alimenté si la fiche est raccordée. Le modèle distingue les quatre pôles. Deux phases du modèle desservent Q2 et U1. Les lectures nominales et les contacts idéalisés ne modélisent ni les transitoires ni tous les retours possibles. Le point de contrôle sur Q2 ne prouve rien sur le cordon extérieur. Le scénario confie le remplacement de ce cordon à l’équipe après le signalement. Un incident sur l’entrée de Q1 déclenche une coupure de la source par les secours fictifs. La tentative de Jo est un incident de scénario. Les conséquences sont limitées au modèle du jeu, avec un arrêt de A et un risque de chute de la pile simulée. La seconde machine garde son état. Le stock, la panne de cartouche du lendemain et les répliques de Jo relèvent de la fiction.
+
 Dans les quarts de dépannage, le joueur est un intervenant fictif accompagné par un responsable de consignation. Les autorisations et les interventions des autres rôles sont condensées. L’opérateur de production participe au constat et à l’essai. L’ordre de travail et le guidage ne confèrent aucun droit électrique.
 
 | Danger représenté | Réponse du jeu | Point à faire relire |
 |---|---|---|
-| Alimentation et réapparition de tension | Q1 a deux crans. Le verrou est associé au poste et à sa clé. La commande de retour reste bloquée pendant l’intervention. | Identifier toutes les sources, les limites de la zone, les retours possibles et les responsabilités. Déterminer les mesures complémentaires propres au dossier, y compris les conditions de mise à la terre et en court-circuit. |
-| Mesurage et vérification d’absence de tension | Le multimètre sert au diagnostic simulé. Le VAT fictif a deux pointes et un bouton d’autotest intégré. La carrière distingue les deux autotests et la mesure pédagogique sur deux points de Q2 dans l’armoire A. Le bip seul ne valide jamais le point de travail. | Les cibles ne reproduisent pas tous les points de mesure réels. Vérifier les modes opératoires, les compétences, les protections et l’accès aux points de diagnostic. |
+| Alimentation et réapparition de tension | Q1 a deux crans. Le verrou est associé au poste et à sa clé. La condamnation mécanique bloque la poignée tant que le cadenas reste sur ce Q1. | Identifier toutes les sources, les limites de la zone, les retours possibles et les responsabilités. Déterminer les mesures complémentaires propres au dossier, y compris les conditions de mise à la terre et en court-circuit. |
+| Mesurage et vérification d’absence de tension | Le multimètre sert au diagnostic simulé. Le VAT fictif a deux pointes et un bouton d’autotest intégré. La carrière distingue les deux autotests et la mesure pédagogique sur deux points de Q2 dans les armoires A et B. Le bip seul ne valide jamais le point de travail. | Les cibles ne reproduisent pas tous les points de mesure réels. Vérifier les modes opératoires, les compétences, les protections et l’accès aux points de diagnostic. |
 | Air comprimé | La vanne sépare l’air. L’aval peut rester sous pression. Le jeu distingue la purge et le contrôle sur le cadran. L’aiguille seule ne débloque aucune intervention. | Examiner les volumes piégés, clapets et mouvements induits. Les deux valeurs idéalisées du jeu, 6 et 0 bar, ne constituent pas une mesure sur site. |
 | Élévateur, taquets et palettes | Une retenue simulée précède la dissipation. Les mouvements restent inhibés durant la réparation. La remise en service demande un nouvel ordre volontaire. | Faire vérifier les charges, les moyens de retenue, l’absence de personnes exposées et la coordination de l’essai. |
 

@@ -17,7 +17,8 @@ function graphicPoles(sheet,id,name,xs,y,kind,on,caption,reference){
   xs.forEach((x,i)=>{
     sheet.pin(id,String(2*i+1),x,y,{name});
     sheet.pin(id,String(2*i+2),x,y+40,{name,dy:14});
-    if(kind==='fuse')art+=path(`M${x} ${y}v5l-7 4 9 23 -2 8`)+
+    if(kind==='fuse'&&on)art+=path(`M${x} ${y}v5l-11 20m11 10v5`);
+    else if(kind==='fuse')art+=path(`M${x} ${y}v5l-7 4 9 23 -2 8`)+
       `<g transform="translate(${x-4} ${y+19}) rotate(-22)">${rect(-4,-12,8,24)}</g>`;
     else if(kind==='breaker')art+=path(on?`M${x} ${y}v4m-10 4 10 12v20`:`M${x} ${y}v6l-9 4 9 10v20`)+rect(x-9,y+19,18,14)+t(x,y+30,'I>','dp-pin','middle');
     else art+=contact(x,y,on)+path(`M${x} ${y+35}v5`);
@@ -51,10 +52,10 @@ function power(options,state){
   const xs3=xs6,xsRev=[1151,1191,1231],fuseY=153;
   add(t(37,25,'Alimentation depuis XR0','dp-section')+t(660,25,'Puissance moteurs · 400 V','dp-section')+
     t(1280,25,'Table de transfert','dp-section'));
-  graphicPoles(sh,'Q4','Sectionneur porte-fusibles bipolaire',xs4,fuseY,'fuse',false,'6 A','10 × 38 aM');
-  graphicPoles(sh,'Q5','Disjoncteur moteur de pompe',xs5,fuseY,'breaker',false,'1,8–2,5 A','réglage 1,9 A');
+  graphicPoles(sh,'Q4','Sectionneur porte-fusibles bipolaire',xs4,fuseY,'fuse',!!state?.appliances?.Q4?.open,'6 A','10 × 38 aM');
+  graphicPoles(sh,'Q5','Disjoncteur moteur de pompe',xs5,fuseY,'breaker',!!(state?.appliances?.Q5?.open||state?.appliances?.Q5?.tripped),'1,8–2,5 A','réglage 1,9 A');
   graphicPoles(sh,'Q6','Disjoncteur moteur de levage',xs6,fuseY,'breaker',!!(state?.reverser?.tripped||state?.reverser?.open),state?.reverser?.tripped?'Déclenché':state?.reverser?.open?'Ouvert':'0,75 A','');
-  graphicPoles(sh,'Q8','Porte-fusibles, départ optionnel',xs8,fuseY,'fuse',false,'6 A','10 × 38 aM');
+  graphicPoles(sh,'Q8','Porte-fusibles, départ optionnel',xs8,fuseY,'fuse',!!state?.appliances?.Q8?.open,'6 A','10 × 38 aM');
   for(let i=0;i<3;i++){
     const net=125+i,y=railY[i+1],pole=String(i*2+1);
     wire(net,source[i+1],'Q8:'+pole,[[xs8[i],y]],{tag:[1200,y-5]});

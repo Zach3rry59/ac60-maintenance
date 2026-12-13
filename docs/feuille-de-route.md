@@ -1,14 +1,36 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 13 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 18 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
-## Cap actuel
+## Intégration R17 et R18
 
-Le prologue **Les Ateliers** est intégré sur `integration/prologue-r7`. La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) est en brouillon pour les essais avant publication. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
+La branche `integration/r17-r18` part de la R16 locale. Le jalon `sauvegarde/r17-integree` conserve le Canal avant l’évolution de l’inventaire. La [PR n° 2](https://github.com/Zach3rry59/ac60-maintenance/pull/2) rassemble les versions R14 à R18. La révision en ligne indique le dernier commit déployé par GitHub Pages.
+
+| Lot | État vérifiable |
+| --- | --- |
+| R17 · La treizième nuit | Aide graduée, reprise d’essai, casier 42, rapprochement des preuves, deux lendemains, vacation facultative. |
+| R18 · Objets | Huit cases, poches, trousse mobile, plateaux et rangement, transfert partiel, état connu et identité sauvegardés. |
+| R18 · Armoires | [Registre](../public/registre-postes.html) de 27 repères par platine. Les gestes, mesures, rechanges et limites dépendent de la fiche. Les renvois B1 à B3 couvrent le quai fictif. |
+| R18 · Diagnostic | Dix bornes sur le contacteur K du banc, porte-fusibles 1P et 2P, essais commutables. Trois causes simples et un appel à défauts cumulés. |
+
+La [recette détaillée](recette-r18.md) distingue les contrôles du modèle, les parties rejouées et les essais manquants.
+
+## Historique R13 à R16
+
+La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) a livré la R13. La R16 relie le prologue **Les Ateliers** au chapitre **Le Canal** sur `feat/ateliers-r14`. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
 
 | État | Périmètre et preuves |
 | --- | --- |
 | Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
+| R16 · Carnet 004 | Neuf fiches, avancement pratique, dialogues de Jo et de Sylvie. Exercice sur B à partir du troisième jour avec le 106, les outils du prêt et l’essai sur S5. Le ticket gagné dans les anciennes parties reste acquis. |
+| R16 · Le Canal | Le trajet de la ligne 4 débouche sur les deux quais. Trois halls avec leurs propres machines, deux commerces et le 17 accessible à pied. Trois bons, trois pièces du registre et deux dénouements. La production industrielle spécifique à chaque décor reste hors simulation. |
+| R16 · Essais | Sur PC, reprise d’une nouvelle partie et du carnet, exercice du 106 et validation des neuf fiches, dernier matin, bus, bons de la verrerie, de la brasserie et de Froid des Docks puis épilogue presse. Achat du mobilier, radio, nuit au 17 et carton de provisions. Tests de comportement des trois interventions avec interruption, reprise, refus du double paiement et conservation du choix. Tactile et parcours spécialisés complets à revoir. |
+| R15 · Distribution | Une fiche et un Q1 à quatre pôles par poste. Commande sur le flanc gauche, huit bornes au-dessus de Q2, vis, fils, lecture des deux alimentations dans le dossier. Le compresseur porte les commandes pneumatiques de A. Les anciennes reprises où B était débranchée conservent sa fiche retirée. |
+| R15 · Essais sur PC | Premier dépannage et panne du lendemain repris en carrière, avec restitution à 100/100. En libre, rotation des deux Q1, condamnation et rebranchement de B, mesure sur les deux rangées de Q1, puis retour des outils et manœuvre de A sans trousse. |
+| R14 · Premier quart | Demande de Jo après le camion, magasin près du café, avance de 20 €, retrait du colis de 12 € au relais. Deux fusibles à ranger au rayon Q2. Le reste et la monnaie reviennent à Jo. Le dépannage reprend au casier 004. Les anciennes courses déjà entamées gardent leurs conditions. |
+| R14 · Quart suivant | Défaut de Q2 sur A, priorité au chantier en cours. Chaque pièce suit son trajet depuis le carton. Le diagnostic et la prise du rechange sont nécessaires à l’échange. |
+| R14 · Gestes | Souris sur les plots, la pancarte, les portes du magasin, le sectionneur latéral et le raccord A. Jo peut retirer la prise hors intervention, une occasion sur deux après le premier service ou lors des réapprovisionnements en libre. Lui seul prend cette initiative. |
+| Essais R14 sur PC | Parcours avec reprises du réveil au rangement, remise du colis et trousse 004. Les deux dépannages ont obtenu 100/100. Au second quart, une cartouche est montée dans Q2 et l’autre reste dans le magasin. Retrait et remise du raccord avec et sans trousse en libre. Sabotage de Jo vérifié au niveau du modèle. |
 | R13 · PC | Clic sur les pièces des deux armoires, gestes en vue normale au VAT, multimètre, tournevis et à la pince. Sectionneur, vanne, purge, retenue, anses, cadenas, clés et étiquette indépendants. Les fils et les vis gardent leur état à la reprise. Jo avertit puis va au café à la récidive en carrière. |
 | Essais R13 | 238 tests de comportement. Sur PC, reprise au prêt et restitution à 100/100. Décharge, fiche forcée, retour de puissance, diagnostic au multimètre, échange de la cartouche puis restitution à 45/100. En libre, coupe du fil 106 sous tension, alerte et réparation à la souris. Les paires sans modèle ne donnent aucune valeur exploitable. Les 26 appareils de chaque armoire partagent les gestes sur le câblage. Seul Q2 a un tiroir de cartouches jouable. |
 | R12 · PC | Introduction au 0 bis, inventaire et huit raccourcis configurables. VAT dans l’armoire, cartouche, vis et fils de Q2, retenue et chute des palettes. Pupitres A et B indépendants, flux continu, réserve de quatre petites, chargement de neuf grandes. |

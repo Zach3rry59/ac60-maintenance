@@ -1,5 +1,7 @@
 # Ajouter un appareil au Multitec
 
+Pour Hors Service, commencer par [ajouter une variante](./ajouter-une-variante.md) et consulter le [registre des deux postes](./registre-postes.html).
+
 Le folio constructeur fixe les bornes, le sens des contacts au repos et les numéros de conducteur. Dans le code, la page PDF 3 correspond au folio électrique 2/13. La page PDF 11 correspond au folio électrique 10/13.
 
 Commencer par le fonctionnement sain. Définir les usages attendus de la pièce et le résultat observable de chaque geste. Un nouvel incident reste facultatif. Le guide de direction public se trouve dans [PROMPT.md](https://github.com/Zach3rry59/ac60-maintenance/blob/main/PROMPT.md).

@@ -16,7 +16,7 @@ export const remarks={
       'Je la ramène à la consigne. Faut juste que je finisse l’emballage.'
     ],
     haul:[
-      'Attends, celle-là, je la connais.',
+      'Les petites vont sur A. Garde-moi une grande pour B.',
       'Tu vois les trous ? C’est là qu’on économise le bois.',
       'Elles sont empilables. Moi le soir, pareil.',
       'Avant, je faisais tout droit. Ça respectait plus le circuit.',
@@ -24,10 +24,10 @@ export const remarks={
       'Prends le temps de regarder. Moi j’ai les mains prises.'
     ],
     line:[
-      'Regarde où elle arrive. J’étais là tout à l’heure.',
+      'Regarde B. Il faut deux petites pour garnir une grande.',
       'Un tour entier pour aller là. Moi je me serais perdu.',
       'Des fois, j’ai une idée pour gagner du temps. Heureusement, ça passe.',
-      'Ça a l’air facile parce que je suis là.',
+      'T’as vu ? Chaque machine a son Q1 sur le côté.',
       'La petite, là, j’la vois grandir.',
       'Ça tourne et personne n’a le mal de mer. C’est du bon boulot.'
     ],
@@ -45,7 +45,7 @@ export const remarks={
     ],
     idle:[
       'Je suis arrivé tôt. C’était pour vérifier l’heure.',
-      'La dernière fois qu’on a rangé, on a cherché trois jours.',
+      'J pour le carnet 004. Et moi qui croyais que c’était pour Jo.',
       'Hier j’ai fini en avance. J’ai attendu pour être sûr.',
       'Je suis censé montrer le bon exemple. Regarde Sylvie.',
       'T’as vu comme ça passe vite quand on regarde le camion des autres ?',
@@ -56,7 +56,7 @@ export const remarks={
     phone:[
       'Vous tombez bien, je cherchais quelqu’un à qui transférer l’appel.',
       'Vous préférez le silence ou Bernard qui tousse ?',
-      'J’ai noté votre nom. Vous aviez besoin du ticket de caisse ?',
+      'Inès, je vous lis lequel ? Celui qui part au Canal ou celui qui reste ici ?',
       'Si ça coupe, c’est que j’ai retrouvé le bouton.',
       'Je vous passe le siège. Bernard, c’est pour vous.',
       'Oui, j’ai bien reçu votre fax. Vous pouvez lâcher le papier.',
@@ -67,7 +67,7 @@ export const remarks={
       'Oui, c’est le bâtiment avec un toit. Enfin, la moitié.',
       'Vous voyez la flaque ? Voilà, c’est notre parking.',
       'Reculez encore un peu. Ah, ça c’est le bus.',
-      'Faites-moi signe. Je regarde de l’autre fenêtre.'
+      'J’ai noté la plaque sur les deux bons. C’est le même camion, Bernard.'
     ],
     half:[
       'Je viens de recompter de l’autre côté. Toujours une.',
@@ -77,7 +77,7 @@ export const remarks={
     ],
     office:[
       'Ce tampon-là, c’est mon préféré. Il met tout le monde d’accord.',
-      'C’est le troisième original que je refais.',
+      'Pour la paie, revenez me voir après avoir pointé la sortie.',
       'Sur le papier, on a une imprimante.',
       'J’ai classé les urgences par ordre alphabétique.',
       'Le trombone, vous me le rapportez. On en a deux.',
@@ -89,7 +89,7 @@ export const remarks={
       'Il a mis une cravate pour un rendez-vous téléphonique.',
       'La réunion de dix heures est décalée. On attend une chaise.',
       'Ne lui dites pas bonjour. Il recommence sa tournée.',
-      'Il va encore me demander où est son bureau.'
+      'Bernard, le deuxième registre prend l’eau. Je le mets avec le vrai ?'
     ],
     break:[
       'J’ai mis le standard en attente. Il le prend bien.',
@@ -111,7 +111,7 @@ export const remarks={
       'C’est une réunion debout. On a rendu les chaises.',
       'Le siège social, c’est mon fauteuil.',
       'Mon bureau est ouvert. Faut juste passer par l’accueil.',
-      'Le courrier confidentiel, vous demandez à Sylvie de vous le lire.',
+      'Le registre du Canal reste ici. Même pour Inès. Surtout pour Inès.',
       'Ce stylo me vient de mon père. De sa banque, exactement.'
     ],
     watch:[
@@ -124,14 +124,14 @@ export const remarks={
     floor:[
       'Il faudra repeindre la ligne jaune. On voit encore où elle allait avant.',
       'On pourrait louer le dessous de la palette.',
-      'Là, je compte à voix basse. Pour éviter les doublons.',
+      'Une palette, deux écritures. En comptabilité, c’est la partie double.',
       'On appelle ça la tournée de direction. Je cherche ma tasse.',
       'Vous voyez toute cette place ? C’est autant de balai à passer.',
       'Je fais du terrain. J’en ai plein les semelles.'
     ],
     ship:[
       'On exporte déjà. Le camion sort de la commune.',
-      'Le premier qui voit le chauffeur lui demande ma veste.',
+      'Un bon pour le chauffeur, l’autre dans mon tiroir. Sylvie, vous m’écoutez ?',
       'Je l’ai toujours dit, les palettes, ça voyage.',
       'Je préfère le camion plein. Vide, ça résonne.',
       'Ça part loin. Au moins trois ronds-points.'

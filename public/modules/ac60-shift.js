@@ -26,6 +26,11 @@ export async function publishSummary(data,{getWorkOrder,saveWorkOrder}){
 // Chatter remains on the tablet. Never let a coffee break cover an action,
 // a refusal or a machine fault, even if several events arrive in one frame.
 const chatter=new Set(['message','café','relance']);
+// Un nouvel ordre reste visible et audible, même si le joueur vient de
+// demander où se trouve un outil. Les alertes de sécurité restent prioritaires.
+export function shiftFeedback(event,headline,refusal){
+  return event.kind==='ot'&&refusal?refusal+'  •  '+headline:headline;
+}
 export function shiftNotice(events,since,occupied){
   let ambient;
   for(let i=events.length-1;i>=0&&events[i].seq>since;i--){

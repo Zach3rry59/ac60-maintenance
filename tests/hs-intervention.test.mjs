@@ -47,7 +47,8 @@ function checkSupply(t,finish=true){
   assert.equal(h.kit.find(x=>x.kind==='key').place,'ceinture');
   assert.equal(safetyGoal(t.s,t.inv)?.id,'toolCase');
   assert.ok(!t.plant.world.targets.some(x=>x.id==='proveA'));
-  t.use('toolCase');
+  assert.ok(t.inv.caseCarried());
+  assert.ok(!t.plant.world.targets.some(x=>x.id==='toolCase'&&!x.hidden));
   const self={tool:'tester',mode:'self',station:'A',ok:true};
   assert.ok(!t.safety.measurement(self));
   assert.ok(placeTool(h,'meter','main'));
@@ -145,11 +146,13 @@ test('Fiche forcée · protection de A seulement à la remise en énergie, repri
   assert.ok(t.s.cabinets.A.open);
   assert.equal(safetyGoal(t.s,t.inv).id,'cab/A/Q2');
   assert.ok(!t.plant.cartridge('insert'));
-  assert.ok(t.plant.cartridge('pull'));assert.ok(!t.plant.cartridge('remove'));
+  assert.ok(t.plant.cartridge('pull'));assert.ok(t.plant.cartridge('remove'));
+  assert.ok(t.plant.cartridge('insert'));assert.equal(t.plant.machines.A.q2.blown[1],true);
   assert.ok(t.plant.cartridge('shut'));
   checkFuse(t.s,t.plant);
   t=setup(structuredClone(t.s));
-  assert.ok(t.plant.cartridge('pull'));assert.ok(!t.plant.cartridge('remove',0));assert.ok(t.plant.cartridge('remove'));
+  assert.ok(t.plant.cartridge('pull'));assert.ok(t.plant.cartridge('remove',0));
+  assert.ok(t.plant.cartridge('insert',0));assert.ok(t.plant.cartridge('remove'));
   assert.equal(t.s.safety.checkedFuse.A[1],undefined);
   t=setup(structuredClone(t.s));
   assert.equal(t.plant.machines.A.q2.closed,false);
@@ -157,6 +160,7 @@ test('Fiche forcée · protection de A seulement à la remise en énergie, repri
   assert.ok(t.plant.cartridge('shut'));
   assert.ok(!t.plant.damageA(false),'un tiroir vide ne répare rien');
   assert.ok(t.plant.cartridge('pull'));
+  assert.ok(t.inv.pickup('magasin/secours'));
   assert.ok(t.plant.cartridge('insert'));assert.ok(t.plant.cartridge('shut'));
   t.use('cab/A/Q2');assert.ok(!t.s.safety.blown);t.use('doorA');
   assert.deepEqual(t.plant.machines.A.q2.blown,[false,false]);assert.equal(t.plant.machines.A.power,false);
@@ -246,11 +250,11 @@ test('Coupe sur une phase, reprise après décharge et réparation de la même b
     assert.equal(target().positions['106'],'3');
   }
 });
-test('Cordon initial · même état de la source amont pour Q2 et pour le VAT',()=>{
+test('Cordon retiré · le circuit de Q2 est hors tension même avec Q1 fermé',()=>{
   const t=setup();t.use('jo');t.use('doorA');
   assert.ok(placeTool(t.s.safety,'pliers','main'));
   assert.ok(!t.plant.machines.A.power);
-  assert.equal(t.plant.service('A','Q2','3','cut').live,true);
+  assert.equal(t.plant.service('A','Q2','3','cut').live,false);
 });
 
 test('Erreur de câblage de Q2 · la fusion arrive au retour de la puissance et reste sur A',()=>{
@@ -278,4 +282,56 @@ test('Une ligne libre retrouve sa marche après le retour des deux énergies san
   t.plant.use('resetA');
   assert.ok(t.plant.machines.A.power&&t.s.safety.complete);
   assert.ok(t.s.safety.unverified&&t.s.today.diagnosis.score<100);
+});
+
+test('Q1 de B · le cadenas, l’étiquette et les clés du prêt restent uniques après reprise',()=>{
+  let t=setup(newFreeGame());
+  const h=()=>t.s.safety,place=key=>h().kit.find(o=>o.id==='A004/'+key).place;
+  const use=(...args)=>t.safety.energy(...args);
+  t.use('cutB');
+  assert.ok(t.plant.machines.A.power&&!t.plant.machines.B.power);
+  assert.ok(use('bow','powerB')&&placeTool(h(),'power','main')&&use('fit','powerB'));
+  assert.ok(placeTool(h(),'tag','main')&&use('tag','B'));
+  assert.ok(!use('keep','A')&&!use('untag','A')&&!use('powerB'));
+  assert.equal(place('keys'),'serrure B');
+  t=setup(structuredClone(t.s));
+  assert.equal(place('power'),'coupure B');
+  assert.equal(place('tag'),'coupure B');
+  assert.ok(h().complete&&!h().tagged&&!h().locked&&!h().separated);
+  assert.ok(!placeTool(h(),'power','main')&&!use('powerB'));
+  assert.ok(use('keep','B'));
+  assert.equal(place('keys'),'ceinture');
+  t.use('case004');t=setup(structuredClone(t.s));
+  assert.equal(place('power'),'coupure B');
+  assert.equal(place('keys'),'responsable de consignation');
+  assert.ok(!use('powerB'));
+  t.use('borrow004');
+  assert.ok(use('untag','B')&&use('unlock','powerB')&&use('bow','powerB'));
+  assert.equal(place('keys'),'coffret');
+  assert.ok(use('powerB')&&t.plant.machines.B.power);
+  assert.ok(t.plant.machines.A.power&&h().complete);
+});
+test('Cordon extérieur · Q1 manœuvré seul ne supprime pas le défaut initial',()=>{
+  let t=setup();t.use('jo');t.use('cutA');
+  assert.ok(t.s.line.isolatedA&&t.s.safety.cordFault);
+  t=setup(structuredClone(t.s));t.use('plugA');
+  assert.equal(t.s.safety.alert.kind,'shock');
+  assert.ok(!t.s.safety.cordFault&&!t.s.line.connected);
+  t=setup();t.use('jo');t.use('markerLeft');t.use('markerRight');t.use('chainA');
+  assert.ok(!t.s.safety.cordFault&&!t.s.line.isolatedA);
+  t.use('plugA');assert.ok(t.s.line.plug&&!t.s.safety.alert&&t.s.safety.unverified);
+});
+test('Amont Q1 · le secours retire la source du seul poste touché, le défaut reste après reprise',()=>{
+  for(const id of ['A','B']){
+    let t=setup(newFreeGame());t.use('cut'+id);
+    assert.ok(t.plant.cabinets.set(id,true));t.s.cabinets[id].progress=1;
+    assert.ok(placeTool(t.s.safety,'pliers','main'));
+    const r=t.plant.service(id,'Q1','L2','cut');
+    assert.ok(r.live);t.safety.shock(id,'wire',true);
+    t=setup(structuredClone(t.s));
+    assert.equal(t.plant.machines[id].supplyConnected,false);
+    assert.ok(t.plant.machines[id].service['Q1:L2'].cut);
+    assert.ok(t.plant.machines[id==='B'?'A':'B'].power);
+    assert.equal(t.s.safety.alert.station,id);
+  }
 });

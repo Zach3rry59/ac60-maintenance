@@ -65,7 +65,7 @@ export function title(host,training,directFree=false){
     const b=button(nav,'Reprendre',()=>launch(previous),'resume-career');
     const info=document.createElement('small');b.append(info);
     const copy=structuredClone(previous);
-    info.textContent='Jour '+copy.day+' · '+(copy.zone==='plant'?'Usine':'Rue')+' · '+(copy.scene==='recap'?'Bilan':workGoal(copy,equipment(copy))[0]);
+    info.textContent='Jour '+copy.day+' · '+(copy.canal?'Le Canal':copy.zone==='plant'?'Usine':'Rue')+' · '+(copy.scene==='recap'?'Bilan':workGoal(copy,equipment(copy))[0]);
   }
   button(nav,'Nouvelle partie',()=>{
     if(!previous)return launch(newGame());
@@ -74,9 +74,16 @@ export function title(host,training,directFree=false){
       ['Garder ma carrière',close,'cancel'],['Remplacer la carrière',()=>launch(newGame()),'replace']]);
   },'new-career');
   function exercise(id){if(busy)return;dispose();training(id);}
+  function calls(){
+    sheet(layer,'Elle ne repart plus','Jo · « Le pupitre A est noir. Je l’ai regardé très fort. Rien. » Chaque numéro permet de rejouer le même appel.',[
+      ['Surprends-moi',()=>launch(newFreeGame({call:'random'})),'call-random'],
+      ...[1,2,3,4].map(n=>[n===4?'Appel avancé · deux incidents':'Appel '+n,()=>launch(newFreeGame({call:n})),'call-'+n]),
+      ['Retour',chooseBench,'back']]);
+  }
   function chooseBench(){
     layer.hidden=false;
     sheet(layer,'Jeu libre','Les mêmes machines et les mêmes gestes que dans l’histoire. Ici, pas d’horloge de service.',[
+      ['Elle ne repart plus',calls,'calls'],
       ['Dépanner le raccord A',()=>launch(newFreeGame(true)),'fault-a'],
       ['Explorer la ligne en état de marche',()=>launch(newFreeGame()),'line-ready'],
       ['Retour',close,'back']]);
@@ -97,6 +104,7 @@ export function title(host,training,directFree=false){
   button(foot,'Entraînements',()=>exercise('entrainements'),'free');
   button(foot,'Quart personnalisé',()=>exercise('factory'),'fps-factory');
   button(foot,'Mission bonus',()=>exercise('play'),'fps-play');
+  button(foot,'Registre des postes',()=>window.open(new URL('../registre-postes.html',import.meta.url),'_blank','noopener'),'register');
   if(legacy.summary){const small=document.createElement('small');small.className='v2-resume';small.textContent=legacy.summary;foot.append(small);}
   window.addEventListener('keydown',e=>{
     if(e.code==='Escape'&&!busy)close();

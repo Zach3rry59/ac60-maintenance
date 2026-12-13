@@ -15,6 +15,16 @@ Le responsable du projet doit choisir les usages permis du code et les condition
 
 [Licences de dépôt GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) · [Catalogue Schneider Electric](https://iportal.se.com/Contents/docs/0100CT1501_SEC-18.PDF) · [Brochure ERM](https://www.erm-automatismes.com/d0007E2-multitec.pdf)
 
+## Registre des postes · R18
+
+Le [registre de la carrière](../public/registre-postes.html) reprend les repères du dossier SCAC6000001G et la disposition de jeu. Les folios électriques 1 à 4, 7 et 10 ont été recoupés avec les protections, les contacteurs, la boucle XF1/XM1 et les trois modules du rack. Aucun exemplaire du dossier n’est intégré au dépôt. La présence d’un symbole de départ optionnel ne prouve pas l’installation de son récepteur.
+
+Les pages de Schneider Electric confirment les références du folio réseau pour le [processeur BMXP342020](https://www.se.com/fr/fr/product/BMXP342020/modicon-m340-processeur-1024-e-s-tor-256-e-s-ana-1modbus-1ethernet/), les [32 entrées BMXDDI3202K](https://www.se.com/fr/fr/product/BMXDDI3202K/modicon-x80-module-32-entr%C3%A9es-tor-24vcc/) et les [16 sorties à relais BMXDRA1605](https://www.se.com/fr/fr/product/BMXDRA1605/modicon-x80-module-16-sorties-tor-relais-24vcc-24240vca/). Les références de pièces internes absentes des dessins restent inconnues. Le [tableau DF, page 2](https://download.se.com/files?p_Doc_Ref=9400HO1601&p_File_Ext=.PDF#page=2) distingue les familles de logements et le lien de neutre de la variante 1P + N. Les caractéristiques du jeu ne remplacent pas la notice de chaque produit.
+
+## Distribution des Ateliers · R15
+
+Les deux flancs, leurs commandes, le compresseur, les blocs intérieurs et le schéma comparatif sont dessinés par le jeu. Le repérage reprend les données de l’installation KE50 déjà transcrites dans le projet. La forme de la poignée s’inspire du document Vario cité plus bas. Les quatre pôles viennent du dossier de la machine simulée. La signalisation, les dimensions et le relais de l’équipe pour le cordon relèvent du scénario. Voir la [fiche de relecture](fiche-risques.md) et le [cadrage de l’INRS](https://www.inrs.fr/risques/electriques/prevention-risque-electrique.html).
+
 ## Prologue R9
 
 Les ajouts graphiques, les bulles de dialogue et les signaux sonores sont produits par le jeu. Les trois extensions d’installation de B, QUA-1, la platine d’intervention de A, la chaîne, les plots et le quartier sont des créations pour ce scénario. Les dossiers de base conservent leurs références d’origine. Les épisodes de la carrière et les montants sont fictifs. [Périmètre et limites de l’exercice](fiche-risques.md).
@@ -27,7 +37,7 @@ Les formes MécaTélé, les pièces mobiles et les sons sont générés par le j
 |---|---|
 | Q1 | [Schneider Electric, Vario VCF1](https://iportal.se.com/Contents/docs/SQD-VCF1.PDF). Contraste entre plastron, arbre et poignée. |
 | Q2 | [Schneider Electric, TeSys DF102](https://www.se.com/fr/fr/product/DF102/). Forme d’un support bipolaire pour cartouches 10 × 38. La référence de silhouette ne détermine pas le calibre des fusibles de l’exercice. |
-| KA1 | [Catalogue CA2-D et CA3-D](https://docs.rs-online.com/a29b/0900766b8009c33a.pdf). Contacteur auxiliaire indépendant. Le CA3-DN31 sert à étudier les reliefs et les rangées de vis. |
+| KA1 | [Catalogue CA2-D et CA3-D](https://docs.rs-online.com/a29b/0900766b8009c33a.pdf). Ancienne étude de forme uniquement. KA1 est le relais de sécurité du folio 3. Le contacteur auxiliaire pédagogique est un autre appareil. |
 | KM3 et KM4 | [Schneider Electric, LC1D09BD](https://iportal.se.com/Contents/docs/SQD-LC1D09BD.PDF). Famille de puissance, trois pôles. Le jeu conserve les auxiliaires et les bornes des folios de la variante KE50. |
 | S8, poussoirs et arrêts | [Harmony XB4](https://download.se.com/files?p_Doc_Ref=DIA5ED2121212FR) et [XB4BD33](https://www.se.com/fr/fr/product/XB4BD33/). Trois positions maintenues, tête et blocs de contacts distincts. |
 | Air | [Festo HE-D-MIDI](https://ftp.festo.com/Public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/FR_FR/170682.pdf). Famille de vannes, sans transposer les caractéristiques à l’installation. Cadran créé pour le jeu. |

@@ -47,7 +47,6 @@ export function createDawn({root,s,inv,opt,audio,speak,save,notify,active}){
     const poster=inv.object('poster');
     if(poster.place==='wind'){
       inv.hold(poster);
-      if(!inv.kit.slots[3])inv.assign(4,'poster');
     }
     button.hidden=cover.hidden=true;eyelids(1);film.remove();
     d.stage='idle';d.busy=false;s.scene='walk';refresh();

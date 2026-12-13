@@ -1,6 +1,6 @@
 import {post, dueJo, euro} from './hs-wallet.js';
 import {equipment, message} from './hs-state.js';
-import {buyPallet, takeMomo} from './hs-delivery.js';
+import {buyPallet, takeMomo, inboundTruck, packet} from './hs-delivery.js';
 import {satisfy} from './hs-needs.js';
 import {contents, packOrder, stockJoParcel} from './hs-parcel-state.js';
 
@@ -133,7 +133,16 @@ export function pickupMomo(s, inv) {
   return takeMomo(s);
 }
 
+export function supplyMission(s) {
+  return !!s.facts.joFuses && working(s) && ['offered','accepted','paid'].includes(s.jobs.jo);
+}
+const checkStock = 'Tu peux vérifier s’il reste des fusibles ? Ouvre l’armoire du magasin central, au fond à droite.';
+const confession = 'Ah, ça me revient ! J’ai mangé le dernier hier soir. Tiens, 20 €. Va chercher mon colis chez Dédé.';
 export function inspectCabinet(s) {
+  if (s.facts.joFuses && s.jobs.jo === 'offered' && working(s)) {
+    s.facts.closet = true;
+    if (acceptJo(s)) return confession;
+  }
   if (s.facts.closet) return false;
   s.facts.closet = true;
   return 'Un balai, un seau… et une toile d’araignée. Aucune pièce ici.' +
@@ -143,7 +152,21 @@ export function inspectCabinet(s) {
 export function tickErrands(s, inv, speak) {
   if (!working(s)) return;
   if (s.minute >= orderToday(s).minute) offerBernard(s, inv);
-  if (s.jobs.jo === 'off' && (s.line.passed || s.today?.units)) {
+  if (s.jobs.jo !== 'off' || s.mode === 'free') return;
+  const l = s.line;
+  if (s.zone === 'plant' && s.facts.dressed && l.arrived === s.day && !inboundTruck(l) &&
+      !packet(l) && !l.joLoad.length && !l.hands.length && !s.safety?.loan) {
+    // Le même carton va du relais au magasin et à Jo, même après une nuit.
+    s.jobs.jo = 'offered';
+    s.facts.joFuses = true;
+    s.facts.joLookUntil = s.minute + 3;
+    s.pinned = 'jo';
+    stockJoParcel(inv, true);
+    message(s, 'Jo', checkStock);
+    speak?.('jo', checkStock, {mentor:true});
+    return;
+  }
+  if ((l.passed || s.today?.units) && (!s.facts.dressed || !l.arrived)) {
     s.jobs.jo = 'offered';
     const text = s.facts.closet ? 'J’ai une course pour toi. Viens voir.' :
       'Une course pour moi ? Regarde d’abord dans le magasin central, au fond à droite.';
@@ -159,7 +182,9 @@ function mission(s, inv, key) {
   const status = s.jobs[key], jo = key === 'jo';
   const order = jo ? null : bernardOrder(s);
   const o = inv.object(jo ? 'parcel' : order.id);
-  const title = jo ? 'Le colis de Jo' : order.name + ' · +' + euro(order.tip);
+  const supply = jo && supplyMission(s);
+  const title = supply && !s.facts.fusesStored ? 'Les fusibles du magasin' :
+    jo ? 'Le colis de Jo' : order.name + ' · +' + euro(order.tip);
   const subject = jo ? 'le colis de Jo' : 'le sac de Bernard';
   const shop = jo ? 'Dédé' : 'Momo', counter = jo ? 'dedeCounter' : 'momoCounter';
   const result = {title, status, target:null, hint:'', available:false,
@@ -171,6 +196,8 @@ function mission(s, inv, key) {
     return result;
   }
   if (['off','declined'].includes(status)) return result;
+  if (supply && s.line.hands.length) return step('plant','palletStock','Pose tes palettes au stock avant la course.');
+  if (supply && status === 'offered') return step('plant','cupboard','Ouvre l’armoire du magasin central, au fond à droite.');
   if (status === 'accepted') {
     if (jo) {
       const enough = s.wallet.cash >= 1200, loaded = !!s.line.hands?.length;
@@ -209,6 +236,14 @@ function mission(s, inv, key) {
   }
   if (!jo) return step('plant', 'bernard', 'Rapporte le sac à Bernard.');
   if (status === 'delivered') return step('plant','jo','Revois Jo · ' + euro(dueJo(s)) + ' à rendre.');
+  if (supply && status === 'paid') {
+    if (!s.facts.fusesStored) {
+      const remaining = contents(inv,o).filter(article => article.kind === 'fuse').length;
+      return step('plant','cupboard',remaining === 1 ? 'Range le dernier fusible au magasin central.' :
+        'Au magasin central, ouvre le carton et range les deux fusibles.');
+    }
+    return step('plant','jo','Rapporte ses bières, ses clopes et la monnaie à Jo.');
+  }
   if (status === 'paid') return step('plant','jo','Remets le colis à Jo.');
   return s.facts.closet ? step('plant','jo','Parle du magasin à Jo.') :
     step('plant','cupboard','Ouvre le magasin central, au fond à droite.');
@@ -230,8 +265,7 @@ export function errandReply(s, inv, id) {
 export function recoverErrand(s, inv, key) {
   const o = inv.object(key === 'jo' ? 'parcel' : bernardOrder(s).id);
   if (!o || !errandStep(s, inv, key)?.recover || s.line.hands?.length) return false;
-  inv.hold(o);
-  return true;
+  return !!inv.hold(o);
 }
 export function syncShops(s, inv, targets) {
   const parcel = targets.parcel;
@@ -244,7 +278,7 @@ export function shopFrame(s, inv) {
   return {joParcel:inv.object('parcel')?.place === 'dede', momoStock:leftAtMomo(s), momoReserved:s.line.momo?.length || 0};
 }
 export function takeWrap(s, inv) {
-  if (!(s.line.wraps > 0) || inv.at('main') || s.line.hands?.length) return false;
+  if (!(s.line.wraps > 0) || inv.at('main') || s.line.hands?.length || inv.hasSpace()===false) return false;
   const item = inv.add('wrap/' + ++inv.kit.serial, 'board', 'main', 'Emballage du quai · Carton aplati');
   s.line.wraps--;
   return item;
@@ -268,6 +302,7 @@ export function checkoutIssue(s, inv, store) {
   if (!items.length) return 'Le panier est vide.';
   if (s.line.hands?.length) return 'Pose les palettes avant de retirer le carton.';
   if (inv.at('main')) return 'Range ton objet pour prendre le carton.';
+  if (!inv.hasSpace()) return 'Barre pleine · I pour ranger';
   const missing = total(items) - s.wallet.cash;
   if (missing > 0) return 'Il manque ' + euro(missing) + ' en espèces.';
   return '';
@@ -331,12 +366,12 @@ export function acceptJo(s) {
   s.jobs.jo = 'accepted';
   s.pinned = 'jo';
   if (!s.contacts.includes('dede')) s.contacts.push('dede');
-  message(s, 'Jo', joText);
+  message(s, 'Jo', s.facts.joFuses ? confession + ' ' + joText : joText);
   return true;
 }
 export function collectParcel(s, inv) {
   const o = inv.object('parcel');
-  if (!errandStep(s, inv, 'jo')?.available ||
+  if (!errandStep(s, inv, 'jo')?.available || !inv.canPickup(o.id) ||
       !post(s, {id:'jo/store', kind:'parcel', amount:1200, label:'Retrait colis'})) return false;
   inv.add('receipt', 'paper', 'ceinture', 'Retrait colis · 12,00 €');
   inv.hold(o);
@@ -345,9 +380,14 @@ export function collectParcel(s, inv) {
 }
 export function handParcel(s, inv) {
   const o = inv.object('parcel');
-  if (!working(s) || s.jobs.jo !== 'paid' || !inv.carried(o)) return false;
+  if (!working(s) || s.jobs.jo !== 'paid' || !inv.carried(o) ||
+      s.facts.joFuses && !s.facts.fusesStored) return false;
   inv.move(o, 'jo');
   s.jobs.jo = 'delivered';
+  if (s.facts.joFuses) {
+    s.pinned = 'work';
+    if (!s.safety?.complete) message(s, 'Jo', 'Le pupitre A est éteint. Ma trousse est au vestiaire, casier 004. Va voir du côté de la prise.');
+  }
   return true;
 }
 export function showReceipt(s, inv) {
@@ -386,8 +426,7 @@ export function reveal(s, inv) {
 }
 export function takeBottle(s, inv) {
   const o = inv.object(bernardOrder(s).id);
-  if (!errandStep(s, inv, 'bernard')?.available) return false;
-  inv.hold(o);
+  if (!errandStep(s, inv, 'bernard')?.available || !inv.hold(o)) return false;
   s.jobs.bernard = 'carried';
   return true;
 }
@@ -427,7 +466,7 @@ export function pocket(s) {
 }
 
 export function consume(s, inv, o, rain) {
-  if (!inv.carried(o) || !o.ticket || o.used) return false;
+  if (!inv.carried(o) || !o.ticket || o.used || !inv.canPickup(o.id)) return false;
   if (o.kind === 'soap') {
     if (!rain || s.home.hygiene >= 100) return false;
     o.ref = 'Emballage du savon';
@@ -458,7 +497,7 @@ export function fasten(s, inv, staples) {
 // Le tirage appartient à l'exemplaire. Le dossier d'origine reste sur place.
 export const copyPrice = 200;
 export function printBook(s, inv, n, loan = false) {
-  if (![1, 2].includes(n)) return false;
+  if (![1, 2].includes(n) || !inv.hasSpace()) return false;
   const source = inv.object('document/' + n);
   if (!source) return false;
   const no = inv.kit.serial + 1;
