@@ -7,7 +7,7 @@ const halls={
   verrerie:{
     name:'Verrerie du Canal',area:'FOURS  •  VERRE CREUX',band:'N° 03   /   EMBALLAGES',
     accent:'ac422e',base:'263e4d',wall:'c4aea0',path:'596775',floor:'867e79',ceiling:'6a5a51',light:'ffdbae',
-    profile:{skin:'8e5133',hair:'482c28',hat:'f4be49',coat:'425873',trim:'ef853a'}
+    profile:{skin:'8e5133',hair:'482c28',hat:'f4be49',coat:'425873',trim:'ef853a',longHair:true}
   },
   brasserie:{
     name:'Brasserie du Pont',area:'SALLE DE BRASSAGE',band:'DEPUIS  1897   /   MALTERIE',
@@ -100,6 +100,10 @@ export function hallDisplay(g,theme){
       }
     }
   }
+  box(-2,.852,7.267,.45,.232,.029,'c98b3e');
+  box(-2,.885,7.284,.417,.14,.012,'fff2ce');
+  for(let i=0;i<3;i++)box(-2.024,.918-i*.031,7.294,.245,.01,.009,'284559');
+  box(-1.846,.891,7.294,.051,.055,.01,'ad4339');
   group('bell');group('badge');
 }
 

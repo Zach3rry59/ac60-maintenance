@@ -1,3 +1,5 @@
+import {identifyLead} from './hs-wire-study.js';
+import {hintLevel} from './hs-canal.js';
 import {canFitFuse,fusePending} from './hs-fuse-shift.js';
 import {cabinetPins,cabinetPoint,cabinetPin,cabinetWire,cabinetHandle,cabinetFuse} from './hs-cabinet.js';
 import {terminalState} from './hs-wiring.js';
@@ -72,7 +74,7 @@ function grip(op,label,symbol){
   return b;
 }
 
-export function createHandwork({host,s,plant,station,component,project,sound,act,done}){
+export function createHandwork({host,s,plant,station,component,project,sound,act,done,save,notify}){
   const root=document.createElement('div'),h=s.safety;
   root.className='hs-handwork';
   root.dataset.component=component;root.dataset.station=station;
@@ -81,17 +83,23 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
   host.append(root);
   let entries=[],drag=null,hover=null,signature='',dead=false,defaultHint='';
   const q2=component==='Q2';
+  const independent=s.canal?.site&&s.canal.site===s.canal.active&&hintLevel(s)<3;
   const target=cabinetPoint(station,component);
   const machine=()=>plant.machines[station];
   function hint(item){
     const e=drag?.item||item;
+    if(independent&&e?.pin){
+      caption.textContent=component+' · '+e.label+' · '+(h.held==='pliers'?'Haut · remplacer  /  Bas · couper  /  Côté · garer':'Glisse de côté pour tourner la vis.');
+      return;
+    }
     caption.textContent=component+' · '+(e?
       (e.label?e.label+' · ':'')+descriptions[e.op]+(e.detachable?' Tire de côté pour le garer.':''):defaultHint);
   }
   function add(op,label,symbol,position,world,meta={}){
-    const b=grip(op,label,symbol),item={b,op,label,position,world,...meta};
+    const opaque=independent&&meta.pin;
+    const b=grip(opaque&&op==='repair'?'cut':op,label,opaque&&op==='repair'?'cut':symbol),item={b,op,label,position,world,...meta};
     for(const k of ['index','lead','pin'])if(item[k]!=null)b.dataset[k]=item[k];
-    b.setAttribute('aria-label',component+' · '+(item.label||'')+' '+descriptions[op]);
+    b.setAttribute('aria-label',component+' · '+(item.label||'')+(opaque?'':' '+descriptions[op]));
     b.onpointerenter=()=>{hover=item;hint(item);};
     b.onpointerleave=()=>{hover=null;hint(null);};
     b.onfocus=()=>hint(item);b.onblur=()=>hint(null);
@@ -132,12 +140,14 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
       add(op,pinText(pin,i),!pliers?'screw':op===empty?'slot':op,
         (origin,w,h)=>spreadPins(pins.length,i,origin,w,h),world,
         {pin,label,detachable});
-      entries.at(-1).b.classList.toggle('hw-loose',loose);
+      entries.at(-1).b.classList.toggle('hw-loose',!independent&&loose);
     });
     const severed=new Set(pins.map(({name})=>m.service?.[component+':'+name]).filter(f=>f?.cut).map(f=>f.lead));
     const parked=pliers&&q2?Object.keys(q.positions).filter(id=>!q.positions[id]&&!severed.has(id)):[];
     for(const [i,lead] of parked.entries())add('move',lead,'wire',offset((i-(parked.length-1)/2)*54,108),null,{lead,label:'Fil '+lead});
-    defaultHint=parked.length?descriptions.move:!pliers?descriptions.turn:
+    const mark=s.line.wireMark;
+    defaultHint=q2&&mark?.station===station?'Fil '+mark.wire+' retenu · touche une borne pour lire sa bague.':
+      independent&&pliers?'Haut · remplacer  /  Bas · couper  /  Côté · garer':parked.length?descriptions.move:!pliers?descriptions.turn:
       entries.some(e=>e.detachable)?'Glisse de côté pour garer un fil desserré, vers le bas pour couper.':
       entries.some(e=>e.op==='repair')?descriptions.repair:descriptions.cut;
   }
@@ -198,7 +208,12 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
     const action=transfer?to&&op:handStroke(op,e.clientX-x,e.clientY-y,item.detachable);
     cancel();
     if(dead||!commit||h.held!==tool)return;
-    if(!action){hint(item);return;}
+    if(!action){
+      const observation=pin&&identifyLead(s,station,component,pin);
+      if(observation){notify(observation);save();caption.textContent=observation;}
+      else hint(item);
+      return;
+    }
     const arg=op==='move'?{id:lead,pin:to.pin}:pin??index;
     if(!act(action,arg)||dead)return;
     sound('click');

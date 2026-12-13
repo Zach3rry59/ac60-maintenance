@@ -1,3 +1,5 @@
+import {solved} from './hs-evidence.js';
+import {sendCase,wakeCase,nightGoal,nightOpen} from './hs-after.js';
 import {contracts,orderFee} from './hs-canal-board.js';
 import {sleepNeeds,satisfy} from './hs-needs.js';
 import {post,euro} from './hs-wallet.js';
@@ -7,7 +9,7 @@ import {serviceAction,serviceFault} from './hs-wiring.js';
 export const siteNames={verrerie:'Verrerie du Canal',brasserie:'Brasserie du Pont',froid:'Froid des Docks'};
 export const locations=[['Inès · Les contrats','ines'],['Verrerie du Canal','verrerie'],['Brasserie du Pont','brasserie'],
   ['Froid des Docks','froid'],['Chez Nina · Épicerie','epicerie'],['Quincaillerie du Pont','quincaillerie'],
-  ['Ma maison · 17','logis'],['Chambre · Dormir','bed'],['Radio','radio'],['Ligne 4','bus']];
+  ['Ma maison · 17','logis'],['Table du 17 · Registre','table004'],['Chambre · Dormir','bed'],['Radio','radio'],['Ligne 4','bus']];
 const sms=(s,text,from='Inès')=>s.messages.push({day:s.day,minute:Math.floor(s.minute),from,text});
 const trouble=h=>(h.shocks||0)+(h.trips||0);
 const goal=(id,text,title='Le Canal')=>({id,title,text});
@@ -76,6 +78,7 @@ export function enterSite(s,inv,id){
   if(!c||c.site||s.zone!=='street'||!Object.hasOwn(contracts,id)||s.safety.loan||s.line.hands?.length)return false;
   park(s,inv,'quai');loadSite(s,inv,id);
   c.site=id;s.zone='plant';s.pose=null;
+  if(id==='froid'&&nightOpen(c))s.minute=Math.max(1320,s.minute);
   if(c.active===id){c.ready=false;c.atEntry=trouble(s.safety);}
   return true;
 }
@@ -100,11 +103,8 @@ function tested(s,id){
   const k=contracts[id].station,m=s.machines?.[k]?.state;
   return !!(s.line.workOrder===id&&m?.armed&&m.controlPowered&&m.power&&!m.estop&&!serviceFault(m)&&
     m.q2.closed&&m.q2.fuses.every(Boolean)&&!m.q2.blown.some(Boolean)&&!s.cabinets?.[k]?.open&&
+    s.line.trial?.site===id&&s.line.trial.proof?.station===k&&s.line.trial.passed&&
     s.line.orderTested&&!s.line['isolated'+k]);
-}
-export function afterReset(s,id){
-  const c=s.canal;
-  if(c?.site&&c.site===c.active&&contracts[c.active].station===id)s.line.orderTested=true;
 }
 export function siteExitReason(s){
   const h=s.safety;
@@ -133,17 +133,13 @@ export function reportOrder(s){
   if(!post(s,{id:'canal/'+id,kind:'wage',amount:fee,label:siteNames[id]+' · Intervention'}))return false;
   c.finished[id]={day:s.day,fee,errors:c.errors};
   c.active=null;c.ready=false;
-  sms(s,siteNames[id]+' · '+euro(fee)+' versés. '+(complete(c)?'On a les trois pièces. À toi de décider.':'J’ai joint le relevé à ton dossier.'));
+  sms(s,siteNames[id]+' · '+euro(fee)+' versés. '+(complete(c)?solved(c)?'Tes trois rapprochements concordent. Passe me voir.':'À quelle date t’as signé, déjà ? Les copies sont sur ton téléphone, dans Missions.':'J’ai joint le relevé à ton dossier.'));
   return true;
 }
 export function decideCase(s,choice){
   const c=s.canal;
-  if(!c||c.site||!complete(c)||c.choice||!['public','union'].includes(choice))return false;
-  c.choice=choice;
-  sms(s,choice==='union'?'Les élus ont récupéré les feuilles de nuit. Les collègues reprennent les comptes avec moi.':
-    'Ton dossier est en une du Courrier du Canal. Le badge 004 a enfin un seul titulaire.');
-  sms(s,choice==='union'?'Les gars de nuit te gardent une place à table. Moi je garde le dessert.':
-    'Le journal parle du dernier fusible. J’ai dit que je ne répondais qu’en présence de mon avocat.','Jo');
+  if(!c||c.site||!complete(c)||!solved(c)||c.choice||!['public','union'].includes(choice))return false;
+  sendCase(s,choice);
   return true;
 }
 export function nightAt17(s){
@@ -151,17 +147,45 @@ export function nightAt17(s){
   sleepNeeds(s,true);satisfy(s,'wc');satisfy(s,'sink');
   s.day++;s.minute=420;s.today={units:0,shipped:0};
   if(s.canal.home.sofa)s.needs.energy=100;
-  sms(s,s.canal.active?'Le chantier reste en l’état. Le dossier t’attend.':'Le café est prêt au 17. Passe au quai quand tu veux.');
+  if(!wakeCase(s))sms(s,s.canal.active?'Le chantier reste en l’état. Le dossier t’attend.':'Le café est prêt au 17. Passe au quai quand tu veux.');
   return true;
+}
+// Un bon a sa propre aide, conservée avec la carrière même si le joueur
+// quitte les lieux. Lire la mission et suivre G n'augmentent jamais ce niveau.
+export function hintLevel(s){
+  const c=s.canal;
+  return c?.active&&c.site===c.active?c.hints?.[c.active]||0:0;
+}
+export function advanceHint(s){
+  const c=s.canal;
+  if(!c?.active||c.site!==c.active||!Object.hasOwn(contracts,c.site)||c.finished[c.site])return 0;
+  return (c.hints??={})[c.site]=Math.min(3,hintLevel(s)+1);
+}
+export function diagnosisHints(s){
+  const c=s.canal;
+  if(!c?.site||c.active!==c.site)return [];
+  const comparison={
+    verrerie:'Sur le dessin de terrain, compare les conducteurs entre les deux premiers appareils de chaque armoire.',
+    brasserie:'Compare les raccordements en sortie de l’alimentation des deux postes. Une vis peut sembler à sa place.',
+    froid:'Compare séparément les deux branches protégées du même poste. Deux pièces identiques peuvent donner des lectures différentes.'
+  };
+  return [
+    'Un pupitre noir est un symptôme. Suis son alimentation depuis l’arrivée et cherche ce qui diffère du poste voisin.',
+    comparison[c.site],
+    hintLevel(s)===3?canalGoal(s).text:''
+  ].slice(0,hintLevel(s));
 }
 export function canalGoal(s){
   const c=s.canal;
   if(!c)return;
+  const after=nightGoal(s);
+  if(after)return after;
   const id=c.active;
   if(!c.site){
     if(c.ready)return goal('ines','Remets ton rapport à Inès, près de la ligne 4.','Essai concluant');
     if(id)return goal(id,'Rejoins '+siteNames[id]+'. Poste '+contracts[id].station+' à contrôler.',contracts[id].title);
     if(c.choice)return goal('logis','Le 17 est à toi. Explore les usines et les commerces.','Le Canal · Après l’enquête');
+    if(complete(c)&&!solved(c))return goal('table004','Rapproche les pièces sur la table du 17 ou dans T · Missions.','Les nuits du 004');
     return goal('ines',complete(c)?'Trois relevés concordent. Décide avec Inès.':'Parle à Inès au bord du canal.','Le Canal · '+Object.keys(c.finished).length+' / 3');
   }
   const h=s.safety,l=s.line;
@@ -172,12 +196,18 @@ export function canalGoal(s){
   const g=(target,text)=>goal(target,text,siteNames[id]+' · '+k);
   if(l.hands?.length)return g('palletStock','Dépose ta charge.');
   if(tested(s,id))return h.loan?g('case004','Essai réussi. Rends la trousse 004.'):g('exit','Retourne au quai avec le relevé.');
-  if(!h.loan&&!l.orderTested&&m?.armed&&!serviceFault(m)&&m.controlPowered&&!door)return g('reset'+k,'Il manque l’essai sur S5.');
+  if(l.trial?.station===k&&!l.trial.passed&&m?.armed&&m.controlPowered&&!door&&!serviceFault(m))
+    return g('start'+k,l.trial.started&&l['run'+k]?'Suis le témoin jusqu’en sortie.':'Lance l’essai sur le pupitre '+k+'.');
   if(!h.loan)return g('borrow004','Emprunte la trousse du site au casier 004.');
   const fault=Object.keys(m?.service||{})[0];
   const q=m?.q2;
   const repair=fault||!q?.closed||q.blown.some(Boolean)||!q.fuses.every(Boolean)||serviceFault(m);
   if(repair){
+    if(hintLevel(s)<3){
+      const target=door?'cabinet'+k:'door'+k;
+      const task=!door?'Observe le poste '+k+'.':!l['isolated'+k]?'Attention, poste non isolé.':'À toi de chercher.';
+      return g(target,task+' C · Dossier   J · Aides facultatives');
+    }
     if(!l['isolated'+k])return g('cut'+k,'Écran noir. Compare les deux circuits avec C. Q1 se trouve sur le flanc.');
     if(!door)return g('door'+k,'Ouvre l’armoire de '+k+'. Observe les bornes et les conducteurs.');
     if(fault){
@@ -198,5 +228,5 @@ export function canalGoal(s){
   if(k==='A'?!l.connected:!l.connectedB)return g(k==='A'&&l.plug?'socketA':'plug'+k,'La fiche est encore débranchée.');
   if(l['isolated'+k])return g('cut'+k,'Q1 est ouvert. Prépare l’essai.');
   if(m.estop)return g('estop'+k,'Le bouton rouge est verrouillé.');
-  return g('reset'+k,'Teste le réarmement avec S5 sur le pupitre '+k+'.');
+  return g('reset'+k,'Réarme le poste '+k+' avec S5. Il faudra encore lancer l’essai.');
 }

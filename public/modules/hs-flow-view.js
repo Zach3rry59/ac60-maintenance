@@ -41,7 +41,8 @@ export function cargoPose(l,m){
   // reverse, keeping the lowest board on its dogs as the rest settle.
   assign(l.inlet,stations.A,1.04+.228*raise,mix(feedZ,beltZ,ease(l.inletProgress||0)));
   const stack=l.stackA||[];
-  stack.forEach((id,i)=>assign(id,stations.A,1.268+.14*(stack.length-1-i+shift),beltZ));
+  const pitch=l.trial?.site==='verrerie'?.404:.14;
+  stack.forEach((id,i)=>assign(id,stations.A,1.268+pitch*(stack.length-1-i+shift),beltZ));
   assign(l.inA,mix(stations.A,mid,a.position/1.6),a.carried?base+lift*a.height:1.04+.228*lower,beltZ);
   const fallen=l.fallen||[];
   fallen.forEach((id,index)=>{
@@ -70,6 +71,11 @@ export function cargoPose(l,m){
     bases.push([x,y,z]);
     pair.forEach((id,i)=>assign(id,x+(i?.3:-.3),y+.14,z));
   };
+  const parked=l.trial?.parked;
+  if(parked){
+    const t=ease(parked.progress);
+    assign(l.trial.id,mix(dockX+(parked.slot?.3:-.3),4.45,t),mix(deck+.14,deck,t),beltZ);
+  }
   const carried=basePose(l);
   if(carried)bases.push([carried.x,carried.y,carried.z,carried.yaw]);
   const t=l.baseTransfer||0;

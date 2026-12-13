@@ -1,5 +1,7 @@
 // Poste pédagogique A. Les manœuvres représentent une intervention encadrée.
 // Les repères de la platine sont propres aux Ateliers. Voir docs/fiche-risques.md.
+import {activeCheck,checkPair,traceReading} from './hs-checks.js';
+import {trainingBench} from './hs-training.js';
 import {prepareKit,placeTool as place,stowTool,heldTool} from './hs-toolkit.js';
 import {serviceFault} from './hs-wiring.js';
 import {absent,advise} from './hs-mentor.js';
@@ -223,6 +225,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
     return false;
   }
   function alert(kind,station='A'){
+    if(h.checks)delete h.checks[station];
     h.alert={kind,station,step:0};
     (h.history??=[]).push({kind,station,day:s.day,minute:Math.floor(s.minute)});
     diagnosis(s);save();
@@ -302,6 +305,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
     return true;
   }
   function borrow(){
+    h.checks={};h.loanSerial=(h.loanSerial||0)+1;
     h.loan=true;h.returning=false;h.inspection=!!h.complete;
     for(const o of h.kit)if(o.place==='casier 004')o.place='coffret';
     place(h,'case','poste A');
@@ -312,6 +316,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
     if(h.held==='meter'&&heldTool(h)?.kind==='meter'&&result.tool==='meter'){
       const {station,component,mode,range,fuseIndex:i,fuseOpen,red,black}=result;
       const m=plant().machines[station],q=m?.q2;
+      if(m&&mode==='probe'&&s.cabinets?.[station]?.open&&red&&black&&result.status)traceReading(s,result);
       if(!result.ok||mode!=='probe'||!s.cabinets?.[station]?.open||component!=='Q2'||!['Ω','CONT'].includes(range)||
          ![0,1].includes(i)||!q?.closed||!q.fuses[i]||m.power||q.blown[i]!==fuseOpen||
          [red,black].sort().join()!==(i?'Q2:3,Q2:4':'Q2:1,Q2:2'))return false;
@@ -319,15 +324,25 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       notify(fuseOpen?'Circuit ouvert · cartouche '+(i+1)+' défectueuse.':'Cartouche '+(i+1)+' passante.');
       save();return false;
     }
+    if(h.held!=='tester'||heldTool(h)?.kind!=='vat'||result.tool!=='tester'||!result.ok)return false;
+    if(result.station==='B'||h.complete&&result.station==='A'){
+      const message=checkPair(s,result);
+      if(message){
+        const check=activeCheck(s,result.station);
+        if(result.mode==='self'&&!check.contact)check.training=!!(result.station==='B'&&trainingBench(s)&&fitted(h,'powerB')&&fitted(h,'keys'));
+        notify(message);save();return true;
+      }
+    }
     if(result.mode==='probe'&&h.held==='tester'&&result.tool==='tester'&&result.station==='A'&&
        s.cabinets?.A?.open&&(!h.proof||!result.expected||!result.zero))warn('probe');
-    if(h.held!=='tester'||heldTool(h)?.kind!=='vat'||result.tool!=='tester'||!result.ok||result.station!=='A')return false;
+    if(result.station!=='A')return false;
     if(h.complete){
       if(result.mode==='self'){h.proof=1;h.tested=false;save();}
       return false;
     }
     if(h.cleared||h.proof===2)return false;
     if(result.mode==='self'){
+      traceReading(s,result);
       if(h.tested&&h.proof===1&&s.line.isolatedA&&!s.machines?.A?.state?.power){
         h.proof=2;updateAuthorization();
         work('diagnostic/raccordA');
@@ -339,6 +354,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
     }
     if(result.mode!=='probe'||result.component!=='Q2'||!result.expected||!result.zero||h.proof!==1||h.tested||
        !s.cabinets?.A?.open||!s.line.isolatedA||s.machines?.A?.state?.power)return false;
+    traceReading(s,result);
     h.tested=true;say('Aucun signal sur cette paire. Recontrôle le VAT au clic gauche.');
     return true;
   }

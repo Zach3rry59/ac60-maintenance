@@ -1,3 +1,4 @@
+import {identifyLead} from './hs-wire-study.js';
 import {probePair,displayReading,continuity} from './ac60-instruments.js';
 import {attachLeads} from './ac60-probe-leads.js';
 import {heldTool} from './hs-toolkit.js';
@@ -105,6 +106,8 @@ export function createProbes({host,s,plant,station,component,project,save,notify
   }
   function place(pin){
     if(!pair.place(pin.ref,pin.node||pin.ref))return;
+    const observation=identifyLead(s,station,component,pin.name);
+    if(observation){notify(observation);save();}
     sound('click');blank();update();
   }
   function measure(){

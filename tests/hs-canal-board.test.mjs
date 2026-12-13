@@ -32,6 +32,8 @@ test('Inès classe les pièces par remise du rapport et conserve les six parcour
       c.finished[id]={day:4,fee:contracts[id].fee,errors:0};
       c.ready=false;c.active=null;
     }
+    assert.equal(read().stage,'investigation');
+    c.evidence=Object.fromEntries(order.map(id=>[id,{pair:['a','b']}]));
     assert.equal(read().stage,'decision');
     for(const choice of ['public','union']){
       c.choice=choice;

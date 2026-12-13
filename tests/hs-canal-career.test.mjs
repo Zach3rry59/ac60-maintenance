@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {movePaper,selectPassage} from '../public/modules/hs-evidence.js';
 import {takeColdSpare} from '../public/modules/hs-fuse-shift.js';
 import {newGame,equipment,work,signContract,workGoal} from '../public/modules/hs-state.js';
 import {nextScene,readyForFinale} from '../public/modules/hs-finale.js';
@@ -41,9 +42,13 @@ function town(){
   assert.equal(worldId(s),'canal/rue');
   return s;
 }
-test('Trois rapports, trois réparations sur les postes de la carrière et une seule fin',()=>{
+const jobs=[['verrerie','B','Q2','3'],['brasserie','A','U1','+'],['froid','B','Q2','4']];
+const pairs={verrerie:['embauche','nuit0'],brasserie:['total','retrait'],froid:['nom11','date11']};
+for(const a of jobs)for(const b of jobs.filter(j=>j!==a))for(const choice of ['public','union']){
+  const order=[a,b,jobs.find(j=>j!==a&&j!==b)];
+  test('Interventions, paiements et preuves · '+order.map(j=>j[0]).join(' → ')+' · '+choice,()=>{
   let s=town();
-  for(const [id,k,component,pin] of [['verrerie','B','Q2','3'],['brasserie','A','U1','+'],['froid','B','Q2','4']]){
+  for(const [id,k,component,pin] of order){
     const inv=equipment(s);
     assert.ok(acceptOrder(s,id));
     assert.ok(enterSite(s,inv,id));
@@ -55,7 +60,7 @@ test('Trois rapports, trois réparations sur les postes de la carrière et une s
     assert.equal(leaveSite(s,inv),false);
     assert.ok(t.safety.energy(rotor));
     door(t,k,true);
-    assert.equal(canalGoal(s).id,'cab/'+k+'/'+component);
+    assert.equal(canalGoal(s).id,'cabinet'+k);
     if(id==='froid'){
       assert.ok(t.plant.cartridge('pull',1,k));
       assert.equal(t.plant.cartridge('remove',1,k),false);
@@ -64,7 +69,7 @@ test('Trois rapports, trois réparations sur les postes de la carrière et une s
       const r=readMeter({s,plant:t.plant,station:k,component,tool:'meter',mode:'probe',range:'Ω',red:'Q2:3',black:'Q2:4'});
       t.safety.measurement(r);stowTool(s.safety);
       assert.equal(s.safety.checkedFuse.B[1],true);
-      assert.equal(canalGoal(s).id,'cupboard');
+      assert.equal(canalGoal(s).id,'cabinet'+k);
       for(const op of ['pull','remove'])assert.ok(t.plant.cartridge(op,1,k),op);
       assert.equal(t.plant.cartridge('insert',1,k),false);
       takeColdSpare(s,inv);
@@ -88,16 +93,31 @@ test('Trois rapports, trois réparations sur les postes de la carrière et une s
     const u=mount(s);
     assert.ok(u.plant.machines[k].controlPowered);
     u.plant.use('reset'+k);
+    assert.equal(s.line.trial.passed,false);
+    u.plant.use('start'+k);
+    for(let n=0;n<600&&!s.line.trial.passed;n++)u.plant.tick(.1,null);
+    assert.ok(s.line.trial.passed,id);
     assert.ok(leaveSite(s,bag));
     assert.ok(reportOrder(s),id);
     assert.equal(reportOrder(s),false);
     assert.equal(acceptOrder(s,id),false);
+    assert.equal(decideCase(s,choice),false,'les rapports ne suffisent pas');
+    assert.ok(movePaper(s,id,'turn'));
+    assert.equal(selectPassage(s,id,pairs[id][0]),'selected');
+    s=structuredClone(s);
+    assert.equal(selectPassage(s,id,pairs[id][1]),'matched');
   }
-  assert.equal(s.wallet.entries.filter(o=>o.id.startsWith('canal/')).length,3);
-  assert.ok(decideCase(s,'union'));
-  assert.equal(decideCase(s,'public'),false);
+  const wages=s.wallet.entries.filter(o=>o.id.startsWith('canal/'));
+  assert.equal(wages.length,3);
+  assert.equal(wages.reduce((n,w)=>n+w.amount,0),6600);
+  assert.ok(decideCase(s,choice));
+  assert.ok(nightAt17(s));
+  s=structuredClone(s);
+  assert.equal(s.canal.choice,choice);
+  assert.equal(decideCase(s,choice==='public'?'union':'public'),false);
   assert.equal(readyForFinale(s),false);
-});
+  });
+}
 test('Quitter la verrerie avec un fil coupé, explorer la brasserie et retrouver la coupure',()=>{
   let s=town();
   let inv=equipment(s);
@@ -135,6 +155,11 @@ test('Le carnet seul ne valide pas le fil 106. Coupure, reprise, remise en état
   assert.ok(t.safety.energy('fit','powerB'));
   assert.ok(t.safety.energy('keep','B'));
   door(t,'B',true);
+  assert.ok(placeTool(s.safety,'tester','main'));
+  const self={station:'B',tool:'tester',mode:'self',ok:true};
+  assert.ok(t.safety.measurement(self));
+  assert.ok(t.safety.measurement(readMeter({s,plant:t.plant,station:'B',component:'Q2',tool:'tester',mode:'probe',red:'Q2:1',black:'Q2:3'})));
+  assert.ok(t.safety.measurement(self));
   assert.ok(placeTool(s.safety,'pliers','main'));
   assert.ok(t.plant.service('B','Q2','3','cut').ok);
   assert.equal(s.training.snipped,true);
@@ -149,6 +174,9 @@ test('Le carnet seul ne valide pas le fil 106. Coupure, reprise, remise en état
   assert.ok(u.safety.energy('bow','powerB'));
   assert.ok(u.safety.energy('powerB'));
   u.plant.use('resetB');
+  assert.ok(!s.training.verified);
+  u.plant.use('startB');
+  for(let n=0;n<600&&!s.training.verified;n++)u.plant.tick(.1,null);
   assert.equal(s.training.verified,3);
   assert.equal(readyForFinale(s),false);
   u.safety.use('case004');
@@ -181,6 +209,9 @@ test('Un incident à la verrerie laisse la coupure sur B et réduit la prime une
   door(t,'B',false);t.plant.use('plugB');
   assert.ok(t.safety.energy('powerB'));
   t.plant.use('resetB');
+  t.plant.use('startB');
+  for(let n=0;n<600&&!s.line.trial.passed;n++)t.plant.tick(.1,null);
+  assert.ok(s.line.trial.passed);
   t.safety.use('case004');
   assert.ok(leaveSite(s,inv));
   assert.ok(reportOrder(s));

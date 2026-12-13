@@ -1,3 +1,6 @@
+import {advanceHint,diagnosisHints} from './hs-canal.js';
+import {contracts} from './hs-canal-board.js';
+
 // Le carnet explique les conventions de jeu. Sa lecture ne déplace ni le
 // joueur ni son matériel et ne donne aucun crédit pour un geste en atelier.
 export const lessons=[
@@ -185,7 +188,8 @@ const style=`
 
 const num=i=>String(i+1).padStart(2,'0');
 export function openCarnet(host,{s,save,sound,close,guide,practice=[],page}){
-  let active=lessons.find(l=>l.id===page)?.id??(page==='practice'?page:lessons.find(l=>!known(s,l.id))?.id??'practice');
+  const diagnostic=s.canal?.site===s.canal?.active&&contracts[s.canal?.site];
+  let active=diagnostic?'practice':lessons.find(l=>l.id===page)?.id??(page==='practice'?page:lessons.find(l=>!known(s,l.id))?.id??'practice');
   host.innerHTML='<style>'+style+'</style><section class="hc004" role="dialog" aria-modal="true" aria-label="Carnet 004">'+
     '<aside><h2>Carnet <strong>004</strong></h2><div><small></small><progress aria-label="Fiches comprises"></progress></div><nav aria-label="Fiches et missions"></nav></aside>'+
     '<article><header><span></span><button type="button" data-close-carnet>Fermer ×</button></header>'+
@@ -201,7 +205,7 @@ export function openCarnet(host,{s,save,sound,close,guide,practice=[],page}){
   };
   q('[data-close-carnet]').onclick=exit;
   const completed=practice.filter(m=>m.done).length;
-  const tabs=[...lessons,{id:'practice',title:'Missions'}].map(({id,title},i)=>{
+  const tabs=[...lessons,{id:'practice',title:diagnostic?'Diagnostic':'Missions'}].map(({id,title},i)=>{
     const b=button(nav,'',()=>{active=id;sound('paper');render();});
     b.dataset.lesson=id;
     const mark=element(b,'span','');
@@ -221,6 +225,26 @@ export function openCarnet(host,{s,save,sound,close,guide,practice=[],page}){
     }
   }
   function missions(){
+    if(diagnostic){
+      element(main,'h3',diagnostic.title+' · '+diagnostic.order);
+      element(main,'p',diagnostic.symptom,'hc-summary');
+      const hints=diagnosisHints(s),labels=['Principe','Comparaison','Geste guidé'];
+      element(main,'b',hints.length?'Aide demandée · '+hints.length+' / 3':'En autonomie · aucune aide demandée');
+      for(const [index,text] of hints.entries()){
+        const row=element(main,'div','','hc-mission');
+        element(row,'b',labels[index]);element(row,'p',text);
+      }
+      const actions=element(main,'div','','hc-actions');
+      if(hints.length<3){
+        const b=button(actions,'Demander · '+labels[hints.length],()=>{
+          advanceHint(s);sound('paper');save();render();
+        },'hc-retry');
+        b.dataset.hintLevel=hints.length+1;
+      }
+      button(actions,'Revenir au poste',exit,'hc-go');
+      element(main,'p','Le troisième indice active le guidage du geste avec G. Les avertissements de sécurité restent visibles sans demander d’aide.','hc-summary');
+      return;
+    }
     element(main,'h3','À toi de jouer');
     element(main,'p',practice.length?completed+' / '+practice.length+' missions terminées. Le guidage te mène sur place. À toi de faire le geste.':'Suis les objectifs du quartier avec G.','hc-summary');
     for(const row of practice){

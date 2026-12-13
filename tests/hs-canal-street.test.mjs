@@ -9,7 +9,7 @@ import {animateActors} from '../public/modules/hs-actors.js';
 test('Le Canal · la même marche relie le lit, les commerces et les trois usines des deux rives',()=>{
   const world=structuredClone(canalWorld),pose={...world.spawn};
   syncCanal(world,{canal:{home:{radio:true,sofa:true}}});
-  for(const id of ['ines','bus','verrerie','epicerie','brasserie','logis','bed','radio','froid','quincaillerie','ines','bed']){
+  for(const id of ['ines','bus','verrerie','epicerie','brasserie','logis','table004','bed','radio','froid','quincaillerie','ines','bed']){
     const t=world.targets.find(o=>o.id===id);
     assert.ok(t&&!t.hidden,id);
     const route=approach(world,pose,t);

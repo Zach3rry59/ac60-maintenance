@@ -1,3 +1,4 @@
+import {panels} from './hs-plant-line.js';
 import {openKit,heldTool,stowTool} from './hs-toolkit.js';
 import {ranges} from './ac60-instruments.js';
 import {selfTest,meterRange} from './hs-meter-motion.js';
@@ -34,7 +35,10 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
   }
   function self(){
     if(!walking()||testing||held()?.kind!=='vat')return;
-    view.cancel();testing=selfTest({s,tool:h.held,station:'A',sound,save,notify,onResult:r=>{
+    // Le TEST en main n’a pas de borne. L’armoire voisine est déterminée
+    // au départ du geste, jamais à partir du bon ou de la panne.
+    const station=pose().x>(panels.A+panels.B)/2?'B':'A';
+    view.cancel();testing=selfTest({s,tool:h.held,station,sound,save,notify,onResult:r=>{
       testing=null;
       if(!safety.measurement(r))notify('Autotest du VAT réussi · voyants et signal sonore.');
     }});

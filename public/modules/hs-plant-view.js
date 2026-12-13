@@ -460,12 +460,49 @@ function dock(g){
   for(let i=-4;i<=4;i++)box(6.227,i*.108,beltZ,.033,.019,2.585,alum);
   group('shipping');group('validated');
 }
+// Le numéro reste sur le même casier dans toutes les poses calculées
+// par cargoPose. Le reste de la ligne garde ses palettes ordinaires.
+function crate({group,box,cyl},n){
+  group('witness'+n);
+  const c=n===42?'1e676e':'375567',edge='62a195';
+  box(0,.086,0,.526,.032,.679,c);
+  for(const d of [-1,1]){
+    box(0,.163,d*.327,.528,.143,.029,c);
+    box(.249*d,.163,0,.03,.143,.65,c);
+    box(0,.235,d*.328,.538,.024,.038,edge);
+    box(d*.251,.235,0,.036,.024,.682,edge);
+    for(let i=-2;i<=2;i++)box(.103*i,.161,d*.344,.015,.136,.013,edge);
+  }
+  for(const x of [-.157,0,.157])for(const z of [-.22,-.074,.074,.22]){
+    const glass=(x<0?'24856a':'2c9593');
+    cyl([x,.101,z],[x,.241,z],.057,glass,7);
+    cyl([x,.241,z],[x,.261,z],.044,'51afa3',7);
+    cyl([x,.261,z],[x,.309,z],.025,glass,7);
+    cyl([x,.309,z],[x,.322,z],.032,'e1ca8c',7);
+  }
+  if(n!==42)return;
+  // Autocollant sur les deux faces, chiffres en relief.
+  for(const d of [-1,1]){
+    box(0,.171,d*.355,.278,.154,.014,'ff740c');
+    const ink=(x,y,w,h)=>box(x*d,.171+y,d*.364,w,h,.006,'fff5d8');
+    ink(-.095,.028,.017,.068);ink(-.064,0,.08,.015);ink(-.034,0,.018,.116);
+    for(const y of [-.049,0,.049])ink(.062,y,.08,.017);
+    ink(.094,.026,.016,.047);ink(.03,-.026,.016,.047);
+  }
+}
 export function buildHall(g,theme){
   shell(g,theme);frontDesk(g,theme);
   if(theme)buildProcess(g,theme);
   for(const id of ['A','B']){panel(g,id,panels[id]);mechanisms(g,id,stations[id]);}
   buildCabinets(g);
   dock(g);buildReceiving(g);
+  if(theme===hallTheme('verrerie'))for(const n of [42,43,44])crate(g,n);
+  groupMarker(g);
+}
+function groupMarker(g){
+  g.group('witnessStripe');
+  g.box(0,0,.398,.345,.098,.012,'ef8d28');
+  for(const x of [-.132,.132])g.box(x,0,.408,.022,.099,.009,'fff1c1');
 }
 
 
@@ -558,6 +595,14 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
   parts.loadingEye.visible=occupied&&l.jam!=='loading';
   parts.feedFault.glow=parts.loadingFault.glow=.9;
   parts.feedEye.glow=parts.loadingEye.glow=.46;
+  if(parts.witness42)for(const n of [42,43,44]){
+    const part=parts['witness'+n],p=positions.get('temoin/verrerie/'+n);
+    part.visible=!!p;
+    if(p)part.matrix=transform(p.x,p.y,p.z,p.yaw);
+  }
+  const marker=l.trial&&!parts.witness42&&positions.get(l.trial.id);
+  parts.witnessStripe.visible=!!marker;
+  if(marker)parts.witnessStripe.matrix=transform(marker.x,marker.y,marker.z,marker.yaw);
   let i=0;
   for(const p of positions.values()){
     const part=parts['unit'+(++i)];

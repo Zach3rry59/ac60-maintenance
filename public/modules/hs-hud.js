@@ -352,6 +352,7 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
   }
   function missions(){
     page('Missions');
+    if(s.canal)content.append(button('Examiner les copies du 004',()=>exit('evidence'),'hh-reply'));
     const work=workGoal(s,inv);
     const list=s.canal?[['work',work]]:supplyMission(s)?[['jo',work]]:[['work',work],['jo',errandGoal(s,inv,'jo')],['bernard',errandGoal(s,inv,'bernard')]].filter(([,goal])=>goal);
     const selected=!s.canal&&supplyMission(s)?'jo':list.some(([id])=>s.pinned===id)?s.pinned:'work';
@@ -445,6 +446,11 @@ export function openRecap(host,{s,inv,options,done,sound}){
   line(day,'Petites palettes produites',String(units));
   line(day,'Grandes palettes expédiées',String(shipped));
   line(day,'0 bis',protectedBed(s)?'Lit protégé':'Lit sous la fuite');
+  if(s.training&&s.day>=3&&!s.canal&&!s.training.ticket){
+    line(day,'Exercice 106 · B',s.training.verified?'Essai réalisé':'À terminer');
+    line(day,'VAT simulé · B',s.training.vat?.after?'Contrôle tracé':'Non évalué');
+    line(day,'Repérage · B',s.training.wireOnSheet&&s.training.wireInCabinet?'Schéma et armoire':'Non évalué');
+  }
   if(diagnosis){
     line(day,'Dépannage',diagnosis.score+' / 100');
     if(diagnosis.note)day.append(make('p','hh-memory',diagnosis.note));

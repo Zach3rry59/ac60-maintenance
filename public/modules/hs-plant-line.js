@@ -1,5 +1,6 @@
-import {installOrder,afterReset} from './hs-canal.js';
-import {recordPractice,signPractice} from './hs-training.js';
+import {installOrder} from './hs-canal.js';
+import {recordPractice} from './hs-training.js';
+import {prepareTrial,checkTrial,trialCommand,followTrial} from './hs-trial.js';
 import {serviceAction,serviceFault} from './hs-wiring.js';
 import {startFuseShift,canFitFuse,recordFuseAction,finishFuseShift} from './hs-fuse-shift.js';
 import {manipulateQ2,ratings,leads} from './ac60-q2.js';
@@ -15,6 +16,7 @@ import {stream,ready} from './hs-stream.js';
 import {porterPose,porterStep,stageBase} from './hs-porter.js';
 import {joAway} from './hs-actors-availability.js';
 import {dockSignal,useMount} from './hs-quai.js';
+import {trainingBench,practiceVat} from './hs-training.js';
 
 export const panels={A:-4.6,B:-.48},stations={A:-3.35,B:.77};
 export const beltZ=-3.48,stockX=2.63,stockZ=-1.82,feedZ=-1.85,dockX=3.35,beamX=4.57;
@@ -81,6 +83,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
   let l,A,B,changed,line;
   function snapshot(){
     if(changed){
+      checkTrial(s,A,B);
       feed(l,'A',A.state);feed(l,'B',B.state);
       s.machines={A:A.snapshot(),B:B.snapshot()};
       changed=false;
@@ -92,6 +95,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     const touch=()=>{changed=true;};
     A=station('A',s,touch);B=station('B',s,touch);
     installOrder(s,A,B);
+    prepareTrial(s,A);
     line=stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count});
     if(l.runA&&!ready(A.state))line.hold('A');
     if(l.runB&&!ready(B.state))line.hold('B');
@@ -191,10 +195,12 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     const sim=station==='A'?A:B;
     if(!access(station)||heldTool(s.safety)?.kind!==(op==='turn'?'driver':'pliers'))
       return {ok:false,text:'Vérifie la porte et ton outil.'};
+    if(station==='B'&&component==='Q2'&&String(pin)==='3'&&op==='cut'&&trainingBench(s)&&!practiceVat(s))
+      return {ok:false,live:false,text:'Exercice de Jo · contrôle du VAT manquant sur B.'};
     const result=serviceAction(sim,station,component,pin,op);
     if(result.ok){
       line.hold(station);
-      if(!sim.state.power)recordPractice(s,station,component,pin,op);
+      if(!sim.state.power)recordPractice(s,station,component,pin,op,sim.state.service?.[component+':'+pin]?.lead);
       if(component==='Q2')delete s.safety.checkedFuse?.[station];
       changed=true;checkpoint();
     }
@@ -337,16 +343,22 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       else notify('Bon n° '+count()+' déjà validé.');
     }else if(l['isolated'+key])notify(key+' · Q1 est sur 0.');
     else if(!sim.state.supplyConnected)notify(key+' · Fiche débranchée.');
-    else if(/^(start|reset|auto|solo|send)[AB]$/.test(id)&&serviceFault(sim.state))notify(key+' · '+serviceFault(sim.state));
+    else if(/^(start|reset|auto|solo|send)[AB]$/.test(id)&&serviceFault(sim.state)){
+      const c=s.canal;
+      notify(c?.site&&c.site===c.active&&!(c.hints?.[c.site]>=3)?
+        'Poste '+key+' indisponible · J pour un indice.':key+' · '+serviceFault(sim.state));
+    }
     else if(!sim.state.controlPowered)notify('Pupitre '+key+' éteint.');
     else if(id==='resetA'||id==='resetB'){
       if(pulse(sim,'reset')){
         l['push'+key]=.21;
         if(key==='A'&&l.incident)fact('reset');
-        afterReset(s,key);
-        if(key!=='B'||!signPractice(s,sim.state,work,notify))notify('Poste '+key+' réarmé. Aucun mouvement.');
+        prepareTrial(s,A);
+        notify('Poste '+key+' réarmé. Aucun mouvement.'+(l.trial?.station===key&&!l.trial.passed?' Lance l’essai sur le pupitre.':''));
       }else notify(sim.state.estop?'S4 verrouillé. Réarmement impossible.':sim.state.armed?'Déjà réarmé.':'Vérifie les sécurités du poste.');
-    }else if(/^(start|auto|solo|hold|last|finish|send)[AB]$/.test(id))line.command(id,key);
+    }else if(/^(start|auto|solo|hold|last|finish|send)[AB]$/.test(id)){
+      if(!trialCommand(s,key,id,line,sim.state,notify))line.command(id,key);
+    }
     else if(id==='faultA'||id==='faultB'){
       if(l.jam)return notify('Une panne est déjà en cours.');
       l.nextJam=l.nextJam?null:key==='A'?'inlet':'loading';
@@ -400,6 +412,11 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       }
     }
     line.tick(dt);
+    if(l.trial){
+      const park=l.trial.parked;
+      if(park)park.progress=Math.min(1,park.progress+dt/1.5);
+      followTrial(s,{line,A,B,speak,notify,work,checkpoint},pose);
+    }
     snapshot();
   }
   ensure();

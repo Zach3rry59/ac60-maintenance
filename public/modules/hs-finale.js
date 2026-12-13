@@ -27,8 +27,8 @@ const scenes={
     [9.25,'sylvie','Sylvie','J’ai mis « absence prolongée ».','stamp']
   ],
   aboard:[
-    [0,'jo','Jo','Inès t’attend au Canal. Ton badge a bossé de nuit.','stamp'],
-    [2.85,'jo','Jo','Douze nuits ! T’as dormi comme un chef, pourtant.','rollers']
+    [0,'resident1','Moi','S’ils ont déjà embarqué Bernard, pourquoi on y va ?','stamp'],
+    [3.15,'jo','Jo','Lui, ils l’ont retrouvé. La paie, ils cherchent encore.','rollers']
   ]
 };
 export function playScene(host,{s,voices,sound,save,done}){

@@ -1,3 +1,4 @@
+import {aftermathTargets,mealSolid,aftermathSigns,syncAftermath,buildAftermath,aftermathActors,animateAftermath} from './hs-after-view.js';
 // Le Canal : deux quais, le pont piéton central et la passerelle à l’est.
 // Les coordonnées des entrées servent aussi aux enseignes et aux collisions.
 import {streetKit,placard} from './hs-street-kit.js';
@@ -33,14 +34,14 @@ const labels=[
   placard('↑    BRASSERIE',[2.7,2.3,3.03],1.99,.29,'973d27',lime,{wear:.12}),
   placard('FROID    →',[2.7,1.96,3.03],1.99,.29,'235085',lime,{wear:.12})
 ];
-export const canalSigns=labels;
+export const canalSigns=[...labels,...aftermathSigns];
 const grove=[[-12.6,3.11],[-7.15,3.15],[5.53,3.48],[12.89,6.77],[-11.9,-4.58],[-4.46,-5.17],[4.5,-4.25],[12.61,-4.71]];
 const bikes=[[-10.4,2.43],[7.81,-3.39]];
 const solid=(id,x0,x1,z0,z1,h=3,y=0)=>({id,box:[x0,x1,y,h,z0,z1]});
 const aim=(id,label,p,r=.54,range=2.54,parent=id)=>({id,label,p,r,range,solid:parent});
 export const canalWorld={
   spawn:{x:0,y:1.62,z:7.08,yaw:.18,pitch:.014},bounds:[-13.75,13.75,-8.43,13.69],
-  solids:[
+  solids:[mealSolid,
     ...works.map(({id,x})=>solid(id,x-4.5,x+4.5,-16,-8.4,8)),
     solid('riveOuest',-15,-2.16,-2.94,1.94,.93),
     solid('riveCentre',2.16,9.55,-2.94,1.94,.93),
@@ -60,12 +61,13 @@ export const canalWorld={
     solid('fond17',6.24,12.17,13.59,14),solid('table17',6.31,7.56,10.33,11.38,.85),
     solid('cuisine17',6.24,9.58,12.87,13.66,1.03),solid('bed',10.48,11.94,11.24,13.54,.72)
   ],
-  targets:[
+  targets:[...aftermathTargets,
     ...works.map(({id,x,name})=>aim(id,'Entrer · '+name,[x,1.29,-8.28],.75)),
     aim('ines','Parler à Inès',[.83,1.44,3.52],.403,2.51),
     aim('bus','Ligne 4 · Tableau des missions',[-4.67,1.26,6.16],.59),
     aim('quincaillerie','Quincaillerie du Pont',[0,1.35,9.16],.78),
     aim('epicerie','Épicerie chez Nina',[-8.8,1.35,9.16],.78),
+    aim('table004','Dossier 004 · Examiner les pièces',[7.28,.89,10.55],.22,2.4,'table17'),
     aim('logis','Ma maison · 17 quai des Fondeurs',[8.07,1.42,8.99],.38,2.38),
     {...aim('radio','Écouter la radio',[7.01,1.01,10.96],.23,2.4,'table17'),hidden:true},
     aim('bed','Dormir chez moi',[11.13,.62,11.87],.56,2.55)
@@ -86,16 +88,23 @@ export function canalActors(s,pose){
     const distance=Math.hypot(a.x-pose.x,a.z-pose.z);
     const greet=id==='residentInes'&&distance<5&&distance>2.65;
     return {...a,id,distance,lookTarget:[pose.x,pose.y,pose.z],facePlayer:distance<3.86,gesture:greet?'wave':'idle',progress:greet?1:0};
-  });
+  }).concat(aftermathActors(s,pose));
 }
 export function buildCanal(g){
   const k=streetKit(g);
   riverfront(k);factories(k,works);market(k,shops);house(k);terraces(k);
+  k.group('papers17');
+  k.box(7.28,.873,10.56,.43,.018,.30,'d79942');
+  k.box(7.28,.886,10.56,.33,.01,.27,'fff3d4');
+  for(let i=0;i<5;i++)k.box(7.28,.894,10.47+i*.043,.23,.004,.012,i===0?'a14028':'496e82');
+  k.box(7.432,.897,10.505,.045,.013,.081,'ad4339');
   trees(k,grove);bicycles(k,bikes);
   buildActors(g,Object.keys(people),people);
+  buildAftermath(g);
 }
 
-export function animateCanal(p,f){
+export function animateCanal(p,f,pose){
+  animateAftermath(p,f,pose);
   const t=f.reduced?0:f.t;
   p.canalBarge.shift=[.14*Math.sin(t*.38),.034*Math.sin(t*1.35),0];
   for(let i=0;i<3;i++)p['canalRipples'+i].shift=[.27*Math.sin(.82*t+i*2),0,.14*Math.cos(.42*t+i)];
@@ -104,6 +113,7 @@ export function animateCanal(p,f){
   p.canalWindows.glow=f.night?.68:.09;
 }
 export function syncCanal(world,s){
+  syncAftermath(world,s);
   const home=s.canal?.home;
   world.targets.find(t=>t.id==='radio').hidden=!home?.radio;
   const couch=world.solids.find(t=>t.id==='canape17');

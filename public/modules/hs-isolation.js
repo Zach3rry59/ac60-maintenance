@@ -36,6 +36,7 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
       const restoring=isolated(slot);
       if(slot==='powerB'){
         if(!plant().isolateB(!restoring))return report('Q1 de B · manœuvre interrompue.');
+        if(h.checks)delete h.checks.B;
         const m=plant().machines.B;
         sound('click');save();
         notify('Q1 de B · '+(!restoring?'0':!s.line.connectedB?'I · fiche retirée':m.controlPowered?'I · commande alimentée':'I · commande absente'));
@@ -48,6 +49,7 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
       if(slot==='power'){
         const before=s.line.drops||0,previous=plant().machines?.A?.q2?.trips.length||0;
         if(!plant().isolateA(!restoring))return report('Sectionneur A · manœuvre interrompue.');
+        if(h.checks)delete h.checks.A;
         h.separated=!!s.line.isolatedA;
         if(restoring){
           reset();
@@ -100,6 +102,7 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
       if(!has(key))return false;
       if(keys().startsWith('serrure '))return report('Prends les clés sur Q1 de '+keys().at(-1)+'.');
       if(!has('keys')&&!carried('keys'))return report('Prends le trousseau dans la trousse.');
+      if(h.checks)delete h.checks[station];
       place(h,toolFor(key),'coffret');
       if(!slots.some(has))place(h,'keys','coffret');
       message='Cadenas retiré · repousse l’anse.';

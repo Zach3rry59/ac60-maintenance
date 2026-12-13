@@ -1,3 +1,4 @@
+import {nightShift} from './hs-after-view.js';
 import {hallTheme,hallOperator} from './hs-canal-halls.js';
 import {installCabinets} from './hs-cabinet.js';
 import {cap,coupler,panels,screen,createLine,dockOccupied} from './hs-plant-line.js';
@@ -35,6 +36,7 @@ function plantWorld(theme){
   aim('fallenA','Reprendre une palette tombée',[-3.02,.27,-1.05],.32,2.6,'inlet');
   aim('inlet','Cellule ENT-1',[-2.97,1.12,-1.58],.15,2.28,'inlet');
   aim('loading','Galet de chargement',[4.085,1.10,-2.16],.16,2.36,'quai');
+  if(theme)aim('site004','Guichet · Enveloppe 004',[-2,.87,7.284],.21,2.6,'counter');
   aim('exit','Sortir dans la rue',[-2,1.42,10.38],.91,2.6);
   aim('sylvie','Parler à Sylvie',[-2,1.4,6.3],.46,3.45);
   aim('bell','Sonner',[-2,1.089,7.04],.2,2.75,'counter');
@@ -71,6 +73,7 @@ function plantWorld(theme){
 
 export function createPlant(options){
   const {s,inv}=options,theme=hallTheme(s.canal?.site),world=plantWorld(theme),cabinets=installCabinets(world,s),line=createLine(options,world);
+  const watch=nightShift(s,world);
   const hits=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   // Signing and picking up the badge both precede the first simulation tick.
   Object.defineProperty(hits.badge,'hidden',{enumerable:true,get:()=>!!theme||inv.object('badge')?.place!=='desk'});
@@ -80,8 +83,9 @@ export function createPlant(options){
     hits.exit.label='Retour au Canal';
   }
   const signs=plantSigns(s);
+  if(watch)signs.push(...watch.signs);
   function actors(){
-    if(theme)return [hallOperator(theme,line.actor())];
+    if(theme)return [hallOperator(theme,line.actor()),...(watch?[watch.actor()]:[])];
     const sylvie={id:'sylvie',x:-2,y:0,z:6.12,yaw:0,gesture:'point',receiver:!s.facts.welcome,handTarget:[-2,1.164,6.89]};
     if(s.facts.welcome)sylvie.gesture=s.contract?'idle':'stamp';
     return [sylvie,{id:'bernard',x:1.41,y:0,z:6.13,yaw:-.17,gesture:'tie'},line.actor()];
@@ -129,12 +133,14 @@ export function createPlant(options){
       if(key==='B')start.p[0]-=.12;
       start.label='Pupitre '+key+' · '+(!state.controlPowered?'Écran noir':l['run'+key]?'Conduite':key==='A'?'Départ cycle':readyCount(l)?'Expédition':'Réception');
     }
+    watch?.update();
     cabinets.update(dt);
   }
   update();
-  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,disconnectSupply:line.disconnectSupply,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:theme?g=>buildHall(g,theme):buildHall,signs,actors,
+  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,disconnectSupply:line.disconnectSupply,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:theme?g=>{buildHall(g,theme);watch?.build(g);}:buildHall,signs,actors,
     animate(parts,frame,pose){
       moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv),pose);
+      watch?.frame(parts,frame);
     },
     tick(dt,pose){line.tick(dt,pose);update(dt);},
     use(id){const result=line.use(id);update();return result;}

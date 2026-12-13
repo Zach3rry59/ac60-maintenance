@@ -471,7 +471,7 @@ export function play(host,s,opt,menu){
       walked+=distance;
       if(walked>.81){walked=0;sound('step');}
       const count=s.line.passed;
-      if(s.canal)s.minute=Math.min(1019,s.minute+dt/2);
+      if(s.canal)s.minute=Math.min(s.minute>=1320?1439:1019,s.minute+dt/2);
       if(!s.canal||s.zone==='plant')plant.tick(dt,s.zone==='plant'?pose:null);
       if(!s.canal&&!count&&s.line.passed&&s.mode!=='free'&&!s.facts.joFuses){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
       const normal=s.mode!=='free'&&!s.finale&&!s.canal;

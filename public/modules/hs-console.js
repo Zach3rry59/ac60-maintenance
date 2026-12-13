@@ -15,7 +15,9 @@ export function openConsole(host,{id,s,inv,plant,close,sound}){
     !l['run'+st]?'À l’arrêt':st==='B'&&sending?'Expédition':m[st].running?m[st].phaseLabel:st==='A'?(l.raiseA?'Empilage':l.lowerA?'Dépilage':l.inlet?'Convoyage':'Marche auto'):
     l.fork?'Dépose':l.baseTransfer?'Vers le quai':l.baseB?'Réception':'Attend son support';
   const tally=(value,name)=>'<div><strong>'+value+'</strong><small>'+name+'</small></div>';
-  const main=key(a?'startA':'autoB','▶ &nbsp; Marche auto','A et B en continu','go')+
+  const trial=l.trial?.station===k&&!l.trial.passed?l.trial:null;
+  const main=(trial?key('start'+k,'▶ &nbsp; '+(trial.started?'Reprendre':'Lancer')+' l’essai',trial.label,'go'):
+    key(a?'startA':'autoB','▶ &nbsp; Marche auto','A et B en continu','go'))+
     key('solo'+k,'▶ &nbsp; Poste '+k,a?'Alimenter le magasin':'Recevoir de A')+
     key('hold'+k,'Ⅱ &nbsp; Pause '+k,'Conserver la position','slow')+
     key('finishB',l.halfStop?'Continuer':'Fin de palette',l.halfStop?'Annuler la pause':'Pause après dépose')+

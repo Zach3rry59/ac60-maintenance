@@ -3,6 +3,7 @@ import {mountAc60DossierNav} from './ac60-pilot-navigation.js';
 import {diagramSources} from './ac60-exercises.js';
 import {showOriginal} from './ac60-original.js';
 import {dock} from './hs-quai.js';
+import {markWire} from './hs-wire-study.js';
 import {mountDistribution} from './hs-distribution.js';
 import {localFolio} from './hs-local-folios.js';
 
@@ -84,6 +85,9 @@ export function openReader(host,{s,inv,book,save,done}){
     .les-read .hr-dist section{background:white;border:1px solid #91acae;border-radius:6px;padding:4px}
     .les-read .hr-dist section>div:first-child{display:flex;align-items:center;justify-content:space-between;padding-left:.6em;color:white;background:#18384b}
     .les-read .hr-dist svg{display:block;width:100%;margin:auto;max-width:470px}
+    .les-read .hr-dist output{display:block;color:#154845;background:#e1f3eb;padding:8px 12px;border-left:4px solid #166153;margin-bottom:8px;font-weight:bold}
+    .les-read .hr-dist [data-wire]{cursor:pointer}
+    .les-read .hr-dist [data-wire]:is(:focus-visible,:hover) rect{stroke:#076957;stroke-width:3}
     .les-read .hr-dist p:last-child{font-size:.92em;margin-top:8px}
     .les-read textarea{display:block;width:100%;padding:8px;resize:vertical;font:inherit;user-select:text}
     @media(max-width:600px),(max-height:520px){.les-read{padding:6px;gap:4px;font-size:14px}}
@@ -137,8 +141,7 @@ export function openReader(host,{s,inv,book,save,done}){
     switchView.setAttribute('aria-pressed',String(distribution));
     switchView.textContent=distribution?'Retour au folio '+page:'Distribution A / B';
     if(distribution){
-      if(s.training&&!s.canal&&!s.training.distribution){s.training.distribution=true;save();}
-      unmount=mountDistribution(area,s,close);
+      unmount=mountDistribution(area,s,close,save);
       return;
     }
     mode.value=cover||reading.mode==='pdf'?'pdf':'native';
@@ -156,6 +159,7 @@ export function openReader(host,{s,inv,book,save,done}){
       return;
     }
     function select(part,pin,wire){
+      if(wire&&page===2)markWire(s,isB?'B':'A',wire,'sheet');
       Object.assign(here,{part,pin,wire});save();
     }
     unmount=mountAc60NativeSheet(area,{id:'ac60:'+page,sourceId:page},{

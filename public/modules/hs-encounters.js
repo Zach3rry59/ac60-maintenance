@@ -1,3 +1,4 @@
+import {openEvidence} from './hs-evidence-view.js';
 import {practiceGoal} from './hs-training.js';
 import {canalGoal} from './hs-canal.js';
 import {selectBook} from './hs-quai.js';
@@ -104,6 +105,7 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
     if(!hasPhone(s))return notify('Récupère ton téléphone au 0 bis.');
     modal('phone',host=>openPhone(host,{s,inv,options,save,sound,call(id,text){sound('phone');speak(id,text);},
       done(action){
+        if(action==='evidence')return modal('evidence',host=>openEvidence(host,{s,save,sound,close:phone}));
         if(action==='contract')return talk('copy');
         if(action==='duplicate')return duplicate(true);
         if(action==='bernardSMS')return errand(action);

@@ -1,22 +1,23 @@
+import {solved} from './hs-evidence.js';
 import {euro} from './hs-wallet.js';
 
 export const contracts={
   verrerie:{
     title:'Verrerie du Canal',station:'B',fee:1800,order:'V–61',color:'#974327',
     symptom:'Le pupitre B reste noir. Sur A, les petites palettes attendent leur tour.',
-    proof:'Une feuille de pointage au nom du badge 004. Douze nuits payées avant ton embauche.',
+    proof:'Une feuille de pointage pleine de tampons violets. Mon contrat est dans le portefeuille.',
     exhibit:'Pointage'
   },
   brasserie:{
     title:'Brasserie du Pont',station:'A',fee:2200,order:'B–28',color:'#805316',
     symptom:'L’écran de A s’est éteint au changement de lot. Le poste B répond toujours.',
-    proof:'Un reçu pour douze nuits, signé Bernard. La case « salarié » porte le numéro 004.',
+    proof:'Un ticket replié dans une feuille de paie. Ça sent encore le houblon.',
     exhibit:'Reçu de caisse'
   },
   froid:{
     title:'Froid des Docks',station:'B',fee:2600,order:'F–09',color:'#1d566f',
     symptom:'Le poste B ne répond plus. Le quai se remplit et le chauffeur a fini ses mots croisés.',
-    proof:'Une photo de l’équipe de nuit. Au dos, Sylvie a noté douze noms et autant de dates.',
+    proof:'Une photo cornée dans le carnet de relève. Quelqu’un a appuyé fort avec son stylo.',
     exhibit:'Photo d’équipe'
   }
 };
@@ -44,13 +45,17 @@ export function boardState(canal){
   const active=sites.includes(canal.active)&&!done.includes(canal.active)?canal.active:null;
   const left=sites.filter(id=>!done.includes(id)&&id!==active);
   const choice=!left.length&&!active&&Object.hasOwn(endings,canal.choice)?canal.choice:null;
-  const stage=choice?'epilogue':active?(canal.ready?'report':'route'):left.length?'pick':'decision';
+  const stage=choice?'epilogue':active?(canal.ready?'report':'route'):left.length?'pick':solved(canal)?'decision':'investigation';
   return {stage,done,active,choice,order:[...done,...(active?[active]:[]),...left]};
 }
 
-function welcome({stage,done,active,choice}){
+function welcome({stage,done,active,choice},c){
+  if(stage==='investigation'){
+    const n=done.filter(id=>c.evidence?.[id]?.pair).length;
+    return 'À quelle date t’as signé, déjà ? '+(n?'Tu as déjà fait '+n+' rapprochement'+(n>1?'s':'')+'. ':'')+'Ouvre les pièces ici, sur la table du 17 ou dans Missions sur ton téléphone.';
+  }
   if(stage==='epilogue')return endings[choice].reply;
-  if(stage==='decision')return 'Le deuxième registre, c’est Sylvie qui le tenait ! Bernard empochait la paie de nuit sous le 004. Elle a gardé les vrais noms. À qui confie-t-on les preuves ?';
+  if(stage==='decision')return 'Tes trois rapprochements concordent. Bernard avait inventé le 004 pour encaisser les nuits de douze collègues. Il t’a donné le numéro pour avoir un visage à montrer en cas de contrôle. Sylvie a gardé les noms. À qui confie-t-on les preuves ?';
   if(stage==='report')return 'Le poste '+contracts[active].station+' répond de nouveau. Je joins la pièce au dossier. La prime tient compte des incidents, 2 € en moins par incident.';
   if(stage==='route')return 'Ton bon est toujours ouvert. Va voir le poste '+contracts[active].station+' et reviens me faire ton rapport. Tu peux reprendre là où tu en étais.';
   if(!done.length)return 'Bienvenue au Canal ! Ta maison, c’est le 17. Jo dit que tu sais lire un schéma. Lui, il lit surtout le menu. Tu commences par quel atelier ?';
@@ -120,7 +125,8 @@ const css=`
 .hcb .detail small{letter-spacing:.035em;border-top:1px dashed #9eac9d;padding-top:9px}
 .hcb .done .detail b{color:#0a6654}
 .hcb .open .detail small{color:#655f4c}
-.hcb .detail [data-guide]{color:#fff6dd}
+.hcb .detail :is([data-guide],[data-open-proof]){color:#fff6dd}
+.hcb .detail [data-open-proof]{margin-top:8px}
 .hcb .decision{flex-wrap:wrap}
 .hcb footer{flex-wrap:wrap;justify-content:space-between}
 .hcb footer strong{color:var(--green)}
@@ -158,6 +164,7 @@ function orderCard(id,canal,state){
     <div class="detail">
       <b><span>${evidence?'Pièce '+position+' · '+job.exhibit:active?'Bon en cours':'Appel de l’atelier'}</span><span>${fee}</span></b>
       <p>${evidence?job.proof:job.symptom}</p>${action}
+      ${evidence?`<button data-open-proof="${id}">${canal.evidence?.[id]?.pair?'✓ Revoir':'Examiner'} · ${job.exhibit}</button>`:''}
     </div>
   </article>`;
 }
@@ -191,12 +198,13 @@ function story(host,state,decide,sound){
   return ()=>{if(!host.querySelector('[data-rethink]'))return false;show();return true;};
 }
 
-export function openCanalBoard(host,{s,close,select,report,decide,guide,sound=()=>{}}){
+export function openCanalBoard(host,{s,close,select,report,decide,guide,inspect,sound=()=>{}}){
   const c=s.canal,state=boardState(c),final=state.stage==='epilogue',resolution=state.stage==='decision';
-  const prompt=welcome(state);
+  const pending=final&&c.morning&&!c.morning.woke;
+  const prompt=pending?'C’est envoyé. Va dormir au 17. Les gens qui ont ton dossier se lèvent plus tôt que Jo.':welcome(state,c);
   const answers=[
     ['Et mon logement ?','Les clés du 17 sont à toi. Pose ton sac à la maison. Luc livre les meubles et Nina prépare des cartons de provisions.'],
-    ['Pourquoi le 004 ?','Sylvie m’a envoyé une copie du registre. Ton badge y figure avant ton premier jour. Ça, c’est un sacré sens de la ponctualité.'],
+    ['Pourquoi le 004 ?','Sylvie m’a laissé trois bouts de papier dans trois usines. Pour quelqu’un qui déteste les classeurs, elle a le sens du rangement.'],
     ['Comment je me repère ?','V pour les lieux, G pour suivre le bon. Prends la trousse au casier 004 de l’atelier. Quand le poste répond, rapporte-moi le bon au quai.']
   ];
   const total=state.done.reduce((sum,id)=>sum+(c.finished[id].fee??contracts[id].fee),0);
@@ -204,7 +212,7 @@ export function openCanalBoard(host,{s,close,select,report,decide,guide,sound=()
     <header><span class="badge">04</span><div><small>Le Canal · Chapitre 2</small><h1 id="hcb-name">Le deuxième registre</h1></div>
     <button data-close-board>Fermer</button></header>
     <div class="brief">${portrait}<div><b>Inès · Cheffe de secteur</b><p aria-live="polite"></p></div></div>
-    ${final||resolution?'<div class="story"></div>':`<div class="questions">${answers.map(([text],i)=>`<button data-ask="${i}" aria-pressed="false">${text}</button>`).join('')}</div>`}
+    ${pending?'<div class="story">Accusé de réception · Dossier transmis</div>':final||resolution?'<div class="story"></div>':`<div class="questions">${answers.map(([text],i)=>`<button data-ask="${i}" aria-pressed="false">${text}</button>`).join('')}</div>`}
     <div class="orders" ${final?'hidden':''}>${state.order.map(id=>orderCard(id,c,state)).join('')}</div>
     <footer><small>Dossier n° 004 · ${state.done.length} / 3 rapports</small><strong>Primes reçues · ${euro(total)}</strong></footer>
   </section>`;
@@ -223,7 +231,8 @@ export function openCanalBoard(host,{s,close,select,report,decide,guide,sound=()
   const route=q('[data-guide]');
   if(route)route.onclick=()=>guide(route.dataset.guide);
   if(q('[data-report]'))q('[data-report]').onclick=()=>report();
-  const backStory=final||resolution?story(q('.story'),state,decide,sound):null;
+  for(const b of host.querySelectorAll('[data-open-proof]'))b.onclick=()=>inspect(b.dataset.openProof);
+  const backStory=!pending&&(final||resolution)?story(q('.story'),state,decide,sound):null;
   const proof=q('[data-evidence]'),orders=q('.orders');
   if(proof)proof.onclick=()=>{
     orders.hidden=!orders.hidden;

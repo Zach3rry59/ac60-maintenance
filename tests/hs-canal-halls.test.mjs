@@ -32,7 +32,7 @@ for(const [site,name] of [['brasserie','Brasserie du Pont'],['verrerie','Verreri
     assert.equal(!!parts.canalFan0_1?.matrix,site==='froid');
     const target=id=>world.targets.find(t=>t.id===id);
     for(const id of ['sylvie','bernard','jo','bell','badge','clock','locker'])assert.ok(target(id).hidden,id);
-    for(const id of ['cutA','doorA','cutB','doorB','exit']){
+    for(const id of ['cutA','doorA','cutB','doorB','site004','exit']){
       const route=approach(world,pose,target(id));
       assert.ok(route,id);
       for(let n=0;n<750&&route(.05);n++);

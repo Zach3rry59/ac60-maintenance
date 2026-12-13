@@ -134,8 +134,10 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
     if(!rolling&&A.state.conveyor)sound('rollers');
     if(A.state.cycleComplete){
       l.buffer=l.inA;l.inA=null;
-      s.today.units++;l.passed++;
-      if(l.passed===1)notify('Première palette réussie. Tu peux finir ton service à la pointeuse.');
+      if(!l.buffer.startsWith('temoin/')){
+        s.today.units++;l.passed++;
+        if(l.passed===1)notify('Première palette réussie. Tu peux finir ton service à la pointeuse.');
+      }
       checkpoint();
     }
   }
