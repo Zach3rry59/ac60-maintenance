@@ -1,3 +1,4 @@
+import {buildLoose,animateLoose,isDetailed} from './hs-bench-view.js';
 import {canalWorld,canalSigns,buildCanal,animateCanal,canalActors,syncCanal} from './hs-canal-street.js';
 import {worldId,siteNames} from './hs-canal.js';
 import {syncBus,busCamera} from './hs-bus.js';
@@ -91,7 +92,7 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
     assembly(g){
       if(quay)buildCanal(g);else if(outside)buildStreet(g);else plant.assembly(g);
       if(!city)life.build(g);
-      objects(g);buildLoad(g);
+      objects(g);buildLoose(g);buildLoad(g);
       if(!outside)buildBarriers(g);
     },
     signs:[...(quay?canalSigns:outside?streetSigns:plant.signs),...(city?[]:life.signs()),...(outside?[]:barrierSigns())],populate:parts=>hands.register(parts),quality:()=>opt.quality,
@@ -101,9 +102,10 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
       animateActors(p,f,f.actors,cam);
       animateLoad(p,s,f,pose,world,cam);
       if(!outside)animateBarriers(p,s,pose,f);
+      animateLoose(p,inv,items.ground,!outside&&!city,f.aim);
       for(let i=0;i<12;i++){
         const target=items.ground[i],kind=target?.item.kind;
-        const show=outside&&!city&&['phone','can'].includes(kind)&&['can','phone'].includes(target?.item.id)?'':kind==='book'?'book':
+        const show=isDetailed(kind)?'':outside&&!city&&['phone','can'].includes(kind)&&['can','phone'].includes(target?.item.id)?'':kind==='book'?'book':
           kind==='sign'?'sign':['beer','can','soda','plastic','bottle'].includes(kind)?'can':['badge','phone','paper'].includes(kind)?'badge':'parcel';
         for(const k of ['book','can','parcel','badge','sign']){
           const part=p['dropped'+i+k];part.visible=!!target&&show===k;
@@ -129,11 +131,11 @@ export function mountScene(host,{s,inv,opt,plant,voices,life}){
   }
   setTargets();
   const physical=(id,place)=>inv.object(id)?.place===place||items.ground.find(t=>t.item.id===id)?.p||false;
-  function draw(pose,{t,dt,talk,dawn,dialog}){
+  function draw(pose,{t,dt,talk,dawn,dialog,aim}){
     setTargets();items.step(dt);
     const actors=city?(quay?canalActors(s,pose):plant.actors()):life.actors(plant.actors(),{pose,dialog,introJo:s.scene==='intro'?joIntro(dawn):null})
       .filter(actor=>dialog!=='roof'||actor.id!=='jo');
-    const f={canal:s.canal,t,dt,dawn,actors,dialog,finale:s.finale,workbench:dialog==='roof',measuring:dialog==='meter',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:raining(s),
+    const f={aim,canal:s.canal,t,dt,dawn,actors,dialog,finale:s.finale,workbench:dialog==='roof',measuring:dialog==='meter',low:opt.quality==='low',reduced:opt.reduced,night:s.minute>=1080,rain:raining(s),
       ...s.home,...shopFrame(s,inv),phone:physical('phone','home'),can:physical('can','street'),coins:s.recycler.coins>0,
       cents:s.recycler.pending,binOpen:dialog==='bin',liftRoof:dialog==='roof'?1:0};
     // The pair have left their desks. The player's stored pose stays at the door.

@@ -22,8 +22,7 @@ export function packOrder(inv, store, ticket, items, vendor = store === 'momo' ?
 export function unpack(s, inv, box, item, place = 'main') {
   if (box?.kind !== 'order' || !inv.carried(box) || s.line.hands?.length ||
       !['main','ceinture'].includes(place) || !contents(inv, box).includes(item)) return false;
-  if (place === 'main') inv.hold(item);
-  else inv.move(item, place);
+  if (!(place === 'main' ? inv.hold(item) : inv.move(item, place))) return false;
   if (!contents(inv, box).length) {
     // Le même carton vide devient disponible au 0 bis.
     box.kind = 'board';

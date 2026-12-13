@@ -73,7 +73,7 @@ export function createHandles({world,host,project,s,use,reach,notify}){
       if(b.hidden){if(drag?.b===b)cancel();continue;}
       const store=t.id==='cupboard';
       const edge=project([t.p[0]+(store?s.facts.closet?.47:.17:t.r),t.p[1],t.p[2]]);
-      const size=Math.max(32,Math.min(236,Math.hypot(edge.x-p.x,edge.y-p.y)*2));
+      const size=store&&s.mode==='free'&&s.facts.closet?42:Math.max(32,Math.min(236,Math.hypot(edge.x-p.x,edge.y-p.y)*2));
       b.ariaLabel=b.dataset.hint=handHint(t,s)||(store?'Magasin central · rayon Q2':t.label);
       b.style.left=p.x+'px';b.style.top=p.y+'px';
       b.style.width=size+'px';b.style.height=(store?Math.min(size*1.25,145):Math.max(30,size*.7))+'px';

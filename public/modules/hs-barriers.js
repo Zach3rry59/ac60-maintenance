@@ -325,7 +325,7 @@ export function animateBarriers(parts,s,pose,frame={}){
   parts.hsSafeMachineSign.visible=b.notice==='machine';
   parts.hsSafeReturn.visible=loan;
   parts.hsSafeCaseRack.visible=!loan;
-  parts.hsSafeCaseA.visible=loan;
+  parts.hsSafeCaseA.visible=loan&&(!b.kit||b.kit.some(o=>o.kind==='case'&&o.place==='poste A'));
   const grip=energyGrip.get(b);
   const placed=(k,site)=>b.kit?.some(o=>o.id==='A004/'+k&&o.place===site);
   const bow=(key,locked)=>{

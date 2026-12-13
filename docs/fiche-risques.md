@@ -1,5 +1,10 @@
 # Fiche de relecture pédagogique · AC60 KE50
 
+### Limites du diagnostic libre R18
+
+Le banc MécaTélé est un exercice fictif isolé. Les valeurs d’essai, les cordons et les défauts sont calculés dans le jeu. Une cible non modélisée ne donne aucune conclusion. Les lectures du multimètre ne valident pas le contrôle au VAT. Une pièce peut être sortie sans diagnostic préalable lorsque les conditions du jeu sont réunies. Cela n’accorde aucune preuve de mesure. Les mises en sécurité du scénario et ses conséquences sont propres au jeu. Aucune scène ne constitue une consigne de travail ou une habilitation.
+
+
 Version du 13 décembre 2026 à valider avec le formateur. Cette simulation simplifie l’installation. Elle ne constitue ni une habilitation ni une procédure pour intervenir sur une machine réelle.
 
 ## Exercice sur B et chapitre du Canal

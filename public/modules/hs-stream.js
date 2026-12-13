@@ -81,6 +81,7 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
       const snap=A.snapshot();snap.unloading=false;
       Object.assign(snap.state,{stack:0,carried:false,position:0,cycleComplete:false});
       A.restore(snap);
+      l.emptyReturn=!!(A.state.height>.001||!A.state.extended);
     }
     if(!l.fallen.length)return;
     l.fallLevels=levels;l.drops++;l.fallTime=0;
@@ -95,6 +96,19 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
   }
   function upstream(dt){
     if(!l.runA||!ready(A.state)||l.jam==='inlet'||l.fallen.length)return;
+    // Après une chute en position haute, le départ volontaire ramène
+    // d'abord le mécanisme vide en position d'accueil. Les commandes et
+    // les capteurs de la machine restent responsables de chaque mouvement.
+    if(l.emptyReturn){
+      const m=A.state;
+      if(m.running){A.tick(dt);return;}
+      if(m.height>.001||!m.extended){
+        const op=m.extended?'down':'extend';
+        if(!pulse(A,op)){hold('A');notify('Retour du plateau interrompu. Consulte le pupitre.');return;}
+        A.tick(dt);return;
+      }
+      delete l.emptyReturn;
+    }
     if(l.inlet){
       l.trip=Math.min(1,l.trip+dt);
       const old=l.inletProgress;
@@ -107,7 +121,8 @@ export function stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count}){
       // A can stage another pallet while B is lifting. The one-place
       // interstation belt is never overwritten, even during a B stop.
       const receive=l.runB&&!l.pausedB&&ready(B.state);
-      const release=!l.buffer&&receive&&(!busyB()||!incoming()||l.stackA.length===4);
+      const trial=l.trial?.started&&l.trial.station==='A'&&[l.inlet,l.stackA.at(-1)].includes(l.trial.id);
+      const release=!l.buffer&&(trial||receive&&(!busyB()||!incoming()||l.stackA.length===4));
       if(l.stackA.length&&release&&!l.raiseA){
         l.inA=l.stackA.pop();l.lowerA=1;
       }else if(l.inlet&&l.inletProgress===1&&l.stackA.length<4){

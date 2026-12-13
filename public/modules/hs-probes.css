@@ -8,7 +8,7 @@
 .hs-probes i::before{content:'';position:absolute;height:1px;left:50%;top:50%;width:var(--reach);transform-origin:left center;transform:rotate(var(--turn));background:#ffe5a7;box-shadow:0 1px 1px #112532ad;pointer-events:none}
 .hs-probes :is([data-placed=red],[data-contact=red]){background:#bc3124;color:white;border-color:white;cursor:grab}
 .hs-probes :is([data-placed=black],[data-contact=black]){background:#101820;color:white;border-color:white;cursor:grab}
-.hs-probes aside{position:absolute;z-index:1;left:2%;bottom:18%;width:clamp(154px,24vh,198px);display:grid;gap:6px;justify-items:center}
+.hs-probes aside{position:absolute;z-index:3;left:2%;bottom:18%;width:clamp(154px,24vh,198px);display:grid;gap:6px;justify-items:center}
 .hs-probes[data-side=right] aside{left:auto;right:2%}
 .hs-probes small{font-size:13px;border-radius:5px;text-align:center;padding:5px 8px;background:#102633e8}
 .hs-probes .hs-dmm{position:relative;width:100%;aspect-ratio:432/740;container-type:inline-size;filter:drop-shadow(2px 6px 6px #0418278f)}
@@ -23,3 +23,35 @@
 .hs-probes[data-tool=tester] .hs-dmm output{position:static;display:block;font:800 14px/1.1 system-ui;color:#d9ecdf;text-align:center;letter-spacing:normal}
 .hs-probes[data-live=true] output{color:#871d18}
 .hs-probes[data-tool=tester][data-live=true] .hs-dmm output{color:#ffb360}
+.hs-probes nav:not([hidden]){display:flex;align-items:center;gap:6px;max-width:100%;font-size:12px;padding:3px;background:#102633eb;border-radius:6px}
+.hs-probes nav button{min-width:34px;height:34px;font-size:23px;background:#2c485c}
+.hs-probes nav button:disabled{opacity:.42}
+.hs-probes nav span{white-space:nowrap}
+@media (max-width:600px){
+  .hs-probes [data-port]{height:32px}
+  .hs-probes aside{bottom:15%;width:138px}
+  .hs-probes small{font-size:12px;max-width:154px!important}
+}
+.hs-probes [data-leave-meter]{background:#102633e8;color:#ffe8b9;min-height:34px;padding:4px 14px}
+@media (pointer:coarse){
+  .les:has(.hs-probes[data-side=left]) .les-control{right:18px;left:auto}
+
+  .hs-probes aside{bottom:calc(120px + env(safe-area-inset-bottom))}
+  .hs-probes [data-probe-key]{min-width:32px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .hs-probes aside{bottom:66px;width:clamp(85px,28vh,114px)}
+}
+.les:has(.hs-probes) .les-utility{visibility:hidden}
+.les:has(.hs-probes) .hs-direct{z-index:10}
+
+@media (max-width:600px) and (orientation:portrait){
+  .les:has(.hs-probes) .hh-goal{visibility:hidden}
+  .hs-probes[data-side] aside{left:2%;right:auto;top:max(9px,env(safe-area-inset-top));bottom:auto;width:calc(97% - 85px);grid-template-columns:clamp(96px,15vh,128px) minmax(0,1fr);align-content:start;align-items:center}
+  .hs-probes .hs-dmm{grid-row:1/5}
+  .hs-probes[data-side] aside small{position:static;width:100%;grid-row:1;align-self:end;overflow-wrap:anywhere}
+  .hs-probes [data-leave-meter]{grid-row:3;align-self:start;min-height:40px}
+  .hs-probes nav{grid-row:2}
+  .hs-probes[data-tool=tester] aside{display:flex;flex-direction:column}
+  .hs-probes nav span{white-space:normal}
+}

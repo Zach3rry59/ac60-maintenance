@@ -265,8 +265,7 @@ export function errandReply(s, inv, id) {
 export function recoverErrand(s, inv, key) {
   const o = inv.object(key === 'jo' ? 'parcel' : bernardOrder(s).id);
   if (!o || !errandStep(s, inv, key)?.recover || s.line.hands?.length) return false;
-  inv.hold(o);
-  return true;
+  return !!inv.hold(o);
 }
 export function syncShops(s, inv, targets) {
   const parcel = targets.parcel;
@@ -279,7 +278,7 @@ export function shopFrame(s, inv) {
   return {joParcel:inv.object('parcel')?.place === 'dede', momoStock:leftAtMomo(s), momoReserved:s.line.momo?.length || 0};
 }
 export function takeWrap(s, inv) {
-  if (!(s.line.wraps > 0) || inv.at('main') || s.line.hands?.length) return false;
+  if (!(s.line.wraps > 0) || inv.at('main') || s.line.hands?.length || inv.hasSpace()===false) return false;
   const item = inv.add('wrap/' + ++inv.kit.serial, 'board', 'main', 'Emballage du quai · Carton aplati');
   s.line.wraps--;
   return item;
@@ -303,6 +302,7 @@ export function checkoutIssue(s, inv, store) {
   if (!items.length) return 'Le panier est vide.';
   if (s.line.hands?.length) return 'Pose les palettes avant de retirer le carton.';
   if (inv.at('main')) return 'Range ton objet pour prendre le carton.';
+  if (!inv.hasSpace()) return 'Barre pleine · I pour ranger';
   const missing = total(items) - s.wallet.cash;
   if (missing > 0) return 'Il manque ' + euro(missing) + ' en espèces.';
   return '';
@@ -371,7 +371,7 @@ export function acceptJo(s) {
 }
 export function collectParcel(s, inv) {
   const o = inv.object('parcel');
-  if (!errandStep(s, inv, 'jo')?.available ||
+  if (!errandStep(s, inv, 'jo')?.available || !inv.canPickup(o.id) ||
       !post(s, {id:'jo/store', kind:'parcel', amount:1200, label:'Retrait colis'})) return false;
   inv.add('receipt', 'paper', 'ceinture', 'Retrait colis · 12,00 €');
   inv.hold(o);
@@ -426,8 +426,7 @@ export function reveal(s, inv) {
 }
 export function takeBottle(s, inv) {
   const o = inv.object(bernardOrder(s).id);
-  if (!errandStep(s, inv, 'bernard')?.available) return false;
-  inv.hold(o);
+  if (!errandStep(s, inv, 'bernard')?.available || !inv.hold(o)) return false;
   s.jobs.bernard = 'carried';
   return true;
 }
@@ -467,7 +466,7 @@ export function pocket(s) {
 }
 
 export function consume(s, inv, o, rain) {
-  if (!inv.carried(o) || !o.ticket || o.used) return false;
+  if (!inv.carried(o) || !o.ticket || o.used || !inv.canPickup(o.id)) return false;
   if (o.kind === 'soap') {
     if (!rain || s.home.hygiene >= 100) return false;
     o.ref = 'Emballage du savon';
@@ -498,7 +497,7 @@ export function fasten(s, inv, staples) {
 // Le tirage appartient à l'exemplaire. Le dossier d'origine reste sur place.
 export const copyPrice = 200;
 export function printBook(s, inv, n, loan = false) {
-  if (![1, 2].includes(n)) return false;
+  if (![1, 2].includes(n) || !inv.hasSpace()) return false;
   const source = inv.object('document/' + n);
   if (!source) return false;
   const no = inv.kit.serial + 1;

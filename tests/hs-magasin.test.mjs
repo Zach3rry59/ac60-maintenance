@@ -97,7 +97,7 @@ test('Le rayon conserve la première cartouche à la reprise puis les deux exemp
   tickErrands(s,inv);
   assert.equal(s.day,2);
   assert.equal(s.facts.fusesStored,1);
-  assert.deepEqual(inv.kit.items.filter(o=>o.kind==='fuse').map(o=>o.place),['closet','closet']);
+  assert.deepEqual(inv.kit.items.filter(o=>o.kind==='fuse'&&o.id.startsWith('parcel/')).map(o=>o.place),['closet','closet']);
   for (const id of ['can1','can2','pack']) assert.equal(inv.object('parcel/'+id).place,'jo');
 });
 

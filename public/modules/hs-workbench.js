@@ -13,18 +13,19 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
   const h=s.safety;
   let testing,drag;
   const held=()=>heldTool(h);
-  const view=direct({s,scene,plant,pose,free,save,sound,notify,incident,safety,grip,use(t){if(walking())apply(t);}});
+  const view=direct({s,inv,scene,plant,pose,free,save,sound,notify,incident,safety,grip,use(t){if(walking())apply(t);}});
   const cancel=()=>{view.cancel();testing?.destroy();testing=null;};
   function stow(){
     cancel();
     if(!stowTool(h))return false;
-    sound('click');save();notify('Outil rangé dans la trousse 004.');return true;
+    sound('click');save();notify('Main libre · outil à la ceinture.');return true;
   }
   function kit(){
     if(!h.loan){
       notify(h.complete?'La trousse est au casier 004.':'Demande la trousse à Jo.');
       return;
     }
+    if(inv.caseReachable&&!inv.caseReachable())return notify('Reprends la trousse 004 là où tu l’as posée.');
     cancel();
     modal('kit',host=>openKit(host,{s,inv,save,close,sound,notify}));
   }
@@ -83,6 +84,7 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
   function use(t){
     const id=t.id;
     if((id==='plugA'||id==='socketA')&&held())stow();
+    if(t.bench){view.benchUse(t);return true;}
     if(id==='toolCase'){kit();return true;}
     if(id==='airA'&&h.loan&&!h.air)return view.energy('airCutA');
     if(['cutA','cutB','bowPowerB','lockB','restraintA','airCutA','lockA','manometer','bowPowerA','bowAirA','purgeA'].includes(id))return view.energy(id);

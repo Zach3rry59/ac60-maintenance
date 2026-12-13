@@ -1,4 +1,5 @@
-import {cabinetLocations,device,terminalPosition} from './ac60-hardware.js';
+import {cabinetKeys,variant,localFace,cabinetUnit} from './hs-catalog.js';
+import {installDucts,syncDucts} from './hs-ducts.js';
 import {cabinetMount} from './ac60-hardware-camera.js';
 import {localPoint} from './ac60-mechanisms.js';
 import {panels} from './hs-plant-line.js';
@@ -6,31 +7,17 @@ import {panels} from './hs-plant-line.js';
 // Keep the fitted KE50 layout in metres. Only its origin changes between bays.
 const pivotZ=-2.099,sweep=97*Math.PI/180;
 export const cabinetOrigin=id=>[panels[id],cabinetMount.y,-2.164];
-// Q1 is operated through the side wall. Its internal terminals sit above
-// Q2. The folio lists pairs by pole, the two physical rows list by side.
-export const cabinetKeys=[...cabinetLocations.keys(),'Q1'];
-const q1Pins=[0,2,4,6,1,3,5,7].map(i=>device('Q1').pins[i]);
-export const cabinetPins=key=>key==='Q1'?q1Pins:device(key).pins;
+export {cabinetKeys};
+export const cabinetPins=key=>variant(key).pins;
 export function cabinetPoint(id,key){
-  if(key==='Q1')return [panels[id]-.32,1.839,-2.116];
-  const [x,y]=cabinetLocations.get(key);
-  return [panels[id]+(x-cabinetMount.x),y,-2.116];
+  const [dx,y,z]=localFace(key);
+  return [panels[id]+dx,y,z];
 }
 function terminal(id,key,pin){
-  const pins=cabinetPins(key),index=pins.findIndex(p=>p.name===String(pin));
-  if(index<0)return null;
-  const [x,y]=cabinetPoint(id,key);
-  if(key==='Q1'){
-    const dir=index<4?1:-1;
-    return {x:x+(index%4-1.5)*.04,y:y+dir*.044,z:-2.119,dir};
-  }
-  const [dx,dy,dz]=terminalPosition(index,pins.length);
-  // X2 has a printed centre strip flanked by two screws. Aim at the
-  // inward-facing screw, leaving the number visible above or below it.
-  const k=cabinetMount.scale,dir=key==='X2'?(dy>0?-1:1):(dy>=0?1:-1);
-  const height=key==='X2'?dy+dir*.112:dy;
-  const depth=key==='X2'?.2135:dz+(pins.length<=18?.0095:.007);
-  return {x:x+k*dx,y:y+k*height,z:cabinetOrigin(id)[2]+k*depth,dir};
+  const contact=cabinetPins(key).find(p=>p.name===String(pin));
+  if(!contact)return null;
+  const [x,y,z]=cabinetPoint(id,key),[dx,dy,dz]=contact.offset;
+  return {x:x+dx,y:y+dy,z:z+dz,dir:contact.dir};
 }
 export function cabinetPin(id,key,pin){
   const p=terminal(id,key,pin);
@@ -39,7 +26,7 @@ export function cabinetPin(id,key,pin){
 export function cabinetWire(id,key,pin){
   const p=terminal(id,key,pin);
   if(!p)return null;
-  const reach=key==='X2'?.012:device(key).pins.length>16?.007:.014;
+  const reach=key==='X2'?.012:cabinetPins(key).length>16?.007:.014;
   return [p.x,p.y+p.dir*reach,p.z+.001];
 }
 export function cabinetFuse(id,index){
@@ -76,7 +63,7 @@ function clear(id,pose,from,to){
   return true;
 }
 
-export function installCabinets(world,s){
+export function installCabinets(world,s,current){
   s.cabinets??={};
   const leaves={},held=new Set();
   for(const [id,x] of Object.entries(panels)){
@@ -89,13 +76,15 @@ export function installCabinets(world,s){
     const handle=add('door'+id,'Poignée de l’armoire '+id,handlePoint(id,0),.105,'door'+id);
     const plate=add('cabinet'+id,'Platine électrique '+id,[x,1.839,-2.116],.116);
     const parts=cabinetKeys.map(key=>{
-      const t=add('cab/'+id+'/'+key,key+' · '+device(key).label,cabinetPoint(id,key),key==='X2'?.119:key==='Q1'?.09:.064);
+      const t=add('cab/'+id+'/'+key,key+' · '+variant(key).label,cabinetPoint(id,key),key==='X2'?.119:key==='Q1'?.09:.064);
       t.component=key;t.station=id;
+      Object.defineProperty(t,'unit',{value:cabinetUnit(s,id,key,t.p,current?()=>current(id):undefined)});
       return t;
     });
     const front=world.targets.filter(t=>['start','reset','estop','rack','inputs'].some(key=>t.id===key+id)||id==='B'&&t.id==='ticket');
     const solids=Array.from({length:6},()=>({id:'door'+id,box:[]}));
-    leaves[id]={state,handle,plate,parts,front,solids};
+    const ducts=installDucts(add,id,x);
+    leaves[id]={state,handle,plate,parts,front,solids,ducts};
   }
   function sync(id){
     const {state,handle,plate,parts,front,solids}=leaves[id];
@@ -105,6 +94,7 @@ export function installCabinets(world,s){
     handle.label=(state.open?'Fermer':'Ouvrir')+' l’armoire '+id;
     const unavailable=t<1||!state.open||held.has(id);
     plate.hidden=unavailable;
+    syncDucts(leaves[id].ducts,state,unavailable);
     for(const part of parts)part.hidden=unavailable;
     for(const target of front)target.hidden=t>0||state.open;
     const mounted=world.solids.includes(solids[0]);

@@ -8,10 +8,10 @@ import {placeTool,heldTool} from '../public/modules/hs-toolkit.js';
 import {discrepancies} from '../public/modules/ac60-q2.js';
 
 function setup(s=newGame()){
-  const plant=createPlant({s,inv:equipment(s),notify(){},work(){},speak(){},save(){}});
+  const inv=equipment(s),plant=createPlant({s,inv,notify(){},work(){},speak(){},save(){}});
   const h=createIntervention(s);
   function fit(pin){return plant.terminal('terminal',pin,heldTool(h)?.kind)?.ok;}
-  return {s,plant,h,fit};
+  return {s,plant,h,fit,inv};
 }
 
 test('Q2 · un fil garé ou une vis libre survit à la reprise sans réparer A ni changer B',()=>{
@@ -43,7 +43,9 @@ test('Q2 · un fil garé ou une vis libre survit à la reprise sans réparer A n
   assert.ok(placeTool(t.h,'driver','main'));
   assert.ok(t.fit('3'));
   checkFuse(t.s,t.plant);
-  for(const step of ['pull','remove','insert','shut'])assert.ok(t.plant.cartridge(step));
+  for(const step of ['pull','remove'])assert.ok(t.plant.cartridge(step));
+  assert.ok(t.inv.pickup('magasin/secours'));
+  for(const step of ['insert','shut'])assert.ok(t.plant.cartridge(step));
   assert.deepEqual(discrepancies(q),[]);
   assert.deepEqual(discrepancies(t.plant.machines.B.q2),[]);
 });

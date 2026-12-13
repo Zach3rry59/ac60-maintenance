@@ -1,4 +1,4 @@
-import {fuseDue,fuseGoal} from './hs-fuse-shift.js';
+import {fuseDue,fuseGoal,replaceByMaintenance} from './hs-fuse-shift.js';
 import {joAway} from './hs-actors-availability.js';
 import {dockSignal} from './hs-quai.js';
 
@@ -58,6 +58,7 @@ function startIssue(s,inv,B,notify){
   }
   if((bySpecialist(kind)||kind==='scrap')&&!B.state.power)kind='order';
   if(['cell','link','scrap'].includes(kind)&&dockSignal(l,inv).physical)kind='order';
+  if(kind==='q2'&&(!B.state.q2.fuses[1]||B.state.q2.blown.some(Boolean)))kind='order';
   if(kind==='scrap')inv.add('loose-slip/'+s.day,'paper','beam','Étiquette du lot');
   if(kind==='link'||kind==='cell')l.quaFault=kind;
   if(kind==='order'){l.orderMismatch=true;l.ticket=false;}
@@ -94,7 +95,7 @@ export function stepIssues(s,inv,B,dt,{notify,checkpoint}){
   if(e.remaining)return;
   if(B.state.power)return;
   if(e.kind==='q2'){
-    B.state.q2.blown[1]=false;
+    replaceByMaintenance(s,inv,B.state.q2,e);
     B.repairFault('q2-fuse');
   }else l.quaFault=null;
   e.phase='return';

@@ -54,7 +54,7 @@ test('Poches · geste souris ou doigt, clavier, reprise et portage à deux mains
     assert.equal(await page.locator('[data-cargo=phone]').count(),0);
     await drag(cell(1),slot(5));
     assert.equal(await slot(5).getAttribute('data-cargo'),'soap',String(width));
-    assert.equal(await cell(1).getAttribute('data-cargo'),'soap');
+    assert.equal(await cell(1).getAttribute('data-cargo'),'','la ceinture a pris le savon');
     await drag(cell(2),cell(7));
     assert.equal(await cell(7).getAttribute('data-cargo'),'board');
     await cell(0).press('Enter');
@@ -67,7 +67,7 @@ test('Poches · geste souris ou doigt, clavier, reprise et portage à deux mains
       const {state,s,mount}=bag;
       const copy=state.loadGame(),inv=state.equipment(copy);
       s.line.hands=['in/1/1','in/1/2'];s.safety={loan:true,kit:[{id:'P1',kind:'proof',ref:'Boîtier P1',place:'Trousse'}]};mount();
-      return [inv.quick(5).id,inv.quick(2).id,inv.object('board').pouch,inv.kit.items.filter(o=>o.id==='board').length];
+      return [inv.quick(5).id,inv.quick(2).id,inv.object('board').cell-8,inv.kit.items.filter(o=>o.id==='board').length];
     });
     assert.deepEqual(result,['soap','sandwich',7,1]);
     await cell(1).click();

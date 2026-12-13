@@ -18,6 +18,17 @@ const label=t=>hit(page.getByRole('button',{name:t,exact:true}));
 const wait=ms=>page.waitForTimeout(ms);
 const snap=id=>page.screenshot({path:'artifacts/r9-'+(touch?'phone-':'')+id+'.jpg',quality:85});
 const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ac60:usine:v1:formation:les-ateliers')));
+const tool=(s,key)=>s.safety.kit.find(o=>o.id==='A004/'+key);
+function checkLoan(s){
+  const {slots,items}=s.equipment.kit;
+  assert.equal(slots.length,8);
+  assert.equal(items.some(o=>o.id.startsWith('A004/')),false,'un seul exemplaire du prêt');
+  for(const item of s.safety.kit){
+    const listed=slots.includes(item.id);
+    if(['main','ceinture'].includes(item.place)&&item.cell<8)assert.equal(slots[item.cell],item.id);
+    else assert.equal(listed,false,item.ref+' est hors de la barre');
+  }
+}
 const until=(expression,timeout=60000)=>page.waitForFunction(expression,undefined,{timeout});
 const shot=async n=>writeFile('artifacts/r9-'+(touch?'m-':'')+n+'.json',JSON.stringify(await saved()));
 const verb=()=>page.locator('.hh-use span').textContent();
@@ -115,15 +126,23 @@ async function autoCheck(stage){
   log('Autotest',stage);
   await wait(record?1000:240);
 }
-async function inspect(){
+async function inspect(leaveOpen=false){
   await energy('isolate');
   for(const k of ['restraint','separated','air','locked','tagged'])assert.ok((await saved()).safety[k],k);
-  assert.equal((await saved()).safety.kit.find(o=>o.kind==='key').place,'ceinture');
+  const locked=await saved();
+  checkLoan(locked);
+  assert.equal(tool(locked,'keys').place,'ceinture');
+  assert.equal(tool(locked,'power').place,'coupure A');
+  assert.equal(tool(locked,'air').place,'air A');
   await act();assert.ok((await saved()).safety.identified);
-  await act();await page.locator('.tk-case').waitFor();
+  await hit('[data-kit]');await page.locator('.tk-case').waitFor();
   await snap('trousse-ouverte');if(record)await wait(1100);
   await hit('[data-kit-tool="tester"]');
-  assert.equal((await saved()).safety.held,'tester');
+  const taken=await saved();
+  checkLoan(taken);
+  assert.equal(taken.safety.held,'tester');
+  assert.equal(tool(taken,'tester').place,'main');
+  assert.equal(taken.equipment.kit.slots[taken.equipment.kit.active-1],'A004/tester');
   await wait(600);await autoCheck(1);
   await aim('doorA');await hit('[data-cab="doorA"]');await wait(1050);
   assert.ok((await saved()).cabinets.A.open);
@@ -133,7 +152,7 @@ async function inspect(){
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).safety.tested,12000);
   await wait(480);await autoCheck(2);
   assert.ok((await saved()).safety.authorized);
-  if((await saved()).cabinets.A.open){
+  if(!leaveOpen&&(await saved()).cabinets.A.open){
     await act();await wait(1050);
     assert.ok(!(await saved()).cabinets.A.open);
   }
@@ -159,7 +178,83 @@ async function restock(){
   if(await page.locator('.he-back').isVisible())await hit('.he-back');
   await shot('jo-livre');
   await act();await wait(420);assert.equal((await saved()).safety.loan,true);
+  const loan=await saved();
+  checkLoan(loan);
+  assert.equal(tool(loan,'case').place,'dos');
+  assert.ok(loan.safety.kit.every(o=>o.kind==='case'||o.place==='coffret'));
   log('Fin course', (await saved()).jobs.jo,(await saved()).facts.fusesStored,(await saved()).safety.loan);
+}
+async function selectSlot(n){
+  assert.ok(n>=1&&n<=8);
+  if(touch){
+    const b=page.locator('.hh-slot').nth(n-1);
+    if(!await b.isVisible())await hit('.hh-expand');
+    await hit(b);
+  }else await page.keyboard.press(String(n));
+  await wait(500);
+}
+async function replaceFuse(fromJo){
+  const q2='[data-cab="cab/A/Q2"]';
+  const parts=async()=> (await saved()).equipment.kit.items.filter(o=>o.kind==='fuse');
+  await hit('[data-kit]');await hit('[data-kit-tool="meter"]');await wait(550);await shot('fusible');await hit(q2);
+  await hit('[data-range="Ω"]');
+  for(const [a,b] of [[1,2],[3,4]]){
+    await hit('[data-port="'+a+'"]');await hit('[data-port="'+b+'"]');await wait(550);
+    log('Lecture Q2',a,b,(await saved()).safety.checkedFuse.A);
+  }
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).safety.checkedFuse.A?.[1],8000);
+  assert.equal((await saved()).safety.checkedFuse.A[0],false);
+  await snap('mesure-q2');
+  await selectSlot((await saved()).equipment.kit.active);
+  await act('cupboard');
+  const spare=(await parts()).find(o=>o.place==='main');
+  assert.ok(spare&&!spare.blown);
+  if(fromJo)assert.match(spare.id,/^parcel\/fuse[12]$/);
+  const key=(await saved()).equipment.kit.active;
+  await selectSlot(key);
+  await aim();await hit(q2);
+  await stroke(page,'[data-handwork=pull]',0,50);
+  await stroke(page,'[data-handwork=remove][data-index="1"]',0,50);
+  const old=(await parts()).find(o=>o.place==='main');
+  assert.ok(old?.blown);assert.equal(old.checked,'hs');
+  await snap('vide-q2');
+  await selectSlot(key);
+  if(!await page.locator('[data-handwork=insert]').count())await hit(q2);
+  await stroke(page,'[data-handwork=insert][data-index="1"]','[data-handwork=slot][data-index="1"]');
+  await stroke(page,'[data-handwork=shut]',0,-50);
+  const after=await parts();
+  assert.ok(!(await saved()).safety.blown);
+  assert.equal(after.find(o=>o.id===spare.id).place,'poste/A/Q2/1');
+  assert.equal(after.find(o=>o.id===old.id).place,'ceinture');
+  if(fromJo)assert.equal(after.filter(o=>o.id.startsWith('parcel/')&&o.place==='closet').length,1);
+  log('Q2 · échange',old.id,spare.id);
+  await act('doorA');await wait(1100);
+  assert.ok(!(await saved()).cabinets.A.open);
+}
+async function markSite(){
+  for(const grip of ['markerLeft','markerRight','chainA']){
+    await aim();await wait(180);
+    if(touch)await use();else await stroke(page,'[data-grip='+grip+']',0,42);
+  }
+  await snap('chaine');
+}
+async function fuseShift(){
+  if(!(await saved()).safety.loan){
+    await act();await act();assert.ok((await saved()).safety.loan);
+  }
+  if(!(await saved()).safety.authorized){
+    await markSite();await inspect(true);await shot('controle-q2');
+  }
+  await replaceFuse(true);
+  await act();await energy('release');await act();await act();
+  const s=await saved();
+  checkLoan(s);
+  assert.ok(s.safety.complete&&!s.safety.loan&&s.machines.A.state.power);
+  assert.ok(s.safety.kit.every(o=>o.place==='casier 004'));
+  assert.equal(s.line.issues.find(e=>e.kind==='fuseA').phase,'done');
+  assert.equal(s.today.diagnosis.score,100);
+  log('Trousse rendue',s.today.diagnosis);
+  await shot('retour-q2');
 }
 async function repair(){
   if(!(await saved()).safety.loan)await act('jo');
@@ -170,13 +265,7 @@ async function repair(){
     await act('plugA');await alertScene('shock');
   }
   if(process.argv.includes('--short'))await act('noticeA');
-  else{
-    for(const grip of ['markerLeft','markerRight','chainA']){
-      await aim();await wait(180);
-      if(touch)await use();else await stroke(page,'[data-grip='+grip+']',0,42);
-    }
-    await snap('chaine');
-  }
+  else await markSite();
   await inspect();
   if(accident){
     await act();await wait(850);await act('plugA');await wait(1500);
@@ -188,25 +277,17 @@ async function repair(){
     await inspect();await act('plugA');
     await act('doorA');await wait(1050);
     assert.ok((await saved()).cabinets.A.open);
-    const q2='[data-cab="cab/A/Q2"]';
-    await hit('[data-kit]');await hit('[data-kit-tool="meter"]');await shot('fusible');await hit(q2);
-    await hit('[data-range="Ω"]');
-    await hit('[data-port="3"]');await hit('[data-port="4"]');
-    await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).safety.checkedFuse.A?.[1],8000);
-    await page.keyboard.press('1');await wait(500);await hit(q2);
-    await stroke(page,'[data-handwork=pull]',0,50);
-    await stroke(page,'[data-handwork=remove][data-index="1"]',0,50);
-    await stroke(page,'[data-handwork=insert][data-index="1"]','[data-handwork=slot][data-index="1"]');
-    await stroke(page,'[data-handwork=shut]',0,-50);
-    assert.ok(!(await saved()).safety.blown);
-    await act('doorA');await wait(1100);
-    assert.ok(!(await saved()).cabinets.A.open);
+    await replaceFuse(false);
   }
   await act();await wait(630);await act();
   await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).line.connected,14000);
   await act();await energy('release');await act();
   assert.ok((await saved()).safety.complete);
   await act();assert.ok(!(await saved()).safety.loan);
+  const returned=await saved();
+  checkLoan(returned);
+  assert.ok(returned.safety.kit.every(o=>o.place==='casier 004'));
+  assert.equal(returned.safety.held,null);
   assert.equal((await saved()).today.diagnosis.score,(process.argv.includes('--short')?85:100)-(accident?55:0));
   await shot(accident?'depanne':'retour');log('Trousse rendue',(await saved()).today.diagnosis);
 }
@@ -266,7 +347,8 @@ async function leave(){
 try{
   await start();
   if(!resume||['contrat','entree'].includes(resume))await unload();
-  if(!process.argv.includes('--unload-only')&&!(await saved()).safety.complete){
+  if((await saved()).line.issues?.some(e=>e.kind==='fuseA'&&e.phase==='open'))await fuseShift();
+  else if(!process.argv.includes('--unload-only')&&!(await saved()).safety.complete){
     if(!resume||['contrat','entree','stock','magasin'].includes(resume))await restock();
     await repair();
   }

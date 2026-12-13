@@ -1,9 +1,118 @@
-// Le colis de Jo fournit deux exemplaires. Leurs emplacements vivent dans
-// l'inventaire existant, le défaut électrique uniquement dans la machine A.
+import {ratings,manipulateQ2} from './ac60-q2.js';
+
+// Les alvéoles constituent une projection électrique du contenu réel.
+// Hors du support, chaque cartouche conserve le défaut et les relevés.
 const items=s=>s.equipment?.kit?.items||[];
 const spares=s=>items(s).filter(o=>o.kind==='fuse'&&/^parcel\/fuse[12]$/.test(o.id));
-const caseSlot='coffret 004',fitted='poste/A/Q2/1';
-const spareInCase=s=>spares(s).find(o=>o.place===caseSlot);
+const spareInCase=s=>spares(s).find(o=>['main','ceinture','coffret 004'].includes(o.place));
+const slot=(s,k,i)=>(s.canal?.site||'poste')+'/'+k+'/Q2/'+i;
+const ratingOf=o=>o?.rating||o?.ref;
+const compatible=o=>o?.kind==='fuse'&&(ratings.includes(ratingOf(o))||ratingOf(o)==='6 A aM')&&o.format?.replaceAll(' ','')==='10×38';
+export const handFuse=s=>items(s).find(o=>o.place==='main'&&o.kind==='fuse');
+export const fittedFuse=(s,k,i)=>items(s).find(o=>o.place===slot(s,k,i)&&o.kind==='fuse');
+export const canFitFuse=(s,k,i)=>!!(s.safety.loan&&['A','B'].includes(k)&&[0,1].includes(i)&&compatible(handFuse(s)));
+
+function details(o,rating,origin,mounted=false){
+  if(!o.rating){
+    Object.assign(o,{rating,type:'aM',format:'10×38',owner:'company',origin,provenance:origin,
+      used:mounted,blown:false,damaged:false,checked:mounted?'inconnu':'neuf'});
+  }
+  return o;
+}
+function reserve(inv,id,place,ref,rating=ratings[0]){
+  if(inv.object(id))return;
+  details(inv.add(id,'fuse',place,ref),rating,'Magasin des Ateliers');
+}
+export function supplyStore(s,inv){
+  if(s.canal)return;
+  // La cartouche de secours existe dès le début, indépendamment de la
+  // fausse manœuvre du raccord. Le colis reste le stock du quart de Jo.
+  reserve(inv,'magasin/secours','magasin/0','Fusible Q2 · 1 A aM');
+  if(s.mode!=='free')return;
+  reserve(inv,'magasin/reserve','magasin/1','Fusible Q2 · 1 A aM');
+  reserve(inv,'magasin/power','magasin/4','Cartouche · 6 A aM','6 A aM');
+  reserve(inv,'magasin/2A','magasin/5','Cartouche · 2 A aM','2 A aM');
+  for(const [i,k] of ['KM3','KM4'].entries()){
+    const id='magasin/'+k;
+    if(inv.object(id))continue;
+    const o=inv.add(id,'contactor','magasin/'+(i+2),k+' · 24 V CC · 3P + 1 NF');
+    Object.assign(o,{slot:k,model:'24 DC',owner:'company',origin:'Magasin des Ateliers',checked:'neuf'});
+  }
+}
+function journal(s,k,i,event,o){
+  const events=s.line.partHistory??=[];
+  events.push({day:s.day,minute:Math.floor(s.minute),station:k,part:'Q2',index:i,event,id:o.id});
+}
+export function syncFuses(s,inv,k,q){
+  if(!q||s.canal&&!s.canal.site)return;
+  q.fuses.forEach((rating,i)=>{
+    if(!rating)return;
+    const place=slot(s,k,i);
+    let o=inv.at(place);
+    if(!o){
+      // Une sauvegarde antérieure ne connaissait que le calibre et le bit
+      // de fusion. Ne pas déplacer une ancienne pièce déjà sortie du support.
+      const id='origine/'+place;
+      if(inv.object(id))return;
+      o=inv.add(id,'fuse',place,'Cartouche · '+rating);
+    }
+    details(o,rating,place,true);
+    if(o.blown!==!!q.blown[i]){
+      o.blown=o.damaged=!!q.blown[i];
+      o.checked='inconnu';delete o.lastCheck;
+      delete s.safety.checkedFuse?.[k]?.[i];
+      journal(s,k,i,o.blown?'fusion':'remise en état',o);
+    }
+  });
+}
+// Le mainteneur apporte son propre stock au cours de l'intervention
+// déléguée. La cartouche usée va au rebut avec son historique intact.
+export function replaceByMaintenance(s,inv,q,issue){
+  const place=slot(s,'B',1),old=inv.at(place);
+  if(old&&q.fuses[1]&&!q.blown[1])return;
+  if(old){
+    inv.move(old,'rebut/'+old.id);
+    journal(s,'B',1,'rebut',old);
+    issue.removed=old.id;
+  }
+  const fresh=details(inv.add('maintenance/'+issue.id,'fuse',place,'Cartouche · '+ratings[0]),
+    ratings[0],'Maintenance du poste B',true);
+  issue.installed=fresh.id;
+  q.fuses[1]=fresh.rating;q.blown[1]=false;
+  delete s.safety.checkedFuse?.B?.[1];
+  journal(s,'B',1,'remplacement',fresh);
+}
+export function exchangeFuse(s,inv,q,k,i,op){
+  if(!q.mounted||q.closed||![0,1].includes(i)||!['insert','remove'].includes(op))return false;
+  const remove=op==='remove',place=slot(s,k,i);
+  if(!!q.fuses[i]!==remove)return false;
+  const o=remove?inv.at(place):inv.at('main');
+  if(!o||remove&&(!inv.canPickup(o.id)||o.kind!=='fuse')||!remove&&!canFitFuse(s,k,i))return false;
+  // Valider le mouvement mécanique avant toute écriture dans le jeu.
+  const next={...q,fuses:[...q.fuses],blown:[...q.blown]};
+  if(!manipulateQ2(next,'fuse',String(i),'hand',ratingOf(o)).ok)return false;
+  const known=s.safety.checkedFuse?.[k]?.[i];
+  if(remove){
+    if(typeof known==='boolean')inv.inspect(o.id,known?'hs':'ok',known?'Coupée':'Passante');
+    if(!inv.move(o,'dépose'))return false;
+    if(!inv.pickup(o.id)){inv.move(o,place);return false;}
+    o.from=place;
+  }else{
+    if(!inv.move(o,place))return false;
+    o.used=true;
+    if(o.checked==='neuf')o.checked='inconnu';
+    next.blown[i]=!!o.blown;
+  }
+  q.fuses[i]=next.fuses[i];q.blown[i]=next.blown[i];
+  delete s.safety.checkedFuse?.[k]?.[i];
+  journal(s,k,i,op,o);
+  const e=k==='A'&&i===1&&pending(s);
+  if(e){
+    if(remove){delete e.installed;e.removed=o.id;e.diagnosed=known===true;}
+    else if(!o.blown)e.installed=o.id;
+  }
+  return true;
+}
 const history=s=>s.line.issues?.find(e=>e.kind==='fuseA');
 const pending=s=>{
   const e=history(s);
@@ -42,51 +151,30 @@ export function startFuseShift(s,m,{damageA,notify}){
 
 export function takeSpare(s,inv){
   const e=pending(s);
-  if(!e||e.installed||s.shift!=='active'||s.zone!=='plant'||s.minute>=1020||!s.facts.dressed)return '';
+  if(s.canal||s.line.hands.length||s.safety?.alert)return '';
+  if(!e&&s.mode!=='free'&&!s.safety.blown)return '';
   if(!s.safety.loan)return 'Emprunte la trousse 004 au vestiaire pour transporter la cartouche.';
-  if(s.safety.held||s.line.hands.length)return 'Libère tes mains avant de prendre un fusible.';
-  if(spareInCase(s))return 'Tu as déjà une cartouche dans la trousse 004.';
-  const spare=spares(s).find(o=>o.place==='closet');
+  if(s.safety.held)return 'Range ton outil avant de prendre un fusible.';
+  if(e&&spareInCase(s))return 'Tu as déjà une cartouche du colis. Sélectionne-la dans la barre.';
+  const spare=e?spares(s).find(o=>o.place==='closet'):items(s).find(o=>o.kind==='fuse'&&/^magasin\/[01]$/.test(o.place));
   if(!spare)return 'Plus de cartouche dans le magasin.';
-  inv.move(spare,caseSlot);
-  return spare.ref+' dans la trousse 004. Retour à l’armoire A.';
+  details(spare,ratings[0],e?'Colis de Jo':'Magasin des Ateliers');
+  if(!inv.pickup(spare.id))return inv.reason||'Barre pleine · I pour ranger';
+  s.facts.closet=true;
+  return spare.ref+' en main.';
 }
-
 const cold=s=>s.canal?.site==='froid'&&s.canal.active==='froid';
 const spareId='canal/froid/rechange';
 export function takeColdSpare(s,inv){
   if(!cold(s))return 'Magasin du site · aucun rechange réservé.';
-  if(!s.safety.loan)return 'Le rechange F–09 voyage dans la trousse 004.';
+  if(!s.safety.loan)return 'Emprunte la trousse 004 au vestiaire.';
   const o=inv.object(spareId);
   if(o?.place==='magasin/froid'){
-    inv.move(o,caseSlot);
-    return 'Cartouche F–09 dans la trousse. Retour à B.';
+    details(o,ratings[0],'Froid des Docks');
+    return inv.pickup(o.id)?'Cartouche F–09 en main. Retour à B.':inv.reason;
   }
-  return o?.place===caseSlot?'La cartouche est dans la trousse.':'Rechange déjà monté.';
+  return 'Rechange déjà retiré du magasin.';
 }
-export function canFitFuse(s,station,index){
-  if(cold(s)&&station==='B'&&index===1)
-    return !!s.safety.loan&&items(s).some(o=>o.id===spareId&&o.place===caseSlot);
-  if(station!=='A'||index!==1||!fusePending(s))return true;
-  return !!(s.safety.loan&&spareInCase(s));
-}
-
-export function recordFuseAction(s,inv,op,station,index){
-  if(cold(s)&&station==='B'&&index===1&&op==='insert')inv.move(inv.object(spareId),'froid/B/Q2/1');
-  if(s.canal)return;
-  if(station!=='A'||index!==1)return;
-  const e=pending(s);
-  if(op==='remove'){
-    const previous=spares(s).find(o=>o.place===fitted);
-    if(previous)inv.move(previous,'bac');
-    if(e)delete e.installed;
-  }
-  if(op!=='insert'||!e)return;
-  const spare=spareInCase(s);
-  inv.move(spare,fitted);
-  e.installed=spare.id;
-}
-
 export function finishFuseShift(s,work){
   const e=pending(s);
   if(!e?.installed)return;

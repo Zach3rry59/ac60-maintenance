@@ -41,7 +41,7 @@ export function harness(layout){
     const route=[u||[trunk,v[1],v[2]]];
     if(a&&b&&a.lane!==b.lane)route.push([trunk,u[1],u[2]],[trunk,v[1],v[2]]);
     route.push(v||[trunk,u[1],u[2]]);
-    harness.push({a,b,wire:link.wire,insulation,route});
+    harness.push({a,b,wire:link.wire,insulation,route,from:link.a,to:link.b,page:link.page});
   }
   return harness;
 }
@@ -53,14 +53,16 @@ export function tails(layout,item,lead){
   const n=Number.parseInt(lead.id)||0;
   return [x+dx,lane+((n%9)-4)*.019,.045+(n%4)*.019];
 }
-export function buildLoom(g,layout,detailed=true){
+export function buildLoom(g,layout,detailed=true,include=()=>true){
   const {width,positions}=layout,ways=channels(layout);
   const run=(p,q,r,color)=>{
     if(Math.hypot(...p.map((v,i)=>v-q[i]))<.001)return;
     g.cyl(p,q,r,color,5);
   };
   const joined=new Set();
-  for(const {a,b,wire,insulation,route} of harness(layout)){
+  for(const runSpec of harness(layout)){
+    if(!include(runSpec))continue;
+    const {a,b,wire,insulation,route}=runSpec;
     const radius=Number(wire)<300?.012:.009;
     for(const [pin,end] of [[a,route[0]],[b,route.at(-1)]]){
       if(!pin||joined.has(pin.ref))continue;
@@ -102,13 +104,13 @@ export function buildLid(g,layout,i){
   g.box(-w*.433,y,.24,.191,.076,.02,'576e73');
   g.box(-w*.433,y,.253,.107,.016,.009,'e1c277');
 }
-export function mountedLoom(g,layout,origin,scale){
+export function mountedLoom(g,layout,origin,scale,include){
   const local=p=>p.map((v,i)=>origin[i]+v*scale);
   const helper={
     box:(x,y,z,w,h,d,c)=>g.box(...local([x,y,z]),w*scale,h*scale,d*scale,c),
     cyl:(a,b,r,c,n)=>g.cyl(local(a),local(b),r*scale,c,n)
   };
-  g.group('kitLoom');buildLoom(helper,layout,false);
+  g.group('kitLoom');buildLoom(helper,layout,false,include);
   for(const [i] of channels(layout).entries()){
     g.group('kitLid'+i);buildLid(helper,layout,i);
   }

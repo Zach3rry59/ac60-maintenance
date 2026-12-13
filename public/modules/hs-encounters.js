@@ -138,6 +138,11 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
   function interact(id){
     if(id.startsWith('floorLoad/'))return plant().use(id);
     if(id==='cupboard'){
+      if(s.mode==='free'){
+        s.facts.closet=!s.facts.closet;
+        sound('click');save();
+        return notify(s.facts.closet?'Vise le rechange sur l’étagère.':'Magasin fermé.');
+      }
       const spare=takeSpare(s,inv);
       if(spare){sound('click');save();return notify(spare);}
       const clue=inspectCabinet(s);
@@ -204,6 +209,7 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
 }
 
 export function nextTarget(s,inv){
+  if(s.line.call&&s.safety.complete&&s.zone==='plant')return 'startA';
   if(s.canal)return canalGoal(s).id;
   const f=s.facts,guide=safetyGoal(s,inv);
   if(supplyMission(s))return errandStep(s,inv,'jo').target;

@@ -2,7 +2,22 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers et Le Canal · R16.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+## Essai local R18 · La trousse et l’armoire
+
+Dans **Jeu libre**, choisis **Explorer la ligne en état de marche**. Appuie sur **I**. La trousse du dos contient ses outils, les huit cases sont vides. En ouvrant **O**, prends le multimètre. Avec **V**, rejoins le contacteur K du banc 004 au fond de l’atelier. Clique sur K, tourne le sélecteur jusqu’à Ω et pose les deux pointes. Pour changer d’essai, reviens d’un geste, libère la main et tourne la molette **ESSAI** du banc. **ALÉA** donne un défaut à chercher. Lis la fiche de Jo si tu veux connaître le montage.
+
+Avec **X**, pose une unité devant toi ou à l’emplacement visé de la servante. **E** la reprend. Dans **I**, glisse ou touche successivement deux cases pour déplacer ou répartir tes affaires. Ouvre un tiroir et vise-le avant **I** pour en voir le contenu. Les touches de **1 à 8**, la molette et la barre tactile sélectionnent une case. Une deuxième sélection laisse l’exemplaire dans sa case et libère la main. Le prêt vérifie ce que tu as rapporté. « J’ai compté les outils. Y en a. »
+
+Pour une recherche libre sur les deux postes, démarre un des appels **Elle ne repart plus**. Un symptôme peut recouvrir deux défauts. La remise en marche, les observations et la conformité figurent séparément au bilan. Depuis le menu principal ou le dossier **C** d’un poste, ouvre le **[registre des postes](public/registre-postes.html)**. Chaque fiche détaille les pièces, les bornes, les gestes et les limites de mesure. Le [guide de variante](public/ajouter-une-variante.md) décrit le partage des définitions et des états.
+
+- [Inventaire et migration](docs/inventaire.md) · [Cartouches et appels](docs/cartouches-et-appels.md) · [Goulottes et fils](docs/goulottes.md) · [Réseau et mesures](docs/mesures-r18.md)
+- [Recette et limites de l’essai](docs/recette-r18.md) · [Références et provenance](docs/provenance.md)
+
+En carrière, les trois contrats du Canal gardent leur ordre libre. Le carnet **J** propose trois niveaux d’aide. Après réarmement, un essai se demande volontairement. Compare toi-même tes pièces du dossier 004. Les conséquences se découvrent le lendemain.
+
+Pour produire les deux pages autonomes après la construction, exécute `node scripts/preview.mjs`. Elles se trouvent dans `artifacts/preview`. Ouvre la page du jeu avec un navigateur récent compatible WebGL. Pour rejouer le diagnostic sur le fichier ainsi créé, lance `node scripts/verify-banc.mjs` en tactile émulé puis `node scripts/verify-banc.mjs --mouse` à la souris. L’origine et le navigateur déterminent la sauvegarde locale.
+
+**Les Ateliers et Le Canal.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -33,7 +48,7 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 
 **Compresseur et condamnation.** La cuve bleue, près du casier, porte la vanne et le manomètre du circuit de A. Maintiens la purge pour voir l’aiguille descendre. La retenue coulisse. Pour le mini-jeu, tire une anse vers le bas et clique dessus avec le cadenas correspondant en main. La trousse 004 contient un seul cadenas électrique pour les deux postes. Les clés se récupèrent sur le crochet du Q1 indiqué. La clé libère le cadenas sans tourner la poignée. Remonte l’anse pour dégager la poignée.
 
-**Dans l’armoire.** Avec le tournevis, glisse latéralement sur la vis. Avec la pince, glisse vers le bas pour couper ou vers le haut pour réparer. Sur Q2, déplace latéralement un fil desserré pour le garer. Clique sur Q2 avec le multimètre et choisis Ω pour comparer les deux cartouches du jeu. Seule la cartouche identifiée comme coupée peut être échangée. À main vide, tire le tiroir vers le bas, extrais la cartouche, glisse la neuve dans le logement puis remonte la poignée. Le clic droit remonte d’un geste. La trousse reste disponible au casier 004 pendant le service.
+**Dans l’armoire.** Avec le tournevis, glisse latéralement sur la vis. Avec la pince, glisse vers le bas pour couper ou vers le haut pour réparer. Sur Q2, déplace latéralement un fil desserré pour le garer. Clique sur Q2 avec le multimètre et choisis Ω pour comparer les deux cartouches du jeu. Le tiroir accepte la dépose d’une cartouche inconnue ou saine lorsque la simulation autorise l’intervention. La dépose ne valide aucune mesure. À main vide, tire le tiroir vers le bas, extrais la cartouche, glisse la neuve dans le logement puis remonte la poignée. Le clic droit remonte d’un geste. La trousse reste disponible au casier 004 pendant le service.
 
 **À la souris.** En vue libre, clique sur le sectionneur pour retrouver le curseur. Attrape la poignée et tourne-la. Sur le pupitre A, tire la fiche vers le bas pour la retirer, puis glisse-la dans le cercle de l’embase pour la remettre. Le sectionneur et la prise du jeu sont indépendants. Après une coupure, la reprise reste volontaire. E conserve les gestes au clavier.
 
@@ -43,7 +58,7 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 
 **Faire ses courses.** Au comptoir, ajuste les quantités, vérifie le total et paie. Ouvre le carton numéroté avec O ou depuis l’inventaire. Prends un article en main ou range-le dans le sac. Le reste attend dans le même carton. Tu peux récupérer le carton vide pour le toit.
 
-**Ceinture.** Appuie sur I. Glisse un objet sur une case ou sélectionne-le puis tape le chiffre de 1 à 8. Un outil emprunté garde sa place dans la trousse ou à son point de pose. Une case grisée indique qu’il faut le récupérer.
+**Ceinture.** Appuie sur I. Glisse un objet de la trousse dans une case ou touche-le puis tape le chiffre de 1 à 8. La case se libère dès que tu poses le dernier exemplaire. Un outil laissé ailleurs reste à son emplacement.
 
 **Production.** Pour essayer directement, choisis Jeu libre → Explorer la ligne en état de marche. V → Poste A, puis E ouvre les commandes. Marche auto entraîne A et B. La commande Poste A ou Poste B lance seulement ce poste et laisse l’autre dans son état. Pause, Fin de palette et Fin de lot permettent de s’arrêter à différents moments. Les menus suspendent le temps. Jo amène les petites à ENT-1 et une grande sur B. Quand B est occupé, A constitue une pile de quatre maximum. Les grandes complètes attendent sur neuf niveaux de sortie. Pendant la pause de Jo, utilise la réserve de grandes palettes à droite de B. Le bouton Livrer 4 petites du pupitre A permet de rappeler le fournisseur en jeu libre.
 
@@ -55,11 +70,11 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 
 Le son démarre après un geste. Les voix stylisées et les sous-titres se règlent dans Options. Au poste A, si Jo attend devant le pupitre, recule un peu et garde le bouton rouge en vue. Le trajet d’aide te laisse effectuer le geste. Pour interrompre le service, rejoins la pointeuse et retrouve ton enveloppe à l’accueil. Le bilan s’ouvre au coucher.
 
-**Dernier exercice de Jo.** Le carnet 004 réunit neuf fiches et le suivi des missions. Dès le troisième jour, après une expédition et la panne de cartouche, suis G dans l’atelier. Consulte le téléphone, l’inventaire et la vue Distribution A / B dans un dossier. Sur B, manipule Q1, le cadenas et les clés. Retrouve le fil 106 sur Q2. Dans le mini-jeu à la pince, glisse vers le bas pour couper puis vers le haut pour remplacer. Le tournevis agit par glissement latéral. Termine l’essai sur S5 et rapporte la trousse. Le carnet enregistre les gestes réalisés. Une ancienne partie ayant déjà gagné son ticket le conserve.
+**Dernier exercice de Jo.** Le carnet 004 réunit neuf fiches et le suivi des missions. Dès le troisième jour, après une expédition et la panne de cartouche, suis G dans l’atelier. Consulte le téléphone, l’inventaire et la vue Distribution A / B dans un dossier. Sur B, manipule Q1, le cadenas et les clés. Retrouve le fil 106 sur Q2. Dans le mini-jeu à la pince, glisse vers le bas pour couper puis vers le haut pour remplacer. Le tournevis agit par glissement latéral. Réarme sur S5, demande un essai au pupitre et attends l’arrivée du témoin avant de rapporter la trousse. Le carnet enregistre les gestes réalisés. Une ancienne partie ayant déjà gagné son ticket le conserve.
 
 **Ligne 4.** Après trois services rémunérés et la validation du carnet, retrouve Sylvie à l’accueil le lendemain. Quand Bernard est emmené, sors, suis le bus et monte. Les enveloppes restantes sont versées à l’arrivée au Canal.
 
-**Le deuxième registre.** Inès t’attend au pont. Choisis l’un des trois bons et traverse le canal. Chaque usine garde ses deux postes, même si tu sors avant la fin d’un chantier. Répare, vérifie le poste avec S5, rends les outils puis remets ton rapport à Inès. Une seule prime par bon, diminuée de 2 € par incident électrique avec un minimum de 5 €. Les trois preuves réunies, choisis à qui les transmettre. Après le dénouement, tu peux continuer à explorer le quartier.
+**Le deuxième registre.** Inès t’attend au pont. Choisis l’un des trois bons et traverse le canal. Chaque usine garde ses deux postes, même si tu sors avant la fin d’un chantier. Répare, réarme avec S5 et demande l’essai de transfert. Rends les outils puis remets ton rapport à Inès. Une seule prime par bon, diminuée de 2 € par incident électrique avec un minimum de 5 €. Les trois preuves réunies, rapproche les passages des trois pièces au 17 puis choisis à qui les transmettre. Le dénouement t’attend au réveil. Après la scène, Inès peut proposer une première vacation payée.
 
 **Chez toi au 17.** Nina vend les provisions en carton. Luc livre une lampe, une radio et un canapé à la maison. Le lit passe au jour suivant et la radio suit l’enquête. G suit l’objectif, V propose les adresses. L’atelier du Canal reprend les AC60 du prologue et la trousse 004. Les procédés de fabrication propres aux trois industries servent de décor.
 

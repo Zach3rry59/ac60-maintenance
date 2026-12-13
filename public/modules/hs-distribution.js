@@ -1,4 +1,5 @@
 import {markWire} from './hs-wire-study.js';
+import {ductOpen} from './hs-ducts.js';
 import {leads} from './ac60-q2.js';
 import {terminalState} from './hs-wiring.js';
 
@@ -6,17 +7,23 @@ import {terminalState} from './hs-wiring.js';
 // A closed holder never gives away which cartridge is conducting.
 export function readDistribution(s,id){
   const m=s.machines?.[id]?.state,q=m?.q2,l=s.line;
+  const visible=(ref,pin)=>{
+    const state=terminalState(m,ref,pin);
+    const fault=m?.service?.[ref+':'+pin];
+    return !!(state.cut&&!state.hidden&&(!state.duct||ductOpen(s,id,fault.lane)));
+  };
   const connected=id==='A'?!!l.connected:l.connectedB??!l.isolatedB;
   const closed=id==='B'&&l.connectedB==null?true:!l['isolated'+id];
   return {
     connected,closed,
     control:m?.controlPowered,
-    inputs:['N amont','L1','L2','L3'].map(pin=>terminalState(m,'Q1',pin).cut),
-    outputs:['+','−'].map((pin,i)=>terminalState(m,'U1',pin).cut||terminalState(m,'XR2',String(111+i)).cut),
+    inputs:['N amont','L1','L2','L3'].map(pin=>visible('Q1',pin)),
+    outputs:['+','−'].map((pin,i)=>visible('U1',pin)||visible('XR2',String(111+i))),
     holder:!q?'—':!q.mounted?'Déposé':q.closed?'Fermé':'Ouvert',
     wires:leads.map(({id,remote})=>{
       const [ref,pin]=remote.split(':');
-      return {id,pin:q?.mounted?q.positions[id]:'',cut:terminalState(m,ref,pin).cut};
+      const own=q?.mounted?q.positions[id]:'';
+      return {id,pin:own,cut:visible(ref,pin)||!!own&&visible('Q2',own)};
     })
   };
 }

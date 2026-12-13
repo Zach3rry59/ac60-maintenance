@@ -1,3 +1,4 @@
+import {closeCall} from './hs-calls.js';
 import {ready} from './hs-stream.js';
 import {trainingBench,signPractice} from './hs-training.js';
 import {stageBase} from './hs-porter.js';
@@ -8,12 +9,13 @@ const specs={
   verrerie:['B','42','Casier 42'],
   brasserie:['A','28','Lot B–28'],
   froid:['B','09','Bac F–09'],
+  appel:['A','04','Support témoin'],
   formation:['B','106','Support 106']
 };
 export const isWitness=id=>typeof id==='string'&&id.startsWith('temoin/');
 export function prepareTrial(s,A){
   const l=s.line,c=s.canal;
-  const site=c?.site&&c.active===c.site?c.site:
+  const site=l.call?'appel':c?.site&&c.active===c.site?c.site:
     trainingBench(s)&&s.training.repaired&&s.training.turned?'formation':null;
   if(!site||l.trial)return;
   const [station,num,label]=specs[site];
@@ -29,7 +31,7 @@ export function prepareTrial(s,A){
 
 function active(s){
   const t=s.line.trial;
-  if(t&&(t.site==='formation'?!s.canal&&!s.training?.ticket:s.canal?.active===t.site))return t;
+  if(t&&(t.site==='appel'?s.line.call:t.site==='formation'?!s.canal&&!s.training?.ticket:s.canal?.active===t.site))return t;
 }
 export function checkTrial(s,A,B){
   const t=active(s);
@@ -38,6 +40,7 @@ export function checkTrial(s,A,B){
   if(ready(m)&&m.q2.closed&&m.q2.fuses.every(Boolean)&&!m.q2.blown.some(Boolean))return;
   t.started=t.passed=s.line.orderTested=false;
   if(t.site==='formation')delete s.training.verified;
+  if(t.site==='appel')delete s.line.call.result;
   delete t.proof;
 }
 
@@ -51,7 +54,10 @@ export function trialCommand(s,k,id,line,m,notify){
   if(l.fallen.includes(t.id)||l.hands.includes(t.id)||l.floor.some(p=>p.ids.includes(t.id))){
     notify(t.label+' · Reprends le témoin et présente-le sur A.');return true;
   }
-  if(k==='A'&&!l.inA){
+  if(k==='A'&&(l.stock.includes(t.id)||l.joLoad.includes(t.id))){
+    notify(t.label+' · Récupère le témoin au stock pour le présenter sur A.');return true;
+  }
+  if(k==='A'&&!l.inA&&l.inlet!==t.id&&!l.stackA.includes(t.id)){
     if(l.buffer===t.id)l.buffer=null;
     if(l.buffer){notify('Transfert occupé. Dégage le lot sur B.');return true;}
     l.inA=t.id;
@@ -103,7 +109,8 @@ export function followTrial(s,{line,A,B,speak,notify,work,checkpoint},pose){
   }
   t.passed=true;
   t.proof={day:s.day,station:k,id:t.id,cycle:m.cycles};
-  if(t.site==='formation'){
+  if(t.site==='appel')notify(closeCall(s,m));
+  else if(t.site==='formation'){
     if(!signPractice(s,m,work,notify)){
       t.started=t.passed=false;
       delete t.proof;

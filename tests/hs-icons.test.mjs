@@ -9,7 +9,7 @@ test('La même famille figure sur l’étagère et dans les poches, avec une sil
   stockErrands(s,inv);
   const kinds=new Set([...inv.kit.items.map(o=>o.kind),...Object.keys(products),
     'packaging','pallet','beer','bread','smokes','hand','driver','pliers','lock','part','meter','vat',
-    'case','proof','key','marker','chain','tag','warning']);
+    'case','proof','key','marker','chain','tag','warning','fuse','cover','contactor']);
   const icons=new Set();
   for(const kind of kinds){
     const svg=itemIcon(kind);
@@ -21,4 +21,11 @@ test('La même famille figure sur l’étagère et dans les poches, avec une sil
   for(const name of ['food','water','energy','hygiene','wc','inventory','rain','phone','cash','messages','contacts','missions']){
     assert.ok(atelierIcon(name),name);
   }
+});
+
+test('Le HUD accepte aussi une famille sans dessin après reprise de partie',()=>{
+  assert.equal(itemIcon('keys'),itemIcon('key'));
+  assert.equal(itemIcon('pièce orpheline'),itemIcon('cube'));
+  assert.equal(itemIcon('toString'),itemIcon('cube'));
+  assert.equal(atelierIcon('pièce orpheline'),'');
 });

@@ -2,7 +2,20 @@
 
 **Révision 16 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
-## Cap actuel
+## Intégration locale R17 et R18
+
+La branche `integration/r17-r18` part de la R16 locale. Le jalon `sauvegarde/r17-integree` conserve le Canal avant l’évolution de l’inventaire. La production reste inchangée.
+
+| Lot | État vérifiable |
+| --- | --- |
+| R17 · La treizième nuit | Aide graduée, reprise d’essai, casier 42, rapprochement des preuves, deux lendemains, vacation facultative. |
+| R18 · Objets | Huit cases, poches, trousse mobile, plateaux et rangement, transfert partiel, état connu et identité sauvegardés. |
+| R18 · Armoires | [Registre](../public/registre-postes.html) de 27 repères par platine. Les gestes, mesures, rechanges et limites dépendent de la fiche. Les renvois B1 à B3 couvrent le quai fictif. |
+| R18 · Diagnostic | Dix bornes sur le contacteur K du banc, porte-fusibles 1P et 2P, essais commutables. Trois causes simples et un appel à défauts cumulés. |
+
+La [recette détaillée](recette-r18.md) distingue les contrôles du modèle, les parties rejouées et les essais manquants.
+
+## Historique R13 à R16
 
 La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) a livré la R13. La R16 relie le prologue **Les Ateliers** au chapitre **Le Canal** sur `feat/ateliers-r14`. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
 

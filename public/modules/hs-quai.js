@@ -101,7 +101,7 @@ export function useMount(s,inv,id,site=dock()){
   if(moving(s.line))return 'Quai en mouvement. Attends l’arrêt avant de toucher la pancarte.';
   const item=inv.at(t.place);
   if(item?.id===sign){
-    inv.hold(item);
+    if(!inv.hold(item))return inv.reason||'Barre pleine · I pour ranger';
     if(t.key==='sign')s.line.corrected=true;
     return 'Pancarte en main. Compare le voyant et l’entrée du pupitre B.';
   }

@@ -186,14 +186,17 @@ export function createHUD(host,{s,inv,options,action}){
     prepareBelt(s,inv);
     const stamp=[load,s.safety?.loan,s.safety?.held,s.safety?.kit?.map(o=>o.place).join('/'),inv.kit.active].join('|')+'|'+inv.kit.slots.join('|')+'|'+inv.kit.slots.map(id=>{
       const o=inv.object(id);
-      return o?[o.place,o.kind,o.ref,o.pouch,o.count,inv.stack(id).length].join('/'):'';
+      return o?[o.place,o.kind,o.ref,o.pouch,o.count,o.checked,o.lastCheck,inv.stack(id).length].join('/'):'';
     }).join('|');
     if(stamp===lastSlots)return;
     lastSlots=stamp;
     expand.replaceChildren(icon(hand?.kind||'hand'),icon('chevron'));
     slots.forEach((b,i)=>{
       const item=beltItem(s,inv,i+1);
-      const name=(i+1)+' · '+item.label+' '+item.detail;
+      const obj=inv.object(item.id);
+      const test=obj?.kind==='fuse'&&obj.lastCheck?(obj.checked==='hs'?'HS':obj.checked==='ok'?'OK':''):'';
+      b.dataset.test=test;
+      const name=[(i+1)+' · '+item.label,item.detail,test].filter(Boolean).join(' ');
       b.title=name;
       b.setAttribute('aria-label',name);
       b.setAttribute('aria-pressed',String(item.active));

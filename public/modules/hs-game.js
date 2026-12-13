@@ -1,3 +1,4 @@
+import {useDuct} from './hs-ducts.js';
 import {places} from './hs-places.js';
 import {openCarnet} from './hs-carnet.js';
 import {beginTraining,practiceList} from './hs-training.js';
@@ -185,6 +186,11 @@ export function play(host,s,opt,menu){
   const interaction=encounters({s,inv,options:opt,voices,sound,speak,save,notify,modal,close,changeZone,plant:()=>plant,
     rain:()=>raining(s)&&!scene.dry(controls.pose),recap:()=>dawn.sleep(recap),aim:()=>controls.aim(),help,present});
   const district=canalPlay({s,inv,notify,save,sound,modal,close,changeZone,help});
+  function storageInReach(target){
+    if(target?.item?.id==='A004/case')return 'case';
+    if(target?.support&&inv.grid(target.support)[target.index]?.[0]?.id==='A004/case')return 'case';
+    return target?.storage||target?.support||null;
+  }
   const bench=workbench({s,inv,plant:()=>plant,safety,modal,close,notify,save,sound,pose:()=>controls.pose,walking,incident,apply:t=>execute(actionFor(s,inv,t,!!route),true),scene:()=>scene,free(){if(controls.looking)toggleLook();}});
   function incident(){
     lines=null;bubble.hidden=true;hint='';timeout=0;
@@ -210,6 +216,7 @@ export function play(host,s,opt,menu){
     const t=a.target;
     if(t.hidden||!pointed&&controls.aim()!==t)return;
     const id=t.id;
+    if(t.duct){const result=useDuct(s,inv,t);notify(result.text);if(result.ok){sound('click');save();}return;}
     if(finalUse(id)||district.use(id))return;
     if(s.mode==='free'&&id==='clock')return notify('Jeu libre · pas de pointage.');
     if(s.mode==='free'&&id==='exit'&&!s.safety.loan)return changeZone('street');
@@ -222,8 +229,8 @@ export function play(host,s,opt,menu){
     }
     if(t.item){
       if(t.item.ground?.zone!==worldId(s))return;
-      if(inv.at('main'))return notify('Range d’abord ton objet.');
-      if(inv.hold(t.item)!==false)notify(t.item.ref+' en main.');
+      if(!inv.pickup(t.item.id))return notify(inv.reason||'Barre pleine · I pour ranger');
+      notify(t.item.ref+' en main.');
       scene.items.sync();
     }else if(!s.canal&&id==='jo'&&supplyMission(s)){
       interaction.interact(id);
@@ -293,7 +300,12 @@ export function play(host,s,opt,menu){
   function help(targetId){
     bench.cancel();
     if(route){route=null;return;}
-    const id=targetId||finalTask(s)?.[0]||nextTarget(s,inv);
+    let id=targetId||finalTask(s)?.[0]||nextTarget(s,inv);
+    if(id==='toolCase'&&s.safety.loan){
+      if(inv.caseCarried())return bench.kit();
+      const bag=inv.object('A004/case');
+      id=bag.ground?'lost/'+bag.id:'banc/'+bag.place;
+    }
     if(id==='pockets')return action(!s.training?.inventory?'inventory':'phone');
     if(id==='dossier')return interaction.reader();
     if(id==='carnet')return carnet();
@@ -317,7 +329,13 @@ export function play(host,s,opt,menu){
     if(handCount(s)){
       notify(dropLoad(s,controls.pose,one,scene.world));sound('step');save();return;
     }
-    if(bench.held())return bench.stow();
+    bench.cancel();
+    const t=controls.aim();
+    if(!toss&&t?.support&&inv.at('main')){
+      const ok=inv.put(t.support+'/'+t.index,controls.pose.yaw);
+      if(ok){save();sound('step');}
+      return notify(ok?'Objet posé.':'Emplacement occupé.');
+    }
     if(!inv.at('main'))return notify('Tu as les mains libres.');
     if(!scene.items.drop(controls.pose,toss))return notify('Pas assez de place. Vise une zone libre.');
     sound('step');save();
@@ -328,8 +346,12 @@ export function play(host,s,opt,menu){
       gesture.begin('hud');gesture.end('hud');
     }else if(key==='pause')pause();
     else if(key==='phone')interaction.phone();
-    else if(key==='inventory')modal('inventory',el=>mountCargo(el,inv,{state:s,change:save,close:()=>close(),
-      openKit:bench.kit,openParcel:bench.parcel,freeHand:bench.stow}));
+    else if(key==='inventory'){
+      const storage=storageInReach(controls.aim());
+      inv.openStorage(storage);
+      modal('inventory',el=>mountCargo(el,inv,{state:s,storage,change:save,close:()=>close(),
+        openKit:bench.kit,openParcel:bench.parcel}));
+    }
     else if(key==='slot'){
       if(handCount(s))return notify('En mains · pose les palettes avant de changer d’outil.');
       bench.cancel();
@@ -465,6 +487,8 @@ export function play(host,s,opt,menu){
       const x=pose.x,z=pose.z;
       if(route&&!route(dt)){route=null;const t=controls.aim();notify(waitForJo(t?.id)?'Regarde Jo sans appuyer.':'À toi de jouer · '+(t?.label||'Vise la cible'));}
       controls.update(dt);
+      const target=controls.aim();
+      inv.openStorage(storageInReach(target));
       gesture.tick(dt);
       if(!walking())return;
       const distance=Math.hypot(x-pose.x,z-pose.z);
@@ -507,7 +531,7 @@ export function play(host,s,opt,menu){
     const hand=inv.at('main')?.id;
     if(['orders','bed','market','carnet','book','phone','inventory','recap','guide','kit','parcel','carrier'].includes(screen)&&drawnHand===hand)return;
     drawnHand=hand;
-    const actors=scene.draw(pose,{t:elapsed,dt,talk:screen==='talk'?panel:null,dawn:dawn.state,dialog:screen});
+    const actors=scene.draw(pose,{aim:playing&&controls.aim()?.support?{...controls.aim(),yaw:pose.yaw}:null,t:elapsed,dt,talk:screen==='talk'?panel:null,dawn:dawn.state,dialog:screen});
     bench.draw(playing&&s.zone==='plant'&&!route,controls.looking);
     q('.les-night').style.opacity=String(s.zone==='plant'?Math.max(0,Math.min(.13,(s.minute-960)/1350)):0);
     bubble.hidden=!playing||!opt.subtitles||!lines||playtime>=spokenUntil;

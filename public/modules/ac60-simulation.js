@@ -21,7 +21,7 @@ const phases = {
 
 function initialState() {
   return {
-    productionRequested:true, reverser:null,q2:null,service:{}, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
+    productionRequested:true, reverser:null,q2:null,service:{},appliances:{}, driveSelector: 'electric', power: true, estop: false, armed: true, running: false, auto: false,
     conveyor: null, lift: null, dogs: null, extended: true, dogExtension: 1,
     height: 0, position: 0, stack: 2, carried: false, stockLift: 0,
     underSensor: false, exitSensor: false, cycleType: "unstack", stepMode: false,
@@ -95,7 +95,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
   // Keep an issued output active until Stop, Q1 or S4. Only a responding
   // actuator may change the pallet position, lift height or dog extension.
   function noResponse(direction, label, detail) {
-    if ((!state.faultIds.length && !Object.keys(state.service).length) || electrical.responds(state,direction)) return false;
+    if ((!state.faultIds.length && !Object.keys(state.service).length && !Object.keys(state.appliances).length) || electrical.responds(state,direction)) return false;
     state.blockedCommand = direction;
     state.phaseLabel = label;
     log(label, detail);
@@ -246,7 +246,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
   }
 
   function initialize(ids) {
-    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2,reverser:state.reverser,service:state.service,cycles:state.cycles});
+    Object.assign(state, initialState(), {driveSelector:state.driveSelector,q2:state.q2,reverser:state.reverser,service:state.service,appliances:state.appliances,cycles:state.cycles});
     heldBy.clear();
     unloading = false;
     needsReturn = false;
@@ -501,8 +501,11 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
       let finish;
       if (state.conveyor) {
         const previous = state.position;
-        duration = Math.abs(targetPosition - previous) * travelTime.conveyor;
-        state.position = remaining >= duration ? targetPosition : previous + Math.sign(targetPosition - previous) * remaining / travelTime.conveyor;
+        // Modèle pédagogique de R1, consigne linéaire et vitesse maximale historique.
+        const speed=Math.max(0,Math.min(100,state.appliances.R1?.setting??100))/100;
+        if(!speed)break;
+        duration = Math.abs(targetPosition - previous) * travelTime.conveyor / speed;
+        state.position = remaining >= duration ? targetPosition : previous + Math.sign(targetPosition - previous) * remaining * speed / travelTime.conveyor;
         if (state.conveyor === "eject" && targetPosition === OUTLET && previous < .98 && state.position >= .98) {
           log("Passage devant B6", "B6 détecte la palette en sortie, M1 poursuit son évacuation.");
         }
@@ -569,7 +572,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
   }
 
   function snapshot() {
-    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state,service:structuredClone(state.service),reverser:state.reverser?structuredClone(state.reverser):null,q2:state.q2?structuredClone(state.q2):null, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
+    return {version:1, hiddenFaultIds:hidden.slice(), state:{...state,appliances:structuredClone(state.appliances),service:structuredClone(state.service),reverser:state.reverser?structuredClone(state.reverser):null,q2:state.q2?structuredClone(state.q2):null, openGuards:state.openGuards.slice(), heldControls:[], faultIds:state.faultIds.slice()}, targetHeight, targetPosition,
       unloading, needsReturn, exercise, wiring:wiring && {...wiring, ids:wiring.ids.slice()}};
   }
 
@@ -599,6 +602,7 @@ export function createSimulation(onChange = () => {}, onEvent = () => {}, onComm
     state.productionRequested=restored.productionRequested ?? (restored.power && restored.armed && !restored.estop && !restored.openGuards?.length && restored.phaseLabel!=='En pause' && (restored.running || restored.cycleComplete));
     if(state.reverser)state.reverser=structuredClone(state.reverser);
     if(state.q2)state.q2=structuredClone(state.q2);
+    state.appliances=structuredClone(state.appliances);
     state.service=structuredClone(state.service);
     if (!['air','electric','hydraulic'].includes(state.driveSelector)) state.driveSelector='electric';
     state.faultIds = restored.faultIds.slice();

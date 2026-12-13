@@ -1,9 +1,11 @@
+import {buildDevices,moveDevices,deviceSigns} from './hs-device-view.js';
 import {cabinetLocations,connections,device,hardwareShape} from './ac60-hardware.js';
 import {cabinetMount,hardwareLayout} from './ac60-hardware-camera.js';
 import {channels,harness,mountedLoom} from './ac60-loom.js';
 import {panels} from './hs-plant-line.js';
 import {cabinetOrigin,cabinetKeys,cabinetPins,cabinetPoint,cabinetPin,cabinetWire,cabinetFuse,cabinetHandle,carrierTravel,doorTransform} from './hs-cabinet.js';
 import {terminalState} from './hs-wiring.js';
+import {makeTrunks,animateTrunks} from './hs-duct-view.js';
 
 const layout=hardwareLayout('cabinet'),lanes=channels(layout),scale=cabinetMount.scale;
 const steel='b7c1bd',dark='293b40',rubber='182b30',yellow='ffbe35';
@@ -38,7 +40,7 @@ for(const key of cabinetKeys){
 
 export function cabinetSigns(label,id){
   const [x,y]=cabinetOrigin(id),visible=groupName(id,'back');
-  const signs=[
+  const signs=[...deviceSigns(label,id),
     label('Q1',x+qu-.022,qy,-2.114,.105,.032,dark,'fff1c6',0,visible),
     label('I',x+qu+.055,qy,-2.114,.036,.032,'b53529','ffffff',0,groupName(id,'Q1closed')),
     label('O',x+qu+.055,qy,-2.114,.036,.032,'21645e','ffffff',0,groupName(id,'Q1open')),
@@ -47,14 +49,16 @@ export function cabinetSigns(label,id){
   ];
   // Print the device names directly on the same trunking used by the loom.
   for(const [i,row] of layout.rows.entries()){
-    const tag=label('',x,y+lanes[i]*scale,-2.131,.855,.033,'c2cbc5',dark,0,visible);
+    const tag=label('',x,y+lanes[i]*scale,-2.131,.855,.033,'c2cbc5',dark,0,groupName(id,'kitLid'+i));
     tag.paint=(ctx,w,h)=>{
       ctx.font='bold '+Math.floor(h*.87)+'px Arial, sans-serif';
       ctx.textAlign='center';ctx.textBaseline='middle';
       for(const key of row){
-        const mid=(.5+keyX(key)/tag.width)*w;
-        ctx.fillStyle='#233940';ctx.fillRect(mid-.066*w,0,.132*w,h);
-        ctx.fillStyle='#f9f4d9';ctx.fillText(key,mid,h*.55,w*.115);
+        // Leave the two end clips clear of U1 and KM4 on the seven-device row.
+        const edge=Math.abs(keyX(key))>.37,half=edge?.04:.066;
+        const mid=(.5+Math.max(-.347,Math.min(.347,keyX(key)))/tag.width)*w;
+        ctx.fillStyle='#233940';ctx.fillRect(mid-half*w,0,2*half*w,h);
+        ctx.fillStyle='#f9f4d9';ctx.fillText(key,mid,h*.55,w*half*1.77);
       }
     };
     signs.push(tag);
@@ -79,6 +83,12 @@ export function cabinetSigns(label,id){
       };
       signs.push(tag);
     }
+  }
+  // Number sleeves follow the actual ferrule, including a crossed pair.
+  for(const wire of ['106','107','119','120'])for(const pin of '1234'){
+    const [u,v]=cabinetWire(id,'Q2',pin),dir=pin==='1'||pin==='3'?1:-1;
+    signs.push(label(wire,u+(pin==='3'||pin==='4'?.008:-.008),v+dir*.007,-2.116,
+      .039,.014,'f2e8bc','1a2e33',0,groupName(id,'route:'+wire+':'+pin)));
   }
   return signs;
 }
@@ -138,7 +148,7 @@ function terminals3D({group,cyl,box}){
   }
   group('tails');
   for(const {key,pin,link} of terminals){
-    if(!link)continue;
+    if(!link||key==='Q2'||key==='Q1'&&['T1','T2'].includes(pin))continue;
     const [x,y,z]=cabinetWire('A',key,pin),u=x-ox;
     const p=[u,y,z],q=link.entry;
     const inset=key==='X2'||device(key).pins.length>16;
@@ -206,12 +216,13 @@ function backplate(g){
   // buried runs only, replacing the exposed ends with the serviceable ones.
   mountedLoom({...g,cyl(a,b,...rest){
     if(Math.max(a[2],b[2])<z+.14*scale)cyl(a,b,...rest);
-  }},layout,[0,y,z],scale);
+  }},layout,[0,y,z],scale,({a,b})=>a?.id!=='Q2'&&b?.id!=='Q2');
+  makeTrunks(g);
   mainSwitch(g);
   terminals3D(g);
   group('devices');
   for(const [key,[,v]] of cabinetLocations){
-    if(!fitted.includes(key))hardwareShape(g,device(key),keyX(key),v,z,scale,key==='Q6');
+    if(!fitted.includes(key))hardwareShape(g,device(key),keyX(key),v,z,scale,key.startsWith('Q'));
   }
   for(const key of fitted){
     group(key);
@@ -242,8 +253,7 @@ function backplate(g){
     for(const d of [-1,1])cyl([cx,fy+d*.009,cz],[cx,fy+d*.014,cz],.006,'b9c9c7',12);
     cyl([cx,fy+.003,cz],[cx,fy+.006,cz],.0058,'31897f',12);
   }
-  group('breaker');
-  box(keyX('Q6'),v+.006,z+.033,.084,.013,.012,'244f73');
+  buildDevices(g);
   for(const key of ['KM3','KM4']){
     group(key+'Lamp');
     box(keyX(key)-.016,cabinetLocations.get(key)[1]+.009,z+.032,.017,.004,.002,yellow);
@@ -280,7 +290,7 @@ export function moveCabinet(parts,s,id,m,statuses){
   const local=key=>parts[groupName(id,key)];
   if(!show&&!local('back').visible)return;
   for(const key of ['back','kitLoom','devices','tails'])local(key).visible=show;
-  for(const [i] of lanes.entries())local('kitLid'+i).visible=show;
+  animateTrunks(local,s,id,m,show);
   const closed=m.q1Closed??!s.line?.['isolated'+id];
   local('Q1').visible=show;
   local('Q1closed').visible=show&&closed;
@@ -290,8 +300,7 @@ export function moveCabinet(parts,s,id,m,statuses){
   local('carrierArms').visible=show&&!!q?.mounted&&!q.closed;
   local('carrier').shift=[panels[id],q?.closed?0:carrierTravel[1],q?.closed?0:carrierTravel[2]];
   for(const i of [0,1])local('fuse'+i).visible=show&&!!q?.mounted&&!q.closed&&!!q.fuses[i];
-  local('breaker').visible=show;
-  local('breaker').shift=[panels[id],pair?.open||pair?.tripped?-.015:0,0];
+  moveDevices(local,s,id,m,show);
   for(const key of ['KM3','KM4']){
     local(key).visible=show&&!!pair?.[key]?.mounted;
     local(key+'Lamp').visible=local(key).visible&&pair.active===key;
@@ -300,7 +309,8 @@ export function moveCabinet(parts,s,id,m,statuses){
     const state=show&&terminalState(m,key,pin);
     local('loose:'+ref).visible=show&&state.loose&&(!fitted.includes(key)||local(key).visible);
     if(!wired)continue;
-    local('lead:'+ref).visible=show&&!state.cut;
-    local('cut:'+ref).visible=show&&state.cut;
+    const severed=state.cut&&!state.duct;
+    local('lead:'+ref).visible=show&&!severed&&!state.parked&&(!fitted.includes(key)||local(key).visible);
+    local('cut:'+ref).visible=show&&severed;
   }
 }

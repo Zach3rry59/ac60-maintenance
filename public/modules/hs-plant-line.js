@@ -1,9 +1,11 @@
 import {installOrder} from './hs-canal.js';
 import {recordPractice} from './hs-training.js';
 import {prepareTrial,checkTrial,trialCommand,followTrial} from './hs-trial.js';
+import {prepareAppliances,operateAppliance,damageAppliance} from './hs-appliances.js';
 import {serviceAction,serviceFault} from './hs-wiring.js';
-import {startFuseShift,canFitFuse,recordFuseAction,finishFuseShift} from './hs-fuse-shift.js';
-import {manipulateQ2,ratings,leads} from './ac60-q2.js';
+import {startFuseShift,exchangeFuse,supplyStore,syncFuses,finishFuseShift} from './hs-fuse-shift.js';
+import {installCall} from './hs-calls.js';
+import {manipulateQ2,leads} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {installKE50} from './ac60-installation.js';
 import {createMissionSafety} from './ac60-mission-safety.js';
@@ -17,6 +19,8 @@ import {porterPose,porterStep,stageBase} from './hs-porter.js';
 import {joAway} from './hs-actors-availability.js';
 import {dockSignal,useMount} from './hs-quai.js';
 import {trainingBench,practiceVat} from './hs-training.js';
+import {fitContactor,kmLeads} from './ac60-contactors.js';
+import {ductOpen} from './hs-ducts.js';
 
 export const panels={A:-4.6,B:-.48},stations={A:-3.35,B:.77};
 export const beltZ=-3.48,stockX=2.63,stockZ=-1.82,feedZ=-1.85,dockX=3.35,beamX=4.57;
@@ -84,6 +88,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
   function snapshot(){
     if(changed){
       checkTrial(s,A,B);
+      syncFuses(s,inv,'A',A.state.q2);syncFuses(s,inv,'B',B.state.q2);
       feed(l,'A',A.state);feed(l,'B',B.state);
       s.machines={A:A.snapshot(),B:B.snapshot()};
       changed=false;
@@ -94,6 +99,9 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     l=prepareLine(s);
     const touch=()=>{changed=true;};
     A=station('A',s,touch);B=station('B',s,touch);
+    prepareAppliances(s,inv,A.state,'A');prepareAppliances(s,inv,B.state,'B');
+    supplyStore(s,inv);
+    if(l.call&&!l.call.installed){syncFuses(s,inv,'A',A.state.q2);installCall(s,inv,A);}
     installOrder(s,A,B);
     prepareTrial(s,A);
     line=stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count});
@@ -186,6 +194,17 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     changed=true;sound('stop');checkpoint();
     return true;
   }
+  function changeAppliance(station,key,action,index,incident){
+    ensure();
+    if(station!=='A'&&station!=='B')return {ok:false,text:'Poste inconnu.'};
+    const sim=station==='A'?A:B;
+    const result=incident?{ok:damageAppliance(s,inv,sim.state,key,action,index)}:
+      operateAppliance(s,inv,sim.state,station,key,action,index);
+    if(result.ok){
+      sim.refreshService();line.hold(station);changed=true;checkpoint();
+    }
+    return result;
+  }
   function access(station){
     const c=s.cabinets?.[station];
     return !!(['A','B'].includes(station)&&s.safety?.loan&&!s.safety.alert&&c?.open&&c.progress===1&&!l.hands?.length);
@@ -195,6 +214,10 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     const sim=station==='A'?A:B;
     if(!access(station)||heldTool(s.safety)?.kind!==(op==='turn'?'driver':'pliers'))
       return {ok:false,text:'Vérifie la porte et ton outil.'};
+    if(!['turn','cut','repair'].includes(op))return {ok:false,text:'Geste inconnu.'};
+    const defect=sim.state.service?.[component+':'+pin];
+    if(op==='repair'&&defect?.duct&&(sim.state.power||!ductOpen(s,station,defect.lane)))
+      return {ok:false,text:'Remplacement du faisceau · passage en goulotte inaccessible.'};
     if(station==='B'&&component==='Q2'&&String(pin)==='3'&&op==='cut'&&trainingBench(s)&&!practiceVat(s))
       return {ok:false,live:false,text:'Exercice de Jo · contrôle du VAT manquant sur B.'};
     const result=serviceAction(sim,station,component,pin,op);
@@ -206,13 +229,24 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     }
     return result;
   }
-  function terminal(op,arg,tool,station='A'){
+  function terminal(op,arg,tool,station='A',component='Q2'){
     ensure();
     const m=(station==='A'?A:B).state;
     if(!['terminal','lead'].includes(op)||!access(station)||m.power||heldTool(s.safety)?.kind!==tool)
       return {ok:false,text:'Vérifie le poste et l’outil en main.'};
-    const result=manipulateQ2(m.q2,op,arg,tool);
-    if(result.ok){delete s.safety.checkedFuse?.[station];line.hold(station);changed=true;checkpoint();}
+    const km=Object.hasOwn(kmLeads,component);
+    if(!km&&component!=='Q2')return {ok:false,text:'Borne fixe.'};
+    // A cut wire is not a spare parked lead. Do not lose a fault by
+    // switching the ferrule to another empty terminal.
+    const fault=Object.entries(m.service||{}).some(([tag,r])=>tag.startsWith(component+':')&&r.cut&&
+      (op==='lead'?r.lead===arg:tag===component+':'+arg));
+    if(fault)return {ok:false,text:'Extrémité indisponible.'};
+    const result=km?fitContactor(m.reverser,component,op,arg,tool):manipulateQ2(m.q2,op,arg,tool);
+    if(result.ok){
+      if(!km)delete s.safety.checkedFuse?.[station];
+      (station==='A'?A:B).refreshService();
+      line.hold(station);changed=true;checkpoint();
+    }
     return result;
   }
   function cartridge(op,index=1,station='A'){
@@ -222,30 +256,25 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     if(op==='pull'||op==='shut'){
       if(q.closed!==(op==='pull'))return false;
       if(op==='shut'&&leads.some(w=>!q.positions[w.id]||!q.tight[q.positions[w.id]]))return false;
-    }else{
-      if(q.closed||![0,1].includes(index))return false;
-      if(op==='remove'){
-        if(!q.fuses[index]||!q.blown[index]||h.checkedFuse?.[station]?.[index]!==true)return false;
-      }else if(op!=='insert'||q.fuses[index])return false;
+      if(!manipulateQ2(q,'handle',String(index),'hand').ok)return false;
+    }else if(!exchangeFuse(s,inv,q,station,index,op)){
+      if(inv.reason)notify(inv.reason);
+      return false;
     }
-    if(op==='insert'&&!canFitFuse(s,station,index))return false;
-    const result=manipulateQ2(q,['pull','shut'].includes(op)?'handle':'fuse',String(index),'hand',ratings[0]);
-    if(!result.ok)return false;
-    recordFuseAction(s,inv,op,station,index);
-    if(op==='remove')delete h.checkedFuse[station][index];
+    (station==='A'?A:B).refreshService();
     line.hold(station);changed=true;checkpoint();return true;
   }
   function damageA(on){
     ensure();
     const blown=A.state.q2.blown;
     if(on){
-      if(blown[1])return false;
+      if(!A.state.q2.fuses[1]||blown[1])return false;
       if(s.safety?.checkedFuse)delete s.safety.checkedFuse.A;
       blown[1]=true;
       A.setHiddenFaults([...A.hiddenFaults(),'q2-fuse']);
       line.hold('A');
     }else{
-      if(!l.isolatedA||A.state.power||!A.state.q2.closed||!A.state.q2.fuses[1]||blown[1])return false;
+      if(!l.isolatedA||A.state.power||!A.state.q2.closed||!A.state.q2.fuses.every(Boolean)||blown.some(Boolean))return false;
       blown[1]=false;
       A.repairFault('q2-fuse');
       finishFuseShift(s,work);
@@ -264,6 +293,12 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     }
     else if(!active())notify('Service pointé et tenue de travail requis.');
     else if(!handCount(s)&&currentIssue(l)&&inspect(id))return true;
+    else if(/^spare\/[0-5]$/.test(id)){
+      if(s.mode!=='free'||s.canal||!s.facts.closet||s.safety.alert)return false;
+      const o=inv.at('magasin/'+id.at(-1));
+      if(!o||!inv.pickup(o.id)){notify(inv.reason||'Emplacement vide.');return false;}
+      notify(o.ref+' en main.');
+    }
     else if(id==='readA')notify('ENT-1 · Présence = '+Number(inletSignal(l)));
     else if(id==='restock')notify(restock(s));
     else if(id==='fallenA'){
@@ -326,7 +361,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     else if(id==='airA'||id==='airB')notify('Air comprimé · Arrivée '+key+(key==='A'&&s.safety?.valveClosed?' isolée · '+Number(s.safety.pressure).toFixed(1)+' bar.':' en service.'));
     else if(id==='rackA'||id==='rackB'){
       const book=inv.at(id),held=inv.at('main');
-      if(book){inv.hold(book);notify('Dossier '+book.ref+' en main.');}
+      if(book)notify(inv.hold(book)?'Dossier '+book.ref+' en main.':inv.reason||'Barre pleine · I pour ranger');
       else if(held?.kind==='book'){inv.move(held,id);notify('Dossier posé au poste '+key+'.');}
       else notify('Support vide. Présente un dossier ou demande un duplicata à Sylvie.');
     }else if(id==='sign'||id==='hanger'){
@@ -345,7 +380,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     else if(!sim.state.supplyConnected)notify(key+' · Fiche débranchée.');
     else if(/^(start|reset|auto|solo|send)[AB]$/.test(id)&&serviceFault(sim.state)){
       const c=s.canal;
-      notify(c?.site&&c.site===c.active&&!(c.hints?.[c.site]>=3)?
+      notify(l.call?'Poste '+key+' indisponible.':c?.site&&c.site===c.active&&!(c.hints?.[c.site]>=3)?
         'Poste '+key+' indisponible · J pour un indice.':key+' · '+serviceFault(sim.state));
     }
     else if(!sim.state.controlPowered)notify('Pupitre '+key+' éteint.');
@@ -420,5 +455,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     snapshot();
   }
   ensure();
-  return {use,tick,service,isolateA,isolateB,unplugA,disconnectSupply,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
+  return {appliance:(id,key,op,index)=>changeAppliance(id,key,op,index,false),
+    damageDevice:(id,key,fault,index)=>changeAppliance(id,key,fault,index,true),
+    use,tick,service,isolateA,isolateB,unplugA,disconnectSupply,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
 }

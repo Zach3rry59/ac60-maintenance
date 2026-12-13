@@ -1,4 +1,4 @@
-import {heldTool,kitItem,placeTool as place} from './hs-toolkit.js';
+import {heldTool,kitItem,placeTool as place,canTakeTool} from './hs-toolkit.js';
 import {fitted,locks,toolFor} from './hs-lock-state.js';
 
 // Les crans et les objets bloquent mécaniquement une poignée. Le bilan
@@ -92,24 +92,26 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
       const tool=toolFor(key);
       if(!carried(tool))return report(has('powerB')&&tool==='power'?'Le cadenas électrique est sur Q1 de B.':
         'Trousse O · prends le cadenas '+(tool==='power'?'électrique.':'air.'));
+      if(['trousse','coffret'].includes(keys())&&!canTakeTool(h,'keys'))return report('Rapporte la trousse ou les clés 004.');
       place(h,tool,key==='air'?'air A':'coupure '+station);
       if(['trousse','coffret'].includes(keys()))place(h,'keys','serrure '+station);
       message='Cadenas posé.'+(keys().startsWith('serrure ')?' Clés au crochet de Q1 de '+keys().at(-1)+'.':'');
     }else if(op==='keep'){
       if(keys()!=='serrure '+station&&!carried('keys'))return report('Le trousseau n’est pas ici.');
-      place(h,'keys','ceinture');message='Clés à ta ceinture.';
+      if(!place(h,'keys','ceinture'))return report('Barre pleine · I pour ranger');
+      message='Clés à ta ceinture.';
     }else if(op==='unlock'&&slots.includes(key)){
       if(!has(key))return false;
       if(keys().startsWith('serrure '))return report('Prends les clés sur Q1 de '+keys().at(-1)+'.');
       if(!has('keys')&&!carried('keys'))return report('Prends le trousseau dans la trousse.');
+      if(!place(h,toolFor(key),'coffret'))return report('Rapporte la trousse pour ranger le cadenas.');
       if(h.checks)delete h.checks[station];
-      place(h,toolFor(key),'coffret');
       if(!slots.some(has))place(h,'keys','coffret');
       message='Cadenas retiré · repousse l’anse.';
     }else if(op==='tag'||op==='untag'){
       if(op==='tag'&&!carried('tag'))return report('Trousse O · prends l’étiquette Condamné.');
       if(op==='untag'&&!has(station==='B'?'tagB':'tag'))return false;
-      place(h,'tag',op==='tag'?'coupure '+station:'coffret');
+      if(!place(h,'tag',op==='tag'?'coupure '+station:'coffret'))return report('Rapporte la trousse pour ranger l’étiquette.');
       message=op==='tag'?'Étiquette fixée sur Q1 de '+station+'.':'Étiquette reprise.';
     }else return false;
     refresh();sound('click');

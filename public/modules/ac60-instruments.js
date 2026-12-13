@@ -5,7 +5,7 @@ export const ranges=['VDC','VAC','Ω','CONT'];
 export const isOhms=mode=>mode==='Ω'||mode==='CONT';
 export const continuity=r=>r?.status==='value'&&r.unit==='Ω'&&r.value>=0&&r.value<50;
 export function displayReading(r,mode){
-  if(!r||r.status==='incomplete')return isOhms(mode)?'OL':'— — —';
+  if(!r)return isOhms(mode)?'OL':'— — —';
   if(r.status==='open')return 'OL';
   if(r.status==='live'||r.status==='unsafe')return '⚠';
   if(r.status!=='value')return '— — —';

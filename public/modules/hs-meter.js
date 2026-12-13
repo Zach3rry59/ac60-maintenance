@@ -100,7 +100,7 @@ export function openMeter(host,options){
   function pinFor(color){return pins.find(p=>pair.color(p.ref)===color);}
   function blank(){
     emitted=false;report='';pair.suspend();
-    result.textContent=tester?'En attente':displayReading(null,meterRange(s));
+    result.textContent=tester?'En attente':'— — —';
     delete section.dataset.measured;delete section.dataset.live;
   }
   function update(){
@@ -157,7 +157,7 @@ export function openMeter(host,options){
   }
   function measure(now){
     const reading=readMeter({...options,component,range:meterRange(s),
-      red:pinFor('red').ref,black:pinFor('black').ref});
+      red:pinFor('red').ref,black:pinFor('black').ref,leads:item.leadOhms??.2,seated:section.probeSeated});
     const stamp=JSON.stringify(reading);
     if(stamp===report)return;
     report=stamp;section.dataset.measured='true';

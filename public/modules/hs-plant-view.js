@@ -42,6 +42,9 @@ export function plantSigns(s){
   const badges=[...front,
     label('CAFÉ',3.79,1.77,4.2,.88,.24,rust,white,Math.PI),
     label('MAGASIN CENTRAL',5.73,2.18,4.124,1.9,.26,dark,white,Math.PI),
+    ...(s.mode==='free'?['1 A aM','1 A aM','KM3','KM4','6 A aM','2 A aM'].map((ref,n)=>
+      label(ref,n<4?5.93+.29*(n%2):6.51,n<2||n===4?1.344:.954,4.29,.226,.052,
+        n===4?rust:n===5?yellow:dark,n===5?dark:white,Math.PI)):[]),
     {...label('',1.14,1.43,5.049,2.27,1.37,dark,white,Math.PI),paint:flow},
     label('A   DÉPILAGE',-3.95,2.47,-2.46,2.57,.41,stripe),
     label('B   REGROUPEMENT',.17,2.47,-2.46,2.65,.41,stripe),
@@ -211,13 +214,25 @@ function frontDesk(g,theme){
   cyl([5.605,1.612,4.302],[5.605,1.392,4.302],.003,white,5);
   box(5.605,1.38,4.304,.052,.076,.044,dark);
   for(const d of [-1,1])for(let i=0;i<4;i++)cyl([5.605,1.36+i*.014,4.301],[5.605+.066*d,1.331+i*.029,4.301],.005,dark,4);
-  for(const i of [1,2]){
+  for(const i of [1,2,5,6]){
     group('storeFuse'+i);
-    const x=5.64+.29*i;
-    box(x,1.428,4.441,.245,.12,.195,white);
-    box(x,1.467,4.441,.247,.028,.198,teal);
-    cyl([x-.073,1.417,4.333],[x+.073,1.417,4.333],.021,iron,10);
-    for(const d of [-1,1])cyl([x+.054*d,1.417,4.333],[x+.084*d,1.417,4.333],.025,yellow,10);
+    const x=i<3?5.64+.29*i:6.51,y=i===6?1.037:1.428;
+    box(x,y,4.441,.245,.12,.195,white);
+    box(x,y+.039,4.441,.247,.028,.198,i===5?rust:i===6?yellow:teal);
+    cyl([x-.073,y-.011,4.333],[x+.073,y-.011,4.333],.021,iron,10);
+    for(const d of [-1,1])cyl([x+.054*d,y-.011,4.333],[x+.084*d,y-.011,4.333],.025,yellow,10);
+  }
+  for(const n of [2,3]){
+    group('storeContactor'+n);
+    const x=5.93+.29*(n%2);
+    box(x,1.101,4.448,.188,.243,.213,'34434d');
+    box(x,1.101,4.335,.178,.208,.035,'dfe2d7');
+    box(x,1.108,4.309,.119,.074,.025,'156260');
+    box(x,1.108,4.295,.054,.043,.009,'29343c');
+    for(const dy of [-.077,.077])for(const dx of [-.053,0,.053]){
+      cyl([x+dx,1.101+dy,4.319],[x+dx,1.101+dy,4.311],.018,'424f56',7);
+      box(x+dx,1.101+dy,4.309,.019,.004,.005,'b2b4af');
+    }
   }
   group('storeBucket');
   for(let i=0;i<4;i++)cyl([5.69,.105+.076*i,4.514],[5.69,.181+.076*i,4.514],.135+.013*i,alum,12);
@@ -544,7 +559,13 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
   parts.storeWeb.visible=!open;parts.storeSpider.visible=open;
   parts.storeBroom.visible=inv.object('broom')?.place==='closet';
   parts.storeBucket.visible=inv.object('bucket')?.place==='closet';
-  for(const i of [1,2])parts['storeFuse'+i].visible=inv.object('parcel/fuse'+i)?.place==='closet';
+  for(const i of [1,2]){
+    parts['storeFuse'+i].visible=s.mode==='free'?!!inv.at('magasin/'+(i-1)):
+      s.canal?s.canal.site==='froid'&&i===1&&inv.object('canal/froid/rechange')?.place==='magasin/froid':
+      inv.object('parcel/fuse'+i)?.place==='closet';
+    parts['storeContactor'+(i+1)].visible=s.mode==='free'&&!!inv.at('magasin/'+(i+1));
+    parts['storeFuse'+(i+4)].visible=s.mode==='free'&&!!inv.at('magasin/'+(i+3));
+  }
   for(const d of [-1,1]){
     const hinge=5.73+d*1.027,angle=-d*1.43*opening,c=Math.cos(angle),sn=Math.sin(angle);
     parts['storeDoor'+d].matrix=transform(hinge-hinge*c-4.22*sn,0,4.22-4.22*c+hinge*sn,angle);

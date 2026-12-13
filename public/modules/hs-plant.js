@@ -1,4 +1,6 @@
 import {nightShift} from './hs-after-view.js';
+import {installBench} from './hs-bench.js';
+import {buildBench,benchSigns,moveBench} from './hs-bench-view.js';
 import {hallTheme,hallOperator} from './hs-canal-halls.js';
 import {installCabinets} from './hs-cabinet.js';
 import {cap,coupler,panels,screen,createLine,dockOccupied} from './hs-plant-line.js';
@@ -46,6 +48,9 @@ function plantWorld(theme){
   aim('locker','Vestiaire · Casier 004',[-6.32,1.32,2.99],.61,2.32);
   aim('coffee','Machine à café',[3.8,1.32,4.25],.57);
   aim('cupboard','Ouvrir le magasin central',[5.74,1.33,4.23],.84);
+  for(let n=0;n<6;n++){
+    aim('spare/'+n,'Rechange',[n<4?5.93+.29*(n%2):6.51,n<2||n===4?1.428:n===5?1.037:1.102,4.318],.109,2.4,'cupboard');
+  }
   aim('jo','Parler à Jo',[-2.85,1.38,-.87],.36,2.61);
   aim('inbound','Quai d’entrée',[entrance[0]-.31,1.05,entrance[1]],.46,2.41,'inbound');
   aim('wrap','Récupérer le carton vide',[5.96,.79,1.7],.34,2.34,'wrap');
@@ -72,7 +77,7 @@ function plantWorld(theme){
 }
 
 export function createPlant(options){
-  const {s,inv}=options,theme=hallTheme(s.canal?.site),world=plantWorld(theme),cabinets=installCabinets(world,s),line=createLine(options,world);
+  const {s,inv}=options,theme=hallTheme(s.canal?.site),world=plantWorld(theme),cabinets=installCabinets(world,s,id=>line.machines[id]),line=createLine(options,world);
   const watch=nightShift(s,world);
   const hits=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   // Signing and picking up the badge both precede the first simulation tick.
@@ -82,7 +87,9 @@ export function createPlant(options){
     for(const id of ['sylvie','bernard','clock','locker','jo'])hits[id].hidden=true;
     hits.exit.label='Retour au Canal';
   }
+  const syncBench=!theme&&!s.canal?installBench(world,s,inv):null;
   const signs=plantSigns(s);
+  if(syncBench)signs.push(...benchSigns(s.bench004));
   if(watch)signs.push(...watch.signs);
   function actors(){
     if(theme)return [hallOperator(theme,line.actor()),...(watch?[watch.actor()]:[])];
@@ -93,6 +100,14 @@ export function createPlant(options){
   function update(dt=0){
     const m=line.machines,l=s.line,jo=line.actor();
     hits.jo.p=[jo.x,1.32,jo.z];
+    const open=s.mode==='free'&&!s.canal&&s.facts.closet;
+    hits.cupboard.r=open?.21:.84;
+    hits.cupboard.p[0]=open?5.39:5.74;
+    for(let n=0;n<6;n++){
+      const target=hits['spare/'+n],o=inv.at('magasin/'+n);
+      target.hidden=!open||!o;
+      if(o)target.label='Prendre · '+o.ref;
+    }
     hits.plugB.p=coupler(panels.B,+l.connectedB);
     hits.plugB.label=l.connectedB?'Retirer la fiche B':'Rebrancher la fiche B';
     hits.plugA.p=coupler(panels.A,l.plug);
@@ -134,11 +149,12 @@ export function createPlant(options){
       start.label='Pupitre '+key+' · '+(!state.controlPowered?'Écran noir':l['run'+key]?'Conduite':key==='A'?'Départ cycle':readyCount(l)?'Expédition':'Réception');
     }
     watch?.update();
-    cabinets.update(dt);
+    cabinets.update(dt);syncBench?.();
   }
   update();
-  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,disconnectSupply:line.disconnectSupply,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:theme?g=>{buildHall(g,theme);watch?.build(g);}:buildHall,signs,actors,
+  return {world,cabinets,appliance:line.appliance,damageDevice:line.damageDevice,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,disconnectSupply:line.disconnectSupply,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:theme?g=>{buildHall(g,theme);watch?.build(g);}:g=>{buildHall(g);if(syncBench)buildBench(g,s.bench004);},signs,actors,
     animate(parts,frame,pose){
+      if(syncBench)moveBench(parts,s.bench004);
       moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv),pose);
       watch?.frame(parts,frame);
     },

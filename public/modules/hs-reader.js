@@ -90,6 +90,11 @@ export function openReader(host,{s,inv,book,save,done}){
     .les-read .hr-dist [data-wire]:is(:focus-visible,:hover) rect{stroke:#076957;stroke-width:3}
     .les-read .hr-dist p:last-child{font-size:.92em;margin-top:8px}
     .les-read textarea{display:block;width:100%;padding:8px;resize:vertical;font:inherit;user-select:text}
+    @media(max-width:600px){
+      .les-read .hr-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+      .les-read .hr-tools button{padding-inline:6px;min-width:0}
+      .les-read .hr-tools a{text-align:center}
+    }
     @media(max-width:600px),(max-height:520px){.les-read{padding:6px;gap:4px;font-size:14px}}
   </style>
   <header><strong></strong><button type="button" data-notes aria-expanded="false">Notes</button>
@@ -108,6 +113,11 @@ export function openReader(host,{s,inv,book,save,done}){
   function section(title){
     const group=document.createElement('optgroup');group.label=title;picker.append(group);return group;
   }
+  const catalog=document.createElement('a');
+  catalog.textContent='Registre des postes';catalog.target='_blank';catalog.rel='noopener';
+  catalog.href=new URL('../registre-postes.html?poste='+(isB?'B':'A'),import.meta.url);
+  catalog.style.cssText='color:#fff3c9;align-self:center;padding:8px';
+  q('.hr-tools').append(catalog);
   const reference=section('AC60 · Dossier constructeur');
   for(let n=1;n<=17;n++)reference.append(new Option(n+' / 17 · '+names.get(n),n));
   if(isB){

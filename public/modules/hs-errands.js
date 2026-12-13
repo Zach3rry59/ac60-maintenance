@@ -114,8 +114,9 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
   }
   function action(label, fn, text, next = view, cue, cls = 'he-primary') {
     button(label, () => {
+      inv.reason='';
       if (fn()) changed(text, next, cue);
-      else notice.textContent = 'Geste impossible. Vérifie l’objet, l’heure et ton argent.';
+      else notice.textContent = inv.reason || 'Geste impossible. Vérifie l’objet, l’heure et ton argent.';
     }, cls);
   }
   function take(o, caption = 'Prendre') {

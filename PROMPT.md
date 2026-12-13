@@ -1,6 +1,12 @@
 # Direction du jeu · Hors Service
 
-**Révision 16 · 13 décembre 2026**
+**Révision 18 en essai · 13 décembre 2026**
+
+## Continuité du jeu
+
+La treizième nuit conclut le Canal. L’indice du carnet reste facultatif, la preuve passe par un objet qui arrive au quai et par le rapprochement des documents du 004. Le lendemain dépend du choix enregistré. La vacation payée est facultative.
+
+Aux Ateliers, une panne change l’état d’un exemplaire identifiable. Sa position dans le monde décide de sa disponibilité. La visée, la main, la sauvegarde, le schéma et les instruments suivent le même poste. Le banc 004 accueille les essais pédagogiques isolés. La fiche du registre explicite, par variante, ce que le joueur peut réellement faire et les points encore sans modèle. Tout nouveau départ doit préserver les deux postes, les versions précédentes de sauvegarde et le jeu libre.
 
 ## Le prologue des Ateliers
 

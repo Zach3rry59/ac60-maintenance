@@ -94,8 +94,9 @@ export function openParcel(host, {s, inv, box = inv.at('main'), done, save, soun
       }
       return;
     }
+    inv.reason='';
     if (!unpack(s, inv, box, o, place)) {
-      hint.textContent = 'Reprends le carton avec les mains libres.';
+      hint.textContent = inv.reason || 'Reprends le carton avec les mains libres.';
       return;
     }
     const note = save() === false ? 'Sauvegarde impossible. Garde cette partie ouverte.' :

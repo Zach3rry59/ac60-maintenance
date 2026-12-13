@@ -47,7 +47,8 @@ function checkSupply(t,finish=true){
   assert.equal(h.kit.find(x=>x.kind==='key').place,'ceinture');
   assert.equal(safetyGoal(t.s,t.inv)?.id,'toolCase');
   assert.ok(!t.plant.world.targets.some(x=>x.id==='proveA'));
-  t.use('toolCase');
+  assert.ok(t.inv.caseCarried());
+  assert.ok(!t.plant.world.targets.some(x=>x.id==='toolCase'&&!x.hidden));
   const self={tool:'tester',mode:'self',station:'A',ok:true};
   assert.ok(!t.safety.measurement(self));
   assert.ok(placeTool(h,'meter','main'));
@@ -145,11 +146,13 @@ test('Fiche forcée · protection de A seulement à la remise en énergie, repri
   assert.ok(t.s.cabinets.A.open);
   assert.equal(safetyGoal(t.s,t.inv).id,'cab/A/Q2');
   assert.ok(!t.plant.cartridge('insert'));
-  assert.ok(t.plant.cartridge('pull'));assert.ok(!t.plant.cartridge('remove'));
+  assert.ok(t.plant.cartridge('pull'));assert.ok(t.plant.cartridge('remove'));
+  assert.ok(t.plant.cartridge('insert'));assert.equal(t.plant.machines.A.q2.blown[1],true);
   assert.ok(t.plant.cartridge('shut'));
   checkFuse(t.s,t.plant);
   t=setup(structuredClone(t.s));
-  assert.ok(t.plant.cartridge('pull'));assert.ok(!t.plant.cartridge('remove',0));assert.ok(t.plant.cartridge('remove'));
+  assert.ok(t.plant.cartridge('pull'));assert.ok(t.plant.cartridge('remove',0));
+  assert.ok(t.plant.cartridge('insert',0));assert.ok(t.plant.cartridge('remove'));
   assert.equal(t.s.safety.checkedFuse.A[1],undefined);
   t=setup(structuredClone(t.s));
   assert.equal(t.plant.machines.A.q2.closed,false);
@@ -157,6 +160,7 @@ test('Fiche forcée · protection de A seulement à la remise en énergie, repri
   assert.ok(t.plant.cartridge('shut'));
   assert.ok(!t.plant.damageA(false),'un tiroir vide ne répare rien');
   assert.ok(t.plant.cartridge('pull'));
+  assert.ok(t.inv.pickup('magasin/secours'));
   assert.ok(t.plant.cartridge('insert'));assert.ok(t.plant.cartridge('shut'));
   t.use('cab/A/Q2');assert.ok(!t.s.safety.blown);t.use('doorA');
   assert.deepEqual(t.plant.machines.A.q2.blown,[false,false]);assert.equal(t.plant.machines.A.power,false);

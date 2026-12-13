@@ -63,7 +63,9 @@ for(const a of jobs)for(const b of jobs.filter(j=>j!==a))for(const choice of ['p
     assert.equal(canalGoal(s).id,'cabinet'+k);
     if(id==='froid'){
       assert.ok(t.plant.cartridge('pull',1,k));
-      assert.equal(t.plant.cartridge('remove',1,k),false);
+      assert.ok(t.plant.cartridge('remove',1,k));
+      assert.ok(t.plant.cartridge('insert',1,k));
+      assert.equal(t.plant.machines.B.q2.blown[1],true);
       assert.ok(t.plant.cartridge('shut',1,k));
       assert.ok(placeTool(s.safety,'meter','main'));
       const r=readMeter({s,plant:t.plant,station:k,component,tool:'meter',mode:'probe',range:'Ω',red:'Q2:3',black:'Q2:4'});
@@ -71,7 +73,7 @@ for(const a of jobs)for(const b of jobs.filter(j=>j!==a))for(const choice of ['p
       assert.equal(s.safety.checkedFuse.B[1],true);
       assert.equal(canalGoal(s).id,'cabinet'+k);
       for(const op of ['pull','remove'])assert.ok(t.plant.cartridge(op,1,k),op);
-      assert.equal(t.plant.cartridge('insert',1,k),false);
+      t.inv.stow();assert.equal(t.plant.cartridge('insert',1,k),false);
       takeColdSpare(s,inv);
       for(const op of ['insert','shut'])assert.ok(t.plant.cartridge(op,1,k),op);
       assert.equal(inv.object('canal/froid/rechange').place,'froid/B/Q2/1');

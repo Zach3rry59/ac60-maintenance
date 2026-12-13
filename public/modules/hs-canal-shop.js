@@ -41,6 +41,7 @@ export function checkoutIssue(s,inv,store){
     if(items.some(o=>installed(s,o.kind))||new Set(items.map(o=>o.kind)).size!==items.length)
       return 'Cet équipement est déjà installé ou réservé.';
   }else if(inv.at('main')||s.safety?.held||s.line.hands?.length)return 'Libère tes mains avant de prendre le carton.';
+  else if(!inv.hasSpace())return 'Barre pleine · I pour ranger';
   const missing=total(items)-s.wallet.cash;
   return missing>0?'Il manque '+euro(missing)+' en espèces.':'';
 }
