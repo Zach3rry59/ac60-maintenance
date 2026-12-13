@@ -59,7 +59,8 @@ export function openKit(host,{s,inv,save,close,sound,notify}){
       if(inv.at('main'))inv.stow();
       return !inv.at('main')&&placeTool(h,key,'main');
     },
-    blocked,close,sound,change:save,stamp:'A-004'
+    blocked,close,sound,change:save,
+    stamp:inv?.kit?.items?.some(o=>o.place==='coffret 004'&&o.kind==='fuse')?'A-004 · 1 fusible':'A-004'
   });
 }
 

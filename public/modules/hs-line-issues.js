@@ -1,3 +1,4 @@
+import {fuseDue,fuseGoal} from './hs-fuse-shift.js';
 import {joAway} from './hs-actors-availability.js';
 import {dockSignal} from './hs-quai.js';
 
@@ -17,7 +18,7 @@ const tag=id=>'incident/'+id;
 export function planIssue(s){
   const l=s.line;
   l.issues??=[];
-  if(currentIssue(l)||l.issues.at(-1)?.day===s.day)return;
+  if(currentIssue(l)||l.issues.at(-1)?.day===s.day||fuseDue(s))return;
   // Wait until the training shift is complete before allowing an electrical
   // fault. A interrupted load, a disabled B or a sign already across the beam
   // cannot be used to stage an additional ambiguous symptom.
@@ -105,6 +106,7 @@ function bookStatus(s,inv){
 export function issueGoal(s,inv){
   const l=s.line,e=currentIssue(l);
   if(!e)return null;
+  if(e.kind==='fuseA')return fuseGoal(s);
   const goal=(id,text)=>({id,title:e.from+' · '+(e.station==='B'?'poste B':'stock'),text});
   if(e.kind==='skew')return goal('skew','Compare la pile aux repères du support, côté passage.');
   if(e.kind==='scrap')return goal('sign','Observe la zone que voit la cellule QUA-1.');
@@ -132,6 +134,10 @@ export function inspectIssue(s,inv,B,id,work){
     e.readings[id]={day:s.day,minute:Math.floor(s.minute),value};
     work(tag(e.id)+'/'+id);
   };
+  if(e.kind==='fuseA'&&id==='startA'){
+    record(!!s.machines?.A?.state?.controlPowered);
+    return 'A · Écran noir, voyant de commande éteint. Vérifie la commande dans l’armoire.';
+  }
   if(e.kind==='skew'&&id==='skew'){
     if(l.running||l.joLoad.length)return 'Attends l’arrêt et la fin du geste de Jo.';
     l.skew=null;

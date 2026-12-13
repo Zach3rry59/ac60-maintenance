@@ -1,10 +1,12 @@
 # Fiche de relecture pédagogique · AC60 KE50
 
-Version du 12 décembre 2026 à valider avec le formateur. Cette simulation simplifie l’installation. Elle ne constitue ni une habilitation ni une procédure pour intervenir sur une machine réelle.
+Version du 13 décembre 2026 à valider avec le formateur. Cette simulation simplifie l’installation. Elle ne constitue ni une habilitation ni une procédure pour intervenir sur une machine réelle.
 
 ## Cadre du scénario
 
 Les Ateliers représente deux postes simplifiés et un quai fictif. Le joueur intervient sur un raccord de jeu et des boutons simulés. Les deux convoyeurs, ENT-1, QUA-1 et la chute animée de la pile sont propres au scénario. La retenue, l’ordre libre des manipulations et la récupération des palettes sont des règles de jeu. Les bornes de Q2 représentent le point de contrôle du jeu. Ces choix demandent une validation pédagogique avant utilisation en cours. Au changement de commande, les postes conservent leurs arrêts. Le trajet d’aide n’effectue aucune manœuvre. Vérifier en relecture la visibilité du geste de Jo et les limites de cette représentation avant toute utilisation en cours.
+
+Dans le prologue, la fiche amovible de A et son sectionneur latéral sont deux objets fictifs distincts. La tentative de Jo est un incident de scénario. Les conséquences sont limitées au modèle du jeu, avec un arrêt de A et un risque de chute de la pile simulée. La seconde machine garde son état. Le stock, la panne de cartouche du lendemain et les répliques de Jo relèvent de la fiction.
 
 Dans les quarts de dépannage, le joueur est un intervenant fictif accompagné par un responsable de consignation. Les autorisations et les interventions des autres rôles sont condensées. L’opérateur de production participe au constat et à l’essai. L’ordre de travail et le guidage ne confèrent aucun droit électrique.
 

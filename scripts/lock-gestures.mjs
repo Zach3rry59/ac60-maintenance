@@ -2,7 +2,15 @@ export async function stroke(page,sel,x,y){
   const center=async id=>{
     const loc=page.locator(id);
     await loc.waitFor({state:'visible',timeout:6500});
-    const b=await loc.boundingBox();
+    // Un opérateur peut passer dans la ligne de visée entre deux images.
+    const limit=Date.now()+6500;
+    let b;
+    do{
+      b=await loc.boundingBox();
+      if(b)break;
+      await page.waitForTimeout(100);
+    }while(Date.now()<limit);
+    if(!b)throw Error('Poignée masquée · '+id);
     return [b.x+b.width/2,b.y+b.height/2];
   };
   const [a,c]=await center(sel),p=typeof x==='string'?await center(x):[a+x,c+y];

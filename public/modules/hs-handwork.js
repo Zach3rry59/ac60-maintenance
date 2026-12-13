@@ -1,3 +1,4 @@
+import {canFitFuse,fusePending} from './hs-fuse-shift.js';
 import {device} from './ac60-hardware.js';
 import {cabinetPoint,cabinetPin,cabinetWire,cabinetHandle,cabinetFuse} from './hs-cabinet.js';
 import {terminalState} from './hs-wiring.js';
@@ -106,14 +107,20 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
     if(!q.mounted)return;
     const op=q.closed?'pull':'shut';
     add(op,'',op,offset(0,43),cabinetHandle(station,!q.closed),{index:1,label:'Poignée'});
+    let missing=false;
     if(!q.closed){
       q.fuses.forEach((value,i)=>{
         const x=i===0?-32:32,label=i===0?'1–2':'3–4';
         add(value?'remove':'slot',label,value?'fuse':'slot',offset(x,-45),cabinetFuse(station,i),{index:i,label:'Cartouche '+label});
-        if(!value)add('insert','Neuve','fuse',offset(x*3.5,-45),null,{index:i,label:'Réserve'});
+        if(!value){
+          if(!canFitFuse(s,station,i)){missing=true;return;}
+          const fromParcel=station==='A'&&i===1&&fusePending(s);
+          add('insert',fromParcel?'Colis':'Neuve','fuse',offset(x*3.5,-45),null,{index:i,label:fromParcel?'Cartouche du magasin':'Réserve'});
+        }
       });
     }
-    defaultHint=q.closed?descriptions.pull:q.fuses.some(v=>!v)?descriptions.insert:'Tire une cartouche ou remonte la poignée.';
+    defaultHint=missing?'Reprends une cartouche au magasin central.':q.closed?descriptions.pull:
+      q.fuses.some(v=>!v)?descriptions.insert:'Tire une cartouche ou remonte la poignée.';
   }
   function terminals(m){
     const q=m.q2,pliers=h.held==='pliers',pins=device(component).pins;

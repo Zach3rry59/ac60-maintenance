@@ -1,7 +1,9 @@
 import {selectBook} from './hs-quai.js';
 import {requestTruck,lineGoal} from './hs-delivery.js';
 import {safetyGoal} from './hs-intervention.js';
-import {errandStep,inspectCabinet,takeWrap,giveBeer,pickupMomo,hasWine} from './hs-errands-state.js';
+import {errandStep,inspectCabinet,supplyMission,takeWrap,giveBeer,pickupMomo,hasWine} from './hs-errands-state.js';
+import {openParcel} from './hs-parcel-view.js';
+import {takeSpare} from './hs-fuse-shift.js';
 import {attachBadge,hasPhone,hasBadge} from './hs-personal.js';
 import {paySummary} from './hs-pay.js';
 import {printBook} from './hs-errands-state.js';
@@ -132,8 +134,23 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
   function interact(id){
     if(id.startsWith('floorLoad/'))return plant().use(id);
     if(id==='cupboard'){
+      const spare=takeSpare(s,inv);
+      if(spare){sound('click');save();return notify(spare);}
       const clue=inspectCabinet(s);
-      if(clue){sound('click');notify(clue);speak('jo',clue);return;}
+      if(clue){
+        sound('click');save();
+        notify(f.joFuses?'Rayon Q2 vide · Jo te confie 20 €.':clue);
+        speak('jo',clue,{mentor:!!f.joFuses});
+        return;
+      }
+      if(supplyMission(s)&&s.jobs.jo==='paid'&&!f.fusesStored){
+        const box=inv.object('parcel');
+        if(!inv.carried(box))return notify(errandStep(s,inv,'jo').hint);
+        return modal('parcel',host=>openParcel(host,{s,inv,box,shelf:true,save,sound,done(text){
+          close(text);
+          if(f.fusesStored)speak('jo','Les deux au rayon Q2, c’est bon ? Ramène-moi les bières et les clopes. C’est pour ce soir.');
+        }}));
+      }
       return errand('cupboard');
     }
     if(id==='wrap')return notify(takeWrap(s,inv)?'Carton récupéré · Rapporte-le au 0 bis.':'Libère tes mains avant de récupérer le carton.');
@@ -184,6 +201,7 @@ export function encounters({s,inv,options,voices,sound,speak,save,notify,modal,c
 
 export function nextTarget(s,inv){
   const f=s.facts,guide=safetyGoal(s,inv);
+  if(supplyMission(s))return errandStep(s,inv,'jo').target;
   if(s.safety?.loan&&guide)return guide.id;
   const mission=errandStep(s,inv);
   if(mission)return mission.target;

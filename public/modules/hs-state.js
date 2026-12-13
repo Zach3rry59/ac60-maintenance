@@ -7,6 +7,7 @@ import {migratePay,rate,sealPay} from './hs-pay.js';
 import {normalizePersonal,hasBadge,acquirePhone,attachBadge} from './hs-personal.js';
 import {prepareShelter,protectedBed,afterNight} from './hs-shelter-state.js';
 import {createIntervention,safetyGoal} from './hs-intervention.js';
+import {supplyMission,errandGoal} from './hs-errands-state.js';
 import {normalizeNeeds,sleepNeeds} from './hs-needs.js';
 import {prepareLine,arrival,closeLine,lineGoal} from './hs-delivery.js';
 export {rate,paySummary,recordShipment} from './hs-pay.js';
@@ -152,7 +153,7 @@ export function workGoal(s,inv){
   if(s.mode==='free'&&s.safety?.complete){
     if(s.zone==='street')return ['Jeu libre','Explore le quartier ou retourne à l’usine.'];
     const l=s.line;
-    if(l.jam||l.fallen.length||l.pickup||l.pausedB||l.runB&&!l.runA||l.runA&&!l.runB){
+    if(!l.connected||l.isolatedA||l.jam||l.fallen.length||l.pickup||l.pausedB||l.runB&&!l.runA||l.runA&&!l.runB){
       const goal=lineGoal(s,inv);
       if(goal)return [goal.title,goal.text];
     }
@@ -161,6 +162,10 @@ export function workGoal(s,inv){
   }
   const f=s.facts;
   if(s.scene==='recap')return ['Fin de journée','Retrouve le bilan de ton service.'];
+  if(supplyMission(s)){
+    const supply=errandGoal(s,inv,'jo');
+    if(supply)return supply;
+  }
   const assist=safetyGoal(s,inv);
   if(assist)return [assist.title,assist.text];
   if(s.shift==='closed'||s.minute>=1020){

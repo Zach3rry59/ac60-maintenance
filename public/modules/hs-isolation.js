@@ -21,7 +21,7 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
     h.proof=0;h.tested=h.authorized=false;
   }
   return function energy(op,key){
-    if(!h.loan||h.alert||s.shift!=='active'||!s.facts.dressed||s.line.hands?.length)return false;
+    if((!h.loan&&op!=='power')||h.alert||s.shift!=='active'||!s.facts.dressed||s.line.hands?.length)return false;
     const slot=op==='power'?'power':op==='valve'?'air':key;
     const carried=k=>heldTool(h)?.id==='A004/'+k;
     const isolated=k=>k==='power'?h.separated:h.valveClosed;
@@ -32,8 +32,10 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
       if(has(slot))return report('Cadenas en place · vise sa serrure.','lock');
       if(h.bows[slot])return report('Repousse l’anse vers le haut.');
       const restoring=isolated(slot);
-      if(!restoring)begin();
-      if(restoring&&(!h.cleared||s.cabinets?.A?.open))kind=slot;
+      // À l’arrêt, le sectionneur peut être manœuvré seul, sans créer
+      // artificiellement un deuxième dépannage ni imposer d’emprunt.
+      if(!restoring&&h.loan&&(slot==='air'||s.line.running||h.blown))begin();
+      if(restoring&&(!h.complete&&!h.cleared||s.cabinets?.A?.open))kind=slot;
       if(slot==='power'){
         const before=s.line.drops||0,previous=plant().machines?.A?.q2?.trips.length||0;
         if(!plant().isolateA(!restoring))return report('Sectionneur A · manœuvre interrompue.');
@@ -41,13 +43,13 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
         if(restoring){
           reset();
           if(plant().machines?.A?.q2?.trips.length>previous){
-            h.trips=(h.trips||0)+1;
+            begin();h.trips=(h.trips||0)+1;
             h.cleared=h.identified=false;
             delete h.checkedFuse.A;
             alert('wiring','A');warn('power');save();return true;
           }
           if(h.bent&&s.line.connected&&!h.blown&&plant().damageA(true)){
-            h.blown=true;h.trips=(h.trips||0)+1;
+            begin();h.blown=true;h.trips=(h.trips||0)+1;
             h.accepted=h.cleared=h.identified=false;
             alert('fuse','A');if(kind)warn(kind);save();return true;
           }
@@ -72,6 +74,7 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
     }else if(op==='bow'&&locks.includes(key)){
       if(has(key))return report('Cadenas en place.','lock');
       if(!isolated(key)&&!h.bows[key])return report('L’anse est masquée par la poignée.');
+      if(!h.bows[key])begin();
       h.bows[key]=!h.bows[key];message=h.bows[key]?'Anse tirée · présente ton cadenas.':'Anse rentrée.';
     }else if(op==='fit'&&locks.includes(key)){
       if(!isolated(key)||has(key)||!h.bows[key])return report('Tire l’anse de la poignée.');
@@ -96,7 +99,7 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
       message=op==='tag'?'Étiquette fixée.':'Étiquette reprise.';
     }else return false;
     refresh();sound('click');
-    if(h.cleared&&!h.notice&&!h.separated&&!h.valveClosed&&!h.tagged&&!h.restraint){
+    if(h.loan&&h.cleared&&!h.notice&&!h.separated&&!h.valveClosed&&!h.tagged&&!h.restraint){
       h.unmarked=true;finish();
     }else notify(message);
     if(kind)warn(kind);

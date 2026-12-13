@@ -1,4 +1,4 @@
-import {energyGrip,eyeX,keysOnPanel} from './hs-energy.js';
+import {energyGrip,eyeX,flankPoint,keysOnPanel} from './hs-energy.js';
 // Équipement local de l’atelier fictif. La scène ne décide ni de la sécurité
 // ni des mesures. Chaque groupe suit exclusivement le matériel prêté ou posé.
 const ink='1c2b32', iron='405359', steel='a7bab4', ivory='fff0d9', red='d34031';
@@ -7,28 +7,31 @@ const xs=[-5.90,-3.88], zLine=-.14, centre=-4.89;
 const plate=(text,x,y,z,width,height,bg=ink,fg=ivory,visibleGroup,yaw=0)=>
   ({text,p:[x,y,z],width,height,bg:'#'+bg,fg:'#'+fg,visibleGroup,yaw});
 
+const side=(text,x,y,z,...style)=>({...plate(text,...flankPoint([x,y,z]),...style),yaw:Math.PI/2});
+
 export function barrierSigns(){
   return [
     plate('INTERVENTION • A',centre,.585,-.087,.646,.13,'a62523',ivory,'hsSafeChainSign'),
     plate('INTERVENTION • A',-4.65,2.095,-1.982,.741,.145,'a62523',ivory,'hsSafeMachineSign'),
-    plate('A   •   SECTIONNEUR GÉNÉRAL',-6.22,2.053,-1.966,.771,.113,'234f51'),
+    plate('A  •  ÉNERGIES  →',-5.978,1.797,-1.114,.397,.073,yellow,ink),
+    side('A   •   SECTIONNEUR GÉNÉRAL',-6.22,2.053,-1.966,.771,.113,'234f51'),
     plate('FICHE TORDUE',-5.033,.601,-1.946,.443,.087,'a62523',ivory,'hsSafeBent'),
-    plate('COUPURE D’URGENCE',-6.22,2.257,-1.964,.86,.132,'a62523',ivory,'hsSafeShock'),
-    plate('A   •   ÉNERGIES',-6.22,1.81,-1.996,.818,.153,'234f51'),
-    plate('PUISSANCE',-6.43,1.614,-1.989,.358,.072),
-    plate('AIR',-6,1.614,-1.989,.276,.072,blue),
-    plate('PURGE',-6.536,.882,-1.976,.219,.06,orange,ink),
-    plate('ÉTIQUETTE',-6.22,1.055,-1.972,.186,.043,iron,ivory,'hsSafeHook'),
-    ...[-6.43,-6].flatMap(x=>[plate('0',x-.139,1.41,-1.948,.043,.045),plate('I',x,1.543,-1.976,.043,.045)]),
-    plate('CONDAMNÉ\n004',-6.22,1.124,-1.901,.179,.104,'a62523',ivory,'hsSafeTag'),
-    plate('bar',-6.22,.67,-1.923,.07,.032,'f5f0d7',ink),
-    plate('0',-6.304,.68,-1.923,.031,.033,'f5f0d7',ink),
-    plate('4',-6.22,.82,-1.923,.032,.034,'f5f0d7',ink),
-    plate('6',-6.1,.775,-1.923,.032,.034,'f5f0d7',ink),
-    plate('RETENUE',-5.895,.882,-1.976,.219,.06,yellow,ink),
+    side('COUPURE D’URGENCE',-6.22,2.257,-1.964,.86,.132,'a62523',ivory,'hsSafeShock'),
+    side('A   •   ÉNERGIES',-6.22,1.81,-1.996,.818,.153,'234f51'),
+    side('SECTIONNEUR',-6.43,1.628,-1.967,.376,.064,yellow,ink),
+    side('AIR',-6,1.614,-1.989,.276,.072,blue),
+    side('PURGE',-6.536,.882,-1.976,.219,.06,orange,ink),
+    side('ÉTIQUETTE',-6.22,1.055,-1.972,.186,.043,iron,ivory,'hsSafeHook'),
+    ...[-6.43,-6].flatMap(x=>[side('0',x-.145,1.41,-1.945,.054,.054),side('I',x,1.552,-1.952,.05,.054)]),
+    side('CONDAMNÉ\n004',-6.22,1.124,-1.901,.179,.104,'a62523',ivory,'hsSafeTag'),
+    side('bar',-6.22,.67,-1.923,.07,.032,'f5f0d7',ink),
+    side('0',-6.304,.68,-1.923,.031,.033,'f5f0d7',ink),
+    side('4',-6.22,.82,-1.923,.032,.034,'f5f0d7',ink),
+    side('6',-6.1,.775,-1.923,.032,.034,'f5f0d7',ink),
+    side('RETENUE',-5.895,.882,-1.976,.219,.06,yellow,ink),
     plate('RETOUR 004',-6.042,.933,2.2,.371,.095,orange,ink,'hsSafeReturn',Math.PI/2),
     plate('PRÊT 004',-6.043,.934,2.2,.272,.087,ink,ivory,'hsSafeCaseRack',Math.PI/2),
-    plate('PRÊT 004',-6.219,.379,-1.759,.272,.087,ink,ivory,'hsSafeCaseA')
+    side('PRÊT 004',-6.219,.379,-1.759,.272,.087,ink,ivory,'hsSafeCaseA')
   ];
 }
 
@@ -96,11 +99,27 @@ function caseAt({group,box},locker){
   local(0,0,.114,.286,.104,.012,ink);
 }
 
-function panel(g){
+// La géométrie fixe est orientée une seule fois à la construction. Les
+// pièces animées sont centrées sur leur axe puis orientées à chaque geste.
+function flank(g){
+  return {
+    group:g.group,
+    box:(x,y,z,w,h,d,...style)=>g.box(...flankPoint([x,y,z]),d,h,w,...style),
+    cyl:(a,b,...style)=>g.cyl(flankPoint(a),flankPoint(b),...style),
+    rod:(a,b,...style)=>g.rod(flankPoint(a),flankPoint(b),...style)
+  };
+}
+function panel(g,world){
   const {group,box,cyl,rod}=g;
   const disc=(x,y,z,r,d,c)=>cyl([x,y,z],[x,y,z+d],r,c,12);
   group('hsSafePanel');
-  box(-6.22,.975,-2.215,.946,1.95,.36,iron);
+  box(-6.22,.975,-2.26,.946,1.95,.45,iron);
+  // Retour solidaire du châssis, avec rappel de la face des commandes.
+  world.box(-5.985,1.79,-1.119,.45,.124,.019,ink);
+  world.box(-5.928,.942,-2.295,.478,1.881,.454,iron);
+  world.box(-5.631,.967,-2.41,.148,1.891,.23,steel);
+  world.box(-5.983,.926,-1.115,.431,1.52,.024,'bdc9c4');
+  for(const y of [.35,.49,1.24,1.38])world.box(-5.985,y,-1.102,.297,.023,.02,iron);
   box(-6.22,1.144,-2.026,.918,1.535,.039,'d6d3bc');
   box(-6.22,.083,-2.19,.978,.166,.423,ink);
   box(-6.22,1.81,-2.005,.839,.17,.016,iron);
@@ -109,6 +128,12 @@ function panel(g){
   }
   for(const [key,c] of [['power',yellow],['air',blue]]){
     const x=eyeX[key];
+    if(key==='power'){
+      box(x,1.423,-1.996,.382,.372,.042,ink);
+      box(x,1.423,-1.975,.363,.353,.021,yellow);
+      box(x,1.629,-1.998,.387,.079,.048,iron);
+      for(const d of [-1,1])for(const e of [-1,1])disc(x+d*.16,1.423+e*.155,-1.966,.01,.006,steel);
+    }
     if(key==='air'){
       for(const d of [-1,1]){
         cyl([x+d*.108,1.41,-1.988],[x+d*.205,1.41,-1.988],.021,iron,10);
@@ -153,8 +178,8 @@ function panel(g){
     rod(mark(i%2?.13:.116),mark(.144),.003,i>12?red:ink);
   }
   group('hsSafeNeedle');
-  box(.051,0,0,.135,.009,.006,red);
-  disc(0,0,0,.019,.005,ink);
+  world.box(.051,0,0,.135,.009,.006,red);
+  world.cyl([0,0,0],[0,0,.005],.019,ink);
   group('hsSafeTitle');
   box(-6.22,2.015,-2.085,.836,.316,.171,ink);
   box(-6.22,2.053,-1.992,.784,.185,.035,steel);
@@ -162,26 +187,27 @@ function panel(g){
   box(-6.22,2.257,-2.033,.943,.184,.122,yellow);
   for(const d of [-1,1])box(-6.22+d*.451,2.257,-1.967,.023,.163,.01,ink);
   group('hsSafeBent');
-  box(-5.032,.601,-2.008,.477,.121,.106,ivory);
-  rod([-5.269,.594,-1.962],[-5.343,.653,-1.969],.015,red);
+  world.box(-5.032,.601,-2.008,.477,.121,.106,ivory);
+  world.rod([-5.269,.594,-1.962],[-5.343,.653,-1.969],.015,red);
   // Même translation que la fiche de la ligne, y compris à la reprise.
   group('hsSafeBentPin');
-  rod([-5.402,.738,-1.907],[-5.426,.738,-1.853],.012,orange);
-  rod([-5.426,.738,-1.853],[-5.473,.689,-1.84],.012,orange);
-  box(-5.381,.69,-1.901,.113,.025,.025,red);
+  world.rod([-5.402,.738,-1.907],[-5.426,.738,-1.853],.012,orange);
+  world.rod([-5.426,.738,-1.853],[-5.473,.689,-1.84],.012,orange);
+  world.box(-5.381,.69,-1.901,.113,.025,.025,red);
 
   group('hsSafePower');
-  disc(0,0,-.038,.056,.042,'9e351d');
-  box(0,.006,0,.057,.198,.064,orange);
-  box(0,.065,.033,.031,.051,.005,ivory);
-  for(let i=0;i<4;i++)box(0,-.032-i*.012,.034,.044,.004,.005,'953a1a');
+  const hub=(z,r,d,c)=>world.cyl([0,0,z],[0,0,z+d],r,c,16);
+  hub(-.038,.062,.047,'9e351d');
+  world.box(0,.006,0,.067,.212,.064,red);
+  world.box(0,.065,.033,.031,.051,.005,ivory);
+  for(let i=0;i<4;i++)world.box(0,-.032-i*.012,.034,.044,.004,.005,'953a1a');
   group('hsSafeAir');
-  disc(0,0,-.034,.058,.052,'214364');
-  box(0,.034,.009,.048,.128,.045,blue);
-  box(0,.089,.009,.091,.042,.049,blue);
-  box(0,.092,.035,.038,.009,.004,ivory);
-  disc(0,0,.032,.024,.01,steel);
-  disc(0,0,.042,.014,.006,iron);
+  hub(-.034,.058,.052,'214364');
+  world.box(0,.034,.009,.048,.128,.045,blue);
+  world.box(0,.089,.009,.091,.042,.049,blue);
+  world.box(0,.092,.035,.038,.009,.004,ivory);
+  hub(.032,.024,.01,steel);
+  hub(.042,.014,.006,iron);
   for(const [key,c,n] of [['power',red,'hsSafeLock'],['air',blue,'hsSafeAirLock']]){
     const x=eyeX[key];
     group(n);
@@ -211,24 +237,28 @@ function panel(g){
   box(-5.895,.755,-1.986,.215,.106,.039,iron);
   box(-5.895,.755,-1.961,.183,.034,.016,ink);
   group('hsSafeRestraint');
-  box(0,0,0,.071,.104,.049,yellow);
-  for(const x of [-.013,0,.013])box(x,0,.026,.004,.072,.005,iron);
+  world.box(0,0,0,.049,.104,.071,yellow);
+  for(const x of [-.013,0,.013])world.box(.026,0,-x,.005,.072,.004,iron);
 }
 
 export function buildBarriers(g){
   posts(g);
-  panel(g);
+  const local=flank(g);
+  panel(local,g);
   caseAt(g,true);
-  caseAt(g,false);
+  caseAt(local,false);
 }
 
+function pivot(x,y,z,angle){
+  const c=Math.cos(angle),s=Math.sin(angle);
+  return [0,s,-c,0,0,c,s,0,1,0,0,0,...flankPoint([x,y,z]),1];
+}
 function turn(part,x,off,frame,drag){
   const dest=drag??Number(!!off);
   const t=frame.reduced||!frame.dt?1:Math.min(1,frame.dt*9);
   const a=part.turn??dest;
   part.turn=drag??(a+(dest-a)*t);
-  const angle=part.turn*Math.PI/2, c=Math.cos(angle),s=Math.sin(angle);
-  part.matrix=[c,s,0,0,-s,c,0,0,0,0,1,0,x,1.41,-1.934,1];
+  part.matrix=pivot(x,1.41,-1.934,part.turn*Math.PI/2);
 }
 
 export function animateBarriers(parts,s,pose,frame={}){
@@ -247,8 +277,8 @@ export function animateBarriers(parts,s,pose,frame={}){
   const grip=energyGrip.get(b);
   turn(parts.hsSafePower,eyeX.power,b.separated,frame,grip?.power);
   turn(parts.hsSafeAir,eyeX.air,b.valveClosed||b.air,frame,grip?.valve);
-  parts.hsSafeRestraint.shift=[-5.95+.11*(grip?.retain??Number(!!b.restraint)),.755,-1.93];
-  parts.hsSafeVent.shift=[0,0,grip?.vent?-.025:0];
+  parts.hsSafeRestraint.shift=flankPoint([-5.95+.11*(grip?.retain??Number(!!b.restraint)),.755,-1.93]);
+  parts.hsSafeVent.shift=[grip?.vent?-.025:0,0,0];
   const placed=(k,site)=>b.kit?.some(o=>o.id==='A004/'+k&&o.place===site);
   parts.hsSafeLock.visible=b.kit?!!placed('power','coupure A'):!!b.locked;
   parts.hsSafeAirLock.visible=b.kit?!!placed('air','air A'):!!b.locked;
@@ -263,6 +293,5 @@ export function animateBarriers(parts,s,pose,frame={}){
   parts.hsSafeBentPin.shift=parts.plugA?.shift;
   parts.hsSafeShock.visible=b.alert?.kind==='shock';
   const a=5*Math.PI/4-Math.max(0,Math.min(8,b.pressure??(b.air?0:6)))*3*Math.PI/16;
-  const c=Math.cos(a),v=Math.sin(a);
-  parts.hsSafeNeedle.matrix=[c,v,0,0,-v,c,0,0,0,0,1,0,-6.22,.74,-1.914,1];
+  parts.hsSafeNeedle.matrix=pivot(-6.22,.74,-1.914,a);
 }

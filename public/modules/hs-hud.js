@@ -2,7 +2,7 @@ import {readyForFinale,shiftsWorked} from './hs-finale.js';
 import {euro,summary} from './hs-wallet.js';
 import {mountBank} from './hs-bank.js';
 import {workGoal,numberOf,message} from './hs-state.js';
-import {errandGoal,errandReply} from './hs-errands-state.js';
+import {errandGoal,errandReply,supplyMission} from './hs-errands-state.js';
 import {hasPhone,hasBadge} from './hs-personal.js';
 import {prepareBelt,beltItem,beltName,miniature} from './hs-belt.js';
 import {heldTool} from './hs-toolkit.js';
@@ -134,12 +134,13 @@ export function createHUD(host,{s,inv,options,action}){
     el.classList.toggle('hh-large',!!options.large);
     el.classList.toggle('hh-still',!!options.reduced);
     if(s.mode==='free')caption.textContent='Jeu libre';
-    const pin=!s.finale&&s.pinned!=='work'&&errandGoal(s,inv,s.pinned);
+    const supply=!s.finale&&supplyMission(s);
+    const pin=!s.finale&&(supply||s.pinned!=='work')&&errandGoal(s,inv,supply?'jo':s.pinned);
     const [main,next]=pin||goal||workGoal(s,inv);
-    const unloading=!pin&&s.shift==='active'&&s.line.deliveries?.some(o=>o.day===s.day&&o.open&&o.ids.length);
+    const unloading=!pin&&!s.safety?.loan&&!s.safety?.blown&&s.shift==='active'&&s.line.deliveries?.some(o=>o.day===s.day&&o.open&&o.ids.length);
     const stored=unloading?s.line.stock.filter(id=>id.startsWith('in/'+s.day+'/')).length:0;
     caption.classList.toggle('hh-progress',!!unloading);
-    setText(caption,unloading?'Aider Jo · '+stored+'/4 au stock':'Mission suivie');
+    setText(caption,unloading?'Aider Jo · '+stored+'/4 au stock':supply?'Mission principale · Jo':s.mode==='free'?'Jeu libre':'Mission suivie');
     setText(title,main);
     setText(task,next);
     setText(day,'Jour '+s.day);
@@ -343,8 +344,8 @@ export function openPhone(host,{s,inv,options,done,save,call,sound}){
   function missions(){
     page('Missions');
     const work=workGoal(s,inv);
-    const list=[['work',work],['jo',errandGoal(s,inv,'jo')],['bernard',errandGoal(s,inv,'bernard')]].filter(([,goal])=>goal);
-    const selected=list.some(([id])=>s.pinned===id)?s.pinned:'work';
+    const list=supplyMission(s)?[['jo',work]]:[['work',work],['jo',errandGoal(s,inv,'jo')],['bernard',errandGoal(s,inv,'bernard')]].filter(([,goal])=>goal);
+    const selected=supplyMission(s)?'jo':list.some(([id])=>s.pinned===id)?s.pinned:'work';
     for(const [id,[title,detail]] of list){
       const row=make('div','hh-bubble',make('b','',title),make('p','',detail));
       const b=button(id===selected?'Suivie':'Épingler',()=>{s.pinned=id;save();missions();});

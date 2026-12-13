@@ -138,6 +138,29 @@ async function inspect(){
     assert.ok(!(await saved()).cabinets.A.open);
   }
 }
+async function restock(){
+  await until(()=>JSON.parse(localStorage['ac60:usine:v1:formation:les-ateliers']).facts.joFuses,16000);
+  log("Mission",await page.locator('.hh-goal').innerText());await shot('magasin');
+  await aim();await snap("stock-central");
+  if(touch)await use();else await stroke(page,'[data-grip=cupboard]',98,0);
+  assert.equal((await saved()).jobs.jo,'accepted');await snap("vide");
+  await act();await wait(400);assert.equal((await saved()).zone,'street');
+  await act();await label('Payer 12 € et prendre le colis');await label('Garder le ticket et sortir');
+  assert.equal((await saved()).jobs.jo,'paid');
+  await act();await wait(400);await act();
+  await page.locator('[data-unpack=closet]').waitFor();await snap('colis');
+  if(touch)await hit('[data-unpack=closet]');
+  else await page.locator('[data-article=fuse]').first().dragTo(page.locator('[data-unpack=closet]'));await wait(650);
+  assert.equal((await saved()).equipment.kit.items.filter(o=>o.kind==='fuse'&&o.place==='closet').length,1);
+  await hit('[data-unpack=closet]');await wait(650);assert.equal((await saved()).facts.fusesStored,1);await snap('range');
+  await act();await label('Remettre le colis');await wait(530);
+  const refund=page.getByRole('button',{name:/Rendre 8/});if(await refund.count())await hit(refund);
+  await hit('.he-back');await wait(250);
+  if(await page.locator('.he-back').isVisible())await hit('.he-back');
+  await shot('jo-livre');
+  await act();await wait(420);assert.equal((await saved()).safety.loan,true);
+  log('Fin course', (await saved()).jobs.jo,(await saved()).facts.fusesStored,(await saved()).safety.loan);
+}
 async function repair(){
   if(!(await saved()).safety.loan)await act('jo');
   for(let i=0;i<8&&!(await saved()).safety.loan;i++){await wait(1300);await act('jo');}
@@ -148,7 +171,11 @@ async function repair(){
   }
   if(process.argv.includes('--short'))await act('noticeA');
   else{
-    await act();await act();await aim();await snap('chaine');await use();
+    for(const grip of ['markerLeft','markerRight','chainA']){
+      await aim();await wait(180);
+      if(touch)await use();else await stroke(page,'[data-grip='+grip+']',0,42);
+    }
+    await snap('chaine');
   }
   await inspect();
   if(accident){
@@ -239,7 +266,10 @@ async function leave(){
 try{
   await start();
   if(!resume||['contrat','entree'].includes(resume))await unload();
-  if(!process.argv.includes('--unload-only')&&!(await saved()).safety.complete)await repair();
+  if(!process.argv.includes('--unload-only')&&!(await saved()).safety.complete){
+    if(!resume||['contrat','entree','stock','magasin'].includes(resume))await restock();
+    await repair();
+  }
   if(!process.argv.includes('--unload-only')&&!process.argv.includes('--repair-only')&&!(await saved()).line.passed)await produce();
   if(!process.argv.includes('--unload-only')&&!process.argv.includes('--checkpoint')&&!process.argv.includes('--repair-only')){
     if((await saved()).line.shipped<2)await deliver();

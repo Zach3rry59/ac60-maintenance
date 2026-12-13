@@ -8,15 +8,11 @@ import {openParcel} from './hs-parcel-view.js';
 
 // One dispatcher for the reticle, the belt and the tactile controls. Instruments
 // report a completed gesture. The intervention owns the resulting machine state.
-export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose,walking,incident,scene,free}){
+export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose,walking,incident,scene,free,apply}){
   const h=s.safety;
   let testing,drag;
   const held=()=>heldTool(h);
-  const view=direct({s,scene,plant,pose,free,save,sound,notify,incident,safety,grip,use(t){
-    if(!walking())return;
-    if(!use(t)&&!safety.use(t.id))plant().use(t.id);
-    save();
-  }});
+  const view=direct({s,scene,plant,pose,free,save,sound,notify,incident,safety,grip,use(t){if(walking())apply(t);}});
   const cancel=()=>{view.cancel();testing?.destroy();testing=null;};
   function stow(){
     cancel();

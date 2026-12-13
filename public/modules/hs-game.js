@@ -12,7 +12,8 @@ import {createDawn} from './hs-dawn.js';
 import {raining,tickShelter} from './hs-shelter-state.js';
 import {intervention} from './hs-intervention.js';
 import {createLife,placeBubble} from './hs-life.js';
-import {tickErrands} from './hs-errands-state.js';
+import {handHint} from './hs-handles.js';
+import {tickErrands,supplyMission} from './hs-errands-state.js';
 import {createFpsControls} from './ac60-fps-controls.js';
 import {mountCargo} from './ac60-cargo-ui.js';
 import {advanceTime,equipment,message,morning,saveGame,work,workGoal} from './hs-state.js';
@@ -170,7 +171,7 @@ export function play(host,s,opt,menu){
   const safety=intervention({s,inv,plant:()=>plant,save,speak,sound,notify,work:id=>work(s,id)});
   const interaction=encounters({s,inv,options:opt,voices,sound,speak,save,notify,modal,close,changeZone,plant:()=>plant,
     rain:()=>raining(s)&&!scene.dry(controls.pose),recap:()=>dawn.sleep(recap),aim:()=>controls.aim(),help,present});
-  const bench=workbench({s,inv,plant:()=>plant,safety,modal,close,notify,save,sound,pose:()=>controls.pose,walking,incident,scene:()=>scene,free(){if(controls.looking)toggleLook();}});
+  const bench=workbench({s,inv,plant:()=>plant,safety,modal,close,notify,save,sound,pose:()=>controls.pose,walking,incident,apply:t=>execute(actionFor(s,inv,t,!!route),true),scene:()=>scene,free(){if(controls.looking)toggleLook();}});
   function incident(){
     lines=null;bubble.hidden=true;hint='';timeout=0;
     modal('incident',host=>openAlert(host,{s,speak,save,sound,opt,close:text=>{
@@ -183,7 +184,7 @@ export function play(host,s,opt,menu){
     return a;
   }
   const gesture=createGesture({resolve,execute,cancel:()=>notify('Sortie annulée · maintiens pour pointer.')});
-  function execute(a){
+  function execute(a,pointed=false){
     if(!walking())return;
     if(a.kind==='cancel'){route=null;notify('Trajet interrompu.');return;}
     if(a.kind==='none')return;
@@ -193,7 +194,7 @@ export function play(host,s,opt,menu){
     if(a.kind==='item')return isParcel(inv.at('main'))?bench.parcel():interaction.useItem();
     if(a.kind==='place')return drop(false);
     const t=a.target;
-    if(t.hidden||controls.aim()!==t)return;
+    if(t.hidden||!pointed&&controls.aim()!==t)return;
     const id=t.id;
     if(finalUse(id))return;
     if(s.mode==='free'&&id==='clock')return notify('Jeu libre · pas de pointage.');
@@ -210,11 +211,24 @@ export function play(host,s,opt,menu){
       if(inv.at('main'))return notify('Range d’abord ton objet.');
       if(inv.hold(t.item)!==false)notify(t.item.ref+' en main.');
       scene.items.sync();
+    }else if(id==='jo'&&supplyMission(s)){
+      interaction.interact(id);
     }else if(!bench.use(t)&&!safety.use(id)&&!life.use(id,{satisfy})){
       interaction.interact(id==='bell'?'sylvie':id);
     }
     if(s.safety.alert)incident();
     lastHud=-1;save();
+  }
+  function useMouse(t){
+    if(!route&&controls.looking&&t){
+      // La souris capturée ne peut pas faire glisser un objet sous le curseur.
+      const hint=handHint(t,s);
+      if(hint){
+        toggleLook();notify(hint);
+        return;
+      }
+    }
+    gesture.begin('mouse');
   }
   function announceLook(state){
     if(state==='off')return;
@@ -233,14 +247,19 @@ export function play(host,s,opt,menu){
     route=null;
     bench.destroy();controls?.destroy();scene?.destroy();
     s.zone=zone;
-    if(!plant||keep)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse});
+    if(!plant||keep)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse,warn:safety.warn});
     scene=mountScene(q('.les-view'),{s,inv,opt,plant,voices,life});
     controls=createFpsControls({surface:scene.canvas,stick,stickKnob:stick.firstElementChild,world:scene.world,
       getSensitivity:()=>opt.sensitivity,toolCount:8,getTool:()=>activeBelt(s,inv)||1,canCycle:i=>beltItem(s,inv,i).available,
       captureOnClick:false,handleInteractKey:false,onLookMode:announceLook,
       onAim:t=>{if(hadAim&&!t)staleAt=performance.now();hadAim=!!t;},
-      onUse:t=>!t&&s.safety.held==='tester'?bench.self():gesture.begin('mouse'),onRelease:()=>gesture.end('mouse'),onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
-    if(first&&s.pose)controls.restore(s.pose);
+      onUse:useMouse,onRelease:()=>gesture.end('mouse'),onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
+    if(first&&s.pose){
+      // L’ancien passage du flanc de A est désormais occupé par le boîtier.
+      const {x,z}=s.pose;
+      if(!controls.restore(s.pose)&&zone==='plant'&&x>=-6.55&&x<=-5.45&&z>=-2.42&&z<=-.82)
+        controls.restore({...s.pose,x:-5.2,z:-1.35});
+    }
     else if(oldPose)controls.restore(oldPose);
     else if(!first&&!waking&&zone==='street')controls.restore({x:.7,z:-4.4,yaw:Math.PI,pitch:-.03});
     if(!first){hint='';timeout=0;lines=null;bubble.hidden=true;sound('click');}
@@ -294,7 +313,7 @@ export function play(host,s,opt,menu){
       if(route){route=null;return;}
       const labels=s.zone==='street'?
         [['Porte','door'],['Ligne 4','bus'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
-        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Coupure A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Purge A','purgeA'],['Anse électrique','bowPowerA'],['Anse air','bowAirA'],['Verrou','lockA'],['Raccord B','plugB'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
+        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Sectionneur général · flanc A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Purge A','purgeA'],['Anse électrique','bowPowerA'],['Anse air','bowAirA'],['Verrou','lockA'],['Raccord B','plugB'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
       for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
         ['Prochain objectif',()=>{close();help(id);},'goal'],
@@ -425,9 +444,13 @@ export function play(host,s,opt,menu){
       if(walked>.81){walked=0;sound('step');}
       const count=s.line.passed;
       plant.tick(dt,s.zone==='plant'?pose:null);
-      if(!count&&s.line.passed&&s.mode!=='free'){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
+      if(!count&&s.line.passed&&s.mode!=='free'&&!s.facts.joFuses){notify('Première palette · Jo a une course à te proposer.');sound('coin');}
       const normal=s.mode!=='free'&&!s.finale;
-      if(normal)tickErrands(s,inv,speak);
+      if(normal){
+        const previous=s.jobs.jo;
+        tickErrands(s,inv,speak);
+        if(previous!==s.jobs.jo&&supplyMission(s)){sound('paper');save();}
+      }
       const event=normal?advanceTime(s,dt):'';
       if(event==='soon')notify('16 h 30 · Encore une demi-heure de service.');
       if(event==='closed'){notify('17 h · Le travail reprendra demain.');save();}

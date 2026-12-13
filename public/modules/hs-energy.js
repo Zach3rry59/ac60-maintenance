@@ -3,6 +3,10 @@
 import {fitted,pressure} from './hs-lock-state.js';
 import {kitItem} from './hs-toolkit.js';
 
+// Repère de construction commun aux volumes, aux repères et aux prises.
+// Le flanc prolonge le bord gauche du pupitre A, normale vers l’allée (+X).
+export const flankPoint=([x,y,z])=>[-5.75+(z+2),y,-1.60-(x+6.22)];
+export const flankSolid=()=>({id:'energyA',box:[-6.30,-5.73,0,1.965,-2.14,-1.10]});
 export const energyGrip=new WeakMap();
 export const eyeX={power:-6.43,air:-6};
 const clamp=n=>Math.max(0,Math.min(1,n));
@@ -28,7 +32,7 @@ function caption(h,key){
     return open(h,k)?'↑ Repousser ou poser un cadenas':'↓ Tirer l’anse';
   }
   switch(key){
-    case 'power':case 'valve':return setting(h,key)?'↷ Tourner vers I':'↶ Tourner vers 0';
+    case 'power':case 'valve':return setting(h,key)?'↷ Glisse à droite vers I':'↶ Glisse à gauche vers 0';
     case 'retain':return h.restraint?'← Retirer la retenue':'→ Engager la retenue';
     case 'tag':return tagged(h)?'Reprendre l’étiquette':'Accrocher l’étiquette';
     case 'keys':return 'Garder les clés à la ceinture';
@@ -42,6 +46,11 @@ function caption(h,key){
 export function energyTravel({key,x,y,cx,cy,r,from},px,py){
   const dx=px-x,dy=py-y;
   if(rotor(key)){
+    // Le trait blanc décrit l’arc. Un glissement horizontal volontaire
+    // fonctionne aussi quand on saisit le contrepoids de la poignée.
+    if(Math.abs(dx)>Math.max(18,r*.56)&&Math.abs(dy)<Math.abs(dx)*.42){
+      return clamp(from-dx/Math.max(22,r*.69));
+    }
     if(Math.hypot(x-cx,y-cy)>r*.24&&Math.hypot(px-cx,py-cy)>r*.2){
       const cross=(y-cy)*(px-cx)-(x-cx)*(py-cy);
       const dot=(x-cx)*(px-cx)+(y-cy)*(py-cy);
@@ -74,7 +83,7 @@ export function createEnergy({host,s,project,act,notify,sound}){
   }
   function use(id){
     if(id==='manometer'){press('gauge');return true;}
-    if(!h.loan||h.alert)return false;
+    if((!h.loan&&id!=='cutA')||h.alert)return false;
     let key=({cutA:'power',airCutA:'valve',purgeA:'vent',restraintA:'retain',bowPowerA:'powerBow',bowAirA:'airBow'})[id];
     if(id==='lockA'){
       if(h.held==='power'||h.held==='air')key=h.held+'Bow';
@@ -99,8 +108,9 @@ export function createEnergy({host,s,project,act,notify,sound}){
     if(el.hasPointerCapture?.(pointer))el.releasePointerCapture(pointer);
     return true;
   }
+  const enabled=key=>h.loan||key==='power'||key==='gauge';
   function down(key,e){
-    if(e.button!==0||drag||!face[key]||!h.loan||h.alert)return;
+    if(e.button!==0||drag||!face[key]||!enabled(key)||h.alert)return;
     e.stopPropagation();e.preventDefault();
     const el=buttons[key],from=setting(h,key),now=performance.now();
     drag={key,el,pointer:e.pointerId,x:e.clientX,y:e.clientY,...face[key],from,amount:from,last:now};
@@ -140,7 +150,7 @@ export function createEnergy({host,s,project,act,notify,sound}){
     root.append(el);
   }
   function draw(){
-    const available=h.loan&&!h.alert&&!s.line.hands?.length&&!document.hidden;
+    const available=s.shift==='active'&&s.facts.dressed&&!h.alert&&!s.line.hands?.length&&!document.hidden;
     root.hidden=!available;
     if(!available){cancel();return;}
     if(drag?.key==='vent'){
@@ -154,10 +164,10 @@ export function createEnergy({host,s,project,act,notify,sound}){
     for(const [key,el] of Object.entries(buttons)){
       const [x,y,z,size]=targets[key],k=eye(key),padlock=k&&fitted(h,k);
       const v=padlock?1.054:y;
-      const p=project([x,v,z]);
-      el.hidden=!p?.visible||key==='keys'&&!keysOnPanel(h);
+      const p=project(flankPoint([x,v,z]));
+      el.hidden=!p?.visible||!enabled(key)||key==='keys'&&!keysOnPanel(h);
       if(el.hidden){if(drag?.key===key)cancel();continue;}
-      const side=project([x+size,v,z]);
+      const side=project(flankPoint([x+size,v,z]));
       const r=Math.max(11,Math.hypot(side.x-p.x,side.y-p.y));
       face[key]={cx:p.x+bounds.left,cy:p.y+bounds.top,r};
       const hgt=padlock?r*2.35:key==='retain'||key==='tag'?r*1.41:r*2;

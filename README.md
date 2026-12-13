@@ -2,7 +2,7 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers · Prologue R13 en essai local.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+**Les Ateliers · Prologue R14.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -22,13 +22,19 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 | Lire le dossier, utiliser l’objet, le poser ou le lancer | C, U, X, F |
 | Revenir d’un niveau ou ouvrir la pause | Clic droit, Échap |
 
-**Premier service.** Au quai d’entrée, aide Jo à amener les quatre petites au stock. Rejoins-le pour le coffret A‑004. G te conduit jusqu’au prochain objet. Vise le sol de chaque côté, puis la chaîne qui vient de se tendre. La pancarte de chantier et l’étiquette des cadenas ont deux rôles distincts. Rends la trousse au support orange du casier 004 avant de partir.
+**Premier service.** Au quai d’entrée, aide Jo à amener les quatre petites au stock. Jo t’envoie vérifier le stock de fusibles. G te guide vers le magasin central, près du café. Écarte les poignées, écoute Jo et va chercher son colis chez Dédé. Reviens au magasin avec le carton, glisse les deux fusibles sur « Rayon Q2 » et rapporte le reste à Jo. Il te prête la trousse du casier 004.
+
+**Premier dépannage.** G te conduit jusqu’au prochain objet. Vise le sol de chaque côté, puis la chaîne qui vient de se tendre. La pancarte de chantier et l’étiquette des cadenas ont deux rôles distincts. Rends la trousse au support orange du casier 004 avant de partir.
 
 **Dans la trousse.** Appuie sur O pour prendre un outil. Ouvre la porte de A ou B et clique directement sur un appareil. La caméra reste dans l’atelier. Laisse les pointes se poser sur les deux bornes choisies. Dans la mission de la prise, le jeu utilise la paire 1 et 3 de Q2. Pour l’autotest avant et après le relevé, appuie sur F avec le VAT en main. Si la souris est capturée, Tab libère le curseur. Une paire sans mesure simulée reste indéterminée.
 
-**Sur le panneau à gauche de A.** Fais tourner le sectionneur et la vanne. Maintiens la purge pour voir l’aiguille descendre. La retenue coulisse. Tire une anse vers le bas et clique dessus avec le cadenas correspondant en main. Le trousseau au milieu se récupère à la ceinture. La clé libère le cadenas sans tourner la poignée. Remonte l’anse pour dégager la poignée. Chacun de ces gestes reste indépendant.
+**Sur le flanc gauche de A.** Fais tourner le sectionneur et la vanne. Maintiens la purge pour voir l’aiguille descendre. La retenue coulisse. Tire une anse vers le bas et clique dessus avec le cadenas correspondant en main. Le trousseau au milieu se récupère à la ceinture. La clé libère le cadenas sans tourner la poignée. Remonte l’anse pour dégager la poignée. Chacun de ces gestes reste indépendant.
 
 **Dans l’armoire.** Avec le tournevis, glisse latéralement sur la vis. Avec la pince, glisse vers le bas pour couper ou vers le haut pour réparer. Sur Q2, déplace latéralement un fil desserré pour le garer. Clique sur Q2 avec le multimètre et choisis Ω pour comparer les deux cartouches du jeu. Seule la cartouche identifiée comme coupée peut être échangée. À main vide, tire le tiroir vers le bas, extrais la cartouche, glisse la neuve dans le logement puis remonte la poignée. Le clic droit remonte d’un geste. La trousse reste disponible au casier 004 pendant le service.
+
+**À la souris.** En vue libre, clique sur le sectionneur pour retrouver le curseur. Attrape la poignée et tourne-la. Sur le pupitre A, tire la fiche vers le bas pour la retirer, puis glisse-la dans le cercle de l’embase pour la remettre. Le sectionneur et la prise du jeu sont indépendants. Après une coupure, la reprise reste volontaire. E conserve les gestes au clavier.
+
+**Au service suivant.** Si tu as rangé les fusibles et terminé le premier dépannage, examine le pupitre noir de A. La panne touche la deuxième cartouche du jeu. Après le diagnostic au multimètre, reviens au magasin et prends un fusible dans ta trousse 004. La deuxième reste en rayon. Un chantier déjà en cours a priorité. Entre deux lots, surveille Jo près de la prise, surtout quand il parle de passer au sans-fil.
 
 **Si ça tourne mal.** Le pupitre noir ne renseigne pas sur le cordon qui arrive au poste. Un accident déclenche l’alerte et une reprise pédagogique. Si une pièce s’abîme, regarde-la avant de valider le remontage. Après un incident, le défaut reste présent en reprenant la partie. Le bilan explique la note du jour. Ce scénario fictif ne donne aucune habilitation.
 

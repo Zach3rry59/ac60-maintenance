@@ -1,3 +1,4 @@
+import {fusePending} from './hs-fuse-shift.js';
 import {handCount} from './hs-delivery.js';
 import {hasBadge} from './hs-personal.js';
 
@@ -28,7 +29,11 @@ export function actionFor(s,inv,target,guiding=false){
     else action.label='Consulter la paie';
   }
   if(id==='jo'&&held?.kind==='beer')action.label='Offrir la bière à Jo';
-  if(id==='cupboard')action.label=s.facts.closet?'Ouvrir le placard':'Tirer la poignée';
+  if(id==='cupboard'){
+    action.label=fusePending(s)?'Prendre un fusible Q2':s.facts.joFuses&&!s.facts.fusesStored?
+      s.jobs.jo==='paid'?'Ranger les fusibles Q2':s.jobs.jo==='accepted'?'Magasin · rayon Q2 vide':'Vérifier le stock de fusibles':
+      s.facts.closet?'Magasin central · étagère':'Tirer la poignée';
+  }
   if(id==='inbound'&&load<2)action.stack=true;
   if(load&&(target.item||/^(rack[AB]|sign|hanger|wrap|parcel|cupboard|plugA|socketA|bed|roof|wc|sink|coffee|badge)$/.test(id))){
     return {kind:'blocked',label:'Mains occupées · X pour poser'};

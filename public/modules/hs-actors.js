@@ -101,7 +101,7 @@ function animate(rig,a,frame,cam){
   const t=frame.t||0,reduced=frame.reduced||a.reduced,clock=reduced?0:t*tempo;
   const {walk,foot,phase,angle}=gait(rig,a,h,frame.dt??1/60),talk=clamp(a.talk||0),speed=clock*8;
   const p=clamp(a.progress??1),k=p*p*(3-2*p),weight=name=>gesture===name?k:0;
-  const reach=weight('point')+weight('press')+weight('staple')+weight('offer')+weight('stamp')+weight('stub')+weight('empty');
+  const reach=weight('point')+weight('press')+weight('unplug')+weight('staple')+weight('offer')+weight('stamp')+weight('stub')+weight('empty');
   const shrug=weight('shrug'),wave=weight('wave'),sip=weight('sip'),check=weight('check');
   const phone=Number(syl&&(a.receiver??(gesture==='phone'))),tie=weight('tie');
   const carrying=gesture==='carry',beer=jo&&a.beer&&!carrying,smoke=jo&&a.smoke&&!carrying;
@@ -212,6 +212,8 @@ function animate(rig,a,frame,cam){
     }else if(lead&&wave){
       reachTo([-.403+.087*sin(speed),1.54+.022*cos(speed),.21],wave,0,0,.4*sin(speed));
       piece='Palm';
+    }else if(!lead&&gesture==='unplug'&&target){
+      reachTo(minus(target,[0,.02,.065]),k,.04,-.15,1.42);
     }else if(lead&&['point','press'].includes(gesture)){
       const point=gesture==='point',spot=target||[-.231,1.22,.582];
       // The top of the extended fingertip or front of the palm is at spot at k=1.

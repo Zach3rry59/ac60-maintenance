@@ -5,6 +5,8 @@ import {serviceFault} from './hs-wiring.js';
 import {absent,advise} from './hs-mentor.js';
 import {fitted} from './hs-lock-state.js';
 import {isolation} from './hs-isolation.js';
+import {flankPoint,flankSolid} from './hs-energy.js';
+import {fuseGoal} from './hs-fuse-shift.js';
 import {lineGoal} from './hs-delivery.js';
 
 const manifest=[
@@ -38,14 +40,18 @@ export function createIntervention(s){
   h.restraint??=!!h.air;
   return h;
 }
+const lockerLoan=s=>s.safety.complete||s.facts.joFuses&&s.facts.fusesStored&&['delivered','done'].includes(s.jobs.jo);
 export function safetyGoal(s,inv){
   const h=s.safety;
   if(!h||s.zone!=='plant')return null;
   const goal=(id,text,title='Dépannage · A')=>({id,text,title});
   if(h.loan&&((h.complete&&!h.inspection)||s.shift!=='active'||h.returning===true))
     return goal('case004','Vise le support orange du casier 004.','Rendre les outils');
+  const fuse=fuseGoal(s);
+  if(fuse)return fuse;
   if(h.complete||s.shift!=='active'||!s.facts.dressed)return null;
   if(!h.loan){
+    if(lockerLoan(s))return goal('borrow004','Prends la trousse de Jo au casier 004, au vestiaire.','Ligne à l’arrêt');
     const l=lineGoal(s,inv);
     if(!h.started&&['inbound','palletStock'].includes(l?.id))return null;
     return goal('jo',h.started?'Reprends la trousse auprès de Jo.':'Retrouve Jo pour le raccord A.','Ligne à l’arrêt');
@@ -75,7 +81,7 @@ export function safetyGoal(s,inv){
     return goal('chainA','Vise la chaîne pour accrocher « Intervention ».','Signaler le chantier');
   }
   if(!h.restraint)return goal('restraintA','Fais glisser la retenue jaune vers la droite.','Retenir la pile');
-  if(!h.separated)return goal('cutA','Tourne le sectionneur général vers 0.','Séparer les énergies');
+  if(!h.separated)return goal('cutA','Sur le flanc de A, tourne la poignée rouge vers 0.','Séparer les énergies');
   if(!h.valveClosed)return goal('airCutA','Tourne la vanne bleue vers la gauche.','Séparer les énergies');
   if(!h.air)return goal('purgeA','Maintiens la purge à gauche du manomètre.','Pression résiduelle');
   for(const key of ['power','air']){
@@ -129,14 +135,17 @@ export function installSafety(world,s){
     point('restraintA',[-5.895,.755,-1.93],'Engager la retenue A',.116,'energyA'),
     point('case004',[-6.04,.94,2.2],'Rendre la trousse · 004',.22,'locker')
   ];
+  for(const t of targets)if(t.solid==='energyA')t.p=flankPoint(t.p);
   world.targets=world.targets.filter(t=>!targets.some(u=>u.id===t.id));
   world.targets.push(...targets);
-  if(!world.solids.some(v=>v.id==='energyA'))world.solids.push({id:'energyA',box:[-6.72,-5.72,0,1.965,-2.64,-2.085]});
+  if(!world.solids.some(v=>v.id==='energyA'))world.solids.push(flankSolid());
   const h=s.safety;
   const map=Object.fromEntries(targets.map(t=>[t.id,t]));
   function sync(){
     for(const t of targets)t.hidden=!h.loan||s.shift!=='active'||!s.facts.dressed;
-    map.borrow004.hidden=!h.complete||h.loan||s.shift!=='active'||!s.facts.dressed;
+    map.borrow004.hidden=!lockerLoan(s)||h.loan||s.shift!=='active'||!s.facts.dressed;
+    map.cutA.hidden=s.shift!=='active'||!s.facts.dressed;
+    map.cutA.label=h.separated?'Sectionneur A · remettre sur I':'Sectionneur A · tourner sur 0';
     map.manometer.hidden=false;
     map.manometer.label='Manomètre A · '+Number(h.pressure??6).toFixed(1).replace('.',',')+' bar';
     if(h.loan){
@@ -156,7 +165,6 @@ export function installSafety(world,s){
         t.label=(lock?'Retirer le cadenas':!h.bows[key]?'Tirer l’anse':h.held===key?'Accrocher le cadenas':'Repousser l’anse')+(key==='power'?' électrique':' air');
       }
       map.restraintA.label=h.restraint?'Retirer la retenue A':'Engager la retenue A';
-      map.cutA.label=h.separated?'Rétablir la puissance A':'Séparer la puissance A';
       map.airCutA.label=h.valveClosed?'Ouvrir la vanne A':'Isoler l’air A';
       map.lockA.label=releasing?'Lever la condamnation':h.locked?'Étiqueter · Condamné':'Poser les cadenas';
       map.plateA.label=h.complete||!h.identified?'Identifier · A':h.bent&&!h.blown?'Valider le remontage en l’état':s.line.connected?'Vérifier la zone':'Identifier · A';
@@ -178,7 +186,8 @@ function diagnosis(s,done=false){
     [h.errors.length*5,h.errors.length+' geste(s) bloqué(s)']
   ].filter(([amount])=>amount);
   const score=Math.max(0,(done?100:60)-penalties.reduce((sum,[amount])=>sum+amount,0));
-  const note=[done?h.trips?'Cordon et cartouche remplacés':'Raccord A vérifié':'Intervention à poursuivre',
+  const replaced=s.line.issues?.some(e=>e.kind==='fuseA'&&e.completed===s.day);
+  const note=[done?replaced?'Q2 de A · cartouche du magasin remplacée':h.trips?'Cordon et cartouche remplacés':'Raccord A vérifié':'Intervention à poursuivre',
     ...penalties.map(([points,why])=>why+' −'+points)].join(' · ');
   s.today.diagnosis={score,note};
 }
@@ -238,6 +247,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
     const l=s.line;
     if(!h.complete&&['plugA','socketA'].includes(id)&&s.shift==='active'&&s.facts.dressed){
       if(l.hands.length)return block(id,'Pose les palettes avant de travailler.');
+      if(id==='plugA'&&l.connected&&!h.bent)return true;
       if(id==='socketA'&&!l.plug){notify('L’embase de A est vide.');return false;}
       if(!l.isolatedA){
         // The unplugged machine is dark. Its damaged supply lead is live
@@ -319,8 +329,13 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       h.returning=true;
       say('La trousse 004 ! Tu me la rends au casier avant de filer.',id==='clock'?'bernard':'sylvie');return true;
     }
-    if(id==='borrow004'&&h.complete&&!h.loan&&s.shift==='active'&&s.facts.dressed){
+    if(id==='borrow004'&&lockerLoan(s)&&!h.loan&&s.shift==='active'&&s.facts.dressed){
       if(s.line.hands.length){notify('Pose les palettes avant de prendre la trousse.');return true;}
+      if(!h.complete){
+        h.started=true;borrow();diagnosis(s);
+        say('O pour ouvrir ma trousse. Vise les deux carrés jaunes près de A. La chaîne suivra, à toi d’accrocher la pancarte.');
+        return true;
+      }
       borrow();say('Trousse 004. Tu me la rends ici avant de sortir.','sylvie');return true;
     }
     if(id==='case004'&&h.loan){
@@ -347,7 +362,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       return true;
     }
     const handle={cutA:'power',airCutA:'valve',restraintA:'retain',purgeA:'vent'};
-    if(h.loan&&Object.hasOwn(handle,id)){energy(handle[id],2);return true;}
+    if((h.loan||id==='cutA')&&Object.hasOwn(handle,id)){energy(handle[id],2);return true;}
     if(!h.loan||!['markerLeft','markerRight','chainA','noticeA','plateA','cab/A/Q2'].includes(id))return false;
     if(id==='cab/A/Q2'&&!h.blown)return false;
     if(id==='chainA'&&!h.posts.every(Boolean))return false;

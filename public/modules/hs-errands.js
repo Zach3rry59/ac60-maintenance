@@ -199,6 +199,8 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     if (!game.working(s)) return note('Jo revient au prochain service, dès 7 h.');
     game.tickErrands(s, inv);
     if (jobs.jo === 'off') return say('Jo','Finissons la première palette avant de faire les courses.');
+    if (f.joFuses && jobs.jo === 'offered')
+      return say('Jo','Regarde dans l’armoire du magasin central, au fond à droite. Il nous reste des fusibles ?');
     if (!f.closet) return say('Jo','Va voir au magasin, au fond à droite. Tu peux pas le rater, c’est écrit en énorme.');
     if (['offered','later','declined'].includes(jobs.jo)) {
       say('Jo','Ah, ils ont retrouvé le seau ? L’araignée, elle était déjà là quand j’ai signé.');
@@ -216,7 +218,9 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
     }
     if (jobs.jo === 'paid') {
       if (!has('parcel')) return say('Jo','Le colis ? Tu l’as pas laissé sur l’établi, au moins ?');
-      say('Jo','Pose-le là, tout doucement.');
+      if (f.joFuses && !f.fusesStored)
+        return say('Jo','Les fusibles vont dans l’armoire du magasin. Le reste, c’est pour moi.');
+      say('Jo',f.joFuses ? 'T’as bien laissé mes clopes et les deux bières dedans ?' : 'Pose-le là, tout doucement.');
       return action('Remettre le colis', () => game.handParcel(s, inv), 'Jo récupère le carton fermé.', base, 'paper');
     }
     if (f.joOpened && view === 'opening') {
@@ -227,6 +231,8 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       button('Continuer', () => go(base), 'he-primary');
       return;
     }
+    if (f.joFuses && !s.safety?.complete && !s.safety?.loan)
+      note('Jo te prête sa trousse pour la panne de A. Récupère-la au casier 004, au vestiaire.');
     const due = dueJo(s);
     const conflict = f.joProof && f.joStory === 'fees';
     if (jobs.jo === 'done') say('Jo','Ah, nickel. J’ai de quoi manger.');
@@ -318,7 +324,8 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       return;
     }
     if (view === 'collected') {
-      say('Dédé','Ah, la commande de Jo. Tu la gardes droite, même si lui il y arrive pas.');
+      say('Dédé',f.joFuses ? 'Deux fusibles, deux bières et ses clopes. Il m’a dit de tout mettre en pièces détachées.' :
+        'Ah, la commande de Jo. Tu la gardes droite, même si lui il y arrive pas.');
       note(stage.hint);
       button('Garder le ticket et sortir',finish,'he-primary');
       return;
@@ -468,8 +475,12 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
       note(game.inspectCabinet(s));
       save();
     }
-    if (place === 'closet') note('Une araignée remonte le long de son fil. Les étagères sont vides.');
     const contents = items.filter(o => o.place === place);
+    if (place === 'closet') {
+      const n = contents.filter(o => o.kind === 'fuse').length;
+      note(n ? 'Rayon Q2 · ' + n + (n === 1 ? ' fusible en réserve.' : ' fusibles en réserve.') :
+        'Une araignée remonte le long de son fil. Le rayon Q2 est vide.');
+    }
     if (place === 'bin' && inv.at('main')) {
       const o = inv.at('main');
       action('Déposer · ' + o.ref, () => inv.move(o, 'bin'), 'Tu peux encore le récupérer.', base, 'paper');
@@ -480,7 +491,10 @@ export function openErrand(host, {s, inv, id, done, save, rain = false, speak, s
         return true;
       }, contents.length + ' emballage(s) dans le seau.', base, 'metal');
     }
-    for (const o of contents) take(o, place === 'bin' ? 'Repêcher' : 'Prendre');
+    for (const o of contents) {
+      if (place === 'closet' && o.kind === 'fuse') continue;
+      take(o, place === 'bin' ? 'Repêcher' : 'Prendre');
+    }
     if (!contents.length) note('Il ne reste rien ici.');
   }
 

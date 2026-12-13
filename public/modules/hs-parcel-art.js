@@ -49,6 +49,16 @@ const articles = {
     <rect x="23" y="34" width="91" height="53" rx="15" fill="none" stroke="#ffced0" stroke-width="5"/>
     <text x="69" y="68" text-anchor="middle" font-family="serif" font-size="19" font-weight="bold" fill="#953e5a">SAVON</text>
   </g>`,
+  fuse:`<g transform="rotate(-18 72 64)">
+    <rect x="11" y="36" width="122" height="59" rx="8" fill="#163a49"/>
+    <rect x="13" y="33" width="118" height="54" rx="7" fill="#54879b" stroke="#add7e2" stroke-width="2"/>
+    <rect x="24" y="42" width="96" height="36" fill="#f3f1de" rx="4"/>
+    <path d="M24 45H40V76H24ZM104 45H120V76H104Z" fill="#79919c"/>
+    <path stroke="#e1eef5" stroke-width="5" d="M24 51H40M104 51H120"/>
+    <path stroke="#415c6a" stroke-width="4" d="M24 72H40M104 72H120"/>
+    <path stroke="#e67f23" stroke-width="5" d="M46 42V78M98 42V78"/>
+    <text x="72" y="68" text-anchor="middle" fill="#163a49" font-family="sans-serif" font-size="21" font-weight="900">Q2</text>
+  </g>`,
   smokes:`<g transform="rotate(-13 72 64)">
     <path fill="#934728" d="M36 17H104L113 26V117H46L36 109Z"/>
     <path fill="#ffeac4" d="M36 17H104V109H36Z"/>

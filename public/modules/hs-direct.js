@@ -1,4 +1,7 @@
 import {behindSolid} from './ac60-fps-controls.js';
+import {createCoupler} from './hs-coupler.js';
+import {createHandles} from './hs-handles.js';
+import {canFitFuse} from './hs-fuse-shift.js';
 import {createEnergy} from './hs-energy.js';
 import {createProbes} from './hs-probes.js';
 import {createHandwork} from './hs-handwork.js';
@@ -7,20 +10,22 @@ import {heldTool} from './hs-toolkit.js';
 // Les surfaces sous le curseur suivent les pièces du hall. Le réticule et
 // le pointeur appellent la même interaction, même pendant un autotest.
 export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safety,grip,use}){
-  let panel,energy,focus,host,selected;
+  let panel,energy,coupler,handles,focus,host,selected;
   const h=s.safety;
   const project=p=>scene().renderer.project(p);
   const reach=t=>{
     if(!t||t.hidden)return false;
     const {x,y,z}=pose(),d=Math.hypot(t.p[0]-x,t.p[1]-y,t.p[2]-z);
-    return d<=t.range&&z>t.p[2]-.1&&!behindSolid([x,y,z],t,d,scene().world);
+    const facing=t.solid==='energyA'?x>t.p[0]+.13:
+      t.id==='cupboard'?z<t.p[2]:z>t.p[2]-.1;
+    return d<=t.range&&facing&&!behindSolid([x,y,z],t,d,scene().world);
   };
   function end(){
     focus?.destroy();focus=selected=null;
     host?.classList.remove('in-use');
   }
-  function cancel(){energy?.cancel();end();}
-  function destroy(){cancel();energy?.destroy();energy=null;host?.remove();host=panel=null;}
+  function cancel(){coupler?.cancel();handles?.cancel();energy?.cancel();end();}
+  function destroy(){cancel();energy?.destroy();energy=handles=coupler=null;host?.remove();host=panel=null;}
   function action(station,component,op,pin){
     const machine=plant(),q=machine.machines[station].q2;
     if(['turn','cut','repair'].includes(op)){
@@ -39,6 +44,7 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
     }
     const ok=machine.cartridge(op,pin,station);
     if(!ok){
+      if(op==='insert'&&!canFitFuse(s,station,pin)){notify('Magasin central · prends la cartouche de rechange.');return false;}
       if(machine.machines[station].power)notify('Le tiroir reste verrouillé sous tension.');
       else if(op==='remove'){
         if(h.checkedFuse[station]?.[pin]===false)notify('Tu as mesuré cette cartouche · elle est bonne.');
@@ -78,6 +84,9 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
       if(h.alert)incident();
       return ok;
     }});
+    const actions={host:panel,s,project,notify,sound,world:scene().world,reach,use:t=>{end();use(t);}};
+    coupler=createCoupler(actions);
+    handles=createHandles(actions);
     for(const t of scene().world.targets){
       const door=/^door[AB]$/.test(t.id);
       if(!door&&!t.component&&!['plateA','plugB','toolCase'].includes(t.id))continue;
@@ -105,12 +114,13 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
       else focus.draw();
     }
     panel.hidden=looking;
-    if(looking)return;
+    if(looking){coupler.cancel();handles.cancel();energy.cancel();return;}
     const world=scene().world;
-    const power=world.targets.find(t=>t.id==='lockA');
+    const power=world.targets.find(t=>t.id==='cutA');
     const controls=panel.firstElementChild;
     if(!focus&&reach(power))energy.draw();
     else if(!controls.hidden){energy.cancel();controls.hidden=true;}
+    handles.draw(!focus);coupler.draw();
     for(const t of world.targets){
       const b=t.pick;
       if(!b)continue;
@@ -129,6 +139,7 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
     if(!host)mount();
     return energy.use(id);
   },back(){
+    if(coupler?.cancel()||handles?.cancel())return true;
     if(!focus)return energy?.cancel();
     if(!focus.cancel())end();
     return true;

@@ -1,3 +1,4 @@
+import {storeOpening} from './hs-handles.js';
 import {buildCabinets,buildShell,cabinetSigns,moveCabinet} from './hs-cabinet-view.js';
 import {mushroom} from './ac60-mechanisms.js';
 import {currentIssue} from './hs-line-issues.js';
@@ -8,6 +9,7 @@ import {pallet} from './hs-load-view.js';
 import {entrance,baseRack,reserveCount} from './hs-porter.js';
 import {panels,stations,beltZ,stockX,stockZ,coupler,clamp,dockX} from './hs-plant-line.js';
 import {alignX,cargoPose,shelfY,shelfZ,truckSlot} from './hs-flow-view.js';
+import {cableEnd} from './hs-coupler.js';
 
 const unitLimit=2*capacity+16;
 const dark='203235',iron='465557',alum='a5ada6',white='eee6ce',yellow='f2b533',teal='21645e',rust='994634',blue='387fa8',wood='ae754a';
@@ -198,6 +200,14 @@ function frontDesk({group,box,cyl}){
   cyl([5.605,1.612,4.302],[5.605,1.392,4.302],.003,white,5);
   box(5.605,1.38,4.304,.052,.076,.044,dark);
   for(const d of [-1,1])for(let i=0;i<4;i++)cyl([5.605,1.36+i*.014,4.301],[5.605+.066*d,1.331+i*.029,4.301],.005,dark,4);
+  for(const i of [1,2]){
+    group('storeFuse'+i);
+    const x=5.64+.29*i;
+    box(x,1.428,4.441,.245,.12,.195,white);
+    box(x,1.467,4.441,.247,.028,.198,teal);
+    cyl([x-.073,1.417,4.333],[x+.073,1.417,4.333],.021,iron,10);
+    for(const d of [-1,1])cyl([x+.054*d,1.417,4.333],[x+.084*d,1.417,4.333],.025,yellow,10);
+  }
   group('storeBucket');
   for(let i=0;i<4;i++)cyl([5.69,.105+.076*i,4.514],[5.69,.181+.076*i,4.514],.135+.013*i,alum,12);
   cyl([5.69,.407,4.514],[5.69,.412,4.514],.153,dark,12);
@@ -221,6 +231,7 @@ function panel(g,id,x){
   rod([x-.94,.18,-2.34],[x-.94,1.61,-2.34],.043,blue);
   rod([x-.94,1.61,-2.34],[x-.64,1.61,-2.122],.052,blue);
   disc(-.64,1.24,-2.1,.141,.041,rust);disc(-.64,1.24,-2.057,.103,.015,dark);
+  box(x-.64,1.37,-2.047,.032,.032,.026,yellow);
   box(x-.78,.564,-1.991,.315,.054,.299,iron);
   rod([x-.86,.09,-2.002],[x-.86,.264,-2.002],.035,dark);
   group('front'+id);
@@ -238,6 +249,8 @@ function panel(g,id,x){
   const a=coupler(x,0);
   cyl([a[0],a[1],a[2]-.064],[a[0],a[1],a[2]+.095],.102,'d75931',14);
   cyl([a[0],a[1],a[2]+.083],[a[0],a[1],a[2]+.134],.081,dark,14);
+  for(const off of [.012,.044,.077])cyl([a[0],a[1],a[2]+off],[a[0],a[1],a[2]+off+.012],.108,rust,14);
+  box(a[0],a[1]+.067,a[2]+.136,.032,.048,.009,yellow);
   box(a[0],a[1]-.091,a[2]+.052,.092,.183,.092,'df712e');
   for(let i=0;i<6;i++){
     group('lead'+id+i);
@@ -460,8 +473,8 @@ const transform=(x,y,z,angle=0,scaleY=1)=>{
   const c=Math.cos(angle),s=Math.sin(angle);
   return [c,0,-s,0,0,scaleY,0,0,s,0,c,0,x,y,z,1];
 };
-function cable(parts,id,plug){
-  const x=panels[id],origin=coupler(x,0),end=coupler(x,plug);
+function cable(parts,id,end){
+  const x=panels[id],origin=coupler(x,0);
   parts['plug'+id].shift=end.map((v,i)=>v-origin[i]);
   let [u,v,w]=[x-.86,.26,-2.002];
   for(let i=0;i<6;i++){
@@ -476,13 +489,14 @@ function cable(parts,id,plug){
 export function moveHall(parts,frame,s,inv,m,occupied,pose){
   const l=s.line;
   parts.badge.visible=inv.object('badge')?.place==='desk';
-  const open=!!s.facts.closet;
+  const opening=storeOpening(s),open=opening>.2;
   for(const id of ['can2','can3','plastic'])parts['coffee'+id].visible=inv.object(id)?.place==='coffee';
   parts.storeWeb.visible=!open;parts.storeSpider.visible=open;
   parts.storeBroom.visible=inv.object('broom')?.place==='closet';
   parts.storeBucket.visible=inv.object('bucket')?.place==='closet';
+  for(const i of [1,2])parts['storeFuse'+i].visible=inv.object('parcel/fuse'+i)?.place==='closet';
   for(const d of [-1,1]){
-    const hinge=5.73+d*1.027,angle=open?-d*1.43:0,c=Math.cos(angle),sn=Math.sin(angle);
+    const hinge=5.73+d*1.027,angle=-d*1.43*opening,c=Math.cos(angle),sn=Math.sin(angle);
     parts['storeDoor'+d].matrix=transform(hinge-hinge*c-4.22*sn,0,4.22-4.22*c+hinge*sn,angle);
   }
   parts.bell.visible=!s.facts.bellHidden;
@@ -512,7 +526,7 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
     parts['push'+id].shift=[0,0,l['push'+id]?-.024:0];
     parts['lift'+id].shift=[0,.37*state.height,0];
     for(const d of [-1,1])parts['dog'+id+d].shift=[(1-state.dogExtension)*d*.134,0,0];
-    cable(parts,id,id==='A'?l.plug:+!l.isolatedB);
+    cable(parts,id,id==='A'?cableEnd(l):coupler(panels.B,+!l.isolatedB));
     moveCabinet(parts,s,id,state,states[id]);
   }
   const {positions,fork,truckX,bases,shuttle,shift}=cargoPose(l,m);

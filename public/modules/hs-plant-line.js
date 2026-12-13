@@ -1,4 +1,5 @@
 import {serviceAction,serviceFault} from './hs-wiring.js';
+import {startFuseShift,canFitFuse,recordFuseAction,finishFuseShift} from './hs-fuse-shift.js';
 import {manipulateQ2,ratings,leads} from './ac60-q2.js';
 import {createSimulation} from './ac60-simulation.js';
 import {installKE50} from './ac60-installation.js';
@@ -61,7 +62,7 @@ function station(id,s,dirty){
   return sim;
 }
 
-export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=>true},world){
+export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=>true,warn=()=>{}},world){
   let l,A,B,changed,line;
   function snapshot(){
     if(changed){
@@ -75,7 +76,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     const touch=()=>{changed=true;};
     A=station('A',s,touch);B=station('B',s,touch);
     if(l.isolatedB&&B.state.power)B.dispatch('power');
-    if(l.isolatedA&&A.state.power)A.dispatch('power');
+    if((l.isolatedA||!l.connected)&&A.state.power)A.dispatch('power');
     line=stream({s,inv,A,B,pulse,notify,sound,checkpoint,jo,fact,count});
     changed=true;snapshot();
   }
@@ -148,6 +149,20 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     if(on)line.hold('B');
     changed=true;checkpoint();return true;
   }
+  // La fiche et le sectionneur sont deux objets distincts. Un retrait ne
+  // déplace ni la poignée ni les cadenas, quel que soit l'auteur du geste.
+  function unplugA(){
+    ensure();
+    if(!active()||!l.connected||s.safety?.alert)return false;
+    const powered=A.state.power;
+    if(powered&&!A.dispatch('power'))return false;
+    l.connected=l.connecting=false;l.plug=0;
+    line.hold('A');
+    if(powered)line.drop();
+    changed=true;sound('stop');checkpoint();
+    return true;
+  }
+  const damagedLiveLead=()=>s.version===2&&!s.safety?.complete&&!l.isolatedA;
   function access(station){
     const c=s.cabinets?.[station];
     return !!(['A','B'].includes(station)&&s.safety?.loan&&!s.safety.alert&&c?.open&&c.progress===1&&!l.hands?.length);
@@ -190,8 +205,10 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
         if(!q.fuses[index]||!q.blown[index]||h.checkedFuse?.[station]?.[index]!==true)return false;
       }else if(op!=='insert'||q.fuses[index])return false;
     }
+    if(op==='insert'&&!canFitFuse(s,station,index))return false;
     const result=manipulateQ2(q,['pull','shut'].includes(op)?'handle':'fuse',String(index),'hand',ratings[0]);
     if(!result.ok)return false;
+    recordFuseAction(s,inv,op,station,index);
     if(op==='remove')delete h.checkedFuse[station][index];
     line.hold(station);changed=true;checkpoint();return true;
   }
@@ -208,6 +225,7 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       if(!l.isolatedA||A.state.power||!A.state.q2.closed||!A.state.q2.fuses[1]||blown[1])return false;
       blown[1]=false;
       A.repairFault('q2-fuse');
+      finishFuseShift(s,work);
     }
     changed=true;
     checkpoint();return true;
@@ -258,12 +276,21 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       }
     }else if(handCount(s))notify('Pose les palettes au stock ou avec X pour libérer tes mains.');
     else if(id==='plugA'||id==='socketA'){
-      if(l.connected)notify('Raccord électrique A en place.');
-      else if(s.version===2&&!l.isolatedA)notify('Accès refusé · Poste non isolé.');
+      if(l.connected){
+        if(id!=='plugA')return false;
+        const before=l.drops;
+        if(!unplugA())return false;
+        if(l.drops>before){warn('fall');notify('A débranchée · La pile tombe ! −20 points.');}
+        else notify('A débranchée · '+(l.runB?'B reste en marche.':'Le pupitre est éteint.'));
+        return true;
+      }
+      else if(l.connecting)return false;
+      else if(damagedLiveLead())notify('Accès refusé · Poste non isolé.');
       else if(!l.plug&&id==='socketA')notify('Embase électrique A vide. Suis le câble.');
       else if(!l.plug){
         l.plug=.01;notify('Raccord de jeu saisi. Vise l’embase électrique de A.');
       }else if(id==='socketA')l.connecting=true;
+      else if(s.safety?.complete){l.plug=0;notify('Fiche reposée sur le support.');}
       else notify('Présente le raccord à l’embase de A.');
     }else if(id==='plugB'){
       if(s.safety?.loan&&isolateB(!l.isolatedB))notify(l.isolatedB?'Raccord B retiré.':'Raccord B en place.');
@@ -315,16 +342,21 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
       for(let t=0;t<seconds;t+=.1)porterStep(s,Math.min(.1,seconds-t),{sound:silence,say:silence,notify:silence,checkpoint:silence});
       checkpoint();
     }
-    porterStep(s,dt,{sound,notify,say:jo,checkpoint});
+    porterStep(s,dt,{sound,notify,say:jo,checkpoint,unplugA,plugPoint:coupler(panels.A,1),pose,seesA:()=>sight(pose)});
+    startFuseShift(s,A.state,{damageA,notify});
     stepIssues(s,inv,B,dt,{notify,checkpoint});
     if(!active())return;
     for(const id of ['pushA','pushB'])if(l[id])l[id]=Math.max(0,l[id]-dt);
     if(l.plug&&!l.connected){
-      if(s.version===2&&!l.isolatedA)l.connecting=false;
+      if(damagedLiveLead())l.connecting=false;
       l.plug=Math.min(l.connecting?1:.48,l.plug+dt*1.24);
-      if(l.plug===1&&l.connecting&&(l.isolatedA||pulse(A,'power'))){
+      if(l.plug===1&&l.connecting&&(l.isolatedA||A.dispatch('power'))){
         l.connected=true;l.connecting=false;fact('power');
-        notify(l.isolatedA?'A · Raccord en place. Poste encore isolé.':'A · Alimentation rétablie. Consulte son pupitre.');checkpoint();
+        sound('click');
+        notify(l.isolatedA?'A · Raccord en place. Poste encore isolé.':!A.state.controlPowered?'A · Fiche en place, pupitre toujours éteint.':'A · Alimentation rétablie. Réarme avec S5.');checkpoint();
+      }else if(l.plug===1&&l.connecting){
+        l.plug=.48;l.connecting=false;
+        notify('A · Alimentation refusée. Vérifie le poste.');checkpoint();
       }
     }
     incident(dt,pose);
@@ -346,5 +378,5 @@ export function createLine({s,inv,notify,save,work,speak,sound=()=>{},canUse=()=
     snapshot();
   }
   ensure();
-  return {use,tick,service,isolateA,isolateB,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
+  return {use,tick,service,isolateA,isolateB,unplugA,damageA,cartridge,terminal,actor(){ensure();return joActor(s);},get machines(){ensure();return {A:A.state,B:B.state};}};
 }

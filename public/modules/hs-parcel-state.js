@@ -1,3 +1,5 @@
+import {work} from './hs-state.js';
+
 // Le lieu d'un exemplaire est la seule source du contenu. Le ticket reste un
 // historique, y compris après un retour et la revente du même article en rayon.
 const inside = box => 'carton/' + box.id;
@@ -31,12 +33,30 @@ export function unpack(s, inv, box, item, place = 'main') {
   return true;
 }
 
-// Le colis de Jo est inspectable, son contenu reste réservé à la remise.
+// Une seule livraison. Le contenu personnel arrive chez Jo, les pièces
+// passent directement de son colis au rayon du magasin central.
+const spares = ['parcel/fuse1', 'parcel/fuse2'];
+export function putFuseAway(s, inv, box, article) {
+  if (!s.facts.joFuses || s.facts.fusesStored || s.jobs.jo !== 'paid' ||
+      s.zone !== 'plant' || s.shift !== 'active' || s.minute >= 1020 || !s.contract || s.line.hands?.length ||
+      box !== inv.object('parcel') || !inv.carried(box) ||
+      !spares.includes(article?.id) || !contents(inv, box).includes(article)) return false;
+  inv.move(article, 'closet');
+  if (spares.every(id => inv.object(id)?.place === 'closet')) {
+    work(s, 'fusesStored');
+  }
+  return true;
+}
+
 // Les anciennes parties n'avaient que le contenant. Ne jamais le recréer après
 // que Jo l'a déplié, ni déplacer à nouveau un exemplaire déjà distribué.
-export function stockJoParcel(inv) {
+export function stockJoParcel(inv, withFuses = false) {
   const box = inv.object('parcel');
   if (box?.kind !== 'parcel') return;
+  if (withFuses) spares.forEach((id, i) => {
+    const part = inv.add(id, 'fuse', inside(box), 'Fusible Q2 · ' + (i + 1) + '/2');
+    part.owner = 'company';
+  });
   for (const [id,kind,ref] of [
     ['can1','beer','Bière fermée'], ['can2','beer','Bière fermée'],
     ['pack','smokes','Paquet de cigarettes']
