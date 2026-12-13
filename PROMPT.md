@@ -1,6 +1,6 @@
 # Direction du jeu · Hors Service
 
-**Révision 18 en essai · 13 décembre 2026**
+**Révision 18 · 13 décembre 2026**
 
 ## Continuité du jeu
 

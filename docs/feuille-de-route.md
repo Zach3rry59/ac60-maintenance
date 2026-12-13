@@ -1,10 +1,10 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 16 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 18 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
-## Intégration locale R17 et R18
+## Intégration R17 et R18
 
-La branche `integration/r17-r18` part de la R16 locale. Le jalon `sauvegarde/r17-integree` conserve le Canal avant l’évolution de l’inventaire. La production reste inchangée.
+La branche `integration/r17-r18` part de la R16 locale. Le jalon `sauvegarde/r17-integree` conserve le Canal avant l’évolution de l’inventaire. La [PR n° 2](https://github.com/Zach3rry59/ac60-maintenance/pull/2) rassemble les versions R14 à R18. La révision en ligne indique le dernier commit déployé par GitHub Pages.
 
 | Lot | État vérifiable |
 | --- | --- |

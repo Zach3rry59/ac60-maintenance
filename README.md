@@ -2,13 +2,13 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-## Essai local R18 · La trousse et l’armoire
+## R18 · La trousse et l’armoire
 
 Dans **Jeu libre**, choisis **Explorer la ligne en état de marche**. Appuie sur **I**. La trousse du dos contient ses outils, les huit cases sont vides. En ouvrant **O**, prends le multimètre. Avec **V**, rejoins le contacteur K du banc 004 au fond de l’atelier. Clique sur K, tourne le sélecteur jusqu’à Ω et pose les deux pointes. Pour changer d’essai, reviens d’un geste, libère la main et tourne la molette **ESSAI** du banc. **ALÉA** donne un défaut à chercher. Lis la fiche de Jo si tu veux connaître le montage.
 
 Avec **X**, pose une unité devant toi ou à l’emplacement visé de la servante. **E** la reprend. Dans **I**, glisse ou touche successivement deux cases pour déplacer ou répartir tes affaires. Ouvre un tiroir et vise-le avant **I** pour en voir le contenu. Les touches de **1 à 8**, la molette et la barre tactile sélectionnent une case. Une deuxième sélection laisse l’exemplaire dans sa case et libère la main. Le prêt vérifie ce que tu as rapporté. « J’ai compté les outils. Y en a. »
 
-Pour une recherche libre sur les deux postes, démarre un des appels **Elle ne repart plus**. Un symptôme peut recouvrir deux défauts. La remise en marche, les observations et la conformité figurent séparément au bilan. Depuis le menu principal ou le dossier **C** d’un poste, ouvre le **[registre des postes](public/registre-postes.html)**. Chaque fiche détaille les pièces, les bornes, les gestes et les limites de mesure. Le [guide de variante](public/ajouter-une-variante.md) décrit le partage des définitions et des états.
+Pour une recherche libre sur les deux postes, démarre un des appels **Elle ne repart plus**. Un symptôme peut recouvrir deux défauts. La remise en marche, les observations et la conformité figurent séparément au bilan. Depuis le menu principal ou le dossier **C** d’un poste, ouvre le **[registre des postes](https://zach3rry59.github.io/ac60-maintenance/registre-postes.html)**. Chaque fiche détaille les pièces, les bornes, les gestes et les limites de mesure. Le [guide de variante](public/ajouter-une-variante.md) décrit le partage des définitions et des états.
 
 - [Inventaire et migration](docs/inventaire.md) · [Cartouches et appels](docs/cartouches-et-appels.md) · [Goulottes et fils](docs/goulottes.md) · [Réseau et mesures](docs/mesures-r18.md)
 - [Recette et limites de l’essai](docs/recette-r18.md) · [Références et provenance](docs/provenance.md)
