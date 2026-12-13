@@ -6,14 +6,24 @@ import {panels} from './hs-plant-line.js';
 // Keep the fitted KE50 layout in metres. Only its origin changes between bays.
 const pivotZ=-2.099,sweep=97*Math.PI/180;
 export const cabinetOrigin=id=>[panels[id],cabinetMount.y,-2.164];
+// Q1 is operated through the side wall. Its internal terminals sit above
+// Q2. The folio lists pairs by pole, the two physical rows list by side.
+export const cabinetKeys=[...cabinetLocations.keys(),'Q1'];
+const q1Pins=[0,2,4,6,1,3,5,7].map(i=>device('Q1').pins[i]);
+export const cabinetPins=key=>key==='Q1'?q1Pins:device(key).pins;
 export function cabinetPoint(id,key){
+  if(key==='Q1')return [panels[id]-.32,1.839,-2.116];
   const [x,y]=cabinetLocations.get(key);
   return [panels[id]+(x-cabinetMount.x),y,-2.116];
 }
 function terminal(id,key,pin){
-  const {pins}=device(key),index=pins.findIndex(p=>p.name===String(pin));
+  const pins=cabinetPins(key),index=pins.findIndex(p=>p.name===String(pin));
   if(index<0)return null;
   const [x,y]=cabinetPoint(id,key);
+  if(key==='Q1'){
+    const dir=index<4?1:-1;
+    return {x:x+(index%4-1.5)*.04,y:y+dir*.044,z:-2.119,dir};
+  }
   const [dx,dy,dz]=terminalPosition(index,pins.length);
   // X2 has a printed centre strip flanked by two screws. Aim at the
   // inward-facing screw, leaving the number visible above or below it.
@@ -78,8 +88,8 @@ export function installCabinets(world,s){
     };
     const handle=add('door'+id,'Poignée de l’armoire '+id,handlePoint(id,0),.105,'door'+id);
     const plate=add('cabinet'+id,'Platine électrique '+id,[x,1.839,-2.116],.116);
-    const parts=[...cabinetLocations.keys()].map(key=>{
-      const t=add('cab/'+id+'/'+key,key+' · '+device(key).label,cabinetPoint(id,key),key==='X2'?.119:.064);
+    const parts=cabinetKeys.map(key=>{
+      const t=add('cab/'+id+'/'+key,key+' · '+device(key).label,cabinetPoint(id,key),key==='X2'?.119:key==='Q1'?.09:.064);
       t.component=key;t.station=id;
       return t;
     });

@@ -37,14 +37,17 @@ export function serviceFault(m){
 // Read the network BEFORE opening a connection. A severed lead may still
 // have a powered source end even though its screw no longer does.
 function phasePresent(m,component,pin,page,lead){
-  if(!m.power)return false;
+  // Q1 can be open while its incoming conductors are still supplied.
+  if(component==='Q1'&&/^L[123]$/.test(pin))return m.supplyConnected!==false;
+  if(!m.power||m.supplyConnected===false||m.q1Closed===false)return false;
   const tag=/^[IQ]0\./.test(pin)?pin:component+':'+pin;
   const probe=ac60ProbeForTerminal(page,tag);
   const live=id=>Math.abs(circuit.potential(m,id))>50;
   if(probe&&live(probe))return true;
-  if(component==='Q2' && (lead==='106'||lead==='107'))return true;
-  if(component==='Q3'&&['3','4'].includes(pin))return true;
-  if(component==='XP1'&&pin==='phase')return !terminalState(m,'Q3','3').cut&&!terminalState(m,'Q3','4').cut;
+  if(component==='Q1'&&/^T[123]$/.test(pin))return live('SRC_L'+pin[1]);
+  if(component==='Q2'&&lead)return live(leads.find(l=>l.id===lead)?.node);
+  if(component==='Q3'&&['3','4'].includes(pin))return live('Q1_L3');
+  if(component==='XP1'&&pin==='phase')return live('Q1_L3')&&!terminalState(m,'Q3','3').cut&&!terminalState(m,'Q3','4').cut;
   if(!m.armed||!circuit.controlPowered(m)||!circuit.safetyHealthy(m))return false;
   if(['KM3','KM4'].includes(component)&&['216','217','218'].includes(lead))return !m.reverser.open&&!m.reverser.tripped;
   if(['Q5','Q6','Q8','KM2'].includes(component)&&/^[1-6]$/.test(pin)){
@@ -59,7 +62,7 @@ export function serviceAction(sim,station,component,pin,op){
   pin=String(pin);
   const m=sim?.state;
   const fail=text=>({ok:false,text,live:false});
-  const spec=cabinetLocations.has(component)&&device(component).pins.find(p=>p.name===pin);
+  const spec=(component==='Q1'||cabinetLocations.has(component))&&device(component).pins.find(p=>p.name===pin);
   if(!m||!['A','B'].includes(station)||!spec||!['turn','cut','repair'].includes(op))return fail('Cible inconnue.');
   const part=sockets(m,component);
   if(op==='cut'&&!connections(component,pin).length)return fail(component+':'+pin+' · borne libre, aucun fil à couper.');

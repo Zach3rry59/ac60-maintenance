@@ -78,7 +78,8 @@ export function createProbes({host,s,plant,station,component,project,save,notify
     const size=Math.max(27,pin.name.length*7+11);
     b.style.width=size+'px';anchor.onclick=b.onclick;
     section.append(anchor,b);
-    return {anchor,b,pin,size,row:pin.p[1],point:cabinetPin(station,component,pin.name)};
+    const point=cabinetPin(station,component,pin.name);
+    return {anchor,b,pin,size,row:point[1],point};
   });
   const sync=tester?null:selector(box,s,range=>{
     s.safety.range=range;sync();sound('click');save();blank();update();

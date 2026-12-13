@@ -3,6 +3,7 @@ import {mountAc60DossierNav} from './ac60-pilot-navigation.js';
 import {diagramSources} from './ac60-exercises.js';
 import {showOriginal} from './ac60-original.js';
 import {dock} from './hs-quai.js';
+import {mountDistribution} from './hs-distribution.js';
 import {localFolio} from './hs-local-folios.js';
 
 const entries=diagramSources.map(({page,title})=>({page,folioTitle:title,kind:'ac60'}));
@@ -29,7 +30,7 @@ export function openReader(host,{s,inv,book,save,done}){
   const pages=reading.pages??={};
   const valid=p=>names.has(p)||local.some(f=>f.page===p);
   let page=valid(reading.page)?reading.page:2;
-  let unmount,closed=false;
+  let unmount,closed=false,distribution=false;
   const trail=[];
   const root=document.createElement('section');
   root.className='les-read';
@@ -76,6 +77,14 @@ export function openReader(host,{s,inv,book,save,done}){
     .les-read .hr-dock svg{display:block;width:min(100%,580px);margin:1em auto;background:#fff;border:1px solid #678680}
     .les-read .hr-dock aside{padding:1em;background:#d7eee7;border-left:4px solid #166153}
     .les-read .hr-dock aside p{margin-bottom:0}
+    .les-read .hr-tools [aria-pressed=true]{background:#e8c575;color:#172734}
+    .les-read .hr-dist{margin:auto;max-width:980px;font:1rem/1.35 system-ui,sans-serif}
+    .les-read .hr-dist p{margin:4px 0 10px}
+    .les-read .hr-dist>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px}
+    .les-read .hr-dist section{background:white;border:1px solid #91acae;border-radius:6px;padding:4px}
+    .les-read .hr-dist section>div:first-child{display:flex;align-items:center;justify-content:space-between;padding-left:.6em;color:white;background:#18384b}
+    .les-read .hr-dist svg{display:block;width:100%;margin:auto;max-width:470px}
+    .les-read .hr-dist p:last-child{font-size:.92em;margin-top:8px}
     .les-read textarea{display:block;width:100%;padding:8px;resize:vertical;font:inherit;user-select:text}
     @media(max-width:600px),(max-height:520px){.les-read{padding:6px;gap:4px;font-size:14px}}
   </style>
@@ -83,7 +92,8 @@ export function openReader(host,{s,inv,book,save,done}){
     <button type="button" data-close>Ranger</button></header>
   <div class="hr-tools"><select data-page aria-label="Folio"></select>
     <select data-mode aria-label="Document"><option value="native">Schéma de référence</option>
-    <option value="pdf">PDF constructeur</option></select></div>
+    <option value="pdf">PDF constructeur</option></select>
+    <button type="button" data-distribution aria-pressed="false">Distribution A / B</button></div>
   <label hidden>Mes notes sur cette page<textarea rows="2" maxlength="800"></textarea></label>
   <article><div data-paper></div></article>`;
   host.append(root);
@@ -110,6 +120,8 @@ export function openReader(host,{s,inv,book,save,done}){
   }
   toggle.onclick=()=>edit(notes.parentElement.hidden);
   notes.oninput=()=>{pages[page].note=notes.value;save();};
+  const switchView=q('[data-distribution]');
+  switchView.onclick=()=>{distribution=!distribution;edit(false);render();};
   function render(){
     unmount?.();unmount=null;
     q('.ac-dossier')?.remove();
@@ -120,7 +132,14 @@ export function openReader(host,{s,inv,book,save,done}){
     notes.value=here.note||'';
     picker.value=page;
     const folio=local.find(f=>f.page===page);
-    mode.hidden=!!folio;mode.disabled=cover;
+    mode.hidden=!!folio||distribution;mode.disabled=cover;
+    picker.hidden=toggle.hidden=distribution;
+    switchView.setAttribute('aria-pressed',String(distribution));
+    switchView.textContent=distribution?'Retour au folio '+page:'Distribution A / B';
+    if(distribution){
+      unmount=mountDistribution(area,s,close);
+      return;
+    }
     mode.value=cover||reading.mode==='pdf'?'pdf':'native';
     if(folio){
       here.seenDay=s.day;
@@ -159,6 +178,7 @@ export function openReader(host,{s,inv,book,save,done}){
       Object.assign(pages[n]??={},focus);
       reading.mode='native';
     }
+    distribution=false;
     page=n;render();save();
   }
   article.onclick=e=>{
@@ -179,6 +199,7 @@ export function openReader(host,{s,inv,book,save,done}){
   function close(target){if(!closed){destroy();done(target);}}
   function back(){
     if(closed)return;
+    if(distribution){switchView.click();return;}
     if(!notes.parentElement.hidden){edit(false);return;}
     const expanded=q('details[open]');
     if(expanded){expanded.open=false;return;}

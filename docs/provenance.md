@@ -15,6 +15,10 @@ Le responsable du projet doit choisir les usages permis du code et les condition
 
 [Licences de dépôt GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) · [Catalogue Schneider Electric](https://iportal.se.com/Contents/docs/0100CT1501_SEC-18.PDF) · [Brochure ERM](https://www.erm-automatismes.com/d0007E2-multitec.pdf)
 
+## Distribution des Ateliers · R15
+
+Les deux flancs, leurs commandes, le compresseur, les blocs intérieurs et le schéma comparatif sont dessinés par le jeu. Le repérage reprend les données de l’installation KE50 déjà transcrites dans le projet. La forme de la poignée s’inspire du document Vario cité plus bas. Les quatre pôles viennent du dossier de la machine simulée. La signalisation, les dimensions et le relais de l’équipe pour le cordon relèvent du scénario. Voir la [fiche de relecture](fiche-risques.md) et le [cadrage de l’INRS](https://www.inrs.fr/risques/electriques/prevention-risque-electrique.html).
+
 ## Prologue R9
 
 Les ajouts graphiques, les bulles de dialogue et les signaux sonores sont produits par le jeu. Les trois extensions d’installation de B, QUA-1, la platine d’intervention de A, la chaîne, les plots et le quartier sont des créations pour ce scénario. Les dossiers de base conservent leurs références d’origine. Les épisodes de la carrière et les montants sont fictifs. [Périmètre et limites de l’exercice](fiche-risques.md).

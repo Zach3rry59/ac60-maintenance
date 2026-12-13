@@ -228,8 +228,8 @@ function panel(g,id,x){
   group('supply'+id);
   disc(-.64,1.61,-2.11,.124,.082,dark);disc(-.64,1.61,-2.031,.101,.019,white);
   rod([x-.64,1.61,-2.007],[x-.58,1.669,-2.007],.009,rust);
-  rod([x-.94,.18,-2.34],[x-.94,1.61,-2.34],.043,blue);
-  rod([x-.94,1.61,-2.34],[x-.64,1.61,-2.122],.052,blue);
+  rod([x-.86,.18,-2.34],[x-.86,1.61,-2.34],.043,blue);
+  rod([x-.86,1.61,-2.34],[x-.64,1.61,-2.122],.052,blue);
   disc(-.64,1.24,-2.1,.141,.041,rust);disc(-.64,1.24,-2.057,.103,.015,dark);
   box(x-.64,1.37,-2.047,.032,.032,.026,yellow);
   box(x-.78,.564,-1.991,.315,.054,.299,iron);
@@ -526,7 +526,7 @@ export function moveHall(parts,frame,s,inv,m,occupied,pose){
     parts['push'+id].shift=[0,0,l['push'+id]?-.024:0];
     parts['lift'+id].shift=[0,.37*state.height,0];
     for(const d of [-1,1])parts['dog'+id+d].shift=[(1-state.dogExtension)*d*.134,0,0];
-    cable(parts,id,id==='A'?cableEnd(l):coupler(panels.B,+!l.isolatedB));
+    cable(parts,id,id==='A'?cableEnd(l):coupler(panels.B,+l.connectedB));
     moveCabinet(parts,s,id,state,states[id]);
   }
   const {positions,fork,truckX,bases,shuttle,shift}=cargoPose(l,m);

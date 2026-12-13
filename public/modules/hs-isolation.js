@@ -1,10 +1,10 @@
 import {heldTool,kitItem,placeTool as place} from './hs-toolkit.js';
-import {fitted,locks} from './hs-lock-state.js';
+import {fitted,locks,toolFor} from './hs-lock-state.js';
 
 // Les crans et les objets bloquent mécaniquement une poignée. Le bilan
 // et les remarques de Jo ne conditionnent jamais le sens de rotation.
 export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,finish}){
-  const has=k=>fitted(h,k);
+  const has=k=>fitted(h,k),slots=[...locks,'powerB'];
   function refresh(){
     h.locked=locks.every(has)&&has('keys');
     h.tagged=has('tag');
@@ -21,17 +21,26 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
     h.proof=0;h.tested=h.authorized=false;
   }
   return function energy(op,key){
-    if((!h.loan&&op!=='power')||h.alert||s.shift!=='active'||!s.facts.dressed||s.line.hands?.length)return false;
-    const slot=op==='power'?'power':op==='valve'?'air':key;
+    const electrical=op==='power'||op==='powerB';
+    if((!h.loan&&!electrical)||h.alert||s.shift!=='active'||!s.facts.dressed||s.line.hands?.length)return false;
+    const slot=electrical?op:op==='valve'?'air':key;
+    const station=slot==='powerB'||key==='B'?'B':'A';
     const carried=k=>heldTool(h)?.id==='A004/'+k;
-    const isolated=k=>k==='power'?h.separated:h.valveClosed;
+    const isolated=k=>k==='powerB'?s.line.isolatedB:k==='power'?h.separated:h.valveClosed;
     const keys=()=>kitItem(h,'keys').place;
     let message,kind;
     h.returning=false;
-    if(op==='power'||op==='valve'){
+    if(electrical||op==='valve'){
       if(has(slot))return report('Cadenas en place · vise sa serrure.','lock');
       if(h.bows[slot])return report('Repousse l’anse vers le haut.');
       const restoring=isolated(slot);
+      if(slot==='powerB'){
+        if(!plant().isolateB(!restoring))return report('Q1 de B · manœuvre interrompue.');
+        const m=plant().machines.B;
+        sound('click');save();
+        notify('Q1 de B · '+(!restoring?'0':!s.line.connectedB?'I · fiche retirée':m.controlPowered?'I · commande alimentée':'I · commande absente'));
+        return true;
+      }
       // À l’arrêt, le sectionneur peut être manœuvré seul, sans créer
       // artificiellement un deuxième dépannage ni imposer d’emprunt.
       if(!restoring&&h.loan&&(slot==='air'||s.line.running||h.blown))begin();
@@ -54,7 +63,7 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
             alert('fuse','A');if(kind)warn(kind);save();return true;
           }
         }
-        message=restoring?'Sectionneur sur I · '+(s.line.connected?'puissance rétablie.':'raccord toujours débranché.'):'Sectionneur sur 0.';
+        message=restoring?'Q1 de A · I · '+(s.line.connected?'contacts fermés.':'fiche retirée.'):'Q1 de A · 0.';
         if(s.line.drops>before){kind='fall';message='La pile est tombée ! −20 points.';sound('stamp');}
       }else{
         h.valveClosed=!restoring;
@@ -71,35 +80,37 @@ export function isolation({s,h,plant,save,notify,sound,begin,alert,update,warn,f
     }else if(op==='retain'){
       if(!h.restraint)begin();
       h.restraint=!h.restraint;message=h.restraint?'Retenue engagée.':'Retenue retirée.';
-    }else if(op==='bow'&&locks.includes(key)){
+    }else if(op==='bow'&&slots.includes(key)){
       if(has(key))return report('Cadenas en place.','lock');
       if(!isolated(key)&&!h.bows[key])return report('L’anse est masquée par la poignée.');
-      if(!h.bows[key])begin();
+      if(!h.bows[key]&&station==='A')begin();
       h.bows[key]=!h.bows[key];message=h.bows[key]?'Anse tirée · présente ton cadenas.':'Anse rentrée.';
-    }else if(op==='fit'&&locks.includes(key)){
+    }else if(op==='fit'&&slots.includes(key)){
       if(!isolated(key)||has(key)||!h.bows[key])return report('Tire l’anse de la poignée.');
-      if(!carried(key))return report('Trousse O · prends le cadenas '+(key==='power'?'électrique.':'air.'));
-      place(h,key,key==='power'?'coupure A':'air A');
-      if(!has('keys')&&!carried('keys'))place(h,'keys','serrure A');
-      message='Cadenas posé · récupère les clés au milieu.';
+      const tool=toolFor(key);
+      if(!carried(tool))return report(has('powerB')&&tool==='power'?'Le cadenas électrique est sur Q1 de B.':
+        'Trousse O · prends le cadenas '+(tool==='power'?'électrique.':'air.'));
+      place(h,tool,key==='air'?'air A':'coupure '+station);
+      if(['trousse','coffret'].includes(keys()))place(h,'keys','serrure '+station);
+      message='Cadenas posé.'+(keys().startsWith('serrure ')?' Clés au crochet de Q1 de '+keys().at(-1)+'.':'');
     }else if(op==='keep'){
-      if(keys()!=='serrure A'&&!carried('keys'))return report('Le trousseau n’est pas sur la platine.');
+      if(keys()!=='serrure '+station&&!carried('keys'))return report('Le trousseau n’est pas ici.');
       place(h,'keys','ceinture');message='Clés à ta ceinture.';
-    }else if(op==='unlock'&&locks.includes(key)){
+    }else if(op==='unlock'&&slots.includes(key)){
       if(!has(key))return false;
-      if(keys()==='serrure A')return report('Prends les clés au milieu de la platine.');
+      if(keys().startsWith('serrure '))return report('Prends les clés sur Q1 de '+keys().at(-1)+'.');
       if(!has('keys')&&!carried('keys'))return report('Prends le trousseau dans la trousse.');
-      place(h,key,'coffret');
-      if(!locks.some(has))place(h,'keys','coffret');
+      place(h,toolFor(key),'coffret');
+      if(!slots.some(has))place(h,'keys','coffret');
       message='Cadenas retiré · repousse l’anse.';
     }else if(op==='tag'||op==='untag'){
       if(op==='tag'&&!carried('tag'))return report('Trousse O · prends l’étiquette Condamné.');
-      if(op==='untag'&&!has('tag'))return false;
-      place(h,'tag',op==='tag'?'coupure A':'coffret');
-      message=op==='tag'?'Étiquette fixée.':'Étiquette reprise.';
+      if(op==='untag'&&!has(station==='B'?'tagB':'tag'))return false;
+      place(h,'tag',op==='tag'?'coupure '+station:'coffret');
+      message=op==='tag'?'Étiquette fixée sur Q1 de '+station+'.':'Étiquette reprise.';
     }else return false;
     refresh();sound('click');
-    if(h.loan&&h.cleared&&!h.notice&&!h.separated&&!h.valveClosed&&!h.tagged&&!h.restraint){
+    if(station==='A'&&h.loan&&h.cleared&&!h.notice&&!h.separated&&!h.valveClosed&&!h.tagged&&!h.restraint){
       h.unmarked=true;finish();
     }else notify(message);
     if(kind)warn(kind);

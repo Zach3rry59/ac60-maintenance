@@ -5,7 +5,7 @@ import {serviceFault} from './hs-wiring.js';
 import {absent,advise} from './hs-mentor.js';
 import {fitted} from './hs-lock-state.js';
 import {isolation} from './hs-isolation.js';
-import {flankPoint,flankSolid} from './hs-energy.js';
+import {flankPoint,flankSolid,q1Point,keysOnPanel} from './hs-energy.js';
 import {fuseGoal} from './hs-fuse-shift.js';
 import {lineGoal} from './hs-delivery.js';
 
@@ -33,7 +33,11 @@ export function createIntervention(s){
   }
   prepareKit(h);
   h.bows??={power:fitted(h,'power'),air:fitted(h,'air')};
+  h.bows.powerB??=fitted(h,'powerB');
   h.separated=!!s.line.isolatedA;
+  // Le cordon accidenté du premier quart est extérieur à l’armoire.
+  // Une ancienne partie balisée garde l’intervention déjà faite par l’équipe.
+  h.cordFault??=!s.line.connected&&!s.line.plug&&!h.complete&&!h.notice&&!h.shocks&&!h.blown&&!h.bent;
   h.checkedFuse??={};
   h.pressure??=h.air?0:6;
   h.valveClosed??=!!h.air;
@@ -57,16 +61,19 @@ export function safetyGoal(s,inv){
     return goal('jo',h.started?'Reprends la trousse auprès de Jo.':'Retrouve Jo pour le raccord A.','Ligne à l’arrêt');
   }
   const door=s.cabinets?.A?.open;
+  if(keysOnPanel(h,'B'))return goal('lockB','Reprends les clés sur Q1 de B.');
+  if(fitted(h,'tagB'))return goal('lockB','L’étiquette est sur Q1 de B. Reprends-la.');
+  if(fitted(h,'powerB'))return goal('bowPowerB','Le cadenas 004 est resté sur Q1 de B.');
   if(h.cleared){
     if(door)return goal('doorA','Referme la porte de A.','Armoire A');
-    if(h.tagged)return goal('lockA','Reprends l’étiquette au centre.','Remise à disposition');
+    if(h.tagged)return goal('lockA','Reprends l’étiquette sur Q1 de A.','Remise à disposition');
     if(fitted(h,'power')||fitted(h,'air')){
-      if(!fitted(h,'keys'))return goal('lockA','Prends les clés au milieu des deux poignées.');
+      if(!fitted(h,'keys'))return goal('lockA','Prends les clés sur Q1 de A.');
       return goal(fitted(h,'power')?'bowPowerA':'bowAirA','Clique sur le cadenas pour le reprendre avec ta clé.');
     }
     if(h.bows.air||h.bows.power)return goal(h.bows.air?'bowAirA':'bowPowerA','Repousse l’anse vers le haut.');
     if(h.valveClosed)return goal('airCutA','Tourne la vanne vers la droite.');
-    if(h.separated)return goal('cutA','Tourne le sectionneur vers I.');
+    if(h.separated)return goal('cutA','Tourne Q1 de A vers I.');
     if(h.restraint)return goal('restraintA','Fais glisser la retenue à gauche.');
     return goal(h.notice==='chain'?'chainA':h.notice?'noticeA':'plateA','Reprends la signalisation et les plots.');
   }
@@ -80,9 +87,9 @@ export function safetyGoal(s,inv){
     if(!h.posts[1])return goal('markerRight','Pose le second plot. La chaîne se tendra.','Baliser la zone · 1/2');
     return goal('chainA','Vise la chaîne pour accrocher « Intervention ».','Signaler le chantier');
   }
-  if(!h.restraint)return goal('restraintA','Fais glisser la retenue jaune vers la droite.','Retenir la pile');
-  if(!h.separated)return goal('cutA','Sur le flanc de A, tourne la poignée rouge vers 0.','Séparer les énergies');
-  if(!h.valveClosed)return goal('airCutA','Tourne la vanne bleue vers la gauche.','Séparer les énergies');
+  if(!h.restraint)return goal('restraintA','Au compresseur, glisse la retenue jaune à droite.','Retenir la pile');
+  if(!h.separated)return goal('cutA','À gauche de A, tourne Q1 vers 0.','Séparer les énergies');
+  if(!h.valveClosed)return goal('airCutA','Au compresseur, tourne la vanne bleue à gauche.','Séparer les énergies');
   if(!h.air)return goal('purgeA','Maintiens la purge à gauche du manomètre.','Pression résiduelle');
   for(const key of ['power','air']){
     const bow=key==='power'?'bowPowerA':'bowAirA',name=key==='power'?'électrique':'air';
@@ -91,8 +98,8 @@ export function safetyGoal(s,inv){
     if(h.held!==key)return goal('toolCase','O · Prends le cadenas '+name+'.','Condamner');
     return goal(bow,'Clique sur l’anse avec ton cadenas '+name+'.','Condamner');
   }
-  if(!h.locked)return goal('lockA','Prends les clés entre les deux cadenas.','Condamner');
-  if(!h.tagged)return h.held==='tag'?goal('lockA','Clique au milieu des cadenas pour poser l’étiquette.','Condamner'):
+  if(!h.locked)return goal('lockA','Reprends les clés sous le crochet de Q1 de A.','Condamner');
+  if(!h.tagged)return h.held==='tag'?goal('lockA','Accroche l’étiquette sur Q1 de A.','Condamner'):
     goal('toolCase','O · Prends l’étiquette Condamné.','Condamner');
   if(!h.identified)return goal('plateA','Vérifie le repère d’installation A.','Identifier sur place');
   if(h.proof!==2){
@@ -117,18 +124,23 @@ export function safetyGoal(s,inv){
 }
 export function installSafety(world,s){
   if(s.zone!=='plant')return;
+  const q1=(station,name,x,y,z,label,r)=>({
+    ...point(name+station,q1Point(station,[x,y,z]),label+' · '+station,r,'desk'+station),q1:true
+  });
   const targets=[
+    ...['A','B'].flatMap(id=>[
+      q1(id,'cut',-6.43,1.41,-1.92,'Q1',.137),
+      q1(id,'bowPower',-6.43,1.175,-1.93,'Anse électrique',.092),
+      q1(id,'lock',-6.22,1.102,-1.94,'Crochet Q1',.105),
+      q1(id,'plate',-6.43,1.81,-1.966,'Identifier',.124)
+    ]),
     point('markerLeft',[-5.90,.095,-.14],'Poser le plot gauche',.26),
     point('markerRight',[-3.88,.095,-.14],'Poser le plot droit',.26),
     point('chainA',[-4.89,.59,-.08],'Accrocher la pancarte',.21),
     point('noticeA',[-4.65,2.095,-2.015],'Pancarte seule · −15 pts',.21,'deskA'),
-    point('cutA',[-6.43,1.41,-2],'Séparer la puissance A',.137,'energyA'),
     point('airCutA',[-6,1.41,-2],'Isoler l’air A',.137,'energyA'),
-    point('bowPowerA',[-6.43,1.175,-1.93],'Anse électrique',.092,'energyA'),
     point('bowAirA',[-6,1.175,-1.93],'Anse air',.092,'energyA'),
     point('purgeA',[-6.536,.755,-1.89],'Purger le circuit A',.105,'energyA'),
-    point('lockA',[-6.22,1.102,-1.94],'Condamner les coupures',.105,'energyA'),
-    point('plateA',[-6.22,1.81,-2],'Identifier · A',.165,'energyA'),
     point('toolCase',[-6.219,.4,-1.757],'Ouvrir la trousse · 004',.204,'energyA'),
     point('borrow004',[-6.04,.94,2.2],'Emprunter la trousse · 004',.22,'locker'),
     point('manometer',[-6.22,.74,-1.96],'Lire le manomètre · A',.142,'energyA'),
@@ -138,16 +150,21 @@ export function installSafety(world,s){
   for(const t of targets)if(t.solid==='energyA')t.p=flankPoint(t.p);
   world.targets=world.targets.filter(t=>!targets.some(u=>u.id===t.id));
   world.targets.push(...targets);
-  if(!world.solids.some(v=>v.id==='energyA'))world.solids.push(flankSolid());
+  if(!world.solids.some(v=>v.id==='energyA')){
+    world.solids.push(flankSolid(),{id:'energyShelf',box:[-6.43,-6.12,0,.32,.43,1.07]});
+  }
   const h=s.safety;
   const map=Object.fromEntries(targets.map(t=>[t.id,t]));
   function sync(){
     for(const t of targets)t.hidden=!h.loan||s.shift!=='active'||!s.facts.dressed;
     map.borrow004.hidden=!lockerLoan(s)||h.loan||s.shift!=='active'||!s.facts.dressed;
-    map.cutA.hidden=s.shift!=='active'||!s.facts.dressed;
-    map.cutA.label=h.separated?'Sectionneur A · remettre sur I':'Sectionneur A · tourner sur 0';
+    for(const id of ['A','B']){
+      const cut=map['cut'+id];
+      cut.hidden=s.shift!=='active'||!s.facts.dressed;
+      cut.label='Q1 de '+id+(s.line['isolated'+id]?' · remettre sur I':' · tourner sur 0');
+    }
     map.manometer.hidden=false;
-    map.manometer.label='Manomètre A · '+Number(h.pressure??6).toFixed(1).replace('.',',')+' bar';
+    map.manometer.label='Compresseur · '+Number(h.pressure??6).toFixed(1).replace('.',',')+' bar';
     if(h.loan){
       map.case004.hidden=map.toolCase.hidden=false;
       if(s.shift!=='active'||!s.facts.dressed)return;
@@ -159,14 +176,16 @@ export function installSafety(world,s){
       const releasing=h.cleared&&!h.complete;
       map.noticeA.label=releasing?'Reprendre le balisage':'Pancarte seule · −15 pts';
       map.chainA.label=releasing?'Reprendre le balisage':'Accrocher la pancarte';
-      for(const [id,key] of [['bowPowerA','power'],['bowAirA','air']]){
+      for(const [id,key] of [['bowPowerA','power'],['bowPowerB','powerB'],['bowAirA','air']]){
         const t=map[id],lock=fitted(h,key);
         t.p[1]=lock?1.054:1.175;
-        t.label=(lock?'Retirer le cadenas':!h.bows[key]?'Tirer l’anse':h.held===key?'Accrocher le cadenas':'Repousser l’anse')+(key==='power'?' électrique':' air');
+        t.label=(lock?'Retirer le cadenas':!h.bows[key]?'Tirer l’anse':h.held===(key==='powerB'?'power':key)?'Accrocher le cadenas':'Repousser l’anse')+(key==='air'?' air':' · Q1 '+id.at(-1));
       }
       map.restraintA.label=h.restraint?'Retirer la retenue A':'Engager la retenue A';
       map.airCutA.label=h.valveClosed?'Ouvrir la vanne A':'Isoler l’air A';
-      map.lockA.label=releasing?'Lever la condamnation':h.locked?'Étiqueter · Condamné':'Poser les cadenas';
+      for(const id of ['A','B']){
+        map['lock'+id].label=(keysOnPanel(h,id)?'Garder les clés':fitted(h,id==='A'?'tag':'tagB')?'Reprendre l’étiquette':'Crochet · étiquette')+' · Q1 '+id;
+      }
       map.plateA.label=h.complete||!h.identified?'Identifier · A':h.bent&&!h.blown?'Valider le remontage en l’état':s.line.connected?'Vérifier la zone':'Identifier · A';
     }
   }
@@ -230,12 +249,13 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
     advise(s,kind,speak);save();
   }
   const energy=isolation({s,h,plant,save,notify,sound,begin,alert,update:updateAuthorization,warn,finish:finishSite});
-  function shock(station,kind){
+  function shock(station,kind,incoming=false){
     h.shocks=(h.shocks||0)+1;
     if(station==='A'){
       begin();h.cleared=h.authorized=h.tested=h.identified=false;h.proof=0;
       plant().isolateA(true);h.separated=true;
     }else plant().isolateB(true);
+    if(incoming)plant().disconnectSupply(station);
     alert('shock',station);warn(kind);
   }
   function canUse(id){
@@ -249,18 +269,17 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       if(l.hands.length)return block(id,'Pose les palettes avant de travailler.');
       if(id==='plugA'&&l.connected&&!h.bent)return true;
       if(id==='socketA'&&!l.plug){notify('L’embase de A est vide.');return false;}
-      if(!l.isolatedA){
-        // The unplugged machine is dark. Its damaged supply lead is live
-        // upstream until separated. The cabinet itself is not a live lead.
-        if(id!=='plugA'||l.connected||h.cleared)return false;
+      if(h.cordFault&&!l.connected&&id==='plugA'){
+        // La mise hors service par l’équipe concerne aussi le cordon dégradé.
+        h.cordFault=false;
         l.connecting=false;l.plug=0;shock('A','live');return false;
       }
       if(!h.loan)return block(id,'Le responsable garde le poste. Retrouve Jo pour la trousse.');
       if(l.connected){
         if(id==='plugA'&&h.bent&&!h.cleared){
           if(!h.authorized)h.unverified=true;
+          if(!plant().disconnectSupply('A'))return false;
           h.bent=false;h.accepted=false;
-          l.plug=0;l.connected=false;l.connecting=false;
           work('diagnostic/cordon');say('Cordon détérioré écarté. Le neuf est prêt.');
         }else say(h.bent?'La fiche est déformée. Reprends les contrôles.':'Raccord en place.');
         return false;
@@ -314,7 +333,7 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
         work('diagnostic/raccordA');
         say(h.authorized?'VAT recontrôlé. Range-le et reprends le dépannage.':'VAT recontrôlé. Il reste des vérifications sur le poste.');
       }else{
-        h.proof=1;h.tested=false;say('Le VAT répond. Dans notre simulation, Q2 représente le raccord dans l’armoire A.');
+        h.proof=1;h.tested=false;say('Le VAT répond. Dans l’armoire A, Q2 est en aval de Q1.');
       }
       return true;
     }
@@ -349,8 +368,8 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       }
       h.returning=false;h.loan=h.inspection=false;h.proof=0;
       for(const o of h.kit)if(['coffret','main','poste A','trousse'].includes(o.place))o.place='casier 004';
-      if(h.kit.find(k=>k.kind==='key')?.place!=='serrure A')place(h,'keys',h.locked?'responsable de consignation':'casier 004');
-      sound('stamp');say(h.complete?'Tout est là. Même la clé !':'Je reprends la garde. Le chantier reste arrêté. Reprends la trousse avec Jo.','sylvie');
+      if(!keysOnPanel(h)&&!keysOnPanel(h,'B'))place(h,'keys',['power','powerB','air'].some(k=>fitted(h,k))?'responsable de consignation':'casier 004');
+      sound('stamp');say(fitted(h,'powerB')||fitted(h,'tagB')?'Je reprends la garde. La condamnation reste sur B.':h.complete?'Tout est là. Même la clé !':'Je reprends la garde. Le chantier reste arrêté. Reprends la trousse avec Jo.','sylvie');
       return true;
     }
     if(s.shift!=='active'||!s.facts.dressed)return false;
@@ -361,8 +380,9 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       say(h.notice?'L’arrêt est maintenu. On reprend les vérifications.':'Trousse 004, touche O. Deux plots, une chaîne, puis la pancarte. Sur la machine seule, tu perds 15 points.');
       return true;
     }
-    const handle={cutA:'power',airCutA:'valve',restraintA:'retain',purgeA:'vent'};
-    if((h.loan||id==='cutA')&&Object.hasOwn(handle,id)){energy(handle[id],2);return true;}
+    if(id==='plateB'){notify('Poste B · Q1 · '+(s.line.isolatedB?'0':'I')+(s.line.connectedB?' · fiche raccordée':' · fiche retirée'));return true;}
+    const handle={cutA:'power',cutB:'powerB',airCutA:'valve',restraintA:'retain',purgeA:'vent'};
+    if((h.loan||id==='cutA'||id==='cutB')&&Object.hasOwn(handle,id)){energy(handle[id],2);return true;}
     if(!h.loan||!['markerLeft','markerRight','chainA','noticeA','plateA','cab/A/Q2'].includes(id))return false;
     if(id==='cab/A/Q2'&&!h.blown)return false;
     if(id==='chainA'&&!h.posts.every(Boolean))return false;
@@ -385,7 +405,10 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
           h.posts=[false,false];for(const k of ['chain','left','right'])place(h,k,'coffret');
         }
         place(h,'notice',h.notice);diagnosis(s);
-        say(h.notice==='machine'?'Zone fermée par le responsable. La pancarte seule ne protège personne.':'L’équipe est prévenue. Pas de courant au pupitre ne veut pas dire absence de tension.');
+        if(h.cordFault){
+          h.cordFault=false;
+          say('Signalement reçu. L’équipe a remplacé le cordon abîmé. Q1 agit sur l’armoire, le câble arrive avant lui.','sylvie');
+        }else say(h.notice==='machine'?'Zone fermée par le responsable. La pancarte seule ne protège personne.':'L’équipe est prévenue. Pas de courant au pupitre ne veut pas dire absence de tension.');
         break;
       case 'plateA':
         if(!h.identified){

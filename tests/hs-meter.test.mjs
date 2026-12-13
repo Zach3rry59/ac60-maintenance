@@ -49,14 +49,15 @@ test('Le VAT ne répond que dans la main, après contact, et le bip ne vaut pas 
   assert.equal(results.length,1);
 });
 
-test('Le cordon en amont et le pupitre éteint ont des lectures distinctes',()=>{
+test('Fiche A débranchée, Q2 reste sans alimentation et le poste B garde sa propre source',()=>{
   const {plant,probe}=setup();
   assert.equal(plant.machines.A.power,false);
   assert.equal(meterTerminals('X-A').length,0);
-  assert.equal(probe('A','Q2',1,3,'VAC').value,400);
+  assert.equal(probe('A','Q1','L1','L2','VAC').value,0);
+  assert.equal(probe('A','Q2',1,3,'VAC').value,0);
   assert.equal(probe('A','Q2',2,4,'VAC').value,0);
   const cord=probe('A','Q2',1,3);
-  assert.equal(cord.value,400);assert.equal(cord.ok,false);
+  assert.equal(cord.value,0);assert.equal(cord.ok,true);
   assert.equal(probe('A','Q2',1,3,'VDC').value,0);
   assert.equal(probe('B','Q2',1,3).value,400);
   assert.equal(probe('A','Q2',1,1).status,'incomplete');

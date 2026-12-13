@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeModel} from '../public/modules/ac60-machine.js';
+import {energyGrip} from '../public/modules/hs-energy.js';
 import {barrierSigns, buildBarriers, animateBarriers} from '../public/modules/hs-barriers.js';
 
 function setup() {
@@ -99,4 +100,26 @@ test('Poste A · la platine indique une coupure ou une fiche déformée sans ré
   }
   animateBarriers(p,{safety:{alert:{kind:'other'}}});
   assert.deepEqual(visible(),[false,false,false]);
+});
+
+test('Q1 de B · geste, anse et trousse 004 restent sur le bon poste à la reprise',()=>{
+  const p=setup(), h={separated:true,bows:{powerB:true},kit:[]};
+  const s={line:{isolatedA:false,isolatedB:true},safety:h};
+  animateBarriers(p,s);
+  assert.equal(p.hsSafePower.turn,0);
+  assert.equal(p.hsSafePowerB.turn,1);
+  assert.ok(p.hsSafeEyepowerB.shift[1]<p.hsSafeEyepower.shift[1]);
+  energyGrip.set(h,{powerB:.45});
+  animateBarriers(p,s);
+  assert.equal(p.hsSafePowerB.turn,.45);
+  assert.equal(p.hsSafePower.turn,0);
+  energyGrip.delete(h);
+  for(const id of ['power','tag','keys'])h.kit.push({id:'A004/'+id,place:id==='keys'?'serrure B':'coupure B'});
+  animateBarriers(p,structuredClone(s));
+  for(const part of ['Lock','Tag','Keys']){
+    assert.ok(p['hsSafe'+part+'B'].visible);
+    assert.ok(!p['hsSafe'+part].visible);
+  }
+  assert.ok(p.hsSafeHook.visible&&!p.hsSafeHookB.visible&&!p.hsSafeAirLock.visible);
+  assert.equal(p.hsSafePowerB.turn,1);
 });

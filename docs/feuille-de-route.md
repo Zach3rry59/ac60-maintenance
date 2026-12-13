@@ -1,14 +1,16 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 14 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 15 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
 ## Cap actuel
 
-La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) a livré la R13. La R14 poursuit le prologue **Les Ateliers** sur `feat/ateliers-r14`. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
+La [PR n° 1](https://github.com/Zach3rry59/ac60-maintenance/pull/1) a livré la R13. La R15 poursuit le prologue **Les Ateliers** sur `feat/ateliers-r14`. La carrière mène du réveil au bilan, puis au pointage du lendemain. Les [décisions](decisions.md) précisent le temps, les objets, la paie et les conditions du prochain essai.
 
 | État | Périmètre et preuves |
 | --- | --- |
 | Carrière | Quatre petites palettes, deux lots, report du travail, premier dépannage accompagné, incidents des jours suivants, échanges de bureau, missions, besoins, inventaire et aménagement du 0 bis. |
+| R15 · Distribution | Une fiche et un Q1 à quatre pôles par poste. Commande sur le flanc gauche, huit bornes au-dessus de Q2, vis, fils, lecture des deux alimentations dans le dossier. Le compresseur porte les commandes pneumatiques de A. Les anciennes reprises où B était débranchée conservent sa fiche retirée. |
+| R15 · Essais sur PC | Premier dépannage et panne du lendemain repris en carrière, avec restitution à 100/100. En libre, rotation des deux Q1, condamnation et rebranchement de B, mesure sur les deux rangées de Q1, puis retour des outils et manœuvre de A sans trousse. |
 | R14 · Premier quart | Demande de Jo après le camion, magasin près du café, avance de 20 €, retrait du colis de 12 € au relais. Deux fusibles à ranger au rayon Q2. Le reste et la monnaie reviennent à Jo. Le dépannage reprend au casier 004. Les anciennes courses déjà entamées gardent leurs conditions. |
 | R14 · Quart suivant | Défaut de Q2 sur A, priorité au chantier en cours. Chaque pièce suit son trajet depuis le carton. Le diagnostic et la prise du rechange sont nécessaires à l’échange. |
 | R14 · Gestes | Souris sur les plots, la pancarte, les portes du magasin, le sectionneur latéral et le raccord A. Jo peut retirer la prise hors intervention, une occasion sur deux après le premier service ou lors des réapprovisionnements en libre. Lui seul prend cette initiative. |

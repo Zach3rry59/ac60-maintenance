@@ -1,7 +1,7 @@
 // L'incident appartient au poste et survit à la fermeture du jeu.
 const scenes={
   shock:[
-    ['jo','Décharge sur A ! J’ai coupé au général. Personne ne touche au poste !'],
+    ['jo','Décharge sur A ! L’équipe a pris le relais. Personne ne touche au poste !'],
     ['sylvie','Les secours sont prévenus. Je les attends à l’entrée. La ligne restera arrêtée.'],
     ['bernard','Arrêtez de me parler du délai. Comment va le collègue ? Le reste attendra.']
   ],

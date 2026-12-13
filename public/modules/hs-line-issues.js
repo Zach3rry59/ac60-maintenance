@@ -14,6 +14,10 @@ const symptoms={
 };
 const bySpecialist=kind=>['cell','link','q2'].includes(kind);
 export const currentIssue=l=>l.issues?.find(e=>e.phase!=='done');
+export function delegatedB(l){
+  const e=currentIssue(l);
+  return !!e&&bySpecialist(e.kind)&&(e.phase==='service'||e.phase==='return');
+}
 const tag=id=>'incident/'+id;
 export function planIssue(s){
   const l=s.line;
@@ -26,7 +30,7 @@ export function planIssue(s){
   if(l.incident&&l.connected){
     const machine=s.machines?.B?.state;
     if(!joAway(s)&&!l.skew&&!l.joLoad.length)choices.push('skew');
-    if(!l.inB&&!l.fork&&!l.pausedB&&!machine?.estop&&machine?.power!==false){
+    if(l.connectedB!==false&&!l.isolatedB&&!l.inB&&!l.fork&&!l.pausedB&&!machine?.estop&&machine?.power!==false){
       if(!s.equipment?.kit?.items?.some(o=>o.place==='beam'))choices.push('cell','link','scrap');
       if(!machine?.q2?.blown.some(Boolean))choices.push('q2');
     }
@@ -51,6 +55,7 @@ function startIssue(s,inv,B,notify){
     if(joAway(s)||!l.deliveries.some(d=>d.ids.length)&&!l.joLoad.length&&!l.skew)kind='order';
     else if(!l.skew)return false;
   }
+  if((bySpecialist(kind)||kind==='scrap')&&!B.state.power)kind='order';
   if(['cell','link','scrap'].includes(kind)&&dockSignal(l,inv).physical)kind='order';
   if(kind==='scrap')inv.add('loose-slip/'+s.day,'paper','beam','Étiquette du lot');
   if(kind==='link'||kind==='cell')l.quaFault=kind;
@@ -112,7 +117,7 @@ export function issueGoal(s,inv){
   if(e.kind==='scrap')return goal('sign','Observe la zone que voit la cellule QUA-1.');
   if(e.kind==='order')return e.readings.ticket?goal('slip','Compare le bon avec le double au quai d’entrée.'):goal('ticket','Contrôle la référence du bon sur B.');
   if(e.phase==='service')return goal('serviceB','Intervenant habilité sur B · '+Math.ceil(e.remaining)+' s. Le poste reste isolé.');
-  if(e.phase==='return')return goal('serviceB','Confirme la remise à disposition, puis réarme B.');
+  if(e.phase==='return')return goal('serviceB','Confirme la remise à disposition du poste B.');
   if(e.kind==='q2'){
     if(!e.readings.startB)return goal('startB','Observe l’écran du poste B.');
     if(!e.readings.plugB)return goal('plugB','Observe l’arrivée de B sans intervenir.');
@@ -165,7 +170,10 @@ export function inspectIssue(s,inv,B,id,work){
   if(e.phase==='open'){
     if(e.kind==='q2'){
       if(id==='startB'){record(B.state.controlPowered);return 'B · Pupitre sans affichage. Voyant de commande éteint.';}
-      if(id==='plugB'){record(B.state.power);return 'B · Le raccord est en place. Ne le manipule pas.';}
+      if(id==='plugB'&&!e.readings.plugB&&l.connectedB){
+        record(B.state.supplyConnected);
+        return 'B · Fiche en place. '+(l.isolatedB?'Q1 est sur 0.':'Q1 est sur I.');
+      }
     }else if(id==='sensor'||id==='inputsB'){
       const signal=dockSignal(l,inv);
       record(id==='sensor'?signal.detected:signal.input);
@@ -174,10 +182,10 @@ export function inspectIssue(s,inv,B,id,work){
   if(id!=='serviceB')return;
   if(e.phase==='service')return 'Intervention sur B en cours · '+Math.ceil(e.remaining)+' s.';
   if(e.phase==='return'){
-    if(B.state.power||!B.dispatch('power'))return 'Remise à disposition impossible. Préviens le responsable.';
+    if(B.state.power||l.connectedB&&!l.isolatedB&&!B.dispatch('power'))return 'Remise à disposition impossible. Préviens le responsable.';
     const note={q2:'Cartouche remplacée sur B',cell:'Cellule de quai remplacée',link:'Liaison de QUA-1 rétablie'}[e.kind];
     cleared(s,e,work,note);
-    return note+' par un intervenant habilité. B attend le réarmement.';
+    return note+' par un intervenant habilité. '+(!l.connectedB?'La fiche de B reste débranchée.':l.isolatedB?'Q1 de B reste sur 0.':'B attend le réarmement.');
   }
   const goal=issueGoal(s,inv);
   if(goal.id!=='serviceB')return goal.text;

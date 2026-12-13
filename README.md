@@ -2,7 +2,7 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-**Les Ateliers · Prologue R14.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
+**Les Ateliers · Prologue R15.** Le lien public ci-dessus correspond à la dernière version publiée. Une nouvelle partie commence au 0 bis, sous la pluie. Prends le téléphone puis l’affiche, ou passe le réveil. L’accueil, le contrat, le badge, la pointeuse et le vestiaire ouvrent l’accès au premier service. Tu peux expédier la commande en une journée ou la reprendre le lendemain. Les enveloppes correspondent aux journées travaillées.
 
 ## Essayer la carrière
 
@@ -28,7 +28,9 @@ Avec Node 24, exécute `npm ci`, puis `npm start` et ouvre l’adresse affichée
 
 **Dans la trousse.** Appuie sur O pour prendre un outil. Ouvre la porte de A ou B et clique directement sur un appareil. La caméra reste dans l’atelier. Laisse les pointes se poser sur les deux bornes choisies. Dans la mission de la prise, le jeu utilise la paire 1 et 3 de Q2. Pour l’autotest avant et après le relevé, appuie sur F avec le VAT en main. Si la souris est capturée, Tab libère le curseur. Une paire sans mesure simulée reste indéterminée.
 
-**Sur le flanc gauche de A.** Fais tourner le sectionneur et la vanne. Maintiens la purge pour voir l’aiguille descendre. La retenue coulisse. Tire une anse vers le bas et clique dessus avec le cadenas correspondant en main. Le trousseau au milieu se récupère à la ceinture. La clé libère le cadenas sans tourner la poignée. Remonte l’anse pour dégager la poignée. Chacun de ces gestes reste indépendant.
+**Les deux Q1.** Chaque armoire porte son sectionneur général sur sa tôle de gauche. Avec V, choisis « Q1 · flanc gauche A » ou « Q1 · flanc gauche B ». Tourne la poignée rouge. La position reste visible même quand la fiche est retirée. À l’intérieur, le bloc Q1 est juste au-dessus de Q2. Chaque poste a ses propres contacts et huit bornes. Avec un dossier en main, C puis « Distribution A / B » compare les deux circuits du jeu, du raccord au voyant du pupitre.
+
+**Compresseur et condamnation.** La cuve bleue, près du casier, porte la vanne et le manomètre du circuit de A. Maintiens la purge pour voir l’aiguille descendre. La retenue coulisse. Pour le mini-jeu, tire une anse vers le bas et clique dessus avec le cadenas correspondant en main. La trousse 004 contient un seul cadenas électrique pour les deux postes. Les clés se récupèrent sur le crochet du Q1 indiqué. La clé libère le cadenas sans tourner la poignée. Remonte l’anse pour dégager la poignée.
 
 **Dans l’armoire.** Avec le tournevis, glisse latéralement sur la vis. Avec la pince, glisse vers le bas pour couper ou vers le haut pour réparer. Sur Q2, déplace latéralement un fil desserré pour le garer. Clique sur Q2 avec le multimètre et choisis Ω pour comparer les deux cartouches du jeu. Seule la cartouche identifiée comme coupée peut être échangée. À main vide, tire le tiroir vers le bas, extrais la cartouche, glisse la neuve dans le logement puis remonte la poignée. Le clic droit remonte d’un geste. La trousse reste disponible au casier 004 pendant le service.
 

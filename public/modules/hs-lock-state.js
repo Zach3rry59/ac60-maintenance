@@ -1,10 +1,11 @@
-// Platine fictive du poste A. L'intervention reste propriétaire de l'isolement
-// du poste, du contrôle final et de la remise à disposition supervisée.
+// Un seul exemplaire de chaque cadenas dans le prêt. Les deux Q1 partagent
+// le cadenas électrique, mais seul un montage sur A compte pour le chantier A.
 import {canTakeTool,heldTool,kitItem,placeTool} from './hs-toolkit.js';
 
-const mounts={power:'coupure A',air:'air A',tag:'coupure A',keys:'ceinture'};
+const mounts={power:'coupure A',powerB:'coupure B',air:'air A',tag:'coupure A',tagB:'coupure B',keys:'ceinture'};
+export const toolFor=key=>key==='powerB'?'power':key==='tagB'?'tag':key;
 export const locks=['power','air'];
-export const fitted=(h,key)=>Object.hasOwn(mounts,key)&&kitItem(h,key)?.place===mounts[key];
+export const fitted=(h,key)=>Object.hasOwn(mounts,key)&&kitItem(h,toolFor(key))?.place===mounts[key];
 export const pressure=h=>h.pressure??(h.air?0:6);
 
 export function lockStep(h,id){

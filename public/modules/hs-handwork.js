@@ -1,11 +1,10 @@
 import {canFitFuse,fusePending} from './hs-fuse-shift.js';
-import {device} from './ac60-hardware.js';
-import {cabinetPoint,cabinetPin,cabinetWire,cabinetHandle,cabinetFuse} from './hs-cabinet.js';
+import {cabinetPins,cabinetPoint,cabinetPin,cabinetWire,cabinetHandle,cabinetFuse} from './hs-cabinet.js';
 import {terminalState} from './hs-wiring.js';
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const empty='empty';
-const pinText=(p,i)=>p.length<=4?p:/^[QI]0\./.test(p)?p.slice(1):String(i+1);
+const pinText=(p,i)=>p==='N amont'?'N am.':p==='N aval'?'N av.':p.length<=4?p:/^[QI]0\./.test(p)?p.slice(1):String(i+1);
 const descriptions={
   turn:'Glisse de côté pour tourner la vis.',
   cut:'Tire vers le bas pour couper le fil.',
@@ -123,7 +122,7 @@ export function createHandwork({host,s,plant,station,component,project,sound,act
       q.fuses.some(v=>!v)?descriptions.insert:'Tire une cartouche ou remonte la poignée.';
   }
   function terminals(m){
-    const q=m.q2,pliers=h.held==='pliers',pins=device(component).pins;
+    const q=m.q2,pliers=h.held==='pliers',pins=cabinetPins(component);
     root.classList.toggle('hw-dense',pins.length>16);
     root.classList.toggle('hw-strip',pins.length>40);
     pins.forEach(({name:pin},i)=>{

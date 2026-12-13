@@ -153,7 +153,7 @@ export function workGoal(s,inv){
   if(s.mode==='free'&&s.safety?.complete){
     if(s.zone==='street')return ['Jeu libre','Explore le quartier ou retourne à l’usine.'];
     const l=s.line;
-    if(!l.connected||l.isolatedA||l.jam||l.fallen.length||l.pickup||l.pausedB||l.runB&&!l.runA||l.runA&&!l.runB){
+    if(!l.connected||l.isolatedA||l.connectedB===false||l.isolatedB||l.jam||l.fallen.length||l.pickup||l.pausedB||l.runB&&!l.runA||l.runA&&!l.runB){
       const goal=lineGoal(s,inv);
       if(goal)return [goal.title,goal.text];
     }

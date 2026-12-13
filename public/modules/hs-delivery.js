@@ -1,4 +1,4 @@
-import {planIssue,issueGoal,reportUnresolved} from './hs-line-issues.js';
+import {planIssue,issueGoal,reportUnresolved,delegatedB} from './hs-line-issues.js';
 import {joAway} from './hs-actors-availability.js';
 import {walkFps,behindSolid} from './ac60-fps-controls.js';
 
@@ -33,6 +33,11 @@ const count=n=>n+' petite'+(n>1?'s':'')+' palette'+(n>1?'s':'');
 // order on B, even after departure. Convert it once, never pay a past trip.
 export function prepareLine(s){
   const l=s.line;
+  // Jusqu’en R14 « isolatedB » mémorisait le retrait de la fiche de B.
+  if(typeof l.connectedB!=='boolean'){
+    l.connectedB=!l.isolatedB;
+    l.isolatedB=false;
+  }
   // An upstream pallet can wait on its own rollers while an earlier pair
   // is dispatched. Old saves used a single progress value for both belts.
   if(l.inletProgress==null){
@@ -191,10 +196,13 @@ export function lineGoal(s,inv){
   if(handCount(s))return goal('palletStock','En mains · '+handCount(s)+'/2','Dépose ta charge au stock. X pour poser au sol.');
   if(l.fallen.length)return goal('fallenA','Chute de palettes','Vise la pile tombée au pied de A pour la récupérer.');
   if(l.jam)return goal(l.jam,'Convoyeur bloqué',l.jam==='inlet'?'Vise le galet au début du convoyeur A.':'Inspecte le galet sous QUA-1.');
+  if(delegatedB(l))return issueGoal(s,inv);
+  if(!l.connectedB)return goal('plugB','Poste B débranché','La fiche de B est sur son support, au bas du pupitre.');
+  if(l.isolatedB)return goal('cutB','Poste B hors service','Q1 est sur 0, sur le flanc de B.');
   if(s.safety?.complete&&!l.connected)
     return goal(l.plug?'socketA':'plugA','Poste A débranché',l.plug?'Guide la fiche jusqu’à son embase.':'Reprends la fiche au bas du pupitre A.');
   if(s.safety?.complete&&l.isolatedA)
-    return goal('cutA','Poste A hors service','Le sectionneur général est sur 0, sur le flanc de A.');
+    return goal('cutA','Poste A hors service','Q1 est sur 0, sur le flanc de A.');
   if(shipping(l)){
     if(!l.running&&inv.at('beam'))return goal('sign','Zone de réception','Un objet gêne la reprise du transfert.');
     if(b?.estop)return goal('estopB','Quai arrêté','Vérifie le bouton rouge du poste B.');

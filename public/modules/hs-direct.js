@@ -16,7 +16,7 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
   const reach=t=>{
     if(!t||t.hidden)return false;
     const {x,y,z}=pose(),d=Math.hypot(t.p[0]-x,t.p[1]-y,t.p[2]-z);
-    const facing=t.solid==='energyA'?x>t.p[0]+.13:
+    const facing=t.q1?x<t.p[0]-.13:t.solid==='energyA'?x>t.p[0]+.13:
       t.id==='cupboard'?z<t.p[2]:z>t.p[2]-.1;
     return d<=t.range&&facing&&!behindSolid([x,y,z],t,d,scene().world);
   };
@@ -31,7 +31,7 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
     if(['turn','cut','repair'].includes(op)){
       const r=machine.service(station,component,pin,op);
       if(r.ok&&r.live){
-        safety.shock(station,op==='cut'?'wire':'live');incident();
+        safety.shock(station,op==='cut'?'wire':'live',component==='Q1'&&/^L[123]$/.test(pin));incident();
       }else notify(r.text);
       return r.ok;
     }
@@ -78,7 +78,8 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
     host=document.createElement('div');host.className='hs-direct';
     scene().canvas.parentElement.append(host);
     panel=document.createElement('div');panel.className='hs-picks';host.append(panel);
-    energy=createEnergy({host:panel,s,project,notify,sound,act:(op,key)=>{
+    const byId=new Map(scene().world.targets.map(t=>[t.id,t]));
+    energy=createEnergy({host:panel,s,project,notify,sound,reachable:id=>reach(byId.get(id)),act:(op,key)=>{
       end();
       const ok=safety.energy(op,key);
       if(h.alert)incident();
@@ -89,7 +90,7 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
     handles=createHandles(actions);
     for(const t of scene().world.targets){
       const door=/^door[AB]$/.test(t.id);
-      if(!door&&!t.component&&!['plateA','plugB','toolCase'].includes(t.id))continue;
+      if(!door&&!t.component&&!['plateA','plateB','plugB','toolCase'].includes(t.id))continue;
       const b=document.createElement('button');
       b.type='button';b.dataset.cab=t.id;b.hidden=true;
       if(t.component)b.dataset.component=t.component;
@@ -116,9 +117,8 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
     panel.hidden=looking;
     if(looking){coupler.cancel();handles.cancel();energy.cancel();return;}
     const world=scene().world;
-    const power=world.targets.find(t=>t.id==='cutA');
     const controls=panel.firstElementChild;
-    if(!focus&&reach(power))energy.draw();
+    if(!focus)energy.draw();
     else if(!controls.hidden){energy.cancel();controls.hidden=true;}
     handles.draw(!focus);coupler.draw();
     for(const t of world.targets){
@@ -129,7 +129,7 @@ export function direct({s,scene,plant,pose,free,save,sound,notify,incident,safet
       if(b.hidden)continue;
       const p=project(t.p);
       if(!p?.visible){b.hidden=true;continue;}
-      const side=project([t.p[0]+t.r,t.p[1],t.p[2]]);
+      const side=project(t.q1||t.solid==='energyA'?[t.p[0],t.p[1],t.p[2]+t.r]:[t.p[0]+t.r,t.p[1],t.p[2]]);
       const size=Math.max(15,Math.hypot(side.x-p.x,side.y-p.y)*(t.component?1.66:1.9));
       b.ariaLabel=b.dataset.hint=t.label;
       b.style.cssText='left:'+p.x+'px;top:'+p.y+'px;width:'+size+'px;height:'+(t.component==='X2'?size*.5:size)+'px';

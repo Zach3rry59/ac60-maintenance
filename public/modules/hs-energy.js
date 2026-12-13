@@ -3,19 +3,20 @@
 import {fitted,pressure} from './hs-lock-state.js';
 import {kitItem} from './hs-toolkit.js';
 
-// Repère de construction commun aux volumes, aux repères et aux prises.
-// Le flanc prolonge le bord gauche du pupitre A, normale vers l’allée (+X).
-export const flankPoint=([x,y,z])=>[-5.75+(z+2),y,-1.60-(x+6.22)];
-export const flankSolid=()=>({id:'energyA',box:[-6.30,-5.73,0,1.965,-2.14,-1.10]});
+// Les repères de construction restent communs à la 3D et à la visée.
+// Compresseur face à l’allée (+X), Q1 fixés aux deux tôles de gauche (−X).
+export const flankPoint=([x,y,z])=>[-6.43+(z+2),y,.75-(x+6.22)];
+export const flankSolid=()=>({id:'energyA',box:[-6.98,-6.43,0,1.9,.27,1.23]});
+export const q1Point=(station,[x,y,z])=>[(station==='A'?-5.55:-1.43)-(z+2),y,-2.385+(x+6.43)];
 export const energyGrip=new WeakMap();
 export const eyeX={power:-6.43,air:-6};
 const clamp=n=>Math.max(0,Math.min(1,n));
-const eye=key=>key==='powerBow'?'power':key==='airBow'?'air':null;
-const rotor=key=>key==='power'||key==='valve';
+const eye=key=>({powerBow:'power',powerBowB:'powerB',airBow:'air'})[key];
+const site=key=>key.endsWith('B')?'B':'A';
+const rotor=key=>key==='power'||key==='powerB'||key==='valve';
 const open=(h,key)=>!!h.bows?.[key]||fitted(h,key);
-const tagged=h=>fitted(h,'tag');
-export const keysOnPanel=h=>kitItem(h,'keys')?.place==='serrure A';
-const setting=(h,key)=>Number(!!(key==='power'?h.separated:key==='valve'?h.valveClosed||h.air:
+export const keysOnPanel=(h,id='A')=>kitItem(h,'keys')?.place==='serrure '+id;
+const setting=(s,h,key)=>Number(!!(key==='powerB'?s.line.isolatedB:key==='power'?h.separated:key==='valve'?h.valveClosed||h.air:
   key==='retain'?h.restraint:open(h,eye(key))));
 const reading=h=>Number(pressure(h)).toFixed(1).replace('.',',')+' bar';
 const targets={
@@ -24,7 +25,12 @@ const targets={
   tag:[-6.22,1.122,-1.94,.09],keys:[-6.22,.976,-1.924,.068],
   retain:[-5.895,.755,-1.92,.105],vent:[-6.536,.755,-1.89,.084],gauge:[-6.22,.74,-1.91,.146]
 };
-function caption(h,key){
+const aimIds={power:'cutA',powerBow:'bowPowerA',keys:'lockA',tag:'lockA',
+  valve:'airCutA',airBow:'bowAirA',retain:'restraintA',vent:'purgeA',gauge:'manometer'};
+for(const key of ['power','powerBow','keys','tag']){
+  targets[key+'B']=targets[key];aimIds[key+'B']=aimIds[key].slice(0,-1)+'B';
+}
+function caption(s,h,key){
   const k=eye(key);
   if(k){
     if(fitted(h,k))return 'Ouvrir avec les clés 004';
@@ -32,10 +38,10 @@ function caption(h,key){
     return open(h,k)?'↑ Repousser ou poser un cadenas':'↓ Tirer l’anse';
   }
   switch(key){
-    case 'power':case 'valve':return setting(h,key)?'↷ Glisse à droite vers I':'↶ Glisse à gauche vers 0';
+    case 'power':case 'powerB':case 'valve':return setting(s,h,key)?'↷ Glisse à droite vers I':'↶ Glisse à gauche vers 0';
     case 'retain':return h.restraint?'← Retirer la retenue':'→ Engager la retenue';
-    case 'tag':return tagged(h)?'Reprendre l’étiquette':'Accrocher l’étiquette';
-    case 'keys':return 'Garder les clés à la ceinture';
+    case 'tag':case 'tagB':return fitted(h,key)?'Reprendre l’étiquette':'Accrocher l’étiquette';
+    case 'keys':case 'keysB':return 'Garder les clés à la ceinture';
     case 'vent':return 'Maintenir · '+reading(h);
     case 'gauge':return 'Manomètre · '+reading(h);
   }
@@ -62,7 +68,7 @@ export function energyTravel({key,x,y,cx,cy,r,from},px,py){
   return clamp(from+dy/Math.max(18,r*.82));
 }
 
-export function createEnergy({host,s,project,act,notify,sound}){
+export function createEnergy({host,s,project,act,notify,sound,reachable}){
   const h=s.safety;
   const root=document.createElement('div'),buttons={},face={};
   root.className='he-controls';
@@ -74,8 +80,8 @@ export function createEnergy({host,s,project,act,notify,sound}){
       if(fitted(h,k))return act('unlock',k);
       return open(h,k)&&['power','air'].includes(h.held)?act('fit',k):act('bow',k);
     }
-    if(key==='keys')return act('keep');
-    if(key==='tag')return act(tagged(h)?'untag':'tag');
+    if(key==='keys'||key==='keysB')return act('keep',site(key));
+    if(key==='tag'||key==='tagB')return act(fitted(h,key)?'untag':'tag',site(key));
     if(key==='gauge'){
       notify('Circuit A · '+reading(h)+(h.valveClosed?' · vanne fermée':' · vanne ouverte'));return true;
     }
@@ -83,19 +89,13 @@ export function createEnergy({host,s,project,act,notify,sound}){
   }
   function use(id){
     if(id==='manometer'){press('gauge');return true;}
-    if((!h.loan&&id!=='cutA')||h.alert)return false;
-    let key=({cutA:'power',airCutA:'valve',purgeA:'vent',restraintA:'retain',bowPowerA:'powerBow',bowAirA:'airBow'})[id];
-    if(id==='lockA'){
-      if(h.held==='power'||h.held==='air')key=h.held+'Bow';
-      else if(h.held==='tag')key='tag';
-      else if(keysOnPanel(h))key='keys';
-      else if(tagged(h))key='tag';
-      else if(h.cleared||h.held==='keys')key=fitted(h,'power')?'powerBow':'airBow';
-      else if(!fitted(h,'power')&&!open(h,'power')&&h.separated)key='powerBow';
-      else if(!fitted(h,'air')&&!open(h,'air')&&h.valveClosed)key='airBow';
-      else if(fitted(h,'power')&&fitted(h,'air'))key='tag';
-      else if(fitted(h,'power')||fitted(h,'air'))key=fitted(h,'power')?'powerBow':'airBow';
-      else key='powerBow';
+    if((!h.loan&&!/^cut[AB]$/.test(id))||h.alert)return false;
+    let key=Object.keys(aimIds).find(k=>aimIds[k]===id);
+    if(id==='lockA'||id==='lockB'){
+      const end=id==='lockB'?'B':'';
+      if(keysOnPanel(h,site(id)))key='keys'+end;
+      else if(h.held==='tag'||fitted(h,'tag'+end))key='tag'+end;
+      else key='powerBow'+end;
     }
     if(!key)return false;
     cancel();press(key);return true;
@@ -108,11 +108,11 @@ export function createEnergy({host,s,project,act,notify,sound}){
     if(el.hasPointerCapture?.(pointer))el.releasePointerCapture(pointer);
     return true;
   }
-  const enabled=key=>h.loan||key==='power'||key==='gauge';
+  const enabled=key=>h.loan||key==='power'||key==='powerB'||key==='gauge';
   function down(key,e){
     if(e.button!==0||drag||!face[key]||!enabled(key)||h.alert)return;
     e.stopPropagation();e.preventDefault();
-    const el=buttons[key],from=setting(h,key),now=performance.now();
+    const el=buttons[key],from=setting(s,h,key),now=performance.now();
     drag={key,el,pointer:e.pointerId,x:e.clientX,y:e.clientY,...face[key],from,amount:from,last:now};
     el.setPointerCapture(e.pointerId);el.classList.add('he-drag');
     if(key==='vent'){
@@ -128,7 +128,7 @@ export function createEnergy({host,s,project,act,notify,sound}){
     if(Math.hypot(e.clientX-x,e.clientY-y)<4&&!drag.moved)return;
     drag.moved=true;
     drag.amount=energyTravel(drag,e.clientX,e.clientY);
-    energyGrip.set(h,{[key]:drag.amount});
+    energyGrip.set(h,{[key==='powerBowB'?'powerBBow':key]:drag.amount});
   }
   function finish(e){
     if(e.pointerId!==drag?.pointer)return;
@@ -137,7 +137,7 @@ export function createEnergy({host,s,project,act,notify,sound}){
     cancel();
     if(key==='vent')return;
     if(!rotor(key)&&key!=='retain'&&(!k||fitted(h,k)||!moved&&open(h,k)&&['power','air'].includes(h.held)))return press(key);
-    if(Math.abs(amount-from)<.63)return notify(caption(h,key));
+    if(Math.abs(amount-from)<.63)return notify(caption(s,h,key));
     if(k)act('bow',k);else press(key);
   }
   for(const key of Object.keys(targets)){
@@ -164,17 +164,20 @@ export function createEnergy({host,s,project,act,notify,sound}){
     for(const [key,el] of Object.entries(buttons)){
       const [x,y,z,size]=targets[key],k=eye(key),padlock=k&&fitted(h,k);
       const v=padlock?1.054:y;
-      const p=project(flankPoint([x,v,z]));
-      el.hidden=!p?.visible||!enabled(key)||key==='keys'&&!keysOnPanel(h);
+      const onQ1=/^(power|keys|tag)/.test(key);
+      const at=t=>project(onQ1?q1Point(site(key),[t,v,z]):flankPoint([t,v,z]));
+      const show=enabled(key)&&(!key.startsWith('keys')||keysOnPanel(h,site(key)))&&reachable(aimIds[key]);
+      const p=show&&at(x);
+      el.hidden=!p?.visible;
       if(el.hidden){if(drag?.key===key)cancel();continue;}
-      const side=project(flankPoint([x+size,v,z]));
+      const side=at(x+size);
       const r=Math.max(11,Math.hypot(side.x-p.x,side.y-p.y));
       face[key]={cx:p.x+bounds.left,cy:p.y+bounds.top,r};
-      const hgt=padlock?r*2.35:key==='retain'||key==='tag'?r*1.41:r*2;
+      const hgt=padlock?r*2.35:key==='retain'||key.startsWith('tag')?r*1.41:r*2;
       el.style.cssText='left:'+p.x+'px;top:'+p.y+'px;width:'+2*r+'px;height:'+hgt+'px';
-      const text=caption(h,key);
+      const text=caption(s,h,key);
       if(el.ariaLabel!==text){el.ariaLabel=text;el.dataset.hint=text;}
-      el.classList.toggle('he-fit',!!k&&(padlock||open(h,k)&&h.held===k));
+      el.classList.toggle('he-fit',!!k&&(padlock||open(h,k)&&h.held===(k==='powerB'?'power':k)));
     }
   }
   window.addEventListener('blur',cancel);

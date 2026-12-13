@@ -255,10 +255,10 @@ export function play(host,s,opt,menu){
       onAim:t=>{if(hadAim&&!t)staleAt=performance.now();hadAim=!!t;},
       onUse:useMouse,onRelease:()=>gesture.end('mouse'),onTool:index=>action('slot',index),onPause:()=>{if(walking())pause();}});
     if(first&&s.pose){
-      // L’ancien passage du flanc de A est désormais occupé par le boîtier.
+      // R14 et antérieures · le compresseur occupe un ancien passage.
       const {x,z}=s.pose;
-      if(!controls.restore(s.pose)&&zone==='plant'&&x>=-6.55&&x<=-5.45&&z>=-2.42&&z<=-.82)
-        controls.restore({...s.pose,x:-5.2,z:-1.35});
+      if(!controls.restore(s.pose)&&zone==='plant'&&x>=-7.25&&x<=-5.8&&z>=-.04&&z<=1.54)
+        controls.restore({...s.pose,x:-5.2,z:.75});
     }
     else if(oldPose)controls.restore(oldPose);
     else if(!first&&!waking&&zone==='street')controls.restore({x:.7,z:-4.4,yaw:Math.PI,pitch:-.03});
@@ -313,7 +313,7 @@ export function play(host,s,opt,menu){
       if(route){route=null;return;}
       const labels=s.zone==='street'?
         [['Porte','door'],['Ligne 4','bus'],['Mon lit','bed'],['Bricoler','roof'],['Momo','momo'],['Sa cour','momoYard'],['Dédé','dede'],['Le colis de Jo','parcel'],['Recyc’Thune','recycler']]:
-        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Sectionneur général · flanc A','cutA'],['Manomètre','manometer'],['Vanne A','airCutA'],['Purge A','purgeA'],['Anse électrique','bowPowerA'],['Anse air','bowAirA'],['Verrou','lockA'],['Raccord B','plugB'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
+        [['Accueil','sylvie'],['Sonnette','bell'],['Bernard','bernard'],['Pointeuse','clock'],['Jo','jo'],['Livraison','inbound'],['Stock','palletStock'],['Dépose sur A','inletA'],['Carton du quai','wrap'],['Magasin','cupboard'],['Café','coffee'],['Toilettes','wc'],['Lavabo','sink'],['Poste A','startA'],['Raccord A','plugA'],['Embase A','socketA'],['Trousse 004','toolCase'],['Prêt 004','borrow004'],['Armoire A','doorA'],['Armoire B','doorB'],['Q1 · flanc gauche A','cutA'],['Q1 · flanc gauche B','cutB'],['Compresseur · manomètre','manometer'],['Vanne A','airCutA'],['Purge A','purgeA'],['Anse Q1 de A','bowPowerA'],['Anse Q1 de B','bowPowerB'],['Anse air','bowAirA'],['Clés et étiquette A','lockA'],['Clés et étiquette B','lockB'],['Raccord B','plugB'],['Plaque A','plateA'],['Retenue A','restraintA'],['Au sol · A','fallenA'],['Cellule ENT-1','inlet'],['Grandes palettes','baseRack'],['Galet de sortie','loading'],['Bornes Q1 de A','cab/A/Q1'],['Bornes Q1 de B','cab/B/Q1'],['Q2 de A','cab/A/Q2'],['Q2 de B','cab/B/Q2'],['KM3 de A','cab/A/KM3'],['KM3 de B','cab/B/KM3'],['Dossier A','rackA'],['Poste B','startB'],['Bon de sortie','ticket'],['Dossier B','rackB'],['Pancarte','sign'],['Support','hanger'],['QUA-1','sensor'],['Entrées B','inputsB'],['Interphone','serviceB'],['Pancarte A seule','noticeA'],['Retour outils','case004'],['Sortie','exit']];
       for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
         ['Prochain objectif',()=>{close();help(id);},'goal'],

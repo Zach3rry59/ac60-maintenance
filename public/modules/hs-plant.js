@@ -82,16 +82,17 @@ export function createPlant(options){
   function update(dt=0){
     const m=line.machines,l=s.line,jo=line.actor();
     hits.jo.p=[jo.x,1.32,jo.z];
-    hits.plugB.p=coupler(panels.B,+!l.isolatedB);
-    hits.plugB.label=l.isolatedB?'Remettre le raccord B':'Retirer le raccord B';
+    hits.plugB.p=coupler(panels.B,+l.connectedB);
+    hits.plugB.label=l.connectedB?'Retirer la fiche B':'Rebrancher la fiche B';
     hits.plugA.p=coupler(panels.A,l.plug);
     hits.plugA.label=l.connected?s.safety?.bent?'Remplacer le cordon détérioré':'Débrancher A · tirer vers le bas':
-      l.connecting?'Insertion en cours':!l.plug?'Saisir la fiche A · glisser vers l’embase':
+      s.safety?.cordFault?'Cordon A endommagé · danger':l.connecting?'Insertion en cours':!l.plug?'Saisir la fiche A · glisser vers l’embase':
       s.safety?.complete?'Reposer la fiche A':'Forcer le raccord de travers';
     hits.socketA.hidden=l.connected;
     hits.socketA.label=l.plug?'Présenter le raccord de jeu':'Embase électrique A';
     updateMount(hits,s,inv);
     const issue=currentIssue(l);
+    if(issue?.kind==='q2'&&issue.phase==='open'&&!issue.readings.plugB&&l.connectedB)hits.plugB.label='Observer la fiche B';
     hits.serviceB.hidden=!issue||!['cell','link','q2'].includes(issue.kind);
     hits.serviceB.label=issue?.phase==='service'?'Intervention en cours':issue?.phase==='return'?'Confirmer la remise à disposition de B':'Transmettre les constats · Maintenance';
     hits.slip.hidden=!l.orderMismatch;
@@ -124,7 +125,7 @@ export function createPlant(options){
     cabinets.update(dt);
   }
   update();
-  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:buildHall,signs,actors,
+  return {world,cabinets,service:line.service,isolateB:line.isolateB,terminal:line.terminal,cartridge:line.cartridge,disconnectSupply:line.disconnectSupply,isolateA:line.isolateA,damageA:line.damageA,unplugA(){const ok=line.unplugA();update();return ok;},get machines(){return line.machines;},assembly:buildHall,signs,actors,
     animate(parts,frame,pose){
       moveHall(parts,frame,s,inv,line.machines,dockOccupied(s.line,inv),pose);
     },

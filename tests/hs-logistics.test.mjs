@@ -106,6 +106,7 @@ test('Un raccord forcé ne coupe que la commande de A, une fois, même après re
   let t=shift();
   const normalB=structuredClone(t.s.machines.B);
   const label=()=>t.plant.world.targets.find(h=>h.id==='plugA').label;
+  t.s.safety.cordFault=false; // L’équipe a déjà remplacé le cordon du premier quart.
   t.plant.isolateA(true);t.use('plugA');t.run(.4);
   assert.match(label(),/Forcer/);
   t.use('socketA');t.run(1);assert.equal(t.l.connected,true);

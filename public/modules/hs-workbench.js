@@ -81,7 +81,7 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
     if((id==='plugA'||id==='socketA')&&held())stow();
     if(id==='toolCase'){kit();return true;}
     if(id==='airA'&&h.loan&&!h.air)return view.energy('airCutA');
-    if(['cutA','restraintA','airCutA','lockA','manometer','bowPowerA','bowAirA','purgeA'].includes(id))return view.energy(id);
+    if(['cutA','cutB','bowPowerB','lockB','restraintA','airCutA','lockA','manometer','bowPowerA','bowAirA','purgeA'].includes(id))return view.energy(id);
     if(/^door[AB]$/.test(id)){
       view.cancel();const k=id.at(-1);
       if(canSwing(k))swing(k,!s.cabinets[k].open);

@@ -8,8 +8,8 @@ export function handHint(t,s){
   if(t.id==='plugA')return s.line.connected?'Tire la fiche vers le bas.':'Glisse la fiche vers l’embase.';
   if(t.id==='socketA')return 'Prends la fiche et glisse-la sur l’embase.';
   if(/^door[AB]$/.test(t.id))return 'Fais glisser la poignée de la porte.';
-  if(['airCutA','cutA'].includes(t.id))return 'Fais tourner la poignée à la souris.';
-  if(['bowPowerA','bowAirA','lockA'].includes(t.id))return 'Saisis l’anse, le cadenas ou sa clé.';
+  if(['airCutA','cutA','cutB'].includes(t.id))return 'Fais tourner la poignée à la souris.';
+  if(['bowPowerA','bowPowerB','bowAirA','lockA','lockB'].includes(t.id))return 'Saisis l’anse, le cadenas ou sa clé.';
   if(t.id==='purgeA')return 'Maintiens le bouton de purge.';
   if(t.id==='restraintA')return 'Fais coulisser la retenue.';
   if(t.id==='chainA'&&!s.safety.notice)return 'Vise le milieu de la chaîne et accroche la pancarte.';
