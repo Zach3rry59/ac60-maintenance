@@ -1,10 +1,10 @@
 # Maintenance AC60 · feuille de route publique
 
-**Révision 18 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
+**Révision 19 · 14 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
-## Les usines du Canal · développement local du 14 décembre 2026
+## R19 · Les usines du Canal
 
-Travail issu de R18 `3b52b2c`, avec un accès indépendant au deuxième monde et un passage par le guichet des ateliers existants. La version publique reste inchangée. [Premier dépannage](recette-monde2.md) · [Dossier des 27 PDF](folios-monde2.md)
+Travail issu de R18 `3b52b2c`, avec un accès indépendant au deuxième monde et un passage par le guichet des ateliers existants. [Accéder au Monde 2](https://zach3rry59.github.io/ac60-maintenance/?parcours=canal). [Premier dépannage](recette-monde2.md) · [Dossier des 27 PDF](folios-monde2.md)
 
 Le premier obstacle était visible dans un atelier sain. Le joueur pouvait suivre une palette mais ne pouvait pas dire quel produit en sortait. Les quais AC60 assurent maintenant la logistique de six fabrications en quatre étapes. Le suivi garde le numéro de la pièce quand elle attend, se transforme, rejoint un autre flacon, part au rebut ou atteint le quai. Un poste en défaut ralentit ses voisins selon la place restante. Les sites hors visite restent en veille. Le carnet suspend la fabrication. L’observation et l’intervention au pupitre laissent les autres postes travailler.
 
@@ -12,7 +12,7 @@ Le modèle comprend 239 appareils de 16 familles, 803 extrémités électriques 
 
 Mesures sur le PC de développement sous Brave, moteur Chromium 159, sans vidéo pendant chaque relevé de 12 secondes. Le profil tactile 390 × 844 avec densité 2 est émulé. Sur les deux profils, avant et après masquage des bornes derrière les capots, l’allée et le suivi de la siroperie donnent 60 images de jeu par seconde. Sur la dernière passe, le quai de référence donne 60 sur PC 1280 × 800 et 59,9 en émulation. Les rappels du navigateur sont de 239,5 à 240 par seconde. Le 95e centile des intervalles entre images de jeu reste entre 17 et 18 ms, sans intervalle supérieur à 100 ms pendant ces fenêtres. Aucun gain mesurable de fréquence sur ce poste déjà plafonné.
 
-À éprouver sur téléphone physique et en séance avec des étudiants. Les commandes historiques d’Inès portent toujours sur les équipements AC60. Les circuits locaux restent des équivalents de jeu, avec des départs amont disponibles ou coupés. La substitution d’une pièce utilise un stock identifié au poste, sans trajet de chaque rechange en poche. Les consommables secondaires, les modes de panne hors catalogue et les variantes constructeur non équipées restent à approfondir.
+À éprouver sur téléphone physique et en séance avec des étudiants. Les commandes historiques d’Inès portent toujours sur les équipements AC60. Les circuits locaux restent des équivalents de jeu, avec des départs amont disponibles ou coupés. Le rechange passe du casier à la main, à la ceinture ou au plateau puis à l’appareil avec le même numéro. Les réserves de bouchons, de film, d’étuis et de boîtes sont décomptées au poste. La rupture et la livraison sont jouables. Les modes de panne hors catalogue, les mesures analogiques détaillées et les variantes constructeur non équipées restent à approfondir.
 
 ## Intégration R17 et R18
 

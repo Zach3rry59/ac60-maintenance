@@ -147,6 +147,12 @@ const article={
     g.box(.022,-.031,.046,.073,.047,.003,chalk);
     for(let i=0;i<5;i++)g.box(.002+i*.009,-.032,.048,.005,.028,.002,iron);
   },
+  insert:g=>{
+    g.box(0,0,0,.104,.128,.057,chalk);
+    g.box(0,0,.03,.096,.054,.012,iron);
+    g.box(0,0,.037,.058,.013,.004,gold);
+    for(const d of [-1,1])for(const x of [-.023,.023])g.cyl([x,d*.046,.027],[x,d*.046,.032],.008,iron,8);
+  },
   contactor:g=>{
     g.box(0,0,0,.118,.158,.068,iron);
     g.box(0,0,.04,.109,.074,.021,dark);
@@ -165,9 +171,9 @@ export function buildLoose(g){
   for(const y of [-.092,.092])g.box(0,y,0,.13,.006,.004,'ffce57');
   for(const d of [-1,1])g.rod([0,.071,0],[.028*d,.024,0],.006,'ffce57');
   for(const [kind,model] of Object.entries(article)){
-    const count=kind==='fuse'?24:kind==='cover'?12:kind==='parcel'?16:kind==='lock'||kind==='marker'?2:kind==='contactor'?6:1;
+    const count=kind==='fuse'?24:kind==='cover'?12:kind==='parcel'?16:kind==='lock'||kind==='marker'?2:kind==='contactor'?6:kind==='insert'?12:1;
     for(let n=0;n<count;n++){g.group('loose/'+kind+n);model(g);}
-    if(['case','cover','contactor'].includes(kind)){
+    if(['case','cover','contactor','insert'].includes(kind)){
       Object.assign(g.group('view:'+kind),{viewModel:true,castsShadow:false,visible:false});model(g);
     }
   }

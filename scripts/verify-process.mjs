@@ -3,7 +3,7 @@ import {serve} from './serve.mjs';
 import {canalKey,key,freeKey} from '../public/modules/hs-state.js';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-const web=await serve('dist');
+const web=process.env.CHECK_URL?{url:new URL('./',process.env.CHECK_URL).href,close:async()=>{}}:await serve('dist');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
 const errors=[];
 await mkdir('artifacts',{recursive:true});
@@ -13,7 +13,7 @@ for(const touch of [false,true]){
  const viewport=touch?{width:412,height:860}:{width:1366,height:768};
  const ctx=await browser.newContext({hasTouch:touch,isMobile:touch,viewport,recordVideo:process.argv.includes('--record')?{dir:'artifacts',size:viewport}:undefined});
  const page=await ctx.newPage();
- page.setDefaultTimeout(18000);
+ page.setDefaultTimeout(process.env.CI||process.env.CHECK_URL?60000:25000);
  page.on('pageerror',err=>{errors.push(err);console.error(err.message);});
  const shot=async n=>page.screenshot({path:'artifacts/line-'+name+'-'+n+'.png'});
  const press=async selector=>{
@@ -32,7 +32,9 @@ for(const touch of [false,true]){
  try{
    await page.goto(web.url+'?parcours=canal&usine=sirop');
    await page.waitForSelector('.pl-picks');await wait(1700);await shot('start');
-   await press('[data-carnet]');await line('faults');await line('loose');await wait(200);
+   await press('[data-carnet]');await line('faults');
+   await page.locator('.pl-report select').nth(2).selectOption({label:'Pôle ouvert'});
+   await line('fault');await line('loose');await wait(200);
    await follow('borrow004');await wait(300);
    assert.ok((await save()).safety.loan);
    await follow('process/0');
@@ -57,6 +59,15 @@ for(const touch of [false,true]){
    await page.waitForSelector('.hs-probes[data-measured]');await shot('recheck');
    assert.equal(await page.locator('.hs-dmm output').innerText(),'0,2 Ω');
    await press('[data-leave-meter]');
+   const spare=(await station()).stock[0][0];
+   assert.ok((await station()).devices[0].faults.includes('contact'));
+   await line('spare');await wait(400);await shot('rechange');
+   assert.equal((await station()).reserved[0],spare);
+   await line('spare');await wait(300);await shot('plateau');
+   await page.reload();await page.waitForSelector('.pl-picks');
+   await follow('process/0');await line('device-0');await line('pliers');await line('replace');
+   assert.equal((await station()).devices[0].id,spare);
+   assert.equal((await station()).stock[0].length,1);
    await line('back');await line('secure');await line('lock');await line('isolate');await line('reset');
    assert.equal((await station()).enabled,false);
    await line('start');await line('back');await press('[data-track]');await wait(3200);await shot('tracking');

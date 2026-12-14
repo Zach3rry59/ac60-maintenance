@@ -2,7 +2,8 @@ import {locateLot} from './hs-process-view.js';
 import {face} from './hs-walk.js';
 import {recipes} from './hs-process-catalog.js';
 import {enterLine,exitLine,lineGoal,logistics,port,wirePort} from './hs-process-hall.js';
-import {paired,vatDevice,status,supply,sendLot,startIncident,command,intervene,testVat,reading,observe,record} from './hs-process-flow.js';
+import {spareAt} from './hs-process-spares.js';
+import {packagingStock,starvePackaging,vatDevice,status,supply,sendLot,startIncident,command,intervene,testVat,reading,observe,record} from './hs-process-flow.js';
 import {faultsFor,faultSites,pins,repairs,poweredAt,deviceStatus} from './hs-process-devices.js';
 import {heldTool,placeTool} from './hs-toolkit.js';
 import {selfTest} from './hs-meter-motion.js';
@@ -117,7 +118,7 @@ function stationPanel(host,{s,inv,plant,scene,save,sound,close},i){
     add(dialog,'small','Écarts en orange · vis libre ○ · coupure ╳');
   }
   function repair(d,k,op,tool,pin,point){
-    tap(point);tell(intervene(f,i,k,h,tool,op,pin,wire));paint();
+    tap(point);tell(intervene(f,i,k,h,tool,op,pin,wire,inv));paint();
   }
   function chooseDevice(k){
     tap();sel.k=k;wire='';msg.textContent='';paint();
@@ -151,7 +152,14 @@ function stationPanel(host,{s,inv,plant,scene,save,sound,close},i){
       title.title=d.id;
       const actions=add(bottom,'nav');
       button(actions,'Mesurer','measure',()=>measure(d,k),'action');
-      for(const a of repairs(d))button(actions,a.label+(a.id==='replace'?' · '+p.stock[k].length:''),a.id,()=>repair(d,k,a.id,a.tool),a.tool===h.held?'ready':'');
+      for(const a of repairs(d)){
+        if(a.id==='replace'){
+          const spare=spareAt(f,i,k,inv);
+          button(actions,spare.label,'spare',()=>repair(d,k,'spare',null,null,port(i,k,p.devices.length,0,2)));
+          if(!spare.ready)continue;
+        }
+        button(actions,a.label,a.id,()=>repair(d,k,a.id,a.tool),a.tool===h.held?'ready':'');
+      }
       const list=pins(d),parked=Object.keys(d.positions).filter(key=>!d.positions[key]);
       if(!parked.includes(wire))wire=parked[0]||'';
       for(const name of parked)button(actions,'Garé · '+name,name,()=>{wire=name;paint();},wire===name?'selected':'');
@@ -200,7 +208,7 @@ function logbook(host,{s,plant,save,guide,close,sound},initial='line'){
       button(nav,text,key,()=>show(key),key===tab?'selected':'');
     if(tab==='line'){
       const [feed,ship]=logistics(plant.machines);
-      add(main,'p',r.material+' · '+f.supply+' en réserve'+(paired(f.id)?' · '+f.cases+' boîtes':'')+
+      add(main,'p',r.material+' · '+f.supply+' en réserve · '+packagingStock(f)+
         (!feed?' · Arrivée bloquée par A':'')+(!ship?' · Quai B indisponible':''));
       const list=add(main,'div',null,'pl-path');
       for(const [index,p] of f.stations.entries()){
@@ -255,6 +263,9 @@ function logbook(host,{s,plant,save,guide,close,sound},initial='line'){
       const row=add(main,'nav');
       button(row,'Déclencher','fault',()=>{info=trigger(i,k,choice.id,sites[site]);show(tab);},'action');
       button(row,'Première panne · vis','loose',()=>close(trigger(0,0,'loose')));
+      button(row,'Rupture d’emballage','shortage',()=>{
+        close(starvePackaging(f));save();
+      });
       button(row,'Double panne surprise','double',()=>{
         const pick=list=>list[Math.floor(Math.random()*list.length)];
         const choices=f.stations.map((station,n)=>{

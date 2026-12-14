@@ -2,13 +2,15 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
-## Les usines du Canal · prévisualisation locale
+## Les usines du Canal · Monde 2
 
-Après `npm start`, ouvrir [les six usines](http://127.0.0.1:4173/?parcours=canal) ou choisir **Monde 2 · Les usines** à l’accueil. Cette entrée possède sa propre sauvegarde par origine dans le navigateur. En carrière, les mêmes fabrications se trouvent dans les trois ateliers du Canal. Choisir **V · Lieux → Fabrication**, puis agir au guichet. La carrière conserve ses commandes AC60, ses personnages et sa progression.
+[Ouvrir les six usines](https://zach3rry59.github.io/ac60-maintenance/?parcours=canal) ou choisir **Monde 2 · Les usines** à l’accueil. Cette entrée possède sa propre sauvegarde par origine dans le navigateur. En carrière, les mêmes fabrications se trouvent dans les trois ateliers du Canal. Choisir **V · Lieux → Fabrication**, puis agir au guichet. La carrière conserve ses commandes AC60, ses personnages et sa progression.
 
 - **Suivre le produit** suit une pièce numérotée. Quand deux flacons sont emballés ensemble, leurs numéros suivent la même caisse. **Revenir au poste** rend la main dans l’allée.
 - **J · Ligne et incidents** montre le stock, les files et les expéditions. Pour observer une accumulation, suspendre les départs, fermer le carnet et laisser le quai se remplir. Reprendre les départs depuis le carnet. Pour renouveler la matière, choisir **Livraison** puis agir au magasin.
 - **Incidents** permet de choisir un appareil et une défaillance. Pour un raccord, choisir la bague ou la paire à permuter. Les incidents se cumulent. Les boutons de trajet rapprochent du pupitre, du casier et de la sortie. Cliquer ou toucher ensuite l’objet. Le clic droit remonte d’un niveau.
+- **Rupture d’emballage** vide la réserve du poste concerné. Les pièces engagées peuvent finir. Suivre la file puis se rendre à **Livraison** pour réapprovisionner.
+- Pour remplacer une pièce après les contrôles du poste, choisir **Prendre un rechange**, **Poser sur le plateau** puis **Pince** et **Remplacer la pièce**. Si la pièce a été laissée ailleurs, la récupérer d’abord.
 - **Rapport** conserve les gestes, les mesures et la preuve d’essai. Un produit déjà défectueux peut partir au rebut après la réparation. Un nouveau départ après arrêt permet alors un autre essai.
 - Pour changer de quai, récupérer le cadenas et restituer la trousse. **Sortie** ramène dans l’atelier du site. La position des lots est conservée pendant l’absence.
 

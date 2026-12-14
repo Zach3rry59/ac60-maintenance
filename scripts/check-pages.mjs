@@ -20,6 +20,19 @@ try {
     await delay(5000);
   }
   assert.equal(actual,sha,'SHA publié sur Pages');
+  // Le Canal a sa propre sauvegarde. Isoler la visite de la partie du tutoriel.
+  const canal=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  try{
+    canal.setDefaultTimeout(60000);
+    assert.ok((await canal.goto(new URL('?parcours=canal',base).href)).ok());
+    await canal.locator('[data-choice="line-sirop"]').waitFor();
+    assert.equal(await canal.locator('[data-choice^="line-"]').count(),6);
+    await canal.locator('[data-choice="line-sirop"]').tap();
+    await canal.locator('[data-track]').tap();
+    await canal.locator('.pl-track strong').waitFor();
+    await canal.waitForFunction(()=>document.querySelector('.pl-track strong')?.textContent.includes('MLP335'));
+    console.log('Canal · six usines et passage du premier flacon à la boucheuse.');
+  }finally{await canal.close();}
   await playInduction(page,base,{interrupt:true});
   await page.reload();
   const chapter=page.locator('.hs-chapter strong');
@@ -47,4 +60,3 @@ try {
   }
   console.log('Pages vérifié',actual,'· tutoriel complet avec reprise, trois autres parcours, registre, comparaison et lecture de la vidéo.');
 } finally {await browser.close();}
-

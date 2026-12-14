@@ -33,7 +33,7 @@ function until(f,done){
 }
 function station(s,i){
   const h=s.safety,f=s.line.flows[s.canal.production],p=f.stations[i],inv=equipment(s);
-  return {s,f,h,p,act:op=>command(f,i,op,s,inv),take:tool=>assert.ok(placeTool(h,tool,'main'),tool)};
+  return {s,f,h,p,inv,act:op=>command(f,i,op,s,inv),take:tool=>assert.ok(placeTool(h,tool,'main'),tool)};
 }
 function protect({s,f,h,p,act,take},i){
   act('stop');act('isolate');take('power');act('lock');act('secure');
@@ -53,7 +53,7 @@ function protect({s,f,h,p,act,take},i){
   assert.deepEqual(restored.p,p);
   return {restored,pair:device.spec.ref+' · '+a.id+' / '+b.id};
 }
-function repair({f,h,p,take},i,k,fault){
+function repair({f,h,p,take,inv},i,k,fault){
   const d=p.devices[k],list=pins(d),[a,b]=fault.site.map(w=>list.find(t=>t.expected===w)),gestures=[];
   function fix(op,pin){
     const action=repairs(d).find(r=>r.id===op);
@@ -61,9 +61,16 @@ function repair({f,h,p,take},i,k,fault){
     const label=action?.label??{
       cut:'Réparer la liaison',turn:pin?.tight?'Desserrer':'Serrer',park:'Déposer',fit:'Raccorder'
     }[op];
+    if(op==='replace'){
+      const id=p.stock[k][0];
+      const handle=()=>intervene(f,i,k,h,null,'spare',null,null,inv);
+      handle();assert.equal(inv.at('main')?.id,id);
+      handle();assert.equal(inv.object(id).place,'poste/'+f.id+'/'+i+'/'+k+'/plateau');
+      gestures.push('Prendre '+id+' et poser sur le plateau');
+    }
     take(tool);
     const n=f.repairs,wire=op==='fit'?pin.expected:pin?.wire;
-    const message=intervene(f,i,k,h,tool,op,pin?.id,wire);
+    const message=intervene(f,i,k,h,tool,op,pin?.id,wire,inv);
     assert.equal(f.repairs,n+1,message);
     gestures.push(label+(pin?' '+wire+' sur '+pin.id:'')+(tool==='driver'?' (tournevis)':' (pince)'));
   }

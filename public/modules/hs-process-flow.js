@@ -1,13 +1,54 @@
 // Une pièce appartient soit à une file, soit à une machine, soit au quai.
 // Le convoyeur sortant fait partie du poste jusqu'à l'acquittement aval.
 import {createDevice,deviceStatus,injectFault,energize,service,repairs,faultsFor,poweredAt,measure} from './hs-process-devices.js';
+import {handleSpare,spareAt,fitSpare} from './hs-process-spares.js';
 import {heldTool,kitItem} from './hs-toolkit.js';
 import {displayReading} from './ac60-instruments.js';
 
 export const vatDevice=p=>p.devices.findIndex(d=>d.spec.family!=='cylinder');
 export const paired=id=>['sirop','grain','billes'].includes(id);
+// Un bouchon par flacon, deux nappes par briquette et une longueur de film
+// par pile. Sur PRODUCTIS, le bouchon voyage sur la palette dès le chargement.
+const cap={station:1,key:'caps',quantity:1,label:'bouchons',empty:'Plus de bouchons'};
+const packaging={
+  sirop:cap,grain:cap,billes:{...cap,station:0},
+  papier:{station:2,key:'film',quantity:2,label:'nappes de film',empty:'Plus de film'},
+  bois:{station:2,key:'film',quantity:1,label:'longueurs de film',empty:'Plus de film'},
+  savon:{station:3,key:'sleeves',quantity:1,label:'étuis',empty:'Plus d’étuis'}
+};
+// Compte les charges qui n’ont pas encore réservé leur emballage. Cette
+// quantité permet aussi de reprendre les parties antérieures, en plein cycle.
+function pending(f,station){
+  let n=f.supply;
+  for(let i=0;i<station;i++){
+    const p=f.stations[i];
+    n+=p.queue.length+Number(!!p.item);
+  }
+  return n+(station?f.stations[station].queue.length:0);
+}
+function consumables(f){
+  const {station,key,quantity}=packaging[f.id];
+  return f.packaging??={[key]:pending(f,station)*quantity};
+}
+export function packagingStock(f){
+  const {key,label}=packaging[f.id];
+  return consumables(f)[key]+' '+label+(paired(f.id)?' · '+f.cases+' boîtes':'');
+}
+export function starvePackaging(f){
+  const {station,key,label}=packaging[f.id];
+  consumables(f)[key]=0;
+  return record(f,station,'Rupture · '+label+'. Les pièces déjà engagées terminent leur cycle.');
+}
+export function packagingShortage(f){
+  const {station,key,quantity,empty}=packaging[f.id],p=f.stations[station];
+  if(consumables(f)[key]<quantity&&(station?!p.item&&p.queue.length:f.supply))return empty;
+  const last=f.stations[3];
+  return paired(f.id)&&!last.item&&last.queue.length>=2&&!f.cases?'Plus de boîtes':'';
+}
 export function createFlow(recipe){
+  const {key,quantity}=packaging[recipe.id];
   return {id:recipe.id,time:0,serial:0,supply:24,cases:12,feed:0,auto:true,dispatch:0,dock:[],
+    packaging:{[key]:24*quantity},
     sent:0,rejected:0,delivered:[],scrap:[],history:[],repairs:0,
     stations:recipe.stages.map((spec,i)=>({
       queue:[],item:null,progress:0,incoming:0,moving:0,running:false,reject:false,clock:0,
@@ -59,6 +100,11 @@ function begin(f,i,p){
   if(!p.queue.length)return 'Attente amont';
   if(group&&p.queue.length<2)return 'Attente deuxième flacon';
   if(group&&f.cases===0)return 'Plus de boîtes';
+  const need=packaging[f.id];
+  if(i&&i===need.station){
+    if(f.packaging[need.key]<need.quantity)return need.empty;
+    f.packaging[need.key]-=need.quantity;
+  }
   p.item=p.queue.shift();
   if(group){
     const extra=p.queue.shift();p.item.pair=[p.item.badAt,extra.badAt];p.item.ids.push(extra.id);f.cases--;
@@ -121,34 +167,45 @@ function step(f,p,i,delta,r){
 }
 export function tickFlow(f,dt,feed=true,shipping=true){
   if(!Number.isFinite(dt)||dt<=0||dt>.5)return;
-  const states=f.stations.map(status);
+  const states=f.stations.map(status),need=packaging[f.id],store=consumables(f);
   // Même vitesse de convoyeur si une image arrive tard.
   while(dt>1e-8){
     const delta=Math.min(.05,dt);dt-=delta;f.time+=delta;
     const first=f.stations[0];
-    if(feed&&f.supply&&!first.isolated&&!first.stopped&&first.queue.length<2){
+    const noCap=!need.station&&store[need.key]<need.quantity;
+    if(feed&&f.supply&&!noCap&&!first.isolated&&!first.stopped&&first.queue.length<2){
       f.feed-=delta;
-      if(f.feed<=0){first.queue.push(issue(f));f.feed=1.6;}
+      if(f.feed<=0){
+        if(!need.station)store[need.key]-=need.quantity;
+        first.queue.push(issue(f));f.feed=1.6;
+      }
     }
     if(f.dock.length&&shipping&&f.auto&&(f.dispatch+=delta)>=5)sendLot(f);
     for(let i=3;i>=0;i--){
       const p=f.stations[i];
       p.reason=step(f,p,i,delta,states[i]);
-      if(i===0&&p.reason==='Attente amont')p.reason=!feed?'Logistique A arrêtée':!f.supply?'Stock vide':'Alimentation';
+      if(i===0&&p.reason==='Attente amont')p.reason=!feed?'Logistique A arrêtée':!f.supply?'Stock vide':noCap?need.empty:'Alimentation';
     }
   }
 }
 export function supply(f){
   // Réassort demandé au quai. Les pièces retirées ne retournent jamais en stock.
   let replaced=0;
-  for(const p of f.stations)for(const [k,stock] of p.stock.entries())if(!stock.length){
+  for(const p of f.stations)for(const [k,stock] of p.stock.entries())if(!stock.length&&!p.reserved?.[k]){
     const id=p.devices[k].id,base=id.slice(0,id.lastIndexOf('/')+1),n=Number(id.slice(base.length));
     stock.push(base+(n+1),base+(n+2));replaced+=2;
   }
   if(replaced)record(f,0,'Magasin · '+replaced+' rechanges livrés.');
-  if(f.supply>24)return replaced?'Rechanges livrés.':'Le magasin est plein.';
-  f.supply+=24;f.cases+=12;
-  return record(f,0,'Livraison · 24 charges de matière'+(paired(f.id)?' et 12 boîtes':''));
+  const {station,key,quantity,label}=packaging[f.id],store=consumables(f);
+  // Une rupture indépendante peut être corrigée même si le magasin est plein.
+  const loads=f.supply>24?0:24,parts=[];
+  const units=loads*quantity+Math.max(0,pending(f,station)*quantity-store[key]);
+  const boxes=paired(f.id)?loads/2+Math.max(0,Math.ceil(pending(f,3)/2)-f.cases):0;
+  if(loads){f.supply+=loads;parts.push(loads+' charges de matière');}
+  if(units){store[key]+=units;parts.push(units+' '+label);}
+  if(boxes){f.cases+=boxes;parts.push(boxes+' boîtes');}
+  if(!parts.length)return replaced?'Rechanges livrés.':'Le magasin est plein.';
+  return record(f,0,'Livraison · '+parts.join(' · '));
 }
 export const lockPlace=(f,i)=>'consignation/'+f.id+'/'+i;
 export const secured=(f,i,h)=>f.stations[i].isolated&&f.stations[i].locked&&
@@ -239,18 +296,19 @@ export function observe(f,i,k,h,r){
   }
   return record(f,i,d.spec.ref+' · '+r.red+' / '+r.black+' · '+r.range+' · '+value);
 }
-export function intervene(f,i,k,h,tool,action,pin,wire){
+export function intervene(f,i,k,h,tool,action,pin,wire,inv){
   const p=f.stations[i],d=p.devices[k];
   const note=msg=>record(f,i,d.spec.ref+' · '+msg);
   if(!secured(f,i,h)||!p.safe||p.vat!==3||p.running||p.enabled)return note('Geste bloqué · contrôle la consignation et le VAT.');
+  if(action==='spare')return note(handleSpare(f,i,k,inv));
   const required=action==='turn'?'driver':['fit','park','cut'].includes(action)?'pliers':repairs(d).find(a=>a.id===action)?.tool;
   if(!tool||required!==tool||heldTool(h)?.kind!==tool)return note('Outil absent.');
-  const stock=p.stock[k];
-  if(action==='replace'&&!stock.length)return note('Casier vide.');
+  if(action==='replace'&&!spareAt(f,i,k,inv).ready)
+    return note(!p.stock[k].length&&!p.reserved?.[k]?'Casier vide.':'Pose le rechange de ce repère sur son plateau.');
   const before=action==='replace'?structuredClone(d):null;
   const r=service(d,action,pin,wire);
   if(r.ok){
-    if(before){p.removed.push(before);d.id=stock.shift();note(before.id+' → '+d.id);}
+    if(before){fitSpare(f,i,k,inv,before);note(before.id+' → '+d.id);}
     p.armed=false;p.trial={result:'à essayer',since:f.time};f.repairs++;
   }
   return note(r.message);

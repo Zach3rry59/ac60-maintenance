@@ -104,7 +104,12 @@ test('Le casier de fabrication ne peut pas retirer le balisage laissé au quai',
 test('Le réassort ne renvoie ni une ancienne pièce ni un identifiant dupliqué',()=>{
   const t=game(),f=t.f,p=f.stations[1],k=p.devices.findIndex(d=>d.spec.ref==='5YV1-B');
   t.use('borrow004');protect(t,1);t.take('pliers');
-  const replace=()=>intervene(f,1,k,t.h,'pliers','replace');
+  const replace=()=>{
+    if(p.stock[k].length){
+      for(let j=0;j<2;j++)intervene(f,1,k,t.h,null,'spare',null,null,t.inv);
+    }
+    t.take('pliers');return intervene(f,1,k,t.h,'pliers','replace',null,null,t.inv);
+  };
   replace();replace();
   assert.equal(p.stock[k].length,0);
   assert.equal(replace(),'5YV1-B · Casier vide.');
@@ -234,7 +239,22 @@ test('Siroperie · intervention interrompue, défauts simultanés et preuve par 
   const old=p.devices[k].id,spare=p.stock[k][0];
   t.take('driver');intervene(f,1,k,t.h,'driver','replace');
   assert.equal(p.devices[k].id,old);
-  t.take('pliers');intervene(f,1,k,t.h,'pliers','replace');
+  t.take('pliers');intervene(f,1,k,t.h,'pliers','replace',null,null,t.inv);
+  assert.equal(p.devices[k].id,old);
+  const handle=()=>intervene(f,1,k,t.h,null,'spare',null,null,t.inv);
+  handle();assert.equal(t.inv.at('main').id,spare);
+  t.inv.stow();assert.equal(t.inv.object(spare).place,'ceinture');
+  handle();assert.equal(t.inv.at('main').id,spare);
+  assert.ok(t.inv.drop(-1,4));
+  t=context(copy(t.s));f=t.f;p=f.stations[1];
+  handle();assert.ok(t.inv.object(spare).ground);
+  assert.equal(p.stock[k].length,1);
+  assert.ok(t.inv.pickup(spare));
+  handle();assert.equal(t.inv.object(spare).place,'poste/sirop/1/'+k+'/plateau');
+  t=context(copy(t.s));f=t.f;p=f.stations[1];
+  assert.equal(t.inv.object(spare).place,'poste/sirop/1/'+k+'/plateau');
+  t.take('pliers');intervene(f,1,k,t.h,'pliers','replace',null,null,t.inv);
+  assert.equal(t.inv.object(spare).place,'poste/sirop/1/'+k);
   assert.equal(p.devices[k].id,spare);
   assert.equal(p.removed[0].id,old);
   assert.equal(status(p).blocked,true);

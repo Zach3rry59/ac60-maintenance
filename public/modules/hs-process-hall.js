@@ -1,7 +1,8 @@
 import {recipes} from './hs-process-catalog.js';
 import {buildLine,moveLine} from './hs-process-view.js';
 import {buildActors} from './hs-actors.js';
-import {createFlow,tickFlow,paired,status} from './hs-process-flow.js';
+import {spareAt} from './hs-process-spares.js';
+import {createFlow,tickFlow,packagingShortage,status} from './hs-process-flow.js';
 import {pins,deviceStatus,poweredAt} from './hs-process-devices.js';
 import {hallTheme} from './hs-canal-halls.js';
 import {face} from './hs-walk.js';
@@ -24,6 +25,8 @@ export function lineGoal(s){
   const p=f.stations[i];
   const title=r.product+' · '+f.sent+' exp. · '+f.rejected+' reb.';
   const hint=(target,text)=>({title,id:target,text});
+  const missing=packagingShortage(f);
+  if(missing&&(!p||p.enabled))return hint('stockLine',missing+' · Demande une livraison.');
   if(p){
     if(!s.safety.loan&&(p.isolated||p.trial?.result==='à traiter'))return hint('borrow004','Prends la trousse 004 près de Jo. G pour y aller.');
     if(p.trial?.result==='en essai'&&p.enabled&&f.supply&&f.auto)return hint('process/'+i,'Essai · suis '+(p.trial.ids?'le n° '+p.trial.ids.join('/'):'la prochaine pièce')+' jusqu’au quai.');
@@ -32,7 +35,7 @@ export function lineGoal(s){
   }
   if(p&&['rebut','montage à vérifier'].includes(p.trial?.result))
     return hint('process/'+i,'P'+(i+1)+' · Essai '+p.trial.result+'. Vérifie le rapport et relance par Arrêt puis Marche.');
-  if(!f.supply||paired(f.id)&&!f.cases)return hint('stockLine','Demande une livraison à l’entrée.');
+  if(!f.supply)return hint('stockLine','Demande une livraison à l’entrée.');
   if(f.dock.length===3)return hint('shippingLine','Quai plein · libère la sortie.');
   return hint('process/0','Suis la matière de gauche à droite. J · Ligne et incidents.');
 }
@@ -175,6 +178,9 @@ function controls(g,p,i){
   box(x+.29,.525,1.005,1.9,.61,.038,'53646c');
   for(let n=0;n<5;n++)box(x-.4,.44+n*.04,1.03,.27,.018,.016,ink);
   box(x+1.06,.52,1.052,.07,.29,.066,cream);
+  group('tray'+i);
+  box(x+.29,.252,1.016,1.75,.024,.15,'697f8a');
+  box(x+.29,.27,1.086,1.75,.033,.011,gold);
   group('lockout'+i);
   box(x-1.094,.343,1.05,.123,.14,.08,red);
   box(x-1.094,.352,1.094,.034,.039,.012,ink);
@@ -182,6 +188,11 @@ function controls(g,p,i){
   cyl([x-1.134,.495,1.053],[x-1.054,.495,1.053],.011,steel,8);
   for(const [k,d] of p.devices.entries()){
     const [u,v,w]=coord(i,k,p.devices.length);
+    group('spare'+i+'-'+k);
+    const size=Math.min(.09,1.45/p.devices.length);
+    box(u,.309,1.018,size,.09,.056,cream);
+    box(u,.315,1.048,size*.9,.035,.01,ink);
+    box(u,.315,1.055,size*.57,.013,.008,gold);
     group('module'+i+'-'+k);
     const tint=({motor:'297c96',robot:'cf6631',heater:'ac4833',valve:'3378a0',cylinder:'277496',sensor:'328174',camera:'146366'})[d.spec.family]||'324453';
     const width=Math.min(.198,1.45/p.devices.length);
@@ -268,12 +279,14 @@ export function processHall({s,inv},line){
         for(let j=0;j<3;j++)parts['signal'+i+j].visible=j===state;
         const open=hall.selection?.i===i;
         parts['guard'+i].visible=!open;
+        parts['tray'+i].visible=open;
         parts['lockout'+i].visible=p.locked;
         // Aucun appel de dessin des vis, bornes ou raccords derrière un capot fermé.
         if(!open&&!parts['module'+i+'-0'].visible)continue;
         for(const [k,d] of p.devices.entries()){
           const id=i+'-'+k;
           parts['module'+id].visible=open;
+          parts['spare'+id].visible=open&&spareAt(f,i,k,inv).ready;
           const lever=['breaker','switch'].includes(d.spec.family);
           const active=open&&actuator(p,d);
           parts['ind'+id].visible=open&&(lever||active);
