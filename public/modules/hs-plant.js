@@ -1,3 +1,4 @@
+import {processHall} from './hs-process-hall.js';
 import {nightShift} from './hs-after-view.js';
 import {installBench} from './hs-bench.js';
 import {buildBench,benchSigns,moveBench} from './hs-bench-view.js';
@@ -78,6 +79,8 @@ function plantWorld(theme){
 
 export function createPlant(options){
   const {s,inv}=options,theme=hallTheme(s.canal?.site),world=plantWorld(theme),cabinets=installCabinets(world,s,id=>line.machines[id]),line=createLine(options,world);
+  if(s.canal?.production)return processHall(options,line);
+  if(theme)world.targets.push({id:'fabrication',label:'Fabrication · visiter les usines',p:[1.71,1.43,7.23],r:.59,range:3,solid:'office'});
   const watch=nightShift(s,world);
   const hits=Object.fromEntries(world.targets.map(t=>[t.id,t]));
   // Signing and picking up the badge both precede the first simulation tick.

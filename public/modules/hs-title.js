@@ -1,3 +1,4 @@
+import {lineMenu} from './hs-process-menu.js';
 import {marque,career} from './ac60-career.js';
 import {options,settingsKey,loadGame,newGame,newFreeGame,equipment,workGoal} from './hs-state.js';
 
@@ -54,7 +55,10 @@ export function title(host,training,directFree=false){
     try{
       const {play}=await import('./hs-game.js');
       if(stopped)return;
-      dispose();play(host,state,opt,()=>title(host,training));
+      dispose();play(host,state,opt,()=>{
+        if(new URLSearchParams(location.search).get('parcours')==='canal')history.replaceState(null,'',location.pathname);
+        title(host,training);
+      });
     }catch(error){
       console.error(error);busy=false;
       if(!root.isConnected)host.replaceChildren(root);
@@ -99,6 +103,8 @@ export function title(host,training,directFree=false){
       ['Retour',close,'back']]);
   }
   button(nav,'Jeu libre',openFree,'play-free');
+  const showCanal=id=>lineMenu(layer,sheet,launch,close,id);
+  button(nav,'Monde 2 · Les usines',()=>showCanal(),'play-canal');
   button(nav,'Options',()=>{layer.hidden=false;preferences(layer,opt,close);},'settings');
   const foot=root.querySelector('aside');
   button(foot,'Entraînements',()=>exercise('entrainements'),'free');
@@ -111,6 +117,11 @@ export function title(host,training,directFree=false){
     if(e.code==='Enter'&&layer.hidden&&e.target===document.body)nav.firstElementChild.click();
   },{signal:abort.signal});
   root.oncontextmenu=e=>{e.preventDefault();if(!busy)close();};
+  if(new URLSearchParams(location.search).get('parcours')==='canal'){
+    const route=new URL(location.href),id=route.searchParams.get('usine');
+    showCanal(id);
+    if(busy)return;
+  }
   if(directFree)return launch(loadGame('free')||newFreeGame());
   import('./hs-scene.js').then(({cover})=>{
     if(!stopped&&!busy)animation=cover(root.querySelector('canvas'),opt);

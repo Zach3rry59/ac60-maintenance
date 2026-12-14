@@ -391,6 +391,9 @@ export function intervention({s,inv,plant,save,speak,sound,notify,work}){
       say('Trousse 004. J’ai compté les outils. Y en a. Tu me la rends ici avant de sortir.');return true;
     }
     if(id==='case004'&&h.loan){
+      if(s.canal?.production&&(h.notice||h.posts?.some(Boolean))){
+        notify('Rends la trousse au quai où le balisage est installé.');return true;
+      }
       // Une interruption transfère la garde des équipements encore installés.
       // La restitution ne ramasse jamais une pièce perdue dans le hall.
       const missing=h.kit.filter(o=>!['coffret','trousse','dos','main','ceinture','balisage','chain','machine',

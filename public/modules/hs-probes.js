@@ -49,7 +49,7 @@ export function createProbes({host,s,plant,station,component,project,save,notify
   const group=key=>bench?bench.pins.filter(pin=>pin.ref.split(':')[0]===key):meterTerminals(key,true);
   let pins=group(component);
   const ready=()=>item&&item===heldTool(s.safety)&&(tester||tool==='meter')&&
-    (bench?!tester&&bench.ready():cabinetOpen(s,station)&&s.cabinets[station].open);
+    (bench?(!tester||bench.vat)&&bench.ready():cabinetOpen(s,station)&&s.cabinets[station].open);
   let stopped=false;
   if(!ready()||!pins.length){
     notify(!pins.length?component+' · Pas de borne accessible.':'Ouvre l’armoire avec un appareil en main.');
@@ -136,7 +136,7 @@ export function createProbes({host,s,plant,station,component,project,save,notify
     }
     const first=pinFor('red')||pinFor('black');
     if(!report)hint.textContent=pair.complete?'Contact…':first?
-      first.ref+' · Choisis une borne ici ou sur un autre appareil.':
+      first.ref+' · Choisis la seconde borne.':
       component+' · Pose la pointe '+names[colors.indexOf(pair.active)];
   }
   function place(pin){

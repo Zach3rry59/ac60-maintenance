@@ -2,6 +2,18 @@
 
 [Jouer dans le navigateur](https://zach3rry59.github.io/ac60-maintenance/) · [Voir le tutoriel en vidéo](https://zach3rry59.github.io/ac60-maintenance/demonstration.html#tutoriel) · [Direction du jeu](PROMPT.md) · [Méthode de travail](AGENTS.md)
 
+## Les usines du Canal · prévisualisation locale
+
+Après `npm start`, ouvrir [les six usines](http://127.0.0.1:4173/?parcours=canal) ou choisir **Monde 2 · Les usines** à l’accueil. Cette entrée possède sa propre sauvegarde par origine dans le navigateur. En carrière, les mêmes fabrications se trouvent dans les trois ateliers du Canal. Choisir **V · Lieux → Fabrication**, puis agir au guichet. La carrière conserve ses commandes AC60, ses personnages et sa progression.
+
+- **Suivre le produit** suit une pièce numérotée. Quand deux flacons sont emballés ensemble, leurs numéros suivent la même caisse. **Revenir au poste** rend la main dans l’allée.
+- **J · Ligne et incidents** montre le stock, les files et les expéditions. Pour observer une accumulation, suspendre les départs, fermer le carnet et laisser le quai se remplir. Reprendre les départs depuis le carnet. Pour renouveler la matière, choisir **Livraison** puis agir au magasin.
+- **Incidents** permet de choisir un appareil et une défaillance. Pour un raccord, choisir la bague ou la paire à permuter. Les incidents se cumulent. Les boutons de trajet rapprochent du pupitre, du casier et de la sortie. Cliquer ou toucher ensuite l’objet. Le clic droit remonte d’un niveau.
+- **Rapport** conserve les gestes, les mesures et la preuve d’essai. Un produit déjà défectueux peut partir au rebut après la réparation. Un nouveau départ après arrêt permet alors un autre essai.
+- Pour changer de quai, récupérer le cadenas et restituer la trousse. **Sortie** ramène dans l’atelier du site. La position des lots est conservée pendant l’absence.
+
+Le [premier dépannage dans le jeu](docs/recette-monde2.md) détaille les commandes. Le [dossier technique des 27 PDF](docs/folios-monde2.md) explique les variantes, les hypothèses et la portée des schémas.
+
 ## R18 · La trousse et l’armoire
 
 Dans **Jeu libre**, choisis **Explorer la ligne en état de marche**. Appuie sur **I**. La trousse du dos contient ses outils, les huit cases sont vides. En ouvrant **O**, prends le multimètre. Avec **V**, rejoins le contacteur K du banc 004 au fond de l’atelier. Clique sur K, tourne le sélecteur jusqu’à Ω et pose les deux pointes. Pour changer d’essai, reviens d’un geste, libère la main et tourne la molette **ESSAI** du banc. **ALÉA** donne un défaut à chercher. Lis la fiche de Jo si tu veux connaître le montage.

@@ -17,6 +17,8 @@ import {prepareLine,arrival,closeLine,lineGoal} from './hs-delivery.js';
 export {rate,paySummary,recordShipment} from './hs-pay.js';
 export const key=factoryKey('formation')+':les-ateliers';
 export const freeKey=key+':libre';
+export const canalKey=key+':canal';
+const slot=mode=>mode==='canal'?canalKey:mode==='free'?freeKey:key;
 export const settingsKey=key+':options';
 export const options=()=>({voice:.72,ambient:.4,sensitivity:1,quality:'auto',subtitles:true,
   reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false,
@@ -85,12 +87,13 @@ export function equipment(s){
 }
 export function loadGame(mode){
   const free=mode==='free';
-  const s=readJson(free?freeKey:key,null);
+  const s=readJson(slot(mode),null);
+  if((mode==='canal')!==(s?.mode==='canal'))return null;
   if((s?.mode==='free')!==free)return null;
   return [1,2].includes(s?.version)&&s.equipment&&s.wallet&&s.line&&s.facts&&Array.isArray(s.envelopes)?s:null;
 }
 export function saveGame(s){
-  try{localStorage.setItem(s.mode==='free'?freeKey:key,JSON.stringify(s));return true;}catch{return false;}
+  try{localStorage.setItem(slot(s.mode),JSON.stringify(s));return true;}catch{return false;}
 }
 export function message(s,from,text){
   s.messages.push({day:s.day,minute:Math.floor(s.minute),from,text});

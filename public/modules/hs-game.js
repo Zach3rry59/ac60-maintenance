@@ -1,3 +1,4 @@
+import {lineControls} from './hs-process-controls.js';
 import {useDuct} from './hs-ducts.js';
 import {places} from './hs-places.js';
 import {openCarnet} from './hs-carnet.js';
@@ -41,7 +42,7 @@ export function play(host,s,opt,menu){
   const audio=ambience(opt),sound=audio.sound,voices=createVoices({volume:opt.voice});
   audio.start();voices.start();
   host.innerHTML='<article class="les"><div class="les-view"></div><div class="les-night"></div><div class="les-hud"></div>'+
-    '<div class="les-control"><i></i></div><div class="les-utility"><button data-help>V · Lieux</button><button data-carnet>J · Carnet 004</button><button data-goal>G · Suivre</button><button data-kit hidden>O · Trousse</button><button data-test-vat hidden>TEST · VAT</button><button data-unpack hidden>O · Carton</button><button data-drop>X · Poser</button><button data-single>Poser une</button></div>'+
+    '<div class="les-control"><i></i></div><div class="les-utility"><button data-help>V · Lieux</button><button data-carnet>J · Carnet 004</button><button data-track hidden>Suivre le produit</button><button data-goal>G · Suivre</button><button data-kit hidden>O · Trousse</button><button data-test-vat hidden>TEST · VAT</button><button data-unpack hidden>O · Carton</button><button data-drop>X · Poser</button><button data-single>Poser une</button></div>'+
     '<div class="les-bubble" hidden><b></b><span></span></div><div class="les-cover" hidden><div class="les-poster"><small>GROUPE INTERNATIONAL</small><b>LA MAINTENANCE INDUSTRIELLE RECRUTE</b><em>On prend aussi les débutants.</em><strong>LES ATELIERS · EN FACE</strong></div></div>'+
     '<output class="les-mode" hidden></output><output class="les-scan" hidden></output><button class="les-skip" hidden>Passer l’intro</button><output class="les-error" role="alert" hidden></output></article>';
   const root=host.firstElementChild,q=sel=>root.querySelector(sel),stick=q('.les-control'),bubble=q('.les-bubble');
@@ -59,7 +60,7 @@ export function play(host,s,opt,menu){
   }
   function speak(id,text,opts={}){
     if(!text)return;
-    if(s.canal&&['jo','sylvie','bernard'].includes(id))return notify(text);
+    if(s.canal&&!s.canal.production&&['jo','sylvie','bernard'].includes(id))return notify(text);
     if(id==='jo'&&!opts.mentor&&lines?.mentor&&spokenUntil>playtime&&!s.safety.alert)return;
     const voice=String(id).toLowerCase(),duration=voices.speak(voice,text,opts);
     lines={id:voice,text,...opts};spokenUntil=playtime+Math.max(3.9,duration,text.length/16);
@@ -186,6 +187,7 @@ export function play(host,s,opt,menu){
   const interaction=encounters({s,inv,options:opt,voices,sound,speak,save,notify,modal,close,changeZone,plant:()=>plant,
     rain:()=>raining(s)&&!scene.dry(controls.pose),recap:()=>dawn.sleep(recap),aim:()=>controls.aim(),help,present});
   const district=canalPlay({s,inv,notify,save,sound,modal,close,changeZone,help});
+  const production=lineControls({s,inv,plant:()=>plant,scene:()=>scene,modal,close,notify,sound,save,help,changeZone,speak,safety});
   function storageInReach(target){
     if(target?.item?.id==='A004/case')return 'case';
     if(target?.support&&inv.grid(target.support)[target.index]?.[0]?.id==='A004/case')return 'case';
@@ -217,7 +219,7 @@ export function play(host,s,opt,menu){
     if(t.hidden||!pointed&&controls.aim()!==t)return;
     const id=t.id;
     if(t.duct){const result=useDuct(s,inv,t);notify(result.text);if(result.ok){sound('click');save();}return;}
-    if(finalUse(id)||district.use(id))return;
+    if(finalUse(id)||production.use(id)||district.use(id))return;
     if(s.mode==='free'&&id==='clock')return notify('Jeu libre · pas de pointage.');
     if(s.mode==='free'&&id==='exit'&&!s.safety.loan)return changeZone('street');
     scene.hands.take(scene.renderer.project(t.p));sound('click');
@@ -270,6 +272,15 @@ export function play(host,s,opt,menu){
     s.zone=zone;
     if(!plant||keep||s.canal)plant=createPlant({s,inv,notify,save,work:id=>work(s,id),speak,sound,canUse:safety.canUse,warn:safety.warn});
     scene=mountScene(q('.les-view'),{s,inv,opt,plant,voices,life});
+    if(s.mode==='canal'){
+      const url=new URL(location.href);
+      url.searchParams.set('parcours','canal');
+      if(plant.flow)url.searchParams.set('usine',plant.flow.id);
+      else url.searchParams.delete('usine');
+      if(location.href!==url.href)history.replaceState(null,'',url);
+    }
+    q('[data-track]').hidden=!plant.flow;
+    q('[data-carnet]').textContent=plant.flow?'J · Ligne et incidents':'J · Carnet 004';
     controls=createFpsControls({surface:scene.canvas,stick,stickKnob:stick.firstElementChild,world:scene.world,
       getSensitivity:()=>opt.sensitivity,toolCount:8,getTool:()=>activeBelt(s,inv)||1,canCycle:i=>beltItem(s,inv,i).available,
       captureOnClick:false,handleInteractKey:false,onLookMode:announceLook,
@@ -289,6 +300,7 @@ export function play(host,s,opt,menu){
   }
   const waitForJo=id=>id==='estopA'&&!s.line.incident&&s.machines?.A?.state?.armed;
   function carnet(){
+    if(plant.flow)return production.book();
     const practice=s.canal||s.training?.ticket||s.mode==='free'?[]:practiceList(s);
     modal('carnet',host=>openCarnet(host,{s,save,sound,close,practice,guide:id=>{
       close();
@@ -300,7 +312,7 @@ export function play(host,s,opt,menu){
   function help(targetId){
     bench.cancel();
     if(route){route=null;return;}
-    let id=targetId||finalTask(s)?.[0]||nextTarget(s,inv);
+    let id=targetId||(plant.flow?production.goal().id:finalTask(s)?.[0]||nextTarget(s,inv));
     if(id==='toolCase'&&s.safety.loan){
       if(inv.caseCarried())return bench.kit();
       const bag=inv.object('A004/case');
@@ -358,9 +370,9 @@ export function play(host,s,opt,menu){
       if(!useBelt(s,inv,index))notify(beltItem(s,inv,index).label+' · I pour organiser tes cases.');
       else {sound('click');save();}
     }else if(key==='help'){
-      const id=finalTask(s)?.[0]||nextTarget(s,inv);
+      const id=plant.flow?production.goal().id:finalTask(s)?.[0]||nextTarget(s,inv);
       if(route){route=null;return;}
-      const labels=places(s);
+      const labels=plant.flow?scene.world.targets.filter(t=>t.process&&!t.hidden).map(t=>[t.label,t.id]):places(s);
       for(const t of scene.world.targets)if(!t.hidden&&(t.item||t.loadPile))labels.push([t.label,t.id]);
       modal('guide',el=>sheet(el,'Se repérer','Le trajet t’amène à portée. À toi de faire le geste.',[
         ['Prochain objectif',()=>{close();help(id);},'goal'],
@@ -382,7 +394,7 @@ export function play(host,s,opt,menu){
     if(screen){
       if(e.repeat)return;
       if(panel?.key?.(e))return;
-      if(key==='KeyJ'&&screen==='carnet'){e.preventDefault();back();return;}
+      if(key==='KeyJ'&&['carnet','line'].includes(screen)){e.preventDefault();back();return;}
       if(key==='KeyO'&&['kit','parcel'].includes(screen)){e.preventDefault();back();return;}
       if(screen==='phone'&&key===opt.phone){
         e.stopImmediatePropagation();e.preventDefault();if(panel?.close)panel.close();else close();
@@ -402,7 +414,7 @@ export function play(host,s,opt,menu){
     else if(vatPress(s.safety.held,e))bench.self();
     else if(key===opt.phone)action('phone');
     else if(key===opt.inventory)action('inventory');
-    else if(key==='KeyC')interaction.reader();
+    else if(key==='KeyC')plant.flow?production.book('report'):interaction.reader();
     else if(key==='KeyJ')carnet();
     else if(key==='KeyG')help();
     else if(key==='KeyV')action('help');
@@ -459,6 +471,7 @@ export function play(host,s,opt,menu){
   q('[data-test-vat]').onclick=bench.self;
   q('[data-unpack]').onclick=()=>bench.parcel();
   q('[data-carnet]').onclick=carnet;
+  q('[data-track]').onclick=production.track;
   q('[data-help]').onclick=()=>action('help');
   q('[data-goal]').onclick=()=>help();
   q('[data-single]').onclick=()=>drop(false,true);
@@ -468,12 +481,16 @@ export function play(host,s,opt,menu){
     raf=requestAnimationFrame(frame);
     if(document.hidden){last=0;return;}
     const raw=last?(now-last)/1000:0;
-    if(last&&raw<(screen&&!['talk','roof'].includes(screen)?.055:.015))return;
+    if(last&&raw<(screen&&!['talk','roof','tracking'].includes(screen)?.055:.015))return;
     last=now;const dt=Math.min(.25,raw);
     if(['pause','preferences'].includes(screen))return;
     if(dawn.busy&&!screen)dawn.frame(dt);
     const pose=controls.pose,playing=walking();
-    if(screen==='talk'||screen==='roof'||screen==='cinema')panel?.tick?.(dt);
+    if(plant.flow&&(screen==='tracking'||screen==='rail')){
+      plant.tick(dt);playtime+=dt;
+      if(playtime-lastSave>1.3)save();
+    }
+    if(['talk','roof','cinema','tracking'].includes(screen))panel?.tick?.(dt);
     if(playing&&s.finale){
       const f=s.finale,previous=f.elapsed;
       f.elapsed+=dt;
@@ -508,20 +525,20 @@ export function play(host,s,opt,menu){
       if(event==='soon')notify('16 h 30 · Encore une demi-heure de service.');
       if(event==='closed'){notify('17 h · Le travail reprendra demain.');save();}
       const dry=scene.dry(pose),rain=raining(s);
-      audio.update(s.zone==='plant',dry,s.line.running,{rain});
+      audio.update(s.zone==='plant',dry,plant.flow?plant.flow.stations.some(p=>p.running):s.line.running,{rain});
       if(normal||s.canal)advanceNeeds(s,dt,{distance,load:handCount(s),rain:rain&&!dry});
       if(normal)tickShelter(s,dt,sound,pose);
       if(!s.canal)life.tick(dt,pose,{jo:plant.actors().find(a=>a.id==='jo'),busy:!!(lines&&playtime<spokenUntil||timeout>playtime||s.safety.loan),
         invite:()=>normal&&interaction.talk('invitation')});
       if(playtime-lastSave>1.3)save();
       if(now-lastHud>=80||lastHud<0){
-        const a=resolve(),goal=finalTask(s)?.slice(1)||workGoal(s,inv);
+        const a=resolve(),lineGoal=plant.flow&&production.goal(),goal=lineGoal?[lineGoal.title,lineGoal.text]:finalTask(s)?.slice(1)||workGoal(s,inv);
         const aim=gesture.progress?'Maintenir · '+Math.floor(gesture.progress*100)+' %':a.label;
         hud.update({goal,hint:timeout>playtime&&(!opt.subtitles||!lines||playtime>=spokenUntil)?hint:'',aim});
         const box=isParcel(inv.at('main'));
         q('[data-unpack]').hidden=!box;
         q('[data-kit]').hidden=!s.safety.loan||box;
-        q('[data-test-vat]').hidden=s.safety.held!=='tester';
+        q('[data-test-vat]').hidden=!!plant.flow||s.safety.held!=='tester';
         q('[data-drop]').hidden=!inv.at('main')&&!handCount(s);
         q('[data-single]').hidden=handCount(s)<2;
         lastHud=now;
@@ -532,7 +549,9 @@ export function play(host,s,opt,menu){
     if(['orders','bed','market','carnet','book','phone','inventory','recap','guide','kit','parcel','carrier'].includes(screen)&&drawnHand===hand)return;
     drawnHand=hand;
     const actors=scene.draw(pose,{aim:playing&&controls.aim()?.support?{...controls.aim(),yaw:pose.yaw}:null,t:elapsed,dt,talk:screen==='talk'?panel:null,dawn:dawn.state,dialog:screen});
-    bench.draw(playing&&s.zone==='plant'&&!route,controls.looking);
+    bench.draw(playing&&s.zone==='plant'&&!plant.flow&&!route,controls.looking);
+    production.draw(playing&&!route,controls.looking,pose);
+    if(screen==='rail')panel?.draw?.();
     q('.les-night').style.opacity=String(s.zone==='plant'?Math.max(0,Math.min(.13,(s.minute-960)/1350)):0);
     bubble.hidden=!playing||!opt.subtitles||!lines||playtime>=spokenUntil;
     if(!bubble.hidden)placeBubble({bubble,root,scene,pose,actors,lines});

@@ -1,5 +1,9 @@
 # Fiche de relecture pédagogique · AC60 KE50
 
+### Fabrications du Canal
+
+Les [circuits de la maquette](folios-monde2.md) réduisent les départs, capteurs, entraînements et protections à des fonctions locales. Les tensions nominales et les résistances servent au diagnostic dans le jeu. Une perte amont se propage sur les liaisons modélisées. La pression résiduelle, l’inertie, la température et les vérifications de zone sont regroupées dans une étape simulée. La paire du VAT désignée à l’écran valide uniquement une condition du scénario. Une lecture ou une animation de l’atelier ne permet aucune conclusion sur une installation réelle. Le jeu ne délivre aucune habilitation.
+
 ### Limites du diagnostic libre R18
 
 Le banc MécaTélé est un exercice fictif isolé. Les valeurs d’essai, les cordons et les défauts sont calculés dans le jeu. Une cible non modélisée ne donne aucune conclusion. Les lectures du multimètre ne valident pas le contrôle au VAT. Une pièce peut être sortie sans diagnostic préalable lorsque les conditions du jeu sont réunies. Cela n’accorde aucune preuve de mesure. Les mises en sécurité du scénario et ses conséquences sont propres au jeu. Aucune scène ne constitue une consigne de travail ou une habilitation.

@@ -1,5 +1,7 @@
 # Ajouter un appareil au Multitec
 
+Pour les usines du Canal, rattacher l’instance à une étape dans `modules/hs-process-catalog.js`. Préciser le repère, le folio, la liaison, la famille, l’effet et les éventuels renvois amont. Définir les bornes, défaillances, instruments et gestes communs dans `modules/hs-process-devices.js`. La platine, le schéma et le rapport lisent l’appareil stocké dans la partie. Rejouer le contrôle de catalogue et une intervention interrompue avant de livrer.
+
 Pour Hors Service, commencer par [ajouter une variante](./ajouter-une-variante.md) et consulter le [registre des deux postes](./registre-postes.html).
 
 Le folio constructeur fixe les bornes, le sens des contacts au repos et les numéros de conducteur. Dans le code, la page PDF 3 correspond au folio électrique 2/13. La page PDF 11 correspond au folio électrique 10/13.

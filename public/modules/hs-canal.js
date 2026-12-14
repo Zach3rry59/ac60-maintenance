@@ -13,7 +13,7 @@ export const locations=[['Inès · Les contrats','ines'],['Verrerie du Canal','v
 const sms=(s,text,from='Inès')=>s.messages.push({day:s.day,minute:Math.floor(s.minute),from,text});
 const trouble=h=>(h.shocks||0)+(h.trips||0);
 const goal=(id,text,title='Le Canal')=>({id,title,text});
-export const worldId=s=>s.canal?'canal/'+(s.canal.site||'rue'):s.zone;
+export const worldId=s=>s.canal?'canal/'+(s.canal.production||s.canal.site||'rue'):s.zone;
 const complete=c=>Object.keys(c.finished).length===Object.keys(contracts).length;
 
 // Les ateliers en veille gardent un instantané de la ligne existante. Les
@@ -54,6 +54,10 @@ function loadSite(s,inv,key){
 
 export function arriveCanal(s,inv){
   if(s.canal||s.mode==='free'||s.finale?.stage!=='end')return false;
+  openCanal(s,inv);
+  return true;
+}
+export function openCanal(s,inv){
   s.canal={site:null,active:null,ready:false,finished:{},sites:{},choice:null,home:{lamp:false,radio:false,sofa:false}};
   park(s,inv,'ateliers');loadSite(s,inv,'quai');
   s.facts.bernardJailed=true;
@@ -116,7 +120,7 @@ export function siteExitReason(s){
 }
 export function leaveSite(s,inv){
   const c=s.canal;
-  if(!c?.site||s.zone!=='plant'||siteExitReason(s))return false;
+  if(!c?.site||c.production||s.zone!=='plant'||siteExitReason(s))return false;
   if(c.site===c.active){
     c.ready=tested(s,c.site);
     c.errors+=Math.max(0,trouble(s.safety)-c.atEntry);
@@ -191,7 +195,7 @@ export function canalGoal(s){
   const h=s.safety,l=s.line;
   if(h.loan&&h.returning)return goal('case004','Rends le matériel avant de quitter l’atelier.',siteNames[c.site]);
   if(c.site!==id&&h.loan)return goal('case004','Rends la trousse avant de quitter l’atelier.',siteNames[c.site]);
-  if(c.site!==id)return goal('exit','Visite libre. Sors pour retrouver Inès et les contrats.',siteNames[c.site]);
+  if(c.site!==id)return goal('exit','V · Fabrication pour voir les produits, ou rejoins Inès au quai.',siteNames[c.site]);
   const k=contracts[id].station,m=s.machines?.[k]?.state,door=s.cabinets?.[k]?.open;
   const g=(target,text)=>goal(target,text,siteNames[id]+' · '+k);
   if(l.hands?.length)return g('palletStock','Dépose ta charge.');

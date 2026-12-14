@@ -2,6 +2,18 @@
 
 **Révision 18 · 13 décembre 2026** · [Direction du jeu](../PROMPT.md) · [Méthode de travail](../AGENTS.md) · [Jeu](https://zach3rry59.github.io/ac60-maintenance/) · [Révision en ligne](https://zach3rry59.github.io/ac60-maintenance/revision.json)
 
+## Les usines du Canal · développement local du 14 décembre 2026
+
+Travail issu de R18 `3b52b2c`, avec un accès indépendant au deuxième monde et un passage par le guichet des ateliers existants. La version publique reste inchangée. [Premier dépannage](recette-monde2.md) · [Dossier des 27 PDF](folios-monde2.md)
+
+Le premier obstacle était visible dans un atelier sain. Le joueur pouvait suivre une palette mais ne pouvait pas dire quel produit en sortait. Les quais AC60 assurent maintenant la logistique de six fabrications en quatre étapes. Le suivi garde le numéro de la pièce quand elle attend, se transforme, rejoint un autre flacon, part au rebut ou atteint le quai. Un poste en défaut ralentit ses voisins selon la place restante. Les sites hors visite restent en veille. Le carnet suspend la fabrication. L’observation et l’intervention au pupitre laissent les autres postes travailler.
+
+Le modèle comprend 239 appareils de 16 familles, 803 extrémités électriques et pneumatiques et 84 dépendances amont. Le contrôle automatique distingue 2 266 couples d’appareil et de défaillance. En détaillant les bagues et chaque paire permutable, il vérifie 5 050 scénarios isolés avec reprise sous consignation et essai au quai. Il relève 4 831 blocages, 159 défauts de qualité et 60 marches hors conformité. Les défauts simultanés sont couverts par des cas choisis. Le contrôle par navigateur inclut une double panne par ligne, le changement de quai, le retour après rechargement et une intervention sur la siroperie avec deux lectures distinctes au même endroit.
+
+Mesures sur le PC de développement sous Brave, moteur Chromium 159, sans vidéo pendant chaque relevé de 12 secondes. Le profil tactile 390 × 844 avec densité 2 est émulé. Sur les deux profils, avant et après masquage des bornes derrière les capots, l’allée et le suivi de la siroperie donnent 60 images de jeu par seconde. Sur la dernière passe, le quai de référence donne 60 sur PC 1280 × 800 et 59,9 en émulation. Les rappels du navigateur sont de 239,5 à 240 par seconde. Le 95e centile des intervalles entre images de jeu reste entre 17 et 18 ms, sans intervalle supérieur à 100 ms pendant ces fenêtres. Aucun gain mesurable de fréquence sur ce poste déjà plafonné.
+
+À éprouver sur téléphone physique et en séance avec des étudiants. Les commandes historiques d’Inès portent toujours sur les équipements AC60. Les circuits locaux restent des équivalents de jeu, avec des départs amont disponibles ou coupés. La substitution d’une pièce utilise un stock identifié au poste, sans trajet de chaque rechange en poche. Les consommables secondaires, les modes de panne hors catalogue et les variantes constructeur non équipées restent à approfondir.
+
 ## Intégration R17 et R18
 
 La branche `integration/r17-r18` part de la R16 locale. Le jalon `sauvegarde/r17-integree` conserve le Canal avant l’évolution de l’inventaire. La [PR n° 2](https://github.com/Zach3rry59/ac60-maintenance/pull/2) rassemble les versions R14 à R18. La révision en ligne indique le dernier commit déployé par GitHub Pages.

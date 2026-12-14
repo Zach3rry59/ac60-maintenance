@@ -36,6 +36,7 @@ export function workbench({s,inv,plant,safety,modal,close,notify,save,sound,pose
   }
   function self(){
     if(!walking()||testing||held()?.kind!=='vat')return;
+    if(s.canal?.production)return notify('Lance l’autotest au pupitre du poste.');
     // Le TEST en main n’a pas de borne. L’armoire voisine est déterminée
     // au départ du geste, jamais à partir du bon ou de la panne.
     const station=pose().x>(panels.A+panels.B)/2?'B':'A';

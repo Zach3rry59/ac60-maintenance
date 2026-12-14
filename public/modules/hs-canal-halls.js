@@ -32,6 +32,7 @@ export function hallSigns(theme,label){
     label(name.toUpperCase(),-2.04,2.184,5.454,3.01,.538,base,ivory),
     label(area,1.73,2.18,5.455,2.87,.384,base,ivory),
     label(band,-2.04,.59,7.263,2.51,.224,base,ivory),
+    label('FABRICATION   →',1.71,.69,7.27,2.44,.247,accent,ivory),
     label('←   ATELIER',-4.24,2.54,5.4,1.85,.35,base,ivory),
     label('SORTIE',-2,2.51,10.36,1.6,.37,base,ivory,Math.PI),
     label('RETOUR AU CANAL   →',-1.42,2.54,5.04,3.8,.4,base,ivory,Math.PI),

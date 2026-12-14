@@ -2,6 +2,7 @@
 
 | Contenu | Source et conditions |
 |---|---|
+| Usines du Canal | Maquettes et circuits de jeu réalisés pour Hors Service. Le [dossier des folios](folios-monde2.md) distingue les 27 documents techniques fournis avec autorisation d’utilisation, les sources publiques et les hypothèses. Les documents originaux et leurs images sont exclus des livraisons. |
 | Code du jeu, géométrie procédurale, dialogues, CSS | Historique du dépôt. Aucune licence globale trouvée à la révision 97360aa. Les conditions des futures contributions restent à valider par le titulaire. |
 | Les Ateliers, personnages, accessoires et interfaces | Géométrie, textures et dessins produits en code dans les modules du jeu. Les enseignes, fiches de quartier et la feuille fictive QUA-1 sont des éléments de la fiction. |
 | Bruitages, pluie, moteur et cinq timbres | Synthèse Web Audio locale dans `hs-ambience.js` et `hs-actors-voices.js`. Timbres stylisés par oscillateurs, bruit et filtres. Aucun fichier vocal, enregistrement tiers ou service distant de synthèse. |

@@ -1,3 +1,4 @@
+import {worldId} from './hs-canal.js';
 import {condition,onPerson} from './ac60-cargo.js';
 import {bindKit,toolOrder} from './hs-toolkit.js';
 
@@ -13,7 +14,7 @@ const shape={belt:8,pocket:16,back:1,case:16,plateau:4,'établi':3,'étagère':3
 const support=z=>Object.hasOwn(shape,z)&&!['case','back','belt','pocket'].includes(z);
 const socket=o=>toolOrder.indexOf(o.id.slice(5));
 const inCase=o=>['trousse','coffret','coffret 004'].includes(o.place);
-const area=s=>s.canal?'canal/'+(s.canal.site||'rue'):s.zone;
+const area=worldId;
 const same=(a,b)=>a?.zone===b?.zone&&a?.index===b?.index;
 const stackable=o=>o.kind==='fuse'||o.kind==='part'||o.stackLimit>1;
 const limit=o=>!stackable(o)?1:Number.isInteger(o.stackLimit)&&o.stackLimit>0?o.stackLimit:8;
